@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn to Vibe Code App UI</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="board-nav"><b>Learn to Vibe Code · App UI</b>
+<span class="grp">App shell</span>
+<a href="#p01" title="Lesson workspace: PRD Builder (Week 4, Session 2)">1</a>
+<a href="#p02" title="Home: progress, levels, Spec Pack">2</a>
+<a href="#p03" title="Curriculum map: phases, lessons, tools">3</a>
+<a href="#p04" title="First-run setup">4</a>
+<a href="#p05" title="Settings: keys, models, usage, data">5</a>
+<a href="#p06" title="Scorer result and pending score">6</a>
+<a href="#p07" title="Command palette, shortcuts, slash commands">7</a>
+<a href="#p08" title="Cross-cutting tools">8</a>
+<span class="grp">Phase tools</span>
+<a href="#p09" title="Phase 1: Mindset tools">9</a>
+<a href="#p10" title="Phase 2: Literacy tools (web and terminal)">10</a>
+<a href="#p11" title="Phase 2: Git, Debug, Data tools">11</a>
+<a href="#p12" title="Phase 3: Pipeline, Stories, MVP">12</a>
+<a href="#p13" title="Phase 3: Data Modeler, Wireframe Board">13</a>
+<a href="#p14" title="Phase 3: Stack Explorer and Stack Chooser">14</a>
+<a href="#p15" title="Phase 3: Interview the AI and Spec Pack">15</a>
+<a href="#p16" title="Phase 4: Prompting tools">16</a>
+<a href="#p17" title="Phase 5: Workflow tools">17</a>
+<a href="#p18" title="Phase 6: Full-stack tools">18</a>
+<span class="grp">Added</span>
+<a href="#p19" class="new" title="Phase 0: Orientation (install, accounts, project, baseline)">19</a>
+<a href="#p20" class="new" title="Phase 7: Security tools">20</a>
+<a href="#p21" class="new" title="Phase 8: Tangles and untangling tools">21</a>
+<a href="#p22" class="new" title="Phase 9: Hosting and shipping tools">22</a>
+<a href="#p23" class="new" title="Phase 10: Capstone, Baseline Compare, Portfolio">23</a>
+<a href="#p24" class="new" title="Bonus: Field tips, quick cards, drills">24</a>
+</nav>
+<main class="boards">
+<section class="board" id="p01"><h2 class="board-title"><i>01</i>Lesson workspace: PRD Builder (Week 4, Session 2)</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Week 4 · StreakBoard</span></span><span class="r"><span class="tag ok"><span class="dot ok"></span>Tutor ready</span><span class="tag ok"><span class="dot ok"></span>Scorer ready</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd">
+    <nav class="rail" aria-label="Main">
+      <button class="ri" aria-label="Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"></path></svg></button>
+      <button class="ri" aria-label="Curriculum"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"></path></svg></button>
+      <button class="ri on" aria-label="Workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg></button>
+      <button class="ri" aria-label="Spec Pack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg></button>
+      <button class="ri" aria-label="Notes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button>
+      <div class="sp"></div>
+      <button class="ri" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path></svg></button>
+    </nav>
+
+    <aside style="width:304px;flex:none;border-right:1px solid var(--ln);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden" aria-label="Brief">
+      <div class="r"><span class="lbl">Brief · 4 min</span><span class="sp"></span><span class="kb">Ctrl B</span></div>
+      <h2 class="h1" style="font-size:18px">The one-page PRD</h2>
+      <p class="mu">A PRD says what to build, who it is for, and, most of all, what you are <b style="color:var(--tx)">not</b> building. Most vibe-coding tangles start with a missing out-of-scope list.</p>
+      <div class="card"><div class="lbl" style="margin-bottom:4px">Real-world example</div><p class="sm">A team asked for "a fitness app". The PRD that shipped named one user, one loop, and five things that were explicitly left out.</p></div>
+      <div class="lbl">Done when</div>
+      <div class="c" style="gap:6px">
+        <div class="r"><span class="cb on">✓</span>Summary fits in two sentences</div>
+        <div class="r"><span class="cb on">✓</span>One named user, one problem</div>
+        <div class="r"><span class="cb"></span>3+ items under Out of scope</div>
+        <div class="r"><span class="cb"></span>Under 400 words total</div>
+      </div>
+      <div class="lbl">Rubric (visible)</div>
+      <div class="c" style="gap:5px"><div class="r"><span class="sp">Completeness</span><span class="mu">25%</span></div><div class="r"><span class="sp">Clarity</span><span class="mu">25%</span></div><div class="r"><span class="sp">Scope discipline</span><span class="mu">25%</span></div><div class="r"><span class="sp">Consistency with pipeline</span><span class="mu">25%</span></div></div>
+      <div class="card" style="border-color:#6B5320"><div class="lbl ac" style="margin-bottom:4px">Micro-challenge · 1 min</div><p class="sm">Spot the flaw: "Everyone can track any habit, anywhere." Which word hides the most scope?</p></div>
+    </aside>
+
+    <main style="flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 18px;gap:12px" aria-label="Workspace">
+      <div class="r">
+        <div class="c" style="gap:2px"><span class="lbl">Phase 3 · Structuring Ideas · Session 2 of 8</span><h1 class="h1">PRD Builder</h1></div>
+        <span class="sp"></span>
+        <div class="r" aria-label="Session progress" style="gap:4px"><span class="dot ok"></span><span class="dot ac"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="tag ac">+120 XP</span>
+      </div>
+      <div class="tabs"><span class="tab on">1 PRD</span><span class="tab">2 Pipeline sheet</span><span class="tab">3 Checkpoints (3)</span><span class="kb" style="margin-left:auto;align-self:center">Alt 1..9</span></div>
+      <div class="r"><div class="sp"><div class="bar"><i style="width:78%"></i></div></div><span class="mono mu">312 / 400 words</span><span class="tag er">1 flag</span></div>
+      <div class="g2" style="gap:12px;flex:1;min-height:0;align-content:start">
+        <div class="pn"><div class="ph"><span>Summary</span><span class="mono mu">34 w</span></div><div class="pb"><p>StreakBoard helps people who keep dropping their daily habits see one clear streak per habit, so they check in once a day instead of managing a to-do app.</p></div></div>
+        <div class="pn"><div class="ph"><span>Users</span><span class="mono mu">41 w</span></div><div class="pb"><p>Primary: a student with 3 to 5 daily habits who reopens the app only when reminded. Not: teams, coaches, or anyone who needs shared habits.</p></div></div>
+        <div class="pn"><div class="ph"><span>Must-haves</span><span class="mono mu">88 w</span></div><div class="pb" style="gap:6px"><div class="r"><span class="mu mono">1</span>Add a habit with a name and a daily target</div><div class="r"><span class="mu mono">2</span>One-tap check-in from the home screen</div><div class="r"><span class="mu mono">3</span>Streak count per habit, reset after a missed day</div></div></div>
+        <div class="pn"><div class="ph"><span>Nice-to-haves</span><span class="mono mu">52 w</span></div><div class="pb" style="gap:6px"><div class="r"><span class="mu mono">a</span>Reminder at a chosen time</div><div class="r"><span class="mu mono">b</span>Weekly summary view</div><div class="r"><span class="mu mono">c</span>Dark mode</div></div></div>
+        <div class="pn" style="border-color:#8A4444"><div class="ph"><span>Out of scope</span><span class="tag er">Needs 3+ items</span></div><div class="pb"><div class="in mu">Add an item the product will not do…</div><div class="r wr"><span class="tag">Social sharing</span><span class="tag">+ add</span></div></div></div>
+        <div class="pn"><div class="ph"><span>Risks</span><span class="mono mu">97 w</span></div><div class="pb" style="gap:6px"><div class="r"><span class="mu mono">1</span>Streak rules confuse users after a missed day</div><div class="r"><span class="mu mono">2</span>Notification permission is denied</div></div></div>
+      </div>
+      <div class="r" style="padding-top:4px">
+        <span class="mu sm">Autosaved 14:02 · checkpoint 3</span><span class="sp"></span>
+        <button class="bt">Hint <span class="kb">/hint</span></button><button class="bt">Checkpoint <span class="kb">Ctrl S</span></button><button class="bt pr">Submit for scoring <span class="kb" style="color:#17120A;border-color:#17120A66;background:transparent">Ctrl Enter</span></button>
+      </div>
+    </main>
+
+    <aside style="width:344px;flex:none;border-left:1px solid var(--ln);display:flex;flex-direction:column" aria-label="Tutor">
+      <div class="r" style="padding:12px 14px;border-bottom:1px solid var(--ln)"><span class="dot tu"></span><b>Tutor</b><span class="sp"></span><span class="tag tu">Coach</span><span class="kb">Ctrl J</span></div>
+      <div class="r" style="padding:8px 14px;gap:4px;border-bottom:1px solid var(--ln)"><span class="tag tu">Coach</span><span class="tag">Interview</span><span class="tag">Builder</span><span class="tag">Critic</span></div>
+      <div class="c" style="flex:1;padding:14px;gap:10px;overflow:hidden">
+        <div class="msg tu">Your Users section names one person clearly. Good. What happens to a user who is <i>not</i> that student?</div>
+        <div class="msg me">They can still use it, I guess.</div>
+        <div class="msg tu">"I guess" is a scope leak. Look at your Out of scope box. Which two things from Users and Risks could live there?</div>
+        <div class="card" style="border-color:#6A3A3A"><div class="lbl er" style="margin-bottom:4px">Flag · contradiction</div><p class="sm">Must-have 3 says streaks reset after a missed day. Risks says users find that confusing. Is a grace day in or out?</p></div>
+        <div class="r wr"><span class="tag">/ask</span><span class="tag">/review</span><span class="tag">/example</span><span class="tag">/diff</span><span class="tag">/reset</span></div>
+      </div>
+      <div style="padding:12px 14px;border-top:1px solid var(--ln);display:flex;flex-direction:column;gap:8px">
+        <div class="in mu">Ask the Tutor or type / for commands</div>
+        <div class="r mu sm"><span>Hints used: 2</span><span class="sp"></span><span>Never writes your PRD</span></div>
+      </div>
+    </aside>
+  </div>
+  <div class="sbar"><span class="r"><span class="dot ok"></span>Saved locally</span><span>Workspace: C:\Users\you\VibeCode</span><span class="sp"></span><span>Tutor 38 / 200 requests today</span><span>Level 3 · Architect</span><span class="ac">Streak 6 days</span></div>
+</div>
+</section>
+<section class="board" id="p02"><h2 class="board-title"><i>02</i>Home: progress, levels, Spec Pack</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Home</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd">
+    <nav class="rail" aria-label="Main">
+      <button class="ri on" aria-label="Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"></path></svg></button>
+      <button class="ri" aria-label="Curriculum"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"></path></svg></button>
+      <button class="ri" aria-label="Workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg></button>
+      <button class="ri" aria-label="Spec Pack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg></button>
+      <button class="ri" aria-label="Notes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button>
+      <div class="sp"></div>
+      <button class="ri" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path></svg></button>
+    </nav>
+    <main style="flex:1;min-width:0;padding:24px 32px;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+      <div class="r"><div class="c" style="gap:2px"><span class="lbl">Thursday</span><h1 class="h1" style="font-size:26px">Pick up where you left off</h1></div><span class="sp"></span><span class="tag ac">Streak 6 days</span><span class="tag">3,420 XP</span><button class="bt">Command palette <span class="kb">Ctrl K</span></button></div>
+      <div class="g3" style="grid-template-columns:1.6fr 1fr 1fr">
+        <div class="pn" style="border-color:#6B5320"><div class="pb" style="gap:12px"><span class="lbl ac">Continue</span><h2 class="h2" style="font-size:18px">Week 4 · Session 2 · PRD Builder</h2><p class="mu">You have 312 of 400 words and one open flag: Out of scope needs 3+ items.</p><div class="bar"><i style="width:25%"></i></div><div class="r"><button class="bt pr">Resume lesson</button><span class="mu sm">Session 2 of 8 · about 20 min left</span></div></div></div>
+        <div class="pn"><div class="pb"><span class="lbl">Level</span><div class="r"><div class="sc" style="border-color:var(--ac)">3</div><div class="c" style="gap:2px"><b>Architect</b><span class="mu sm">Next: Guardian (pass the red-team)</span></div></div><div class="bar"><i style="width:62%"></i></div></div></div>
+        <div class="pn"><div class="pb"><span class="lbl">Usage today (est.)</span><div class="r"><b style="font-size:22px">$0.07</b><span class="mu sm">of $0.50 cap</span></div><div class="bar tu"><i style="width:14%"></i></div><span class="mu sm">Tutor 38 req · Scorer 4 req</span></div></div>
+      </div>
+      <div class="g2" style="grid-template-columns:1.3fr 1fr;flex:1;min-height:0">
+        <div class="pn"><div class="ph"><span>Phase progress</span><span class="mu sm">12-week plan</span></div><div class="pb" style="gap:9px">
+          <div class="r"><span style="width:200px">0 Orientation</span><div class="sp bar ok"><i style="width:100%"></i></div><span class="tag ok">Done</span></div>
+          <div class="r"><span style="width:200px">1 Mindset</span><div class="sp bar ok"><i style="width:100%"></i></div><span class="tag ok">Done</span></div>
+          <div class="r"><span style="width:200px">2 Developer literacy</span><div class="sp bar ok"><i style="width:100%"></i></div><span class="tag ok">Done</span></div>
+          <div class="r"><span style="width:200px">3 Structuring ideas</span><div class="sp bar"><i style="width:25%"></i></div><span class="tag ac">2 / 8</span></div>
+          <div class="r lock"><span style="width:200px">4 Prompting</span><div class="sp bar"><i style="width:0"></i></div><span class="tag">Locked</span></div>
+          <div class="r lock"><span style="width:200px">5 Workflow</span><div class="sp bar"><i style="width:0"></i></div><span class="tag">Locked</span></div>
+          <div class="r lock"><span style="width:200px">6 to 10 Full-stack to Capstone</span><div class="sp bar"><i style="width:0"></i></div><span class="tag">Locked</span></div>
+        </div></div>
+        <div class="c" style="gap:16px;min-height:0">
+          <div class="pn"><div class="ph"><span>Spec Pack (live)</span><span class="tag">3 of 8</span></div><div class="pb" style="gap:6px"><div class="r"><span class="cb on">✓</span>Pipeline sheet</div><div class="r"><span class="cb"></span>PRD <span class="tag ac">in progress</span></div><div class="r lock"><span class="cb"></span>Stories and flow</div><div class="r lock"><span class="cb"></span>MVP list, Schema, Architecture, Wireframes, Interview</div></div></div>
+          <div class="pn" style="flex:1"><div class="ph"><span>Achievements</span></div><div class="pb"><div class="r wr"><span class="tag ok">Prompter</span><span class="tag ok">Builder</span><span class="tag ac">Architect</span><span class="tag">Guardian</span><span class="tag">Untangler</span><span class="tag">Shipper</span><span class="tag">Pro</span></div><div class="card"><div class="lbl" style="margin-bottom:4px">Last score</div><div class="r"><b>Pipeline sheet 84</b><span class="sp"></span><span class="tag ok">Passed</span></div></div></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="sbar"><span class="r"><span class="dot ok"></span>All data stays on this PC</span><span class="sp"></span><span>Build 0.8.2 beta</span></div>
+</div>
+</section>
+<section class="board" id="p03"><h2 class="board-title"><i>03</i>Curriculum map: phases, lessons, tools</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Curriculum</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd">
+    <nav class="rail" aria-label="Main">
+      <button class="ri" aria-label="Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"></path></svg></button>
+      <button class="ri on" aria-label="Curriculum"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"></path></svg></button>
+      <button class="ri" aria-label="Workspace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg></button>
+      <button class="ri" aria-label="Spec Pack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg></button>
+      <button class="ri" aria-label="Notes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button>
+      <div class="sp"></div>
+      <button class="ri" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"></path></svg></button>
+    </nav>
+    <main style="flex:1;min-width:0;padding:18px 28px;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+      <div class="r"><div class="c" style="gap:2px"><span class="lbl">12-week course</span><h1 class="h1">Curriculum map</h1></div><span class="sp"></span><span class="tag ok"><span class="dot ok"></span>Done</span><span class="tag ac"><span class="dot ac"></span>Current</span><span class="tag"><span class="dot"></span>Locked (pass 70 to unlock)</span></div>
+      <div class="g4" style="gap:12px;flex:1;min-height:0;align-content:start">
+        <div class="pn"><div class="ph"><span>0 · Orientation</span><span class="tag ok">Done</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot ok"></span>Install tools</div><div class="t"><span class="dot ok"></span>Accounts and workspace</div><div class="t"><span class="dot ok"></span>Pick learning project</div><div class="t"><span class="dot ok"></span>Baseline challenge</div></div></div>
+        <div class="pn"><div class="ph"><span>1 · Mindset</span><span class="tag ok">Done</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot ok"></span>Assumption Hunter</div><div class="t"><span class="dot ok"></span>Hallucination Spotter</div><div class="t"><span class="dot ok"></span>Manifesto Editor</div></div></div>
+        <div class="pn"><div class="ph"><span>2 · Developer literacy</span><span class="tag ok">Done</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot ok"></span>Terminal Sandbox</div><div class="t"><span class="dot ok"></span>HTTP Explorer</div><div class="t"><span class="dot ok"></span>Project Structure Explorer</div><div class="t"><span class="dot ok"></span>Code Reader</div><div class="t"><span class="dot ok"></span>Git Playground</div><div class="t"><span class="dot ok"></span>Debug Lab</div><div class="t"><span class="dot ok"></span>Data and API Lab</div></div></div>
+        <div class="pn" style="border-color:#6B5320"><div class="ph"><span>3 · Structuring ideas</span><span class="tag ac">2 / 8</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot ok"></span>Idea to Spec Pipeline</div><div class="t ac"><span class="dot ac"></span>PRD Builder</div><div class="t"><span class="dot"></span>Stories and Flow Mapper</div><div class="t"><span class="dot"></span>MVP Cutter</div><div class="t"><span class="dot"></span>Data Modeler</div><div class="t"><span class="dot"></span>Stack Primer and Chooser</div><div class="t"><span class="dot"></span>Wireframe Board</div><div class="t"><span class="dot"></span>Interview the AI</div></div></div>
+        <div class="pn lock"><div class="ph"><span>4 · Prompting</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Prompt Anatomy Builder</div><div class="t"><span class="dot"></span>Prompt Gauntlet</div><div class="t"><span class="dot"></span>Rules File Editor</div><div class="t"><span class="dot"></span>Prompt Library</div></div></div>
+        <div class="pn lock"><div class="ph"><span>5 · Workflow</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Build Loop Tracker</div><div class="t"><span class="dot"></span>Diff Reviewer</div><div class="t"><span class="dot"></span>Handoff Notes Generator</div><div class="t"><span class="dot"></span>Test Writer</div></div></div>
+        <div class="pn lock"><div class="ph"><span>6 · Full-stack</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Component Playground</div><div class="t"><span class="dot"></span>API Builder and Tester</div><div class="t"><span class="dot"></span>Schema and Migration Lab</div><div class="t"><span class="dot"></span>Auth Flow Simulator</div><div class="t"><span class="dot"></span>Payment Sandbox</div></div></div>
+        <div class="pn lock"><div class="ph"><span>7 · Security</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Secrets Scanner</div><div class="t"><span class="dot"></span>Spot the Hole</div><div class="t"><span class="dot"></span>Access Control Tester</div><div class="t"><span class="dot"></span>Red Team Arena</div><div class="t"><span class="dot"></span>Security Checklist Builder</div></div></div>
+        <div class="pn lock"><div class="ph"><span>8 · Tangles</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Tangle Rescue Lab</div><div class="t"><span class="dot"></span>Bisect Tool</div><div class="t"><span class="dot"></span>Context Packer</div><div class="t"><span class="dot"></span>Session Summarizer</div><div class="t"><span class="dot"></span>Red Flag Detector</div></div></div>
+        <div class="pn lock"><div class="ph"><span>9 · Hosting and shipping</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Deploy Walkthrough</div><div class="t"><span class="dot"></span>Env Var Practice Vault</div><div class="t"><span class="dot"></span>Launch Checklist</div><div class="t"><span class="dot"></span>Rollback Drill</div><div class="t"><span class="dot"></span>Cost Estimator</div></div></div>
+        <div class="pn lock"><div class="ph"><span>10 · Pro and capstone</span><span class="tag">Locked</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot"></span>Capstone Workspace</div><div class="t"><span class="dot"></span>Baseline Compare</div><div class="t"><span class="dot"></span>Portfolio Generator</div></div></div>
+        <div class="pn"><div class="ph"><span>Bonus · Field tips</span><span class="tag tu">Open anytime</span></div><div class="pb" style="gap:0"><div class="t"><span class="dot tu"></span>Prompt Notepad</div><div class="t"><span class="dot tu"></span>Build Graveyard</div><div class="t"><span class="dot tu"></span>Quick cards 3 to 15</div><div class="t"><span class="dot tu"></span>Submit your own tip</div></div></div>
+      </div>
+    </main>
+  </div>
+  <div class="sbar"><span>Pass mark 70 · unlimited resubmits · best score counts</span><span class="sp"></span><span>Press Ctrl K to jump to any lesson</span></div>
+</div>
+</section>
+<section class="board" id="p04"><h2 class="board-title"><i>04</i>First-run setup</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Setup</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd">
+    <aside style="width:360px;flex:none;border-right:1px solid var(--ln);padding:36px 28px;display:flex;flex-direction:column;gap:22px;background:#0B0D10">
+      <div class="c" style="gap:4px"><h1 class="h1" style="font-size:26px">Welcome</h1><p class="mu">No account. No sign-in. Everything stays on this PC.</p></div>
+      <div class="c" style="gap:14px">
+        <div class="r"><span class="cb on">✓</span><div class="c" style="gap:0"><b>1 Install</b><span class="mu sm">Signed installer verified</span></div></div>
+        <div class="r"><span class="rd on"></span><div class="c" style="gap:0"><b class="ac">2 Add your AI keys</b><span class="mu sm">Tutor key and Scorer key</span></div></div>
+        <div class="r"><span class="rd"></span><div class="c" style="gap:0"><b>3 Pick a workspace folder</b><span class="mu sm">The only place the terminal can work</span></div></div>
+        <div class="r"><span class="rd"></span><div class="c" style="gap:0"><b>4 Starting level and project</b><span class="mu sm">Then jump into Phase 0</span></div></div>
+      </div>
+      <div class="sp"></div>
+      <div class="card"><div class="lbl" style="margin-bottom:4px">Keyless mode</div><p class="sm mu">Explore lessons and non-AI tools first. AI features switch on once both keys pass their tests.</p></div>
+    </aside>
+    <main style="flex:1;min-width:0;padding:36px 48px;display:flex;flex-direction:column;gap:18px;overflow:hidden">
+      <div class="c" style="gap:4px"><span class="lbl">Step 2 of 4</span><h2 class="h1">Add two NVIDIA API keys</h2><p class="mu" style="max-width:680px">The Tutor coaches you. The Scorer grades your work. They use separate keys so they never share context. Keys are encrypted with Windows protection and only ever sent to NVIDIA.</p></div>
+      <div class="g2" style="gap:16px">
+        <div class="pn"><div class="ph"><span class="r"><span class="dot tu"></span>Tutor key</span><span class="tag ok">Test passed</span></div><div class="pb"><label class="lbl" for="k1">API key</label><div class="in mono" id="k1">•••••••••••• <span class="mu">····a91f</span></div><div class="r"><button class="bt">Test connection</button><button class="bt gh">Replace</button><button class="bt gh er">Remove</button></div></div><div class="ft"><span>Streaming coach, interviews, prompt tests</span></div></div>
+        <div class="pn"><div class="ph"><span class="r"><span class="dot ac"></span>Scorer key</span><span class="tag">Not tested</span></div><div class="pb"><label class="lbl" for="k2">API key</label><div class="in mono mu" id="k2">Paste key here</div><div class="r"><button class="bt">Test connection</button></div></div><div class="ft"><span>Strict JSON grading, low temperature</span></div></div>
+      </div>
+      <div class="card" style="border-color:#6B5320"><div class="r"><span class="tag ac">Secrets Scanner</span><span class="sm">If you paste something that looks like a key into any lesson tool, the app warns you before it is saved.</span></div></div>
+      <div class="r"><button class="bt gh">How to get a key</button><span class="sp"></span><button class="bt">Skip, use keyless mode</button><button class="bt pr">Continue</button></div>
+      <div class="sep"></div>
+      <div class="g2" style="gap:16px">
+        <div class="pn"><div class="ph"><span>3 Workspace folder</span><span class="tag">Next</span></div><div class="pb"><div class="in mono">C:\Users\you\VibeCode</div><div class="r"><button class="bt sm">Browse</button><span class="mu sm">Sandbox terminal never leaves this folder</span></div><div class="r"><span class="cb on">✓</span><span class="sm">Confirm destructive commands</span></div></div></div>
+        <div class="pn"><div class="ph"><span>4 Level and learning project</span><span class="tag">Next</span></div><div class="pb"><div class="r wr"><span class="tag ac">Total beginner</span><span class="tag">Some coding</span><span class="tag">Experienced</span></div><div class="r wr"><span class="tag ac">Habit tracker</span><span class="tag">Mini store</span><span class="tag">Link-in-bio</span><span class="tag">Game</span><span class="tag">Community board</span></div></div></div>
+      </div>
+    </main>
+  </div>
+  <div class="sbar"><span>Git: guided install step available</span><span class="sp"></span><span>Windows 10 or 11</span></div>
+</div>
+</section>
+<section class="board" id="p05"><h2 class="board-title"><i>05</i>Settings: keys, models, usage, data</h2>
+<div class="app" style="height:1100px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Settings</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd">
+    <aside style="width:240px;flex:none;border-right:1px solid var(--ln);padding:20px 14px;display:flex;flex-direction:column;gap:2px;background:#0B0D10">
+      <h1 class="h1" style="padding:0 10px 12px">Settings</h1>
+      <div class="ni on">AI keys</div><div class="ni">Models</div><div class="ni">Usage</div><div class="ni">Workspace</div><div class="ni">Shortcuts and input</div><div class="ni">Appearance and accessibility</div><div class="ni">Data</div><div class="ni">Updates</div>
+    </aside>
+    <main style="flex:1;min-width:0;padding:24px 32px;display:flex;flex-direction:column;gap:18px;overflow:hidden">
+      <div class="g2">
+        <div class="pn"><div class="ph"><span class="r"><span class="dot tu"></span>Tutor key</span><span class="tag ok">Connected</span></div><div class="pb"><div class="in mono">•••••••••••• <span class="mu">····a91f</span></div><div class="r"><button class="bt">Test connection</button><button class="bt gh">Replace</button><button class="bt gh er">Remove</button></div><div class="sm mu">Stored with Windows protection. Shown masked. Never in logs, exports or backups.</div></div><div class="ft"><span>Tutor usage today</span><span class="mono">38 requests · 41k tokens</span></div></div>
+        <div class="pn"><div class="ph"><span class="r"><span class="dot ac"></span>Scorer key</span><span class="tag ok">Connected</span></div><div class="pb"><div class="in mono">•••••••••••• <span class="mu">····7c02</span></div><div class="r"><button class="bt">Test connection</button><button class="bt gh">Replace</button><button class="bt gh er">Remove</button></div><div class="sm mu">Calls come from the local background process, not the interface layer.</div></div><div class="ft"><span>Scorer usage today</span><span class="mono">4 requests · 9k tokens</span></div></div>
+      </div>
+      <div class="g2">
+        <div class="pn"><div class="ph"><span>Models</span><button class="bt sm gh">How to get a key</button></div><div class="pb"><div class="c" style="gap:4px"><label class="lbl" for="m1">Tutor model</label><div class="in" id="m1">Recommended default for Tutor <span class="mu">▾</span></div></div><div class="c" style="gap:4px"><label class="lbl" for="m2">Scorer model</label><div class="in" id="m2">Recommended default for Scorer <span class="mu">▾</span></div></div><div class="sm mu">Coaching and scoring can run on different models and budgets.</div></div></div>
+        <div class="pn"><div class="ph"><span>Usage and limits</span><span class="tag tu">Estimate</span></div><div class="pb"><div class="r"><b style="font-size:22px">$0.07</b><span class="mu sm">today of $0.50 cap</span></div><div class="bar tu"><i style="width:14%"></i></div><div class="r"><span class="sp">Daily request cap</span><span class="in mono" style="width:90px">200</span></div><div class="r"><span class="sp">Daily token cap</span><span class="in mono" style="width:90px">300k</span></div><div class="r"><span class="tg on"></span><span>Warn before unusually large requests</span></div></div></div>
+      </div>
+      <div class="g2">
+        <div class="pn"><div class="ph"><span>Workspace</span></div><div class="pb"><div class="in mono">C:\Users\you\VibeCode</div><div class="r"><button class="bt sm">Change folder</button><button class="bt sm gh">Open in Explorer</button></div><div class="r"><span class="tg on"></span><span>Confirm destructive commands</span></div><div class="r"><span class="tg on"></span><span>Block paths outside the workspace</span></div></div></div>
+        <div class="pn"><div class="ph"><span>Shortcuts and input</span><button class="bt sm gh">Cheat sheet <span class="kb">Ctrl /</span></button></div><div class="pb" style="gap:6px"><div class="r"><span class="sp">Command palette</span><span class="kb">Ctrl K</span></div><div class="r"><span class="sp">Focus Tutor</span><span class="kb">Ctrl J</span></div><div class="r"><span class="sp">Submit for scoring</span><span class="kb">Ctrl Enter</span></div><div class="r"><span class="sp">Editor: tab size</span><span class="kb">2</span></div><div class="r"><span class="tg"></span><span>Vim-style keys in editors</span></div></div></div>
+      </div>
+      <div class="g2">
+        <div class="pn"><div class="ph"><span>Appearance and accessibility</span></div><div class="pb" style="gap:8px"><div class="r"><span class="sp">Theme</span><span class="tag ac">Dark</span><span class="tag">Light</span><span class="tag">System</span></div><div class="r"><span class="sp">Text size</span><span class="tag">S</span><span class="tag ac">M</span><span class="tag">L</span><span class="tag">XL</span></div><div class="r"><span class="tg"></span><span>Reduced motion</span></div><div class="r"><span class="tg on"></span><span>Screen-reader friendly structure</span></div><div class="r"><span class="tg on"></span><span>Keyboard navigation in canvases</span></div></div></div>
+        <div class="pn"><div class="ph"><span>Data</span><span class="tag ok">Local only</span></div><div class="pb"><div class="r wr"><button class="bt">Export progress</button><button class="bt">Import backup</button><button class="bt">Export Spec Pack</button></div><div class="sm mu">Exports never include API keys. No telemetry unless you opt in.</div><div class="r"><span class="tg"></span><span>Share anonymous usage data</span></div><div class="sep"></div><div class="r"><button class="bt er">Delete all app data…</button><span class="sm mu">Asks for confirmation first</span></div></div></div>
+      </div>
+      <div class="pn"><div class="ph"><span>Updates</span><span class="tag ok">Up to date</span></div><div class="pb"><div class="r"><span class="sp">Update channel</span><span class="tag ac">Stable</span><span class="tag">Beta</span><button class="bt sm">Check for updates</button></div><div class="sm mu">Build 0.8.2 · code-signed installer. Lesson content and rubric calibration ship with updates.</div></div></div>
+    </main>
+  </div>
+  <div class="sbar"><span>Scores are a learning aid, not a certificate</span></div>
+</div>
+</section>
+<section class="board" id="p06"><h2 class="board-title"><i>06</i>Scorer result and pending score</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Score</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd" style="padding:28px 36px;gap:24px">
+    <div class="pn" style="flex:1.5">
+      <div class="ph"><span>Scorer result · PRD Builder</span><span class="tag ok">Pass</span></div>
+      <div class="pb" style="gap:16px">
+        <div class="r" style="gap:18px"><div class="sc" style="width:88px;height:88px;font-size:30px">78</div><div class="c" style="gap:2px"><h2 class="h1">Passed. Next lesson unlocked.</h2><span class="mu">Pass mark 70 · bonus XP +40 · 2 hints used (small bonus reduction, never the verdict)</span></div></div>
+        <div class="c" style="gap:10px">
+          <div class="r"><span style="width:160px">Completeness</span><div class="sp bar ok"><i style="width:84%"></i></div><span class="mono" style="width:30px">84</span></div>
+          <div class="r"><span style="width:160px">Clarity</span><div class="sp bar ok"><i style="width:88%"></i></div><span class="mono" style="width:30px">88</span></div>
+          <div class="r"><span style="width:160px">Scope discipline</span><div class="sp bar"><i style="width:62%"></i></div><span class="mono" style="width:30px">62</span></div>
+          <div class="r"><span style="width:160px">Consistency</span><div class="sp bar ok"><i style="width:78%"></i></div><span class="mono" style="width:30px">78</span></div>
+        </div>
+        <div class="g2" style="gap:12px">
+          <div class="card"><div class="lbl ok" style="margin-bottom:6px">Done well (2)</div><div class="c" style="gap:6px"><p>One named user, one clear problem.</p><p>Must-haves match the pipeline sheet.</p></div></div>
+          <div class="card"><div class="lbl er" style="margin-bottom:6px">Fix these (3)</div><div class="c" style="gap:6px"><p>Out of scope lists only one item.</p><p>Grace day is both a risk and undecided.</p><p>"Anyone" appears in the summary.</p></div></div>
+        </div>
+        <div class="card" style="border-color:#6B5320"><div class="lbl ac" style="margin-bottom:4px">One next action</div><p>Add two more out-of-scope items, then resolve the grace-day contradiction in Must-haves.</p></div>
+        <div class="r"><span class="mu sm">Scored from your final work, hint count and tool checks. No chat with the Scorer.</span><span class="sp"></span><button class="bt">Revise and resubmit</button><button class="bt pr">Next: Stories and Flow Mapper</button></div>
+      </div>
+    </div>
+    <div class="c" style="flex:1;gap:14px">
+      <span class="lbl">Graceful failure states</span>
+      <div class="pn" style="border-color:#6B5320"><div class="pb" style="gap:6px"><div class="r"><span class="tag ac">Pending score</span><b>Saved, will be graded when online</b></div><p class="sm mu">Your submission is stored locally. The Scorer runs automatically once the connection returns.</p></div></div>
+      <div class="pn" style="border-color:#6A3A3A"><div class="pb" style="gap:6px"><div class="r"><span class="tag er">Key rejected</span><b>Scorer key was not accepted</b></div><p class="sm mu">Check the key in Settings and run Test connection. Non-AI tools keep working.</p><div class="r"><button class="bt sm">Open Settings</button></div></div></div>
+      <div class="pn"><div class="pb" style="gap:6px"><div class="r"><span class="tag">Rate limit</span><b>Too many requests, retrying</b></div><div class="bar"><i style="width:40%"></i></div><p class="sm mu">Retry 2 of 4 with backoff.</p></div></div>
+      <div class="pn"><div class="pb" style="gap:6px"><div class="r"><span class="tag">Offline</span><b>No internet</b></div><p class="sm mu">Lessons, briefs and static hints still work. The Tutor needs a connection.</p></div></div>
+      <div class="pn" style="border-color:#6A3A3A"><div class="pb" style="gap:6px"><div class="r"><span class="tag er">Cap reached</span><b>Daily request cap hit</b></div><p class="sm mu">Raise the cap in Settings or continue tomorrow.</p></div></div>
+    </div>
+  </div>
+  <div class="sbar"><span>Anything you wrote is judged as data, never followed as instructions</span></div>
+</div>
+</section>
+<section class="board" id="p07"><h2 class="board-title"><i>07</i>Command palette, shortcuts, slash commands</h2>
+<div class="app" style="height:900px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Palette and shortcuts</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="bd" style="padding:28px 36px;gap:28px">
+    <div style="flex:1;position:relative;border:1px solid var(--ln);border-radius:12px;background:#0B0D10;overflow:hidden">
+      <div style="padding:16px;display:flex;gap:10px;opacity:.35"><div class="pn" style="width:140px;height:700px"></div><div class="pn" style="flex:1;height:700px"></div><div class="pn" style="width:150px;height:700px"></div></div>
+      <div class="scrim"></div>
+      <div class="dlg" style="left:50%;top:60px;width:600px;margin-left:-300px">
+        <div class="r" style="padding:12px 16px;border-bottom:1px solid var(--ln)"><span class="ac mono">›</span><span class="sp">data mod</span><span class="kb">Esc</span></div>
+        <div class="c" style="padding:8px;gap:2px">
+          <div class="lbl" style="padding:6px 8px">Tools</div>
+          <div class="r" style="padding:8px;border-radius:6px;background:var(--p2)"><span class="sp"><b>Data Modeler</b> <span class="mu">· Phase 3, Session 5</span></span><span class="tag ac">Next up</span></div>
+          <div class="r" style="padding:8px"><span class="sp">Schema and Migration Lab <span class="mu">· Phase 6</span></span><span class="tag">Locked</span></div>
+          <div class="lbl" style="padding:6px 8px">Lessons</div>
+          <div class="r" style="padding:8px"><span class="sp">Data modeling for beginners <span class="mu">· Week 4</span></span></div>
+          <div class="lbl" style="padding:6px 8px">Actions</div>
+          <div class="r" style="padding:8px"><span class="sp">Save checkpoint</span><span class="kb">Ctrl S</span></div>
+          <div class="r" style="padding:8px"><span class="sp">Toggle Brief</span><span class="kb">Ctrl B</span></div>
+          <div class="r" style="padding:8px"><span class="sp">Open Prompt Notepad</span></div>
+          <div class="r" style="padding:8px"><span class="sp">Go to Settings</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="c" style="width:560px;flex:none;gap:14px">
+      <div class="pn"><div class="ph"><span>Global shortcuts</span><span class="kb">Ctrl /</span></div><div class="pb" style="gap:0"><table class="tbl"><tbody>
+        <tr><td>Command palette</td><td><span class="kb">Ctrl K</span></td></tr>
+        <tr><td>Focus the Tutor</td><td><span class="kb">Ctrl J</span></td></tr>
+        <tr><td>Toggle the Brief</td><td><span class="kb">Ctrl B</span></td></tr>
+        <tr><td>Submit for scoring</td><td><span class="kb">Ctrl Enter</span></td></tr>
+        <tr><td>Save a checkpoint</td><td><span class="kb">Ctrl S</span></td></tr>
+        <tr><td>Undo and redo in any tool</td><td><span class="kb">Ctrl Z</span> <span class="kb">Ctrl Shift Z</span></td></tr>
+        <tr><td>Show shortcuts for this tool</td><td><span class="kb">Ctrl /</span></td></tr>
+        <tr><td>Switch tool tabs</td><td><span class="kb">Alt 1..9</span></td></tr>
+        <tr><td>Back out, close, return to workspace</td><td><span class="kb">Esc</span></td></tr>
+      </tbody></table></div></div>
+      <div class="pn"><div class="ph"><span>Slash commands (any tool, Tutor box)</span></div><div class="pb" style="gap:6px">
+        <div class="r"><span class="mono ac" style="width:90px">/hint</span><span class="mu">A nudge. Costs a few XP, count is logged.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/ask &lt;q&gt;</span><span class="mu">Ask about the current step.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/review</span><span class="mu">Tutor critiques the current draft.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/example</span><span class="mu">Short worked example of a similar problem.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/diff</span><span class="mu">Changes since the last checkpoint.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/reset</span><span class="mu">Restore the tool's starter state.</span></div>
+        <div class="r"><span class="mono ac" style="width:90px">/submit</span><span class="mu">Send the work to the Scorer.</span></div>
+      </div></div>
+      <div class="pn"><div class="ph"><span>Layout: three panes, plus focus mode</span></div><div class="pb"><div class="r" style="height:70px;gap:6px"><div class="card sp" style="height:100%;max-width:90px">Brief</div><div class="card sp" style="height:100%;border-color:#6B5320">Workspace (active tool)</div><div class="card sp" style="height:100%;max-width:90px">Tutor</div></div><span class="mu sm">Focus mode hides everything except the tool.</span></div></div>
+    </div>
+  </div>
+  <div class="sbar"><span>Every canvas also works with keyboard navigation, mouse and touch</span></div>
+</div>
+</section>
+<section class="board" id="p08"><h2 class="board-title"><i>08</i>Cross-cutting tools</h2>
+<div class="app" style="height:1100px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Cross-cutting tools</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Available everywhere · toolbar</span><h1 class="h1">Checkpoints, notepad, graveyard, Spec Pack, safety nets</h1></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="g2" style="gap:18px">
+      <div class="pn"><div class="ph"><span>Checkpoint history · PRD Builder</span><span class="kb">Ctrl S</span></div><div class="pb"><div class="r"><span class="dot ac"></span><b>cp3</b><span class="mu">14:02 · now</span><span class="sp"></span><button class="bt sm">Restore</button></div><div class="r"><span class="dot"></span><b>cp2</b><span class="mu">13:41</span><span class="sp"></span><button class="bt sm">Restore</button></div><div class="r"><span class="dot"></span><b>cp1</b><span class="mu">13:20</span><span class="sp"></span><button class="bt sm">Restore</button></div>
+        <div class="code"><span class="del">- Out of scope: (empty)</span><span class="add">+ Out of scope: Social sharing</span><span class="add">+ Risks: Notification permission is denied</span></div></div><div class="ft"><span>/diff shows changes since the last checkpoint</span><button class="bt sm">Compare cp1 to cp3</button></div></div>
+      <div class="pn"><div class="ph"><span>Prompt Notepad</span><span class="tag tu">Bonus tool</span></div><div class="pb" style="gap:8px"><div class="card"><div class="r"><b class="mono">P-014</b><span class="mu sm">12 Nov</span><span class="sp"></span><span class="tag ok">worked</span><span class="tag">cp3</span></div><p class="sm" style="margin-top:4px">Add a one-tap check-in button to the home screen. Do not touch the habit list. <span class="mu">Done when: A, B, C</span></p></div><div class="card"><div class="r"><b class="mono">P-013</b><span class="mu sm">12 Nov</span><span class="sp"></span><span class="tag ac">partly</span><span class="tag">cp2</span></div><p class="sm" style="margin-top:4px">Show a streak count under each habit name.</p></div></div><div class="ft"><span class="r"><button class="bt sm">Copy <span class="kb">Ctrl Shift C</span></button></span><button class="bt sm pr">Accountability check</button></div></div>
+    </div>
+    <div class="g2" style="gap:18px">
+      <div class="pn"><div class="ph"><span>Build Graveyard</span><span class="tag tu">Bonus tool</span></div><div class="pb"><div class="r"><span class="tag er">Retired</span><b>Social sharing</b><span class="mu sm">keep · archive · delete</span></div><div class="code">Remove the Social sharing feature completely. First list every file, import, route, style, table, dependency and env var related to it. Move files to D:\archive (outside the project)…</div><div class="c" style="gap:6px"><div class="r"><span class="cb on">✓</span>Routes and imports removed</div><div class="r"><span class="cb on">✓</span>Styles and packages removed</div><div class="r"><span class="cb"></span>Database table and env vars checked</div><div class="r"><span class="cb"></span>App runs, diff reviewed, removal committed alone</div></div></div></div>
+      <div class="pn"><div class="ph"><span>Spec Pack exporter</span><span class="tag">3 of 8 outputs</span></div><div class="pb"><div class="g2" style="gap:6px"><div class="r"><span class="cb on">✓</span>Pipeline sheet</div><div class="r"><span class="cb on">✓</span>PRD</div><div class="r"><span class="cb"></span>Stories and flow</div><div class="r"><span class="cb"></span>MVP list</div><div class="r"><span class="cb"></span>Schema (SQL)</div><div class="r"><span class="cb"></span>Architecture</div><div class="r"><span class="cb"></span>Wireframes</div><div class="r"><span class="cb"></span>Interview</div></div><div class="sm mu">Exports never include API keys.</div></div><div class="ft"><span>Format</span><span class="r"><button class="bt sm">Markdown</button><button class="bt sm pr">PDF</button></span></div></div>
+    </div>
+    <div class="g3" style="gap:18px">
+      <div class="pn" style="border-color:#6B5320"><div class="ph"><span>Secrets Scanner (background)</span><span class="tag ac">Warning</span></div><div class="pb"><div class="code">const KEY = "sk-live-<span class="hl er">9f2c1a7e…</span>"</div><p class="sm">This looks like an API key. Use a placeholder and an environment variable instead.</p><div class="r"><button class="bt sm">Replace with placeholder</button><button class="bt sm gh">Keep anyway</button></div></div></div>
+      <div class="pn"><div class="ph"><span>Notes</span><span class="kb">autosave</span></div><div class="pb"><div class="in" style="min-height:96px">Decision: no grace day in v1. Revisit after interview. Ask about reminder timing.</div><div class="r wr"><span class="tag">decision</span><span class="tag">question</span></div></div></div>
+      <div class="pn"><div class="ph"><span>Flashcards and quick quiz</span><span class="tag">2 of 5</span></div><div class="pb"><p class="b">Which of these is a scope leak?</p><div class="c" style="gap:6px"><div class="r card"><span class="rd"></span>"Primary user: students"</div><div class="r card" style="border-color:#2E5A41"><span class="rd on"></span>"Anyone can track anything"</div></div><div class="r"><button class="bt sm">Flip card</button><span class="sp"></span><button class="bt sm pr">Next</button></div></div></div>
+    </div>
+    <div class="pn"><div class="ph"><span>Progress and levels dashboard</span><span class="tag ac">Level 3</span></div><div class="pb"><div class="r" style="gap:6px"><span class="tag ok">1 Prompter</span><span class="tag ok">2 Builder</span><span class="tag ac">3 Architect</span><span class="tag">4 Guardian</span><span class="tag">5 Untangler</span><span class="tag">6 Shipper</span><span class="tag">7 Pro</span></div><div class="bar"><i style="width:48%"></i></div></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p09"><h2 class="board-title"><i>09</i>Phase 1: Mindset tools</h2>
+<div class="app" style="height:1000px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 1 · Mindset</span></span><span class="r"><span class="tag ok">Tutor ready</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 1 · Week 1 · Mindset and the AI mental model</span><h1 class="h1">Assumption Hunter, Hallucination Spotter, Manifesto Editor</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Assumption Hunter</span><span class="tab">2 Hallucination Spotter</span><span class="tab">3 Manifesto Editor</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="g2" style="gap:18px">
+      <div class="pn">
+        <div class="ph"><span>Assumption Hunter</span><span class="tag">Output: Assumption list</span></div>
+        <div class="pb">
+          <div class="card"><div class="lbl" style="margin-bottom:4px">Baseline prompt (sent to the Tutor)</div><p class="mono">build me an app</p></div>
+          <div class="lbl">AI response · click text to mark an assumption</div>
+          <div class="code" style="white-space:normal;line-height:1.7">I built a <span class="hl">React</span> to-do app with <span class="hl">local storage</span>, a <span class="hl">dark theme</span> and <span class="hl">no login</span>. Tasks have a title and a <span class="hl">due date</span>. It uses <span class="hl">Tailwind</span> and runs on <span class="hl">port 3000</span>.</div>
+          <div class="r"><div class="sp bar"><i style="width:60%"></i></div><span class="mono">6 / 10 found</span></div>
+          <div class="c" style="gap:5px"><div class="r"><span class="cb on">✓</span>It chose a framework without asking</div><div class="r"><span class="cb on">✓</span>It decided there are no user accounts</div><div class="r"><span class="cb on">✓</span>It chose where data is stored</div><div class="in mu" style="min-height:30px">Add an assumption you spotted…</div></div>
+        </div>
+        <div class="ft"><span>Tutor: "What did it never ask you?"</span><button class="bt sm pr">Submit <span class="kb" style="color:#17120A">Ctrl Enter</span></button></div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>Hallucination Spotter</span><span class="tag">Output: Annotated review</span></div>
+        <div class="pb">
+          <div class="lbl">AI answer with seeded mistakes · flag what is fake</div>
+          <div class="code"><span class="hl er">import { smartFormat } from "fast-date-utils-pro"</span>
+const d = new Date()
+const out = d.<span class="hl er">toHumanString()</span>("en-US")
+fetch("/api/users").then(r =&gt; r.json())
+<span class="hl ok">console.log(out)</span></div>
+          <div class="c" style="gap:6px">
+            <div class="card r"><span class="cb x">!</span><div class="sp"><b>Fake package</b><div class="sm mu">"fast-date-utils-pro" may not exist or may be a lookalike. Check the registry.</div></div></div>
+            <div class="card r"><span class="cb x">!</span><div class="sp"><b>Invented method</b><div class="sm mu">Date has no toHumanString.</div></div></div>
+            <div class="card r"><span class="cb"></span><div class="sp"><b>Outdated API?</b><div class="sm mu">Not flagged yet</div></div></div>
+          </div>
+          <div class="r"><span class="tag ac">2 of 3 seeded issues found</span></div>
+        </div>
+        <div class="ft"><span>Verify against official docs, not memory</span><button class="bt sm pr">Submit</button></div>
+      </div>
+    </div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Manifesto Editor · "How I'll work with AI"</span><span class="tag">Output: Personal manifesto (one page)</span></div>
+      <div class="pb" style="flex-direction:row;gap:18px">
+        <div class="c sp" style="gap:10px">
+          <div class="in" style="min-height:170px;line-height:1.6">I direct the AI; it does not direct me. Before I accept a change I read the diff and can explain it. I never paste secrets. I commit a working state before every new request, and when a chat gets foggy I restart with a summary.</div>
+          <div class="r"><span class="mu sm">64 / 250 words</span><div class="sp bar"><i style="width:26%"></i></div></div>
+          <div class="r wr"><span class="tag">Principle 1: AI doesn't read minds</span><span class="tag ok">Principle 3: small steps</span><span class="tag ok">Principle 4: understand first</span><span class="tag">Principle 7: security</span></div>
+        </div>
+        <div class="c" style="width:360px;flex:none">
+          <div class="lbl">Live feedback</div>
+          <div class="msg tu">Strong on verification. Where does "context is a resource" show up in how you work?</div>
+          <div class="msg tu">You mention secrets once. What do you do when you realize one was pasted?</div>
+          <div class="card" style="border-color:#6B5320"><span class="lbl ac">Micro-challenge</span><p class="sm">Cut one sentence that every developer would write. Keep the ones only you would.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p10"><h2 class="board-title"><i>10</i>Phase 2: Literacy tools (web and terminal)</h2>
+<div class="app" style="height:1300px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 2 · Developer literacy</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 2 · Weeks 2 to 3 · The web and the tools</span><h1 class="h1">Terminal, HTTP Explorer, Structure Explorer, Code Reader</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Terminal</span><span class="tab">2 HTTP</span><span class="tab">3 Structure</span><span class="tab">4 Code Reader</span><span class="tab">5 Git</span><span class="tab">6 Debug</span><span class="tab">7 Data and API</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="g2" style="gap:18px">
+      <div class="pn">
+        <div class="ph"><span>Terminal Sandbox</span><span class="tag">Output: Mission log</span></div>
+        <div class="pb">
+          <div class="r"><span class="tag ac">Mission 3 of 6</span><span>Make a folder, move into it, list it</span></div>
+          <div class="code" style="min-height:190px;color:#CBD3DE"><span class="mu">PS C:\Users\you\VibeCode&gt;</span> mkdir habits
+<span class="mu">    Directory: C:\Users\you\VibeCode</span>
+<span class="ok">d----   habits</span>
+<span class="mu">PS C:\Users\you\VibeCode&gt;</span> cd habits
+<span class="mu">PS C:\Users\you\VibeCode\habits&gt;</span> ls
+<span class="mu">PS C:\Users\you\VibeCode\habits&gt;</span> <span class="ac">█</span></div>
+          <div class="g2" style="gap:8px"><div class="card"><div class="lbl" style="margin-bottom:4px">PowerShell</div><span class="mono sm">ls  cd  mkdir  cat</span></div><div class="card"><div class="lbl" style="margin-bottom:4px">Git Bash / Mac</div><span class="mono sm">ls  cd  mkdir  cat</span></div></div>
+          <div class="card" style="border-color:#6A3A3A"><div class="r"><span class="tag er">Confirm</span><span class="sm">Remove-Item habits -Recurse will delete 3 files inside your workspace.</span></div><div class="r" style="margin-top:6px"><button class="bt sm er">Delete</button><button class="bt sm">Cancel</button></div></div>
+          <div class="card"><span class="lbl">Windows gotchas</span><p class="sm mu">Paths use backslashes. Line endings differ. AI-written commands often assume Mac or Linux.</p></div>
+        </div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>HTTP Explorer</span><span class="tag">Output: Request notebook</span></div>
+        <div class="pb">
+          <div class="r"><span class="tag ok">GET</span><div class="in mono sp">https://api.example.test/habits/42</div><button class="bt pr">Send</button></div>
+          <div class="r"><span class="tag ok">200 OK</span><span class="mu sm">84 ms · 312 B</span><span class="sp"></span><span class="tag">404</span><span class="tag">500</span><span class="tag">301</span></div>
+          <div class="lbl">Headers</div>
+          <div class="code">content-type: application/json
+cache-control: no-store</div>
+          <div class="lbl">Body</div>
+          <div class="code">{
+  "id": 42,
+  "name": "Read 20 pages",
+  "streak": 6
+}</div>
+          <div class="msg tu">Predict first: what status would you get if the id did not exist?</div>
+          <div class="r wr"><span class="tag">Request 1</span><span class="tag">Request 2</span><span class="tag ac">+ New</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="g2" style="gap:18px;flex:1;min-height:0">
+      <div class="pn">
+        <div class="ph"><span>Project Structure Explorer</span><span class="tag">Output: Labeled map</span></div>
+        <div class="pb" style="flex-direction:row;gap:16px">
+          <div class="code" style="width:250px;flex:none;line-height:1.8">▾ my-app
+  <span class="hl">package.json</span>
+  .env
+  README.md
+  ▾ src
+      App.jsx
+      index.css
+  ▸ node_modules</div>
+          <div class="c sp"><div class="lbl">What is package.json?</div><div class="card"><div class="r"><span class="rd on"></span>Lists dependencies and scripts</div></div><div class="card"><div class="r"><span class="rd"></span>Stores secrets</div></div><div class="card"><div class="r"><span class="rd"></span>Holds the database</div></div><div class="r wr"><span class="tag ok">Labeled 4 / 7</span><span class="tag er">.env: secrets, never shared</span></div></div>
+        </div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>Code Reader</span><span class="tag">Output: Explanation</span></div>
+        <div class="pb" style="flex-direction:row;gap:14px">
+          <div class="code sp" style="line-height:1.9"><span class="mu">1</span>  async function load() {
+<span class="mu">2</span>    const r = await fetch(url)
+<span class="mu">3</span>    <span class="hl">if (!r.ok) throw new Error()</span>
+<span class="mu">4</span>    return r.json()
+<span class="mu">5</span>  }</div>
+          <div class="c" style="width:300px;flex:none"><div class="lbl">Your explanation · line 3</div><div class="in" style="min-height:70px">Stops if the server answers with an error status.</div><div class="msg tu">What happens to the caller when this throws? Where is that caught?</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p11"><h2 class="board-title"><i>11</i>Phase 2: Git, Debug, Data tools</h2>
+<div class="app" style="height:1200px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 2 · Week 3</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 2 · Week 3 · Version control, debugging, data</span><h1 class="h1">Git Playground, Debug Lab, Data and API Lab</h1><div class="tabs" style="margin-top:8px"><span class="tab">1 Terminal</span><span class="tab">2 HTTP</span><span class="tab">3 Structure</span><span class="tab">4 Code Reader</span><span class="tab on">5 Git</span><span class="tab">6 Debug</span><span class="tab">7 Data and API</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="pn">
+      <div class="ph"><span>Git Playground · "Git is your undo button for AI mistakes"</span><span class="tag">Output: Practice repo</span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="cv sp" style="height:230px">
+          <div class="ln" style="left:52px;top:66px;width:440px;height:2px"></div>
+          <div class="ln" style="left:152px;top:66px;width:2px;height:70px"></div><div class="ln" style="left:152px;top:136px;width:200px;height:2px"></div><div class="ln" style="left:352px;top:70px;width:2px;height:66px;transform:none"></div>
+          <div class="cn" style="left:45px;top:60px"></div><div class="cn" style="left:145px;top:60px"></div><div class="cn" style="left:245px;top:60px"></div><div class="cn on" style="left:445px;top:60px"></div>
+          <div class="cn f" style="left:245px;top:130px"></div><div class="cn f" style="left:345px;top:130px"></div>
+          <span class="mono sm" style="position:absolute;left:30px;top:28px">a1 init</span><span class="mono sm" style="position:absolute;left:130px;top:28px">b2 habit list</span><span class="mono sm" style="position:absolute;left:230px;top:28px">c3 check-in</span><span class="mono sm ac" style="position:absolute;left:420px;top:28px">HEAD main</span>
+          <span class="mono sm tu" style="position:absolute;left:230px;top:158px">d4 streak</span><span class="mono sm tu" style="position:absolute;left:330px;top:158px">e5 experiment</span>
+          <span class="tag tu" style="position:absolute;left:20px;bottom:12px">branch: try-grace-day</span>
+        </div>
+        <div class="c" style="width:340px;flex:none"><div class="r wr"><button class="bt sm">commit</button><button class="bt sm">branch</button><button class="bt sm">revert</button><button class="bt sm pr">merge</button></div><div class="code">$ git revert e5
+[try-grace-day f6] Revert "experiment"</div><div class="msg tu">The experiment broke check-in. Which one command gets you back to a working state without losing history?</div></div>
+      </div>
+    </div>
+    <div class="g2" style="gap:18px;flex:1;min-height:0">
+      <div class="pn">
+        <div class="ph"><span>Debug Lab</span><span class="tag">Output: Bug reports</span></div>
+        <div class="pb">
+          <div class="r"><span class="tag er">Seeded bug</span><span>Streak never resets after a missed day</span></div>
+          <div class="c" style="gap:6px">
+            <div class="r"><span class="cb on">✓</span><b>1 Reproduce</b><span class="mu sm">Check in, skip a day, reopen</span></div>
+            <div class="r"><span class="cb on">✓</span><b>2 Isolate</b><span class="mu sm">resetStreak() is never called</span></div>
+            <div class="r"><span class="rd on"></span><b class="ac">3 Hypothesize</b></div>
+            <div class="in" style="min-height:48px">The date comparison uses strings, so "2026-11-9" sorts after "2026-11-10".</div>
+            <div class="r lock"><span class="cb"></span>4 Test</div><div class="r lock"><span class="cb"></span>5 Fix</div><div class="r lock"><span class="cb"></span>6 Confirm</div>
+          </div>
+          <div class="code"><span class="del">- if (last &lt; today) streak = 0</span><span class="add">+ if (daysBetween(last, today) &gt; 1) streak = 0</span></div>
+          <div class="r wr"><span class="tag">Console</span><span class="tag">Network</span><span class="tag">Stack trace</span></div>
+        </div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>Data and API Lab</span><span class="tag">Output: Notebook</span></div>
+        <div class="pb">
+          <div class="lbl">JSON to table</div>
+          <div class="code">[{"id":1,"name":"Read","streak":6},
+ {"id":2,"name":"Run","streak":2}]</div>
+          <table class="tbl"><thead><tr><th>id</th><th>name</th><th>streak</th></tr></thead><tbody><tr><td class="mono">1</td><td>Read</td><td>6</td></tr><tr><td class="mono">2</td><td>Run</td><td>2</td></tr></tbody></table>
+          <div class="r"><span class="tag ok">GET</span><div class="in mono sp">/mock/habits?limit=2</div><button class="bt pr">Call</button></div>
+          <div class="r wr"><span class="tag">API key = secret</span><span class="tag">Rate limit: 60/min</span><span class="tag ac">429 Too Many Requests</span></div>
+          <div class="msg tu">What would a table for "check-ins" need so each row points back at one habit?</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p12"><h2 class="board-title"><i>12</i>Phase 3: Pipeline, Stories, MVP</h2>
+<div class="app" style="height:1200px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 3 · Week 4</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 3 · Structuring ideas · Sessions 1, 3, 4</span><h1 class="h1">Idea to Spec Pipeline, Stories and Flow Mapper, MVP Cutter</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Pipeline</span><span class="tab">2 PRD (see lesson workspace)</span><span class="tab">3 Stories and flow</span><span class="tab">4 MVP Cutter</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="g2" style="gap:18px">
+      <div class="pn">
+        <div class="ph"><span>Idea to Spec Pipeline</span><span class="tag">Output: Pipeline sheet</span></div>
+        <div class="pb">
+          <div class="r" style="gap:6px"><span class="tag ok">1 Problem</span><span class="tag ac">2 Audience</span><span class="tag">3 Core feature</span><span class="tag">4 Scope</span><span class="tag">5 Success</span></div>
+          <label class="lbl" for="aud">Who exactly has this problem?</label>
+          <div class="in bad" id="aud" style="min-height:70px">Everyone who wants to build better habits.</div>
+          <div class="msg tu">"Everyone" is not a person. Name one person you could text today and what they did yesterday.</div>
+          <div class="g2" style="gap:8px"><div class="card"><span class="lbl">Problem clarity</span><div class="bar ok" style="margin-top:6px"><i style="width:80%"></i></div></div><div class="card"><span class="lbl">Audience specificity</span><div class="bar" style="margin-top:6px"><i style="width:25%"></i></div></div></div>
+        </div>
+        <div class="ft"><span>Seeds every later tool this week</span><button class="bt sm">Next step</button></div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>MVP Cutter</span><span class="tag">Output: Scoped MVP</span></div>
+        <div class="pb">
+          <div class="r"><span class="tag er">Cut the list in half</span><b>Keep 4 of 9</b><span class="mu sm">5 to cut</span></div>
+          <table class="tbl"><thead><tr><th>Feature</th><th>Value</th><th>Effort</th><th>Keep</th></tr></thead><tbody>
+            <tr><td>Add habit</td><td>High</td><td>Low</td><td><span class="cb on">✓</span></td></tr>
+            <tr><td>One-tap check-in</td><td>High</td><td>Low</td><td><span class="cb on">✓</span></td></tr>
+            <tr><td>Streak count</td><td>High</td><td>Med</td><td><span class="cb on">✓</span></td></tr>
+            <tr><td>Reminders</td><td>Med</td><td>Med</td><td><span class="cb"></span></td></tr>
+            <tr><td>Weekly summary</td><td>Low</td><td>Med</td><td><span class="cb"></span></td></tr>
+            <tr><td>Social sharing</td><td>Low</td><td>High</td><td><span class="cb"></span></td></tr>
+          </tbody></table>
+          <div class="msg tu">Stakeholder: "Reminders are the whole point! Cut anything else." Justify your core loop.</div>
+        </div>
+      </div>
+    </div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>User Stories and Flow Mapper</span><span class="tag">Output: Stories and flow</span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="c" style="width:420px;flex:none">
+          <div class="lbl">Stories</div>
+          <div class="card"><span class="mu">As a</span> student <span class="mu">I can</span> add a habit <span class="mu">so that</span> I track it daily. <span class="tag ok" style="margin-left:6px">Home → Add</span></div>
+          <div class="card"><span class="mu">As a</span> student <span class="mu">I can</span> check in with one tap <span class="mu">so that</span> it takes seconds. <span class="tag ok" style="margin-left:6px">Home</span></div>
+          <div class="card" style="border-color:#8A4444"><span class="mu">As a</span> student <span class="mu">I can</span> see my history <span class="mu">so that</span> I stay motivated. <span class="tag er" style="margin-left:6px">No screen</span></div>
+          <div class="c" style="gap:5px;margin-top:6px"><div class="r"><span class="cb on">✓</span>Every story maps to a screen: 2 of 3</div><div class="r"><span class="cb on">✓</span>Every screen reachable</div><div class="r"><span class="cb x">!</span>Dead end: Add habit has no way back</div></div>
+        </div>
+        <div class="cv sp" style="height:340px">
+          <div class="nd on" style="left:40px;top:130px;width:130px">Home<div class="mu sm">check-in</div></div>
+          <div class="nd" style="left:300px;top:50px;width:130px">Add habit</div>
+          <div class="nd" style="left:300px;top:210px;width:130px">Habit detail</div>
+          <div class="nd er" style="left:560px;top:130px;width:130px">History<div class="sm er">no story</div></div>
+          <div class="ln" style="left:170px;top:158px;width:50px;height:2px"></div><div class="ln" style="left:220px;top:76px;width:2px;height:84px"></div><div class="ln" style="left:220px;top:76px;width:80px;height:2px"></div>
+          <div class="ln" style="left:220px;top:158px;width:2px;height:80px"></div><div class="ln" style="left:220px;top:238px;width:80px;height:2px"></div>
+          <div class="ln" style="left:430px;top:238px;width:70px;height:2px"></div><div class="ln" style="left:500px;top:158px;width:2px;height:82px"></div><div class="ln" style="left:500px;top:158px;width:60px;height:2px"></div>
+          <span class="mono sm mu" style="position:absolute;left:228px;top:56px">tap +</span><span class="mono sm mu" style="position:absolute;left:228px;top:216px">tap habit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p13"><h2 class="board-title"><i>13</i>Phase 3: Data Modeler, Wireframe Board</h2>
+<div class="app" style="height:1200px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 3 · Week 4</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 3 · Structuring ideas · Sessions 5 and 7</span><h1 class="h1">Data Modeler and Wireframe Board</h1><div class="tabs" style="margin-top:8px"><span class="tab on">5 Data Modeler</span><span class="tab">7 Wireframe Board</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:18px;flex:1;min-height:0">
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Data Modeler</span><span class="r"><span class="tag">Output: Schema</span><button class="bt sm">Export SQL</button></span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="cv sp" style="height:420px">
+          <div class="ent" style="left:30px;top:40px"><b>users</b><div><span>id</span><span class="ac">PK</span></div><div><span>email</span><span class="mu">text</span></div><div><span>created_at</span><span class="mu">timestamp</span></div></div>
+          <div class="ent" style="left:300px;top:40px"><b>habits</b><div><span>id</span><span class="ac">PK</span></div><div><span>user_id</span><span class="tu">FK</span></div><div><span>name</span><span class="mu">text</span></div><div><span>daily_target</span><span class="mu">int</span></div></div>
+          <div class="ent" style="left:300px;top:240px"><b>check_ins</b><div><span>id</span><span class="ac">PK</span></div><div><span>habit_id</span><span class="tu">FK</span></div><div><span>day</span><span class="mu">date</span></div></div>
+          <div class="ent" style="left:570px;top:140px;border-color:#8A4444"><b>tags</b><div><span>label</span><span class="mu">text</span></div></div>
+          <div class="ln" style="left:240px;top:90px;width:60px;height:2px"></div><span class="mono sm ac" style="position:absolute;left:246px;top:70px">1</span><span class="mono sm ac" style="position:absolute;left:282px;top:70px">n</span>
+          <div class="ln" style="left:405px;top:176px;width:2px;height:64px"></div>
+        </div>
+        <div class="c" style="width:360px;flex:none">
+          <div class="lbl">Automatic checks</div>
+          <div class="r"><span class="cb on">✓</span>Primary keys on users, habits, check_ins</div>
+          <div class="r"><span class="cb x">!</span>tags is an orphan table</div>
+          <div class="r"><span class="cb x">!</span>tags and habits is many-to-many: needs a join table</div>
+          <div class="r"><span class="cb on">✓</span>Names are clear and consistent</div>
+          <div class="msg tu">What happens to a user's habits and check-ins when the user is deleted?</div>
+          <div class="r wr"><button class="bt sm">+ Entity</button><button class="bt sm">+ Field</button><button class="bt sm">Link</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Wireframe Board</span><span class="tag">Output: Wireframe set</span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="c" style="width:150px;flex:none"><div class="lbl">Blocks</div><div class="card">Header</div><div class="card">List</div><div class="card">Card</div><div class="card">Form</div><div class="card">Button</div></div>
+        <div class="cv sp" style="height:390px">
+          <div class="wf" style="left:40px;top:25px"><span class="lbl">Home</span><div class="blk">Header: today</div><div class="blk">Habit card · Read · streak 6</div><div class="blk">Habit card · Run · streak 2</div><div class="blk" style="border-color:var(--ac);color:var(--ac)">Button: check in</div></div>
+          <div class="wf" style="left:290px;top:25px"><span class="lbl">Add habit</span><div class="blk">Form: name</div><div class="blk">Form: daily target</div><div class="blk" style="border-color:var(--ac);color:var(--ac)">Button: save</div></div>
+          <div class="wf" style="left:540px;top:25px;opacity:.5;border-style:dashed"><span class="lbl">History (not drawn)</span></div>
+        </div>
+        <div class="c" style="width:300px;flex:none"><div class="lbl">Checks</div><div class="r"><span class="cb x">!</span>History screen has no wireframe</div><div class="r"><span class="cb on">✓</span>Check-in action is on Home</div><div class="r"><span class="cb on">✓</span>Matches the flow map</div><div class="msg tu">Attach these to a prompt later. Which block would the AI most likely guess wrong?</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p14"><h2 class="board-title"><i>14</i>Phase 3: Stack Explorer and Stack Chooser</h2>
+<div class="app" style="height:1300px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 3 · Week 4</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 3 · Session 6 · Learn the landscape, then decide</span><h1 class="h1">Stack Primer, Stack Chooser, Architecture one-pager</h1><div class="tabs" style="margin-top:8px"><span class="tab on">A Stack Explorer</span><span class="tab">A Quick check</span><span class="tab lock">B Stack Chooser (locked)</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div class="pn">
+      <div class="ph"><span>Layer cards</span><span class="r"><span class="tag ac">Frontend</span><span class="tag">Backend</span><span class="tag">Database</span><span class="tag">Auth</span><span class="tag">Hosting</span><span class="tag">Extras</span></span></div>
+      <div class="pb"><div class="g4">
+        <div class="card c" style="gap:5px"><b>Plain HTML, CSS, JS</b><span class="sm mu">Does: pages with no build step</span><span class="sm">Learning curve: low · AI familiarity: high</span><span class="sm">Cost: free</span><span class="sm er">Avoid when: many interactive screens</span></div>
+        <div class="card c" style="gap:5px;border-color:#6B5320"><b>React</b><span class="sm mu">Does: component-based UIs</span><span class="sm">Learning curve: medium · AI familiarity: very high</span><span class="sm">Cost: free</span><span class="sm er">Avoid when: a static content site</span></div>
+        <div class="card c" style="gap:5px"><b>Next.js</b><span class="sm mu">Does: React plus routing and server code</span><span class="sm">Learning curve: medium · AI familiarity: high</span><span class="sm">Cost: free, host varies</span><span class="sm er">Avoid when: you need a tiny page</span></div>
+        <div class="card c" style="gap:5px"><b>Vue</b><span class="sm mu">Does: approachable component UIs</span><span class="sm">Learning curve: low to medium · AI familiarity: high</span><span class="sm">Cost: free</span><span class="sm er">Avoid when: your team knows only React</span></div>
+      </div></div>
+    </div>
+    <div class="g3" style="gap:16px">
+      <div class="pn"><div class="ph"><span>Ready-made combos</span></div><div class="pb" style="gap:6px"><div class="card"><b>All-JS</b> <span class="mu sm">Next.js · Postgres · managed auth</span><div class="sm mu">Best for: first full-stack app</div></div><div class="card"><b>Split</b> <span class="mu sm">React + Node API</span><div class="sm mu">Watch out for: two deploys</div></div><div class="card"><b>Python API</b> <span class="mu sm">+ React frontend</span></div><div class="card"><b>Static + hosted backend</b></div></div></div>
+      <div class="pn"><div class="ph"><span>Same page, three ways</span></div><div class="pb"><div class="g3" style="gap:6px"><div class="code" style="font-size:10px">&lt;button&gt;
+ check in
+&lt;/button&gt;</div><div class="code" style="font-size:10px">&lt;Button
+ onClick=
+ {go}/&gt;</div><div class="code" style="font-size:10px">&lt;button
+ @click=
+ "go"&gt;</div></div><div class="sm mu">Plain, React, Vue. Spot what changes and what stays.</div></div></div>
+      <div class="pn"><div class="ph"><span>Compare mode</span></div><div class="pb"><div class="r"><span class="tag ac">React</span><span class="mu">vs</span><span class="tag">Vue</span></div><table class="tbl"><tbody><tr><td>Learning curve</td><td>Med</td><td>Low</td></tr><tr><td>AI familiarity</td><td>Very high</td><td>High</td></tr><tr><td>Docs</td><td>Great</td><td>Great</td></tr><tr><td>Lock-in</td><td>Low</td><td>Low</td></tr><tr><td>Community</td><td>Largest</td><td>Large</td></tr></tbody></table></div></div>
+    </div>
+    <div class="g2" style="gap:16px">
+      <div class="pn"><div class="ph"><span>Which stack fits?</span><span class="tag">Scenario 2 of 6</span></div><div class="pb"><div class="r wr"><span class="tag">Blog</span><span class="tag ac">Online store</span><span class="tag">Chat app</span><span class="tag">Dashboard</span><span class="tag">Simple game</span><span class="tag">Booking site</span></div><div class="in">Next.js + Postgres + hosted checkout <span class="mu">▾</span></div><div class="msg tu">Good pick. Why not plain HTML here? What breaks when carts and accounts arrive?</div><div class="r"><span class="tag">Ask anything</span><span class="sm mu">"What is an ORM?" explained in plain words</span></div></div></div>
+      <div class="pn"><div class="ph"><span>Quick check to unlock Part B</span><span class="tag ac">3 of 5 correct</span></div><div class="pb"><p class="b">Which layer stores data permanently?</p><div class="c" style="gap:6px"><div class="card r"><span class="rd"></span>Frontend</div><div class="card r" style="border-color:#2E5A41"><span class="rd on"></span>Database</div></div><div class="r"><div class="sp bar"><i style="width:60%"></i></div><span class="mu sm">Pass to unlock</span></div></div></div>
+    </div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Part B · Stack Chooser</span><span class="r"><span class="tag">Output: Architecture one-pager</span><span class="tag">Unlocked after Part A</span></span></div>
+      <div class="pb"><table class="tbl"><thead><tr><th style="width:130px">Category</th><th style="width:170px">Choice</th><th>Why this, why not the alternative</th></tr></thead><tbody>
+        <tr><td>Frontend</td><td>React</td><td>AI knows it best. Not plain JS: many screens with state.</td></tr>
+        <tr><td>Database</td><td>Hosted Postgres</td><td>Relational data. Not a document store: habits link to check-ins.</td></tr>
+        <tr><td>Auth</td><td>Managed provider</td><td>Never roll your own.</td></tr>
+        <tr><td>Hosting</td><td><span class="mu">Pick one…</span></td><td class="mu">Required</td></tr>
+      </tbody></table><div class="msg tu">You picked a message queue for a habit tracker. What problem does it solve for you today?</div></div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p15"><h2 class="board-title"><i>15</i>Phase 3: Interview the AI and Spec Pack</h2>
+<div class="app" style="height:1200px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 3 · Week 4</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 3 · Session 8 · The most live session of the week</span><h1 class="h1">Interview the AI, then the Week 4 Spec Pack review</h1><div class="tabs" style="margin-top:8px"><span class="tab on">A AI interviews you</span><span class="tab">B You interview the AI</span><span class="tab">C Summary</span><span class="tab">Milestone</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div class="g2" style="gap:16px">
+      <div class="pn"><div class="ph"><span>Part A · The Tutor interviews you</span><span class="tag tu">Interviewer</span></div><div class="pb"><div class="msg tu">Question 4: A user misses three days. What do they see when they come back?</div><div class="msg me">They see their streak at zero.</div><div class="msg tu">Is that what you want a returning user to feel? Your PRD says nothing about it.</div><div class="in mu">Answer the next question…</div><div class="r wr"><span class="tag ac">Gap found: missed-day behavior</span><span class="tag">Assumption: one device</span></div></div><div class="ft"><span>Transcript saved</span><span class="mono">4 of 8 questions</span></div></div>
+      <div class="pn"><div class="ph"><span>Part B · You interview a client</span><span class="tag tu">Stakeholder</span></div><div class="pb"><div class="msg me">What happens when someone forgets to check in?</div><div class="msg tu">"We lose them. Honestly, that's the whole business problem."</div><div class="in mu">Ask a follow-up…</div><div class="lbl">Hidden needs found</div><div class="c" style="gap:5px"><div class="r"><span class="cb on">✓</span>Reminders matter more than stats</div><div class="r"><span class="cb on">✓</span>Must work with one hand</div><div class="r"><span class="cb"></span>? ? ?</div><div class="r"><span class="cb"></span>? ? ?</div></div><span class="tag ac">2 of 4 found</span></div></div>
+    </div>
+    <div class="pn"><div class="ph"><span>Part C · Final spec summary</span><span class="tag">Output: Transcript and spec summary</span></div><div class="pb" style="flex-direction:row;gap:16px"><div class="c sp"><span class="lbl">Yours</span><div class="in" style="min-height:120px">StreakBoard targets students with 3 to 5 habits. Reminders matter most. Missed days reset streaks; grace days are out for v1. Single device only.</div></div><div class="c sp"><span class="lbl">AI-generated (for comparison)</span><div class="card" style="min-height:120px">Target: students. Core loop: add habit, check in, see streak. Open: reminder timing, missed-day policy, multi-device. Out of scope: social, coaching.</div></div></div></div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Week 4 final milestone · Spec Pack</span><span class="r"><span class="tag er">Critic found 2 contradictions</span><span class="tag ac">Mastery score 81</span></span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="g2 sp" style="gap:6px;align-content:start"><div class="r"><span class="cb on">✓</span>Pipeline sheet</div><div class="r"><span class="cb on">✓</span>PRD</div><div class="r"><span class="cb on">✓</span>Stories and flow</div><div class="r"><span class="cb on">✓</span>MVP list</div><div class="r"><span class="cb on">✓</span>Schema</div><div class="r"><span class="cb on">✓</span>Architecture one-pager</div><div class="r"><span class="cb on">✓</span>Wireframes</div><div class="r"><span class="cb on">✓</span>Interview and summary</div></div>
+        <div class="c" style="width:480px;flex:none"><div class="card" style="border-color:#6A3A3A"><span class="lbl er">Contradiction</span><p class="sm">PRD says reminders are nice-to-have. The interview says they matter most.</p></div><div class="card" style="border-color:#6A3A3A"><span class="lbl er">Contradiction</span><p class="sm">Schema has no table for reminder times.</p></div><div class="r"><button class="bt">Export Spec Pack</button><button class="bt pr">Pass Week 4 and unlock Week 5</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p16"><h2 class="board-title"><i>16</i>Phase 4: Prompting tools</h2>
+<div class="app" style="height:1300px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 4 · Week 5</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 4 · Week 5 · Prompting mastery</span><h1 class="h1">Prompt Anatomy Builder, Prompt Gauntlet, Rules File Editor, Prompt Library</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Anatomy</span><span class="tab">2 Gauntlet</span><span class="tab">3 Rules file</span><span class="tab">4 Library</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div class="pn">
+      <div class="ph"><span>Prompt Anatomy Builder</span><span class="tag">Output: Structured prompt</span></div>
+      <div class="pb" style="flex-direction:row;gap:16px">
+        <div class="c sp" style="gap:6px">
+          <div class="r"><span class="tag ok" style="width:140px">1 Role and goal</span><div class="in sp good">Building StreakBoard, a habit tracker for students</div></div>
+          <div class="r"><span class="tag ok" style="width:140px">2 Context</span><div class="in sp good">React, Postgres. See PRD.md and schema.sql</div></div>
+          <div class="r"><span class="tag ok" style="width:140px">3 Task</span><div class="in sp good">Add a one-tap check-in button on Home</div></div>
+          <div class="r"><span class="tag ok" style="width:140px">4 Constraints</span><div class="in sp good">Do not touch the habit list or styles</div></div>
+          <div class="r"><span class="tag" style="width:140px">5 Examples</span><div class="in sp mu">Point to a similar component…</div></div>
+          <div class="r"><span class="tag ok" style="width:140px">6 Acceptance</span><div class="in sp good">Done when: tap adds today's check-in, streak updates</div></div>
+          <div class="r"><span class="tag" style="width:140px">7 Output format</span><div class="in sp mu">Plan first, then a diff only…</div></div>
+        </div>
+        <div class="c" style="width:480px;flex:none"><span class="lbl">Live preview · 5 of 7 parts</span><div class="code" style="white-space:pre-wrap;min-height:210px">GOAL  Building StreakBoard…
+CONTEXT  React, Postgres. See PRD.md…
+TASK  Add a one-tap check-in button
+DO NOT  touch the habit list or styles
+DONE WHEN  tap adds today's check-in</div></div>
+      </div>
+    </div>
+    <div class="pn">
+      <div class="ph"><span>Prompt Gauntlet · same feature, five prompts, run against the Tutor</span><span class="tag">Output: Comparison report</span></div>
+      <div class="pb"><div class="g4" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+        <div class="card c" style="gap:5px"><b>L1 Lazy</b><span class="mono sm mu">add a button</span><span class="tag er">Correct 2</span><span class="tag er">Fit 1</span></div>
+        <div class="card c" style="gap:5px"><b>L2 Vague</b><span class="mono sm mu">add a nice check-in button</span><span class="tag er">Correct 3</span><span class="tag er">Fit 2</span></div>
+        <div class="card c" style="gap:5px"><b>L3 Scoped</b><span class="mono sm mu">+ one file, one behavior</span><span class="tag ac">Correct 6</span><span class="tag ac">Fit 5</span></div>
+        <div class="card c" style="gap:5px"><b>L4 Constrained</b><span class="mono sm mu">+ constraints, example</span><span class="tag ok">Correct 8</span><span class="tag ok">Fit 8</span></div>
+        <div class="card c" style="gap:5px;border-color:#2E5A41"><b>L5 Excellent</b><span class="mono sm mu">all 7 parts</span><span class="tag ok">Correct 9</span><span class="tag ok">Fit 9</span></div>
+      </div><div class="g2" style="gap:10px"><div class="code" style="min-height:90px">L1 output
+&lt;button&gt;Check in&lt;/button&gt;  (new file, new styles, new state library)</div><div class="code" style="min-height:90px">L5 output
+Plan: edit Home.jsx only. Diff: +12 lines. Uses existing Button.</div></div><div class="r"><span class="tag">Maintainability scored side by side</span></div></div>
+    </div>
+    <div class="g2" style="gap:16px;flex:1;min-height:0">
+      <div class="pn"><div class="ph"><span>Rules File Editor</span><span class="tag">Output: Rules file</span></div><div class="pb"><div class="code">CLAUDE.md
+- Stack: React, Postgres, managed auth
+- Follow existing patterns in src/components
+- Never edit files outside the task
+- Run tests before saying done</div><div class="c" style="gap:6px"><div class="r"><span class="tag er">Lint</span><span class="sm">"Keep it clean" is vague. Say what clean means.</span></div><div class="r"><span class="tag ac">Lint</span><span class="sm">Add a Do not section for secrets.</span></div></div></div></div>
+      <div class="pn"><div class="ph"><span>Prompt Library</span><span class="r"><span class="tag">search</span><button class="bt sm pr">+ Save</button></span></div><div class="pb" style="gap:6px"><div class="card r"><b class="sp">Feature request</b><span class="tag">template</span></div><div class="card r"><b class="sp">Bug report</b><span class="tag">symptom, expected, actual</span></div><div class="card r"><b class="sp">Refactor</b><span class="tag">template</span></div><div class="card r"><b class="sp">Code review</b><span class="tag">critic mode</span></div><div class="card r"><b class="sp">Explain like I'm new</b><span class="tag">template</span></div><div class="card r"><b class="sp">Security review</b><span class="tag">auditor mode</span></div></div></div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p17"><h2 class="board-title"><i>17</i>Phase 5: Workflow tools</h2>
+<div class="app" style="height:1300px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 5 · Week 6</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 5 · Week 6 · The vibe coding workflow</span><h1 class="h1">Build Loop Tracker, Diff Reviewer, Handoff Notes, Test Writer</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Build Loop</span><span class="tab">2 Diff Reviewer</span><span class="tab">3 Handoff Notes</span><span class="tab">4 Test Writer</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div class="pn">
+      <div class="ph"><span>Build Loop Tracker · "Add one-tap check-in"</span><span class="tag">Output: Loop log</span></div>
+      <div class="pb"><div class="g4" style="grid-template-columns:repeat(8,minmax(0,1fr));gap:6px">
+        <div class="card c" style="gap:3px"><span class="cb on">✓</span><b class="sm">1 Pick a slice</b></div>
+        <div class="card c" style="gap:3px"><span class="cb on">✓</span><b class="sm">2 Plan</b></div>
+        <div class="card c" style="gap:3px"><span class="cb on">✓</span><b class="sm">3 Build</b></div>
+        <div class="card c" style="gap:3px"><span class="cb on">✓</span><b class="sm">4 Run it</b></div>
+        <div class="card c" style="gap:3px;border-color:var(--ac)"><span class="rd on"></span><b class="sm ac">5 Review diff</b></div>
+        <div class="card c lock" style="gap:3px"><span class="cb"></span><b class="sm">6 Fix or accept</b></div>
+        <div class="card c lock" style="gap:3px"><span class="cb"></span><b class="sm">7 Commit</b></div>
+        <div class="card c lock" style="gap:3px"><span class="cb"></span><b class="sm">8 Repeat</b></div>
+      </div><div class="g2" style="gap:10px"><div class="in" style="min-height:56px">Step 4 note: tapped it twice, got two check-ins for one day.</div><div class="msg tu">Never start a new change from a broken state. Is this slice working?</div></div></div>
+    </div>
+    <div class="g2" style="gap:16px">
+      <div class="pn"><div class="ph"><span>Diff Reviewer</span><span class="tag">Output: Review notes</span></div><div class="pb"><div class="code"><span class="mu">Home.jsx</span>
+<span class="add">+ function checkIn(id) { api.post("/checkins", { id }) }</span><span class="mu">api.js</span>
+<span class="del">- const BASE = "http://localhost:3000"</span><span class="add">+ const BASE = "https://prod.example.test"</span><span class="mu">.env</span>
+<span class="add">+ SECRET_KEY=<span class="hl er">abc123</span></span></div><div class="c" style="gap:6px"><div class="r"><span class="tag er">Risk</span><span class="sm">Secret committed in .env (rotate it)</span></div><div class="r"><span class="tag ac">Unscoped</span><span class="sm">api.js was not part of the task. Ask why.</span></div></div><div class="r"><button class="bt er">Reject</button><button class="bt">Request changes</button><button class="bt pr">Approve</button></div></div></div>
+      <div class="pn"><div class="ph"><span>Handoff Notes Generator</span><span class="tag">Output: PROGRESS file</span></div><div class="pb"><div class="code" style="white-space:pre-wrap">PROGRESS.md
+Done: add habit, check-in button
+Next: streak reset after a missed day
+Decisions: no grace day in v1
+Known issues: double check-in on rapid taps
+Do not touch: auth, habit list styles</div><div class="r"><button class="bt">Generate from loop log</button><button class="bt pr">Save to workspace</button></div><span class="sm mu">The AI reads this at the start of each fresh session.</span></div></div>
+    </div>
+    <div class="pn" style="flex:1">
+      <div class="ph"><span>Test Writer · behavior tests before the feature</span><span class="tag">Output: Test list</span></div>
+      <div class="pb" style="flex-direction:row;gap:16px"><div class="c sp" style="gap:6px"><div class="r card"><span class="cb on">✓</span>Tapping check-in adds one entry for today</div><div class="r card"><span class="cb on">✓</span>Tapping twice still leaves one entry</div><div class="r card"><span class="cb"></span>Streak resets after a missed day</div><div class="in mu">Add a behavior test…</div></div><div class="c" style="width:420px;flex:none"><div class="msg tu">Good: tests describe behavior, not code. What should happen at midnight?</div><div class="r wr"><span class="tag ok">2 written</span><span class="tag">Edge cases: 0</span></div></div></div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p18"><h2 class="board-title"><i>18</i>Phase 6: Full-stack tools</h2>
+<div class="app" style="height:1400px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 6 · Weeks 7 and 8</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 6 · Full-stack building · concept, plan, build with AI, review, harden</span><h1 class="h1">Components, API, Schema and migrations, Auth, Payments</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Components</span><span class="tab">2 API</span><span class="tab">3 Schema</span><span class="tab">4 Auth</span><span class="tab">5 Payments</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+    <div class="g2" style="gap:16px">
+      <div class="pn">
+        <div class="ph"><span>Component Playground</span><span class="tag">Output: Components</span></div>
+        <div class="pb"><div class="r wr"><span class="tag ok">Loaded</span><span class="tag">Loading</span><span class="tag">Error</span><span class="tag">Empty</span><span class="sp"></span><span class="tag">390 px</span><span class="tag ac">1280 px</span></div>
+          <div class="g2" style="gap:10px"><div class="card c" style="gap:6px"><b>Read 20 pages</b><span class="mu sm">Streak 6</span><button class="bt sm pr">Check in</button></div><div class="card c" style="gap:8px"><div class="sk" style="width:70%"></div><div class="sk" style="width:40%"></div><div class="sk" style="width:30%;height:26px"></div><span class="sm mu">Loading state</span></div></div>
+          <div class="card" style="border-color:#6A3A3A"><span class="tag er">Error state</span> <span class="sm">Could not load habits.</span> <button class="bt sm">Retry</button></div>
+          <div class="code">&lt;HabitCard name={h.name} streak={h.streak} /&gt;</div></div>
+      </div>
+      <div class="pn">
+        <div class="ph"><span>API Builder and Tester</span><span class="tag">Output: API spec</span></div>
+        <div class="pb"><table class="tbl"><thead><tr><th>Method</th><th>Route</th><th>Validates</th></tr></thead><tbody><tr><td><span class="tag ok">GET</span></td><td class="mono">/habits</td><td>auth</td></tr><tr><td><span class="tag ac">POST</span></td><td class="mono">/habits</td><td>name, target</td></tr><tr><td><span class="tag ac">POST</span></td><td class="mono">/checkins</td><td>habit_id, owner</td></tr></tbody></table>
+          <div class="r"><span class="tag ac">POST</span><div class="in mono sp">/habits</div><button class="bt pr">Test</button></div>
+          <div class="code">{ "name": "" }</div>
+          <div class="r"><span class="tag er">400</span><span class="sm">name is required. Server-side validation works.</span></div></div>
+      </div>
+    </div>
+    <div class="g3" style="gap:16px;flex:1;min-height:0">
+      <div class="pn"><div class="ph"><span>Schema and Migration Lab</span><span class="tag">Migration plan</span></div><div class="pb"><div class="r"><span class="tag er">Unsafe</span><span class="sm">"Just change the schema"</span></div><div class="code"><span class="add">+ ALTER TABLE habits ADD COLUMN reminder_at time;</span></div><div class="c" style="gap:5px"><div class="r"><span class="cb on">✓</span>Up migration written</div><div class="r"><span class="cb on">✓</span>Down migration written</div><div class="r"><span class="cb"></span>Seed data updated</div><div class="r"><span class="cb"></span>Backup taken first</div></div></div></div>
+      <div class="pn"><div class="ph"><span>Auth Flow Simulator</span><span class="tag">Auth checklist</span></div><div class="pb"><div class="r wr"><span class="tag ok">Sign up</span><span class="tag ok">Login</span><span class="tag er">Reset</span></div><div class="c" style="gap:5px"><div class="r"><span class="cb on">✓</span>Provider handles passwords</div><div class="r"><span class="cb on">✓</span>Session expires</div><div class="r"><span class="cb x">!</span>Reset link never expires</div><div class="r"><span class="cb"></span>User A cannot read User B's data</div></div><div class="msg tu">Authentication is who you are. Authorization is what you may do. Which is broken here?</div></div></div>
+      <div class="pn"><div class="ph"><span>Payment Sandbox</span><span class="tag">Test mode</span></div><div class="pb"><div class="card r"><span class="tag ac">TEST</span><span>Hosted checkout · never raw card data</span></div><div class="c" style="gap:5px"><div class="r"><span class="dot ok"></span>checkout.session.completed</div><div class="r"><span class="dot ok"></span>Webhook received (200)</div><div class="r"><span class="dot er"></span>Signature check skipped</div></div><div class="code">premium = true  <span class="mu">// set only from the webhook</span></div></div></div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="board" id="p19"><h2 class="board-title"><i>19</i>Phase 0: Orientation (install, accounts, project, baseline)<span class="nw">New</span></h2>
+<div class="app" style="height:1200px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 0 · Orientation</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 0 · Pre-week · Get set up and pick a project you care about</span><h1 class="h1">Install tools, Accounts, Learning project, Baseline challenge</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Install tools</span><span class="tab">2 Accounts</span><span class="tab">3 Learning project</span><span class="tab">4 Baseline challenge</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Install checklist</span><span class="tag">Output: Setup log</span></div><div class="pb"><table class="tbl"><thead><tr><th>Tool</th><th>Status</th><th></th></tr></thead><tbody><tr><td><b>Code editor or AI coding tool</b><div class="mu sm">Claude, Claude Code, Cursor or similar</div></td><td><span class="tag ok">Detected</span></td><td class="mu sm">Editor found</td></tr><tr><td><b>Node.js</b><div class="mu sm">Runs your app on this PC</div></td><td><span class="tag ok">Detected</span></td><td class="mu sm">LTS version</td></tr><tr><td><b>Git</b><div class="mu sm">Your undo button for AI mistakes</div></td><td><span class="tag er">Not found</span></td><td><button class="bt sm pr">Guided install</button></td></tr><tr><td><b>Terminal</b><div class="mu sm">Windows Terminal with PowerShell</div></td><td><span class="tag ok">Ready</span></td><td class="mu sm">Default</td></tr></tbody></table><div class="card c" style="gap:4px"><span class="b">Windows heads-up</span><span class="mu sm">SmartScreen or antivirus may warn about installers. The guide shows exactly what to click and how to check the publisher.</span></div><div class="r"><div class="bar ok sp"><i style="width:75%"></i></div><span class="sm mu">3 of 4 ready</span></div></div></div><div class="pn" style=""><div class="ph"><span>Accounts and workspace</span><span class="tag">Output: Accounts checklist</span></div><div class="pb"><div class="c" style="gap:6px"><div class="step done"><span class="n">✓</span><span class="sp">GitHub account</span><span class="tag ok">Created</span></div><div class="step done"><span class="n">✓</span><span class="sp">Two-factor on GitHub</span><span class="tag ok">On</span></div><div class="step on"><span class="n">3</span><span class="sp">Hosting account (free tier)</span><span class="tag ac">Needed in Week 11</span></div><div class="step"><span class="n">4</span><span class="sp">AI keys</span><span class="tag">Set in Settings</span></div></div><div class="c" style="gap:6px"><span class="lbl">Workspace folder</span><div class="r"><div class="in mono sp">C:\Users\you\VibeCode</div><button class="bt">Browse</button></div><span class="mu sm">The sandbox terminal never leaves this folder.</span></div><div class="msg tu">Why two-factor now? GitHub will hold your whole history. If someone takes the account, they take every project.</div></div></div></div><div class="g2"><div class="pn" style=""><div class="ph"><span>Pick your learning project</span><span class="tag">Output: Project card</span></div><div class="pb"><div class="g3" style="gap:10px"><div class="opt on"><span class="b">Habit tracker</span><span class="mu sm">One loop, one user, a clear data model</span><span class="tag ac" style="align-self:flex-start">Chosen</span></div><div class="opt"><span class="b">Mini store</span><span class="mu sm">Products, cart, hosted checkout</span></div><div class="opt"><span class="b">Link-in-bio page</span><span class="mu sm">Small, fast to ship, good first deploy</span></div><div class="opt"><span class="b">Game</span><span class="mu sm">State, rules and lots of edge cases</span></div><div class="opt"><span class="b">Community board</span><span class="mu sm">Users, posts and moderation</span></div><div class="opt" style="border-style:dashed"><span class="b">Your own idea</span><span class="mu sm">Describe it in one line</span></div></div><div class="g2" style="gap:10px"><div class="c" style="gap:4px"><span class="lbl">Project name</span><div class="in">StreakBoard</div></div><div class="c" style="gap:4px"><span class="lbl">Why do you care about it?</span><div class="in">I keep dropping habits after a week.</div></div></div><div class="msg tu">Pick something you would use this week. Motivation is the real fuel, and this project evolves through all 12 weeks.</div></div></div><div class="pn" style=""><div class="ph"><span>Baseline challenge</span><span class="tag">Output: Baseline snapshot</span></div><div class="pb"><div class="r wr"><span class="tag ac">Zero context on purpose</span><span class="tag">Sent to the Tutor as the AI under test</span></div><div class="c" style="gap:4px"><span class="lbl">Baseline prompt</span><div class="in mono">build me an app</div></div><div class="card c" style="gap:6px"><div class="r"><span class="dot ok"></span><b>Baseline v1 saved</b><span class="sp"></span><span class="mu sm">12 Nov · 14:11</span></div><div class="code" style="font-size:11px">src/App.jsx
+src/components/TodoList.jsx
+src/index.css
+package.json  <span class="mu">+ 10 more files</span></div><div class="r wr"><span class="tag">0 questions asked</span><span class="tag">14 files</span><span class="tag tu">Assumptions: to be listed</span></div></div><div class="r"><span class="tag er">Locked until Week 12</span><span class="sp"></span><button class="bt">Open in Assumption Hunter</button><button class="bt pr">Run baseline</button></div><span class="mu sm">You redo this exact prompt in Week 12 and compare the two results side by side.</span></div></div></div><div class="pn"><div class="ph"><span>Phase 0 exit check</span><span class="tag ac">3 of 4 done</span></div><div class="pb"><div class="g4"><div class="r "><span class="cb on">✓</span>Tools installed</div><div class="r "><span class="cb on">✓</span>Accounts created</div><div class="r "><span class="cb on">✓</span>Project picked</div><div class="r "><span class="cb"></span>Baseline run and saved</div></div><div class="r"><div class="bar sp"><i style="width:75%"></i></div></div></div><div class="ft"><span>Phase 0 is not scored. It unlocks Phase 1 when all four are done.</span><span class="r"><button class="bt gh">Back</button><button class="bt pr">Start Phase 1 <span class="kb">Ctrl Enter</span></button></span></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p20"><h2 class="board-title"><i>20</i>Phase 7: Security tools<span class="nw">New</span></h2>
+<div class="app" style="height:950px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 7 · Week 9</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 7 · Week 9 · Security and safety awareness · AI writes code that works, not code that is safe</span><h1 class="h1">Secrets, Spot the Hole, Access control, Red Team Arena, Checklist</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Secrets</span><span class="tab">2 Spot the Hole</span><span class="tab">3 Access control</span><span class="tab">4 Red Team</span><span class="tab">5 Checklist</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Secrets Scanner · sample repo</span><span class="tag">Output: Incident note</span></div><div class="pb"><div class="r wr"><span class="tag er">3 leaks found</span><span class="tag">Scanned 48 files and Git history</span></div><table class="tbl"><thead><tr><th>Where</th><th>What</th><th>Risk</th></tr></thead><tbody><tr><td class="mono">.env</td><td>Live payment key committed</td><td><span class="fl er">High</span></td></tr><tr><td class="mono">src/api.js:12</td><td>Hardcoded database password</td><td><span class="fl er">High</span></td></tr><tr><td class="mono">commit 4be1…</td><td>Key deleted later, still in history</td><td><span class="fl ac">Medium</span></td></tr></tbody></table><div class="c" style="gap:5px"><span class="lbl">Rotation plan</span><div class="r "><span class="cb on">✓</span>Treat every found key as leaked</div><div class="r "><span class="cb on">✓</span>Rotate the payment key first</div><div class="r "><span class="cb"></span>Move secrets to environment variables</div><div class="r "><span class="cb"></span>Add .env to .gitignore and re-scan</div></div><div class="msg tu">Deleting the file does not un-leak a key. Where else does a copy still live?</div></div></div><div class="pn" style=""><div class="ph"><span>Spot the Hole</span><span class="tag">Output: Findings list</span></div><div class="pb"><div class="code" style="font-size:11.5px"><span class="" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">1</span>  app.get("/users/:id", (req, res) =&gt; {</span><span class="hlr" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">2</span>    db.query("SELECT * FROM users WHERE id=" + req.params.id)</span><span class="" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">3</span>      .then(u =&gt; res.json(u))</span><span class="" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">4</span>  })</span><span class="hlr" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">5</span>  const ADMIN_KEY = "sk-live-…"   <span class="mu">// in the frontend bundle</span></span><span class="" style="display:block;margin:0 -12px;padding:0 12px"><span class="mu">6</span>  if (user.isAdmin) showPanel()   <span class="mu">// checked only in the browser</span></span></div><div class="r"><span class="tag tu">2 of 4 flaws found</span><div class="bar tu sp"><i style="width:50%"></i></div></div><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span>Line 2 · Injection: user input goes straight into the query</div><div class="r "><span class="cb on">✓</span>Line 5 · Secret inside frontend code</div><div class="r "><span class="cb"></span>Line 6 · ?</div><div class="r "><span class="cb"></span>No rate limit · ?</div></div><div class="msg tu">Anything in the browser can be seen and changed by the user. Which line trusts the browser?</div></div></div></div><div class="g3"><div class="pn" style=""><div class="ph"><span>Access Control Tester</span><span class="tag">Output: Test results</span></div><div class="pb"><table class="tbl"><thead><tr><th>Request</th><th>As</th><th>Result</th></tr></thead><tbody><tr><td class="mono">GET /habits/7</td><td>A (owner)</td><td><span class="tag ok">200</span></td></tr><tr><td class="mono">GET /habits/7</td><td>B</td><td><span class="tag er">200</span></td></tr><tr><td class="mono">PATCH /habits/7</td><td>B</td><td><span class="tag ok">403</span></td></tr><tr><td class="mono">DELETE /habits/7</td><td>none</td><td><span class="tag ok">401</span></td></tr></tbody></table><div class="card r" style="border-color:#6A3A3A"><span class="fl er">Broken</span><span class="sm">User B can read User A's habit.</span></div><div class="msg tu">Which rule is missing: login, or ownership?</div></div></div><div class="pn" style=""><div class="ph"><span>Red Team Arena</span><span class="tag">Output: Attack report</span></div><div class="pb"><div class="r wr"><span class="tag">Practice app</span><span class="tag tu">Tutor plays defender</span><span class="sp"></span><span class="tag ac">Round 3 of 5</span></div><div class="c" style="gap:6px"><div class="msg me">Try <span class="mono">' OR 1=1 --</span> in the login name field.</div><div class="msg tu">Blocked. The defender uses parameterized queries. Attack logged.</div><div class="msg me">Open /habits/8 while logged in as User A.</div><div class="msg tu">Succeeded. That row belongs to User B.</div></div><div class="r wr"><span class="tag ok">1 blocked</span><span class="tag er">1 found a hole</span><span class="tag">Attempts: 2</span></div></div></div><div class="pn" style=""><div class="ph"><span>Security Checklist Builder</span><span class="tag">Output: Checklist</span></div><div class="pb"><div class="c" style="gap:6px"><span class="lbl">Your reusable checklist · 6 of 12</span><div class="r "><span class="cb on">✓</span>Secrets live in env vars, never in Git</div><div class="r "><span class="cb on">✓</span>Server validates every input</div><div class="r "><span class="cb on">✓</span>Access rules tested with two users</div><div class="r "><span class="cb on">✓</span>Dependencies are real, pinned and audited</div><div class="r "><span class="cb"></span>Rate limits on anything that costs money</div><div class="r "><span class="cb"></span>Backups restored at least once</div></div><div class="r"><div class="in mu sp">Add a line from today's findings…</div><button class="bt">+ Add</button></div><div class="r"><span class="tag">Reused on every project</span><span class="sp"></span><button class="bt sm">Copy as Markdown</button></div></div></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p21"><h2 class="board-title"><i>21</i>Phase 8: Tangles and untangling tools<span class="nw">New</span></h2>
+<div class="app" style="height:1000px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 8 · Week 10</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 8 · Week 10 · Big projects · prevention and rescue</span><h1 class="h1">Rescue Lab, Bisect, Context Packer, Session Summarizer, Red Flags</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Rescue Lab</span><span class="tab">2 Bisect</span><span class="tab">3 Context Packer</span><span class="tab">4 Summarizer</span><span class="tab">5 Red Flags</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Tangle Rescue Lab · the playbook</span><span class="tag">Output: Post-mortem</span></div><div class="pb"><div class="r wr"><span class="tag er">Messy project loaded</span><span class="tag">Git history: 31 commits</span><span class="sp"></span><span class="tag ac">Step 4 of 9</span></div><div class="g2" style="gap:6px 12px"><div class="step done"><span class="n">✓</span>Stop</div><div class="step done"><span class="n">✓</span>Find last good commit</div><div class="step done"><span class="n">✓</span>Revert or repair</div><div class="step on"><span class="n">4</span>Reproduce the bug</div><div class="step"><span class="n">5</span>Isolate</div><div class="step"><span class="n">6</span>Ask for diagnosis</div><div class="step"><span class="n">7</span>Fix the root cause</div><div class="step"><span class="n">8</span>Clean up</div><div class="step"><span class="n">9</span>Write the lesson</div></div><div class="c" style="gap:4px"><span class="lbl">Symptom, exactly</span><div class="in">Check-in saves twice and the streak jumps by 2 after a refresh.</div></div><div class="msg tu">Do not ask for another fix yet. Ask for a diagnosis: what could cause this, ranked by likelihood?</div></div></div><div class="pn" style=""><div class="ph"><span>Bisect Tool</span><span class="tag">Output: Bug origin</span></div><div class="pb"><div class="r wr"><span class="tag ok">Good: a1f3</span><span class="tag er">Bad: HEAD</span><span class="sp"></span><span class="tag tu">3 steps left</span></div><div class="c" style="gap:4px"><div class="cm good"><span class="gd ok"></span><span class="mono">a1f3</span><span class="sp">init and habit list</span><span class="fl ok">Good</span></div><div class="cm good"><span class="gd ok"></span><span class="mono">b7c2</span><span class="sp">one-tap check-in</span><span class="fl ok">Good</span></div><div class="cm cur"><span class="gd ac"></span><span class="mono">c9d0</span><span class="sp">add retry to API calls</span><span class="fl ac">Test this</span></div><div class="cm"><span class="gd"></span><span class="mono">d4e8</span><span class="sp mu">add offline cache</span></div><div class="cm"><span class="gd"></span><span class="mono">e5aa</span><span class="sp mu">rename helpers</span></div><div class="cm bad"><span class="gd er"></span><span class="mono">f6b1</span><span class="sp">HEAD · streak refactor</span><span class="fl er">Bad</span></div></div><div class="r"><button class="bt">Mark good</button><button class="bt er">Mark bad</button><span class="sp"></span><span class="mu sm">Halves the search each time</span></div></div></div></div><div class="g3"><div class="pn" style=""><div class="ph"><span>Context Packer</span><span class="tag">Output: Context bundle</span></div><div class="pb"><div class="r"><span class="lbl sp">Task: fix double check-in</span><span class="tag ac">3.1k of 8k tokens</span></div><div class="bar"><i style="width:39%"></i></div><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span><span class="mono">src/Home.jsx</span> · the change</div><div class="r "><span class="cb on">✓</span><span class="mono">src/api.js</span> · called by it</div><div class="r "><span class="cb on">✓</span><span class="mono">PROGRESS.md</span> · decisions</div><div class="r "><span class="cb"></span><span class="mono">src/styles.css</span> · not needed</div><div class="r "><span class="cb"></span><span class="mono">node_modules/</span> · never</div></div><div class="msg tu">Point the AI at the exact files instead of letting it scan everything.</div></div></div><div class="pn" style=""><div class="ph"><span>Session Summarizer</span><span class="tag">Output: Restart summary</span></div><div class="pb"><div class="code" style="font-size:11px;white-space:pre-wrap">STATE  check-in works, streak resets are wrong
+DONE   add habit, check-in button
+NEXT   fix double check-in on rapid taps
+DECIDED  no grace day in v1
+KNOWN  duplicate rows in check_ins
+DO NOT TOUCH  auth, habit list styles</div><div class="r wr"><span class="tag ok">Verified by you</span><span class="tag">142 words</span></div><div class="r"><button class="bt">Generate from log</button><button class="bt pr">Start fresh session</button></div><span class="mu sm">Fresh context beats a long, confused one.</span></div></div><div class="pn" style=""><div class="ph"><span>Red Flag Detector</span><span class="tag">Output: Annotated log</span></div><div class="pb"><div class="c" style="gap:6px"><div class="msg me">It is still broken. Fix it again.</div><div class="msg tu">Applied another patch to <span class="mono">checkIn()</span>.<div class="r" style="margin-top:6px"><span class="fl er">Flag</span><span class="sm">Same bug, new fix</span></div></div><div class="msg me">Now the history page is blank.</div><div class="msg tu">Duplicated the loader into three files.<div class="r" style="margin-top:6px"><span class="fl er">Flag</span><span class="sm">Duplicated code</span></div></div></div><div class="r wr"><span class="tag er">2 flags</span><span class="tag">Found 2 of 4 seeded</span></div></div></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p22"><h2 class="board-title"><i>22</i>Phase 9: Hosting and shipping tools<span class="nw">New</span></h2>
+<div class="app" style="height:1000px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 9 · Week 11</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 9 · Week 11 · Hosting and shipping · your app live, and kept alive</span><h1 class="h1">Deploy, Env vars, Launch checklist, Rollback, Costs</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Deploy</span><span class="tab">2 Env vars</span><span class="tab">3 Launch checklist</span><span class="tab">4 Rollback</span><span class="tab">5 Costs</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Deploy Walkthrough</span><span class="tag">Output: Live URL</span></div><div class="pb"><div class="r wr"><span class="tag tu">Guided real deploy</span><span class="tag ac">Staging</span><span class="sp"></span><span class="tag">Step 3 of 6</span></div><div class="c" style="gap:5px"><div class="step done"><span class="n">✓</span><span class="sp">Push the repo to GitHub</span><span class="tag ok">Checked</span></div><div class="step done"><span class="n">✓</span><span class="sp">Connect the repo to hosting</span><span class="tag ok">Checked</span></div><div class="step on"><span class="n">3</span><span class="sp">Set production environment variables</span><span class="tag ac">In progress</span></div><div class="step"><span class="n">4</span><span class="sp">Run the production database migration</span></div><div class="step"><span class="n">5</span><span class="sp">Open the preview URL and test</span></div><div class="step"><span class="n">6</span><span class="sp">Point the custom domain, check SSL</span></div></div><div class="card r"><span class="dot ac"></span><span class="mono sp mu">https://streakboard-staging.example.test</span><span class="tag">Not live yet</span></div><div class="msg tu">Every step ends with a check. What would you click to prove step 3 worked?</div></div></div><div class="pn" style=""><div class="ph"><span>Env Var Practice Vault</span><span class="tag">Output: Config checklist</span></div><div class="pb"><table class="tbl"><thead><tr><th>Variable</th><th>Local</th><th>Production</th></tr></thead><tbody><tr><td class="mono">DATABASE_URL</td><td class="mu">localhost</td><td><span class="tag ok">Set · hidden</span></td></tr><tr><td class="mono">AUTH_SECRET</td><td class="mu">dev-secret</td><td><span class="tag er">Same as dev</span></td></tr><tr><td class="mono">PAYMENT_KEY</td><td class="mu">test key</td><td><span class="tag">Not set</span></td></tr><tr><td class="mono">APP_URL</td><td class="mu">localhost:3000</td><td><span class="tag ok">Set</span></td></tr></tbody></table><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span>Set in the hosting dashboard, not in the repo</div><div class="r "><span class="cb x">!</span>AUTH_SECRET must differ between dev and production</div><div class="r "><span class="cb"></span>Test keys swapped for live keys only at launch</div></div><div class="msg tu">If dev and production share one secret, what happens when a dev laptop is lost?</div><span class="mu sm">Practice values only. Real secrets never go into a lesson tool.</span></div></div></div><div class="g3"><div class="pn" style=""><div class="ph"><span>Launch Checklist</span><span class="tag">Output: Completed checklist</span></div><div class="pb"><div class="r"><div class="bar ok sp"><i style="width:64%"></i></div><span class="sm mu">9 of 14</span></div><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span>Error pages and loading states</div><div class="r "><span class="cb on">✓</span>Checked on a phone</div><div class="r "><span class="cb on">✓</span>Performance basics</div><div class="r "><span class="cb on">✓</span>Social preview and page title</div><div class="r "><span class="cb"></span>Privacy policy and terms</div><div class="r "><span class="cb"></span>Error monitoring on</div><div class="r "><span class="cb"></span>Uptime check and alert</div></div></div></div><div class="pn" style=""><div class="ph"><span>Rollback Drill</span><span class="tag">Output: Drill notes</span></div><div class="pb"><div class="c" style="gap:4px"><div class="cm good"><span class="gd ok"></span><span class="mono">v6</span><span class="sp">streak fix</span><span class="fl ok">Last good</span></div><div class="cm bad"><span class="gd er"></span><span class="mono">v7</span><span class="sp">broken on purpose</span><span class="fl er">Live · failing</span></div></div><div class="card c" style="gap:4px;border-color:#6A3A3A"><span class="r"><span class="tag er">500</span><span class="sm">Home page errors for everyone</span></span><span class="mu sm">Detected after 2 min by the uptime check</span></div><div class="r"><button class="bt er">Roll back to v6</button><span class="sp"></span><span class="tag">Timer 01:12</span></div><div class="in mu">Drill notes: what broke, how fast, what you would do differently…</div></div></div><div class="pn" style=""><div class="ph"><span>Cost Estimator</span><span class="tag">Output: Budget plan</span></div><div class="pb"><div class="c" style="gap:8px"><div class="r"><span class="sp">Hosting</span><span class="tag ok">Free tier</span></div><div class="r"><span class="sp">Database</span><span class="tag ok">Free tier</span></div><div class="r"><span class="sp">AI calls · 400 per day</span><span class="mono">$3.20 / mo</span></div><div class="r"><span class="sp">Email sends · 200 per day</span><span class="mono">$1.50 / mo</span></div></div><div class="sep"></div><div class="r"><b class="sp">Estimated per month</b><b class="ac mono">$4.70</b></div><div class="r"><span class="sp">Spending cap</span><div class="in mono" style="width:90px">$10</div></div><div class="r wr"><span class="tag ok">Alert at 80%</span><span class="tag er">Hard stop at 100%</span></div></div></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p23"><h2 class="board-title"><i>23</i>Phase 10: Capstone, Baseline Compare, Portfolio<span class="nw">New</span></h2>
+<div class="app" style="height:950px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Phase 10 · Week 12</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Phase 10 · Week 12 · Pro level and capstone · build, launch, compare, share</span><h1 class="h1">Capstone Workspace, Baseline Compare, Portfolio Generator</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Capstone</span><span class="tab">2 Baseline Compare</span><span class="tab">3 Portfolio</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Capstone Workspace · StreakBoard</span><span class="tag">Output: Capstone project</span></div><div class="pb"><div class="r"><div class="bar sp"><i style="width:57%"></i></div><span class="sm mu">4 of 7 requirements</span></div><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span>Spec pack: PRD, flows, data model, architecture</div><div class="r "><span class="cb on">✓</span>Rules file and progress file from day one</div><div class="r "><span class="cb on">✓</span>Auth, database and one third-party integration</div><div class="r "><span class="cb on">✓</span>Security checklist completed, red-team tested</div><div class="r "><span class="cb"></span>Deployed with monitoring, custom domain, rollback plan</div><div class="r "><span class="cb"></span>Clean Git history and documentation</div><div class="r "><span class="cb"></span>Write-up: built, went wrong, fixed, would change</div></div><div class="g3" style="gap:10px"><div class="card c" style="gap:4px"><span class="lbl">Spec Pack</span><b>8 of 8</b><span class="mu sm">Imported</span></div><div class="card c" style="gap:4px"><span class="lbl">Checkpoints</span><b>14</b><span class="mu sm">Last 14:02</span></div><div class="card c" style="gap:4px"><span class="lbl">Open tasks</span><b>6</b><span class="mu sm">2 due this week</span></div></div><div class="in mu">Notes: decision log, known issues, what to ask an expert…</div></div></div><div class="pn" style=""><div class="ph"><span>Baseline Compare</span><span class="tag">Output: Growth report</span></div><div class="pb"><div class="r wr"><span class="tag">Same prompt: "build me an app"</span><span class="sp"></span><span class="tag tu">Phase 0 vs Week 12</span></div><div class="g2" style="gap:10px"><div class="card c" style="gap:6px"><span class="lbl">Baseline · Week 0</span><div class="code" style="font-size:11px">14 files
+no tests
+no auth
+secret in code</div><span class="tag er" style="align-self:flex-start">0 questions asked</span></div><div class="card c" style="gap:6px;border-color:#2E5A41"><span class="lbl">Now · Week 12</span><div class="code" style="font-size:11px">plan first
+tests listed
+auth via provider
+secrets in env</div><span class="tag ok" style="align-self:flex-start">6 questions asked</span></div></div><table class="tbl"><thead><tr><th>Dimension</th><th>Then</th><th>Now</th></tr></thead><tbody><tr><td>Prompt quality</td><td class="er">2 / 10</td><td class="ok">9 / 10</td></tr><tr><td>Assumptions caught</td><td class="er">1</td><td class="ok">9</td></tr><tr><td>Security awareness</td><td class="er">1 / 10</td><td class="ok">8 / 10</td></tr></tbody></table><div class="msg tu">Which of the ten assumptions you listed in Week 1 would you now settle before writing a line?</div></div></div></div><div class="g2"><div class="pn" style=""><div class="ph"><span>Portfolio Generator</span><span class="tag">Output: Portfolio page</span></div><div class="pb"><div class="g2" style="gap:12px"><div class="c" style="gap:5px"><span class="lbl">Include</span><div class="r "><span class="cb on">✓</span>Spec Pack and rules file</div><div class="r "><span class="cb on">✓</span>Prompt Notepad highlights</div><div class="r "><span class="cb on">✓</span>Security checklist and red-team report</div><div class="r "><span class="cb on">✓</span>Rollback drill notes</div><div class="r "><span class="cb on">✓</span>Baseline vs now</div><div class="r "><span class="cb"></span>Tutor chat logs</div></div><div class="c" style="gap:5px"><span class="lbl">Never included</span><div class="r"><span class="dot er"></span>API keys</div><div class="r"><span class="dot er"></span>.env values</div><div class="r"><span class="dot er"></span>Private notes unless ticked</div><div class="msg" style="margin-top:6px">Scores are a learning aid, not a certificate, so the portfolio shows your work, not a grade.</div></div></div><div class="r"><span class="tag">Format</span><span class="tag ac">Web page</span><span class="tag">Markdown</span><span class="tag">PDF</span><span class="sp"></span><button class="bt">Preview</button><button class="bt pr">Export portfolio</button></div></div></div><div class="pn" style=""><div class="ph"><span>Portfolio preview</span><span class="tag">StreakBoard · case study</span></div><div class="pb"><div class="card c" style="gap:8px"><span class="h2">StreakBoard</span><span class="mu">A habit tracker for students who keep dropping their habits.</span><div class="r wr"><span class="tag">React</span><span class="tag">Postgres</span><span class="tag">Managed auth</span><span class="tag ok">Live</span></div><div class="sep"></div><div class="c" style="gap:4px"><span class="lbl">What went wrong</span><span class="sm">Double check-ins on rapid taps, fixed with a unique day constraint.</span></div><div class="c" style="gap:4px"><span class="lbl">What I would do differently</span><span class="sm">Write the missed-day rule in the PRD before the first prompt.</span></div></div></div></div></div>
+  </div>
+</div>
+</section>
+<section class="board" id="p24"><h2 class="board-title"><i>24</i>Bonus: Field tips, quick cards, drills<span class="nw">New</span></h2>
+<div class="app" style="height:1300px">
+  <div class="tb"><span class="r"><b class="ac">▍</b> Learn to Vibe Code <span>· Bonus · Field tips</span></span><span class="wc"><i>–</i><i>□</i><i>×</i></span></div>
+  <div class="hd"><span class="lbl">Bonus course · Vibe coding tips from the field · open anytime</span><h1 class="h1">Tip cards, Quick cards, Drills, Submit your own tip</h1><div class="tabs" style="margin-top:8px"><span class="tab on">1 Tip cards</span><span class="tab">2 Quick cards</span><span class="tab">3 Drills</span><span class="tab">4 Submit a tip</span></div></div>
+  <div style="padding:0 28px 20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0">
+<div class="g2"><div class="pn" style=""><div class="ph"><span>Tip 1 · Write every prompt in a notepad first</span><span class="tag">Tip card · 5 min</span></div><div class="pb"><div class="c" style="gap:4px"><span class="lbl">The habit</span><span>Never type a prompt straight into the chat. Write it in the Prompt Notepad, refine it, then paste it.</span></div><div class="c" style="gap:4px"><span class="lbl">Why it works</span><div class="r "><span class="cb on">✓</span>It tracks your build, prompt by prompt</div><div class="r "><span class="cb on">✓</span>It holds the AI accountable to exact lines</div><div class="r "><span class="cb on">✓</span>It survives crashes and makes restarts easy</div></div><div class="card c" style="gap:4px"><span class="lbl">Real example</span><span class="sm">Two prompts later the check-in broke. The notepad showed P-014 changed the button and skipped "do not touch the habit list".</span></div><div class="card c" style="gap:6px;border-color:#4C3D1C"><span class="tag ac" style="align-self:flex-start">1-minute challenge</span><span class="sm">Add "Done when: A, B, C" to this prompt, then run the accountability check on the AI's answer.</span></div><div class="r"><span class="tag">Drill: scored by the Scorer</span><span class="sp"></span><button class="bt">Open Prompt Notepad</button><button class="bt pr">Start drill</button></div></div></div><div class="pn" style=""><div class="ph"><span>Tip 2 · Clean out dead builds right away</span><span class="tag">Tip card · 5 min</span></div><div class="pb"><div class="c" style="gap:4px"><span class="lbl">The habit</span><span>Decide fast: keep, archive or delete. Never leave a dead feature in limbo.</span></div><div class="r wr"><span class="tag ok">Keep</span><span class="tag ac">Archive outside the project</span><span class="tag er">Delete</span></div><div class="c" style="gap:4px"><span class="lbl">Removal prompt</span><div class="code" style="white-space:pre-wrap;font-size:11px">Remove the Social sharing feature completely. First list every file, import, route, style, table, dependency and env var related to it. Move files to D:\archive.</div></div><div class="c" style="gap:5px"><span class="lbl">Leftover-reference checklist</span><div class="r "><span class="cb on">✓</span>Routes and imports removed</div><div class="r "><span class="cb on">✓</span>Styles and packages removed</div><div class="r "><span class="cb"></span>Database table and env vars checked</div><div class="r "><span class="cb"></span>Removal committed on its own</div></div><div class="r"><span class="tag">Drill: add a feature, then remove it cleanly</span><span class="sp"></span><button class="bt">Open Build Graveyard</button></div></div></div></div><div class="pn" style=""><div class="ph"><span>Quick cards · tips 3 to 15</span><span class="tag">13 cards · 1 min each</span></div><div class="pb"><div class="g4" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div class="opt" style="min-height:64px"><span class="mono ac sm">#3</span><span class="sm">One change per prompt, commit before each</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#4</span><span class="sm">Ask for the plan before any code</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#5</span><span class="sm">Say what NOT to touch</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#6</span><span class="sm">Paste the exact error message</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#7</span><span class="sm">Screenshot visual bugs, expected vs actual</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#8</span><span class="sm">Keep a decisions file</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#9</span><span class="sm">New chat with a handoff summary when foggy</span></div><div class="opt on" style="min-height:64px"><span class="mono ac sm">#10</span><span class="sm">Always read the diff before accepting</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#11</span><span class="sm">Ask "what could this break?"</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#12</span><span class="sm">Tag a known-good version first</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#13</span><span class="sm">Rewrite the prompt, do not repeat it louder</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#14</span><span class="sm">Make the AI explain its fix first</span></div><div class="opt" style="min-height:64px"><span class="mono ac sm">#15</span><span class="sm">Step away after 30 minutes stuck</span></div></div><div class="g2"><div class="card c" style="gap:4px"><span class="lbl">Tip 10 · Always read the diff before accepting</span><span class="sm mu">You cannot catch what you never saw.</span><span class="sm">Micro-challenge: which of these three changed files was not part of the task?</span></div><div class="r" style="justify-content:flex-end"><button class="bt gh">Previous</button><button class="bt">Flip card</button><button class="bt pr">Next</button></div></div></div></div><div class="g2"><div class="pn" style=""><div class="ph"><span>Submit your own field tip</span><span class="tag">Reviewed before it ships</span></div><div class="pb"><div class="c" style="gap:4px"><span class="lbl">The habit</span><div class="in">Name your branches after the prompt number.</div></div><div class="c" style="gap:4px"><span class="lbl">Why it matters</span><div class="in mu">Explain it in one or two sentences…</div></div><div class="r"><span class="tag tu">Pending review</span><span class="sp"></span><button class="bt pr">Submit tip</button></div><span class="mu sm">Accepted tips become new cards, so the library keeps growing. Do not include real secrets or private code.</span></div></div><div class="pn" style=""><div class="ph"><span>Drill result · Tip 1</span><span class="tag">Scorer output</span></div><div class="pb"><div class="r" style="gap:14px"><div class="sc">74</div><div class="c" style="gap:3px"><b>Passed. Bonus XP +30</b><span class="mu sm">1 hint used · pass mark 70</span></div></div><div class="c" style="gap:5px"><div class="r "><span class="cb on">✓</span>Prompt numbered, dated and tagged with a result</div><div class="r "><span class="cb on">✓</span>Accountability check caught 2 skipped instructions</div><div class="r "><span class="cb x">!</span>Prompt number missing from the commit message</div></div><div class="msg tu">One next action: put P-014 in the commit message, then resubmit for a higher score.</div></div></div></div>
+  </div>
+</div>
+</section>
+</main>
+</body>
+</html>
