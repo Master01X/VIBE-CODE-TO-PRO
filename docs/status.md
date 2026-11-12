@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-11-13
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** planning/reference setup and the M0 toolchain are complete. Shared contracts are implemented in PR #78 and await the Owner's review. The production app has not been built yet.
+- **Overall:** Build kit and M0 toolchain are complete. Shared contracts are in PR #78 and await Owner review. The production app has not been built yet.
 
 ## What this project is
 
@@ -27,10 +27,14 @@ Learn to Vibe Code is planned as a local-first Windows desktop learning app. Eac
 ### Shared contracts — open PR #78
 
 - Added `@learn-to-vibe-code/shared` with Zod 4.6.7 and inferred TypeScript types.
-- Defined strict lesson metadata, tool configuration, weighted rubric, Score, Tutor message/stream, usage meter, and typed IPC contracts.
-- Bound Scorer response validation to the parsed submission's rubric. Scorer inputs reject Tutor history; Tutor context excludes the rubric.
-- Key-setting responses expose masked metadata only. IPC errors use fixed, code-mapped messages instead of provider text.
-- Added `docs/contracts.md`. PR #78 is open; both Windows CI checks pass, and an independent review's findings were resolved. Owner review of the public API is still required before merge.
+- Added role-independent usage limits and counters, estimated-token status, a per-minute limit, and role-only limit checking.
+- Separated public rubric fields from private prompts/examples; Tutor context uses an explicit allowlist.
+- Added model-output and computed-score shapes, weighted score calculation, verbatim evidence excerpts, and adaptive feedback minimums.
+- Added trimmed/masked key handling with non-blocking prefix warnings and fixed validation errors.
+- Added a 320,000-character Scorer submission cap, a documented eight-output fixture assumption, Tutor-only bounded image attachments, versioned IPC envelopes, validation helpers, and a named `PreloadApi` interface.
+- Updated `docs/contracts.md`, this status file, the M0-00 task brief, and its handoff. Runtime preload and main-process handler integration remain M0-02 work.
+- Local lint, typecheck, tests (13), build, Secretlint, and `git diff --check` pass for this update. Remote Windows CI has not yet run on the checklist changes.
+- PR #78 remains open. Owner review of the updated public API is required before merge.
 
 ## Approved product decisions
 
@@ -41,22 +45,19 @@ Learn to Vibe Code is planned as a local-first Windows desktop learning app. Eac
 - **M0 sequencing exception:** M0-01 scaffold was intentionally merged before M0-00 contracts so contracts could use the toolchain. M0-00 still precedes dependent implementation work.
 - ADR-005 through ADR-008 (Git distribution, content updates, later platforms, backup/sync) remain proposals, not accepted v1 requirements.
 
-## Items for Owner attention
+## Contract assumptions for Owner review
 
-Review the contract choices in PR #78, especially:
-
-- Daily request/token caps currently apply to combined Tutor and Scorer usage; `null` means no cap.
-- Rubrics require 4–6 dimensions with integer weights totaling 100; a score of 70 passes.
-- The key-setting contract rejects keys shorter than 8 characters and returns only the last four characters.
-- Tutor message, history, draft, and Scorer submission lengths have explicit limits in the schemas.
-
-No NVIDIA API key, account, or external access is needed for this review. Real-key checks are reserved for the Owner at the M0 gate.
+- Each role defaults to 100 requests/day, 100,000 tokens/day, and 5 requests/minute. Daily caps can be independently set to `null` for unlimited use.
+- Scores round to the nearest integer via `Math.round`; a rounded score of 70 passes. At 30 or below, strength feedback is optional; at 90 or above, gap feedback is optional.
+- Scorer submissions cap at 320,000 characters, sized for eight outputs of up to 32,000 characters each plus headings/context.
+- Tutor accepts up to four JPEG/PNG/WebP images at 2 MiB each and 6 MiB total.
+- The `PreloadApi` contract is in M0-00; the actual preload bridge and main-process handlers are scheduled for M0-02.
 
 ## Not built yet
 
 - Production Electron shell, hardened preload bridge, and React app frame.
 - Local SQLite storage, migrations, key vault, redaction, and secrets scanner utilities.
-- NVIDIA Tutor/Scorer service, streaming, score validation in the service, usage enforcement, and keyless/offline queue.
+- NVIDIA Tutor/Scorer service, streaming, score validation in the service, persisted usage enforcement, and keyless/offline queue.
 - Settings UI, lesson player, content importer, and any production replacement for the HTML prototype.
 - Week 1 is present as reference content; it has not yet been imported into the lesson engine.
 

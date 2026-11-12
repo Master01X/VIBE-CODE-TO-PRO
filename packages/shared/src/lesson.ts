@@ -21,10 +21,10 @@ export const ToolConfigSchema = z
   })
   .strict();
 
-export const RubricDimensionSchema = z
+export const PublicRubricDimensionSchema = z
   .object({
     id: SlugSchema,
-    title: NonEmptyTextSchema,
+    name: z.string().trim().min(1).max(120),
     description: NonEmptyTextSchema,
     weight: z.number().int().min(1).max(100),
   })
@@ -32,11 +32,11 @@ export const RubricDimensionSchema = z
 
 export const PASS_MARK = 70;
 
-export const RubricSchema = z
+export const PublicRubricSchema = z
   .object({
     id: SlugSchema,
     passMark: z.literal(PASS_MARK),
-    dimensions: z.array(RubricDimensionSchema).min(4).max(6),
+    dimensions: z.array(PublicRubricDimensionSchema).min(4).max(6),
   })
   .strict()
   .superRefine((rubric, context) => {
@@ -68,13 +68,13 @@ export const LessonSchema = z
     estimatedMinutes: z.number().int().positive(),
     learningObjectives: z.array(NonEmptyTextSchema).min(1).max(8),
     tool: ToolConfigSchema,
-    rubric: RubricSchema,
+    rubric: PublicRubricSchema,
   })
   .strict();
 
 export type ToolKind = z.infer<typeof ToolKindSchema>;
 export type SubmissionFormat = z.infer<typeof SubmissionFormatSchema>;
 export type ToolConfig = z.infer<typeof ToolConfigSchema>;
-export type RubricDimension = z.infer<typeof RubricDimensionSchema>;
-export type Rubric = z.infer<typeof RubricSchema>;
+export type PublicRubricDimension = z.infer<typeof PublicRubricDimensionSchema>;
+export type PublicRubric = z.infer<typeof PublicRubricSchema>;
 export type Lesson = z.infer<typeof LessonSchema>;

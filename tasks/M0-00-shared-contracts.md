@@ -5,7 +5,7 @@
 
 ## Goal
 
-Create the shared, runtime-validated contracts that the Electron main process and renderer will consume for M0 foundations. Keep the package framework-neutral and document every public schema and IPC channel.
+Create strict, runtime-validated shared contracts for the Electron main process and renderer, including the requested usage, scoring, privacy, key, size, and IPC boundaries. Keep the package framework-neutral and document every public schema and channel.
 
 ## Context (read these)
 
@@ -26,35 +26,36 @@ Create the shared, runtime-validated contracts that the Electron main process an
 
 ## Requirements
 
-1. Add a private `@learn-to-vibe-code/shared` workspace package, with Zod pinned to an exact registry-verified version. Export its TypeScript types and schemas; make it a desktop workspace dependency.
-2. Define strict schemas and inferred types for:
-   - **Score:** overall 0–100; 4–6 per-dimension scores; exactly two strengths and three gaps; one next action; `pass` at 70 or above and `revise` below 70. Provide a rubric-bound response schema so model dimension IDs must match the submitted rubric.
-   - **Tutor:** the five plan modes, user/assistant messages, send/cancel requests, and stream delta/completion/failure events.
-   - **Lesson/rubric/tool config:** stable M0 metadata and rubric dimensions with integer weights totaling 100. Keep detailed lesson steps/tabs/quiz for M1-00.
-   - **Usage:** daily input/output tokens, request counts and estimated cost per AI role, aggregate totals, and nullable daily request/token caps.
-   - **IPC:** typed request/response contracts for version, settings, key set/remove/test, Tutor send/cancel, Scorer submit, and usage. Include Tutor streaming as a main-to-renderer event. The Scorer response schema must bind to the parsed request rubric. Do not return or log raw keys; Scorer requests must reject any Tutor conversation fields.
-3. Keep model identifiers as validated strings; do not hard-code unverified provider IDs. IPC error messages must be safe for renderer display and must not expose raw provider responses or secrets.
-4. Add focused Vitest coverage for valid payloads, required bounds/cardinalities, score/verdict consistency and rubric matching, rubric weight totals, usage aggregation, safe error messages, and rejection of unexpected Tutor-history fields in Scorer submissions.
-5. Add `docs/contracts.md` with schema invariants, TypeScript usage, IPC channel directions/payloads, security boundaries, and the explicit split between M0 lesson metadata and M1 lesson content.
-6. Update root typecheck/build scripts so the shared package is validated and built before the desktop package; preserve existing commands and Windows compatibility.
-7. Add `docs/status.md` summarizing completed work, current PR status, approved decisions, remaining Owner review items, and what is not yet implemented.
+1. Add the private `@learn-to-vibe-code/shared` workspace package with an exact Zod dependency, inferred TypeScript types, and a desktop workspace dependency.
+2. Define separate Tutor and Scorer usage counters and daily request/token caps, plus a per-minute request-limit field. Token-count estimates must be flagged; defaults must be named constants. A role-limit helper must check only that role's usage.
+3. Keep model score output free of total and verdict fields. Export one `computeScore` function that calculates the rubric-weighted total, rounds with documented behavior, and sets pass at 70 or above. Require short verbatim evidence excerpts, exactly one next action, bounded feedback, and adaptive strength/gap minimums at score extremes.
+4. Separate renderer-safe public rubric data (dimension ID, name, description, weight) from private scoring prompts and anchor examples. Build Tutor lesson context by explicit allowlist; only public rubric shapes may cross renderer-facing contracts.
+5. Trim API keys, reject internal whitespace, enforce a maximum, and accept unknown prefixes with a non-blocking warning. Responses and normalized validation errors must not expose more than a last-four-character suffix.
+6. Cap Scorer submissions to fit a realistic compiled Week 4 Spec Pack containing eight tool outputs; document the character assumption and test a large fixture. Allow optional Tutor-only image attachments with MIME allowlist, count, per-image, and aggregate size caps. Scorer requests must reject attachments.
+7. Keep IPC channel names and typed request/response/event schemas in one contract map. Every IPC envelope must include a schema version. Provide request/response validation helpers, request-ID-bound Tutor chunk/done/error/cancel events, and a named-method-only `PreloadApi` interface without a generic channel invoke method.
+8. Use strict allowlisted input schemas, not `.omit`-based schemas. Add boundary tests proving Tutor rejects rubric data, Scorer rejects Tutor history, the Tutor context builder excludes private rubric data, and response schemas cannot carry a full key.
+9. Document caps, scoring/rounding, public/private rubric separation, key behavior, and the IPC channel table in `docs/contracts.md`.
+10. Keep runtime Electron main handlers and preload implementation in M0-02; M0-00 supplies their contract/interface and validation functions because those runtime files do not exist yet.
+11. Update `docs/status.md`, this brief, and the handoff with completed work, accepted assumptions, validation results, and remaining Owner review.
 
 ## Acceptance criteria
 
-- [x] Shared package builds and exports runtime schemas plus inferred types.
-- [x] All listed IPC channels and Tutor events have documented, tested Zod schemas.
-- [x] Score, rubric, lesson/tool, Tutor, and usage invariants are enforced by schemas and focused tests.
-- [x] Scorer submission input rejects Tutor messages and other unknown fields.
-- [x] Rubric-bound Scorer response validation rejects mismatched dimension IDs; error messages are code-mapped and cannot carry arbitrary provider text.
-- [x] The Scorer IPC response schema is created from the validated request, making rubric matching mandatory at that boundary.
+- [x] Shared package builds and exports runtime schemas and inferred types.
+- [x] Role-specific usage caps, counters, per-minute limits, estimated-token status, and named defaults are implemented and tested.
+- [x] Model scores are computed from rubric weights; evidence, adaptive feedback cardinality, pass threshold, and rounding are tested.
+- [x] Public/private rubric schemas are separated; Tutor builder and IPC boundary tests prevent private rubric leakage.
+- [x] Key normalization, whitespace rejection, length, prefix warning, masked responses, and sanitized validation errors are tested.
+- [x] Eight-output large Spec Pack fixture fits the documented Scorer character cap.
+- [x] Tutor-only versioned image attachment contracts enforce allowlist/count/size limits; versioned IPC request, response, and event contracts are tested.
+- [x] Named preload API type, main-process request/response validators, and request-ID-bound stream event variants are defined.
+- [x] `docs/contracts.md` and `docs/status.md` reflect current contracts and M0-02 runtime integration boundary.
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm secret:scan` pass on Windows.
 - [x] No changes outside Allowed paths; references and lesson content remain untouched.
-- [x] `docs/status.md` summarizes completed work, current review state, Owner attention items, and unbuilt scope.
-- [ ] Owner reviews the shared API before merge because downstream tasks depend on these contracts.
+- [ ] Owner reviews the updated shared API before merge.
 
 ## Test plan
 
-- Run the focused shared-contract tests during implementation.
+- Run focused shared-contract tests during implementation.
 - Run all five root quality commands on Windows.
 - Run `git diff --check` and audit changed paths against Allowed paths.
 - Use only obvious fake values in tests; no real API keys or provider requests.
@@ -68,3 +69,4 @@ Create the shared, runtime-validated contracts that the Electron main process an
 
 - M0-01 was intentionally merged before M0-00 under the Owner-approved sequencing exception recorded in `TASKS.md`.
 - The contract shapes are a proposal for Owner review; do not merge until the Owner has reviewed the public API.
+- Default usage limits are 100 requests/day, 100,000 tokens/day, and 5 requests/minute per role. Images allow 4 items, 2 MiB each, 6 MiB total. Scorer submission cap is 320,000 characters, sized for eight outputs of up to 32,000 characters plus wrapper text.
