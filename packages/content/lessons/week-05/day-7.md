@@ -1,4 +1,4 @@
-# Week 5 · Day 5: Prompting Mastery Milestone — Personal Prompt Library and Project Rules
+# Week 5 · Day 7: Prompting Mastery Milestone — Personal Prompt Library and Project Rules
 
 **Study time:** ~2 hrs  |  **Reading:** ~45 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
 
