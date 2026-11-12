@@ -1,4 +1,4 @@
-﻿# Week 5 · Day 3: Building a Personal Reusable Prompt Library
+# Week 5 · Day 5: Building a Personal Reusable Prompt Library
 
 **Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
 
@@ -494,15 +494,15 @@ Use this as your personal template file:
 
 ## 1) Feature request
 When I use this:
-- 
+-
 Reminder:
-- 
+-
 Template:
 [context / scoped task / constraints / requested output / acceptance criteria]
 
 ## 2) Bug report
 When I use this:
-- 
+-
 Reminder:
 - Symptom / Expected / Actual / What was tried / Relevant code/logs (redacted)
 Template:
@@ -510,31 +510,31 @@ Template:
 
 ## 3) Refactor
 When I use this:
-- 
+-
 Reminder:
-- 
+-
 Template:
 [context / scoped task / constraints / requested output / acceptance criteria]
 
 ## 4) Code review
 When I use this:
-- 
+-
 Reminder:
-- 
+-
 Template:
 [context / scoped task / constraints / requested output / acceptance criteria]
 
 ## 5) Explain this to me like I'm new
 When I use this:
-- 
+-
 Reminder:
-- 
+-
 Template:
 [context / scoped task / constraints / requested output / acceptance criteria]
 
 ## 6) Security review (defensive, authorized)
 When I use this:
-- 
+-
 Reminder:
 - Own/authorized code only; identify/remediate/safe verification; no exploit instructions; no third-party targets; redact secrets/sensitive data
 Template:
@@ -550,4 +550,4 @@ Privacy check before sharing:
 
 ## Tomorrow
 
-**Preview (Day 4, if supported by the course outline):** iterate on your prompt library by testing and refining templates against acceptance criteria — tightening scope, constraints, and examples when a response misses the mark.
+**Tomorrow:** Week 5 Day 6 — The Prompt Gauntlet: test the same feature with prompts of increasing quality, compare likely outputs, and practice evidence-based review.
