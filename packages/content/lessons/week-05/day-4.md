@@ -1,4 +1,4 @@
-﻿# Week 5 · Day 2: Core Prompt Techniques — Plan, Scope, and Show the Work Clearly
+# Week 5 · Day 4: Core Prompt Techniques — Plan, Scope, and Show the Work Clearly
 
 **Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
 
@@ -323,4 +323,4 @@ Privacy/scope reminder:
 
 ## Tomorrow
 
-**Preview (Day 3, if supported by the course outline):** build on these techniques by iterating on prompts when results miss the mark — comparing outcomes against acceptance criteria, tightening constraints, and troubleshooting unclear responses while keeping scope and learner control clear.
+**Tomorrow:** Week 5 Day 5 — Building a Personal Reusable Prompt Library: collect and refine reusable prompt templates for common tasks with clear context, constraints, and acceptance criteria.
