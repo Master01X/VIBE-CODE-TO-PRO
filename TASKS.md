@@ -19,6 +19,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | X-01 | Build kit + reference assets | Lead | GitHub Copilot | In Review | docs/X-01-build-kit-reference-assets | | ADR-001–004 | Owner authorized proceeding without branch protection; repository visibility unchanged |
 
 ## Milestone M0: Foundations
+**Owner-approved sequencing exception:** Run M0-01 before M0-00 so the scaffold provides the toolchain needed to validate contracts. This is an M0 setup exception to the general contract-first order in `BUILD_PLAN.md`; M0-00 still precedes its dependent implementation tasks.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | M0-00 | Shared contracts | Shared | Lead | Backlog | feat/M0-00-contracts | | ADR-001, M0-01 | Run after scaffold so contract typecheck/schema tests use the shared toolchain |
