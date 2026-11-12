@@ -1,4 +1,4 @@
-# Week 4 · Day 8: Wireframing — Sketch Screens Before You Build
+# Week 4 · Day 7: Wireframing — Sketch Screens Before You Build
 
 **Study time:** ~1.5 hrs  |  **Reading:** ~40 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
@@ -331,13 +331,13 @@ Date: 2026-11-12 (or your date)
 Lesson: Week 4 Day 8 — Wireframing
 
 User goal / flow:
-- 
+-
 
 PRD / user stories / MVP scope alignment:
 - In scope:
-  - 
+  -
 - Out of scope:
-  - 
+  -
 
 Screens and states:
 - Screen 1: [name] — states: [default / empty / error / alternate]
@@ -379,11 +379,11 @@ AI handoff (review prompt inputs):
 - Constraint: do not invent features or write production code
 
 Today I learned:
-- 
-- 
+-
+-
 
 Something I'm still unsure about:
-- 
+-
 ```
 
-**Tomorrow:** Interview the AI.
+**Tomorrow:** Week 5 Day 1 — Interview the AI: have the AI ask focused questions to clarify your idea and surface gaps before proposing solutions.
