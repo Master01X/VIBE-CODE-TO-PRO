@@ -42,7 +42,7 @@ Answer in writing first, then check below.
 
 ### Tools and files
 8. What's the difference between an absolute path and a relative path in the terminal? Give a short example of each idea.
-9. You see `README.md`, `package.json`, `.env`, `src/`, and `node_modules/`. Which two should you almost never edit by hand, and which one must stay private (not committed)?
+9. You see `README.md`, `package.json`, `.env`, `src/`, and `node_modules/`. Which generated directory should you not edit by hand, and which file in this list must stay private (not committed)?
 10. Why is `package.json` different from `node_modules/`?
 
 ### Reading and safety
@@ -61,7 +61,7 @@ Answer in writing first, then check below.
 6. **HTML:** structure/content. **CSS:** style/appearance. **JavaScript:** behavior/interaction (responds to events).
 7. **Defining** a function writes the instructions; it doesn't run until it's **called** or triggered (e.g., an `addEventListener` fires on a click).
 8. **Absolute path** starts from a drive/root (e.g. `C:\Users\Name\Documents`). **Relative path** is from the current directory (e.g. `.\vibe-terminal-practice` or `..`). 
-9. Usually **don't edit by hand:** `node_modules/` (generated). Be careful with others, but the key: `node_modules/` is generated; `.env` must stay **private** (not committed). Also avoid hand-editing generated deps.
+9. `node_modules/` is the generated directory you should not edit by hand, and `.env` is the file that must stay private (not committed).
 10. `package.json` **declares** dependencies/scripts/metadata (source/config). `node_modules/` contains the **installed/downloaded** dependency code (generated).
 11. Track **inputs** (what comes in/events/data), **state** (what's remembered/changed), and **outputs** (what's produced/shown). This builds a mental story of the file.
 12. Ask "What would change if this line were removed?" If structure/content disappears → HTML/structure; if styling changes/disappears → CSS; if behavior stops on events/state updates → JavaScript/behavior.
@@ -132,7 +132,16 @@ function render() {
   habits.forEach((h, i) => {
     const li = document.createElement("li");
     li.className = "habit-item" + (h.done ? " done" : "");
-    li.innerHTML = `<span>${h.text}</span><button data-i="${i}">Done</button>`;
+
+    const text = document.createElement("span");
+    text.textContent = h.text;
+
+    const button = document.createElement("button");
+    button.dataset.i = String(i);
+    button.textContent = "Done";
+
+    li.appendChild(text);
+    li.appendChild(button);
     list.appendChild(li);
   });
 }
