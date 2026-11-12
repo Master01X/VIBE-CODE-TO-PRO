@@ -33,7 +33,7 @@ Learn to Vibe Code is planned as a local-first Windows desktop learning app. Eac
 - Added trimmed/masked key handling with non-blocking prefix warnings and fixed validation errors.
 - Added a 320,000-character Scorer submission cap, a documented eight-output fixture assumption, Tutor-only bounded image attachments, versioned IPC envelopes, validation helpers, and a named `PreloadApi` interface.
 - Updated `docs/contracts.md`, this status file, the M0-00 task brief, and its handoff. Runtime preload and main-process handler integration remain M0-02 work.
-- Local lint, typecheck, tests (13), build, Secretlint, and `git diff --check` pass for this update. Remote Windows CI has not yet run on the checklist changes.
+- Local lint, typecheck, tests (13), build, Secretlint, and `git diff --check` pass for this update. Both Windows GitHub Actions quality checks also passed on commit `cd0f92f`.
 - PR #78 remains open. Owner review of the updated public API is required before merge.
 
 ## Approved product decisions
