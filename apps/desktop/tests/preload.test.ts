@@ -1,0 +1,75 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
+import { describe, expect, it, vi } from 'vitest';
+
+const preloadSourcePath = fileURLToPath(new URL('../preload/index.cts', import.meta.url));
+const preloadSource = readFileSync(preloadSourcePath, 'utf8');
+
+describe('preload API boundary', () => {
+  it('exposes only the named contract methods and wraps fixed IPC channels', async () => {
+    const exposedApis = new Map<string, Record<string, (...args: unknown[]) => unknown>>();
+    const ipcRenderer = {
+      invoke: vi.fn().mockResolvedValue({ schemaVersion: 1, payload: { version: '0.1.0' } }),
+      on: vi.fn(),
+      removeListener: vi.fn(),
+    };
+    const electron = {
+      contextBridge: {
+        exposeInMainWorld: (name: string, api: Record<string, (...args: unknown[]) => unknown>) =>
+          exposedApis.set(name, api),
+      },
+      ipcRenderer,
+    };
+    const compiled = transpileModule(preloadSource, {
+      compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
+    }).outputText;
+    const moduleRecord = { exports: {} };
+
+    runInNewContext(compiled, {
+      require: (name: string) => {
+        if (name !== 'electron') throw new Error('Unexpected preload dependency.');
+        return electron;
+      },
+      module: moduleRecord,
+      exports: moduleRecord.exports,
+    });
+
+    const api = exposedApis.get('learnToVibeCode');
+    expect(api).toBeDefined();
+    expect(Object.keys(api ?? {}).sort()).toEqual([
+      'cancelTutorRequest',
+      'getAppVersion',
+      'getSettings',
+      'getUsage',
+      'onTutorStream',
+      'removeKey',
+      'sendTutorMessage',
+      'setKey',
+      'submitForScore',
+      'testKey',
+      'updateSettings',
+    ]);
+    expect(api).not.toHaveProperty('invoke');
+    expect(api).not.toHaveProperty('ipcRenderer');
+
+    await api?.getAppVersion?.({ schemaVersion: 1, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('app:get-version', {
+      schemaVersion: 1,
+      payload: {},
+    });
+
+    const listener = vi.fn();
+    const unsubscribe = api?.onTutorStream?.(listener) as (() => void) | undefined;
+    const registeredListener = ipcRenderer.on.mock.calls[0]?.[1];
+    expect(ipcRenderer.on).toHaveBeenCalledWith('tutor:stream', expect.any(Function));
+    registeredListener?.({}, { schemaVersion: 1, payload: { type: 'done', requestId: 'req-1' } });
+    expect(listener).toHaveBeenCalledWith({
+      schemaVersion: 1,
+      payload: { type: 'done', requestId: 'req-1' },
+    });
+    unsubscribe?.();
+    expect(ipcRenderer.removeListener).toHaveBeenCalledWith('tutor:stream', registeredListener);
+  });
+});
