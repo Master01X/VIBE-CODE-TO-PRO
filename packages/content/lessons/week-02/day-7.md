@@ -60,7 +60,7 @@ Answer in writing first, then check below.
 5. The **database** (and the backend logic saving to it). If it's not persisted, a refresh won't bring it back.
 6. **HTML:** structure/content. **CSS:** style/appearance. **JavaScript:** behavior/interaction (responds to events).
 7. **Defining** a function writes the instructions; it doesn't run until it's **called** or triggered (e.g., an `addEventListener` fires on a click).
-8. **Absolute path** starts from a drive/root (e.g. `C:\Users\Name\Documents`). **Relative path** is from the current directory (e.g. `.\vibe-terminal-practice` or `..`). 
+8. **Absolute path** starts from a drive/root (e.g. `C:\Users\Name\Documents`). **Relative path** is from the current directory (e.g. `.\vibe-terminal-practice` or `..`).
 9. `node_modules/` is the generated directory you should not edit by hand, and `.env` is the file that must stay private (not committed).
 10. `package.json` **declares** dependencies/scripts/metadata (source/config). `node_modules/` contains the **installed/downloaded** dependency code (generated).
 11. Track **inputs** (what comes in/events/data), **state** (what's remembered/changed), and **outputs** (what's produced/shown). This builds a mental story of the file.
@@ -222,22 +222,22 @@ If anything is "Not yet", reopen the matching day and practice it before moving 
 Week 2 Review Notes
 
 Key takeaways:
-- 
-- 
-- 
+-
+-
+-
 
 Tricky parts / what I need to revisit:
-- 
-- 
+-
+-
 
 One thing I can trace end-to-end now (URL or click flow):
-- 
-- 
+-
+-
 
 Questions to ask next:
-- 
-- 
+-
+-
 
 One habit I'll keep:
-- 
+-
 ```
