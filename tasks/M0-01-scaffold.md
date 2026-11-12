@@ -47,7 +47,7 @@ Create the Windows-first pnpm workspace and its quality gates so contract and ap
 
 - [x] `pnpm install --frozen-lockfile` succeeds on Node 24.
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm secret:scan` all exit successfully on Windows.
-- [ ] GitHub Actions runs those same checks on `windows-latest`.
+- [x] GitHub Actions runs those same checks on `windows-latest`.
 - [x] A staged credential-like test fixture is rejected by the pre-commit hook without exposing its value in output.
 - [x] The worktree diff changes only Allowed paths; existing lessons and read-only references remain unchanged.
 
