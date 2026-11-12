@@ -1,4 +1,4 @@
-# Week 4 · Day 9: Interview the AI
+# Week 5 · Day 1: Interview the AI
 
 **Study time:** ~1.5 hrs  |  **Reading:** ~40 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
@@ -98,13 +98,13 @@ The example below is **fictional** and for learning only. Do not treat it as rea
 
 ### Interview excerpt
 
-**AI:** What problem are you trying to solve?  
+**AI:** What problem are you trying to solve?
 **Learner:** People forget to water their houseplants, and the plants suffer.
 
-**AI:** Who is the primary user you have in mind?  
+**AI:** Who is the primary user you have in mind?
 **Learner:** Adults who keep a few houseplants at home and feel busy during the week.
 
-**AI:** What outcome would tell you the product is helping?  
+**AI:** What outcome would tell you the product is helping?
 **Learner:** Unknown. I think fewer dead plants, but I haven't decided how to measure that.
 
 Notice the pattern: one question, one answer, then a useful follow-up. The AI did not ask for a feature list, tech stack, and business model all at once. It also accepted "unknown" instead of inventing a success metric.
@@ -297,4 +297,4 @@ Questions I chose not to answer (and why):
 -
 ```
 
-**Tomorrow:** Week 4 spec-pack review/milestone — bringing your idea, spec, stories, flows, MVP, data model, architecture, stack, wireframes, and interview notes together into a coherent, reviewable package.
+**Tomorrow:** Week 5 Day 2 — Assembling and Reviewing Your Spec Pack: bring your PRD, stories/flow, data model, architecture, wireframes, and notes together into one coherent, reviewable package.
