@@ -1,0 +1,83 @@
+# Shared contracts
+
+`@learn-to-vibe-code/shared` is the runtime contract boundary for the Electron main process and renderer. It exports Zod schemas and TypeScript types from the same definitions. All IPC objects are strict; validate untrusted input before using it, and never rely on TypeScript types as runtime validation.
+
+## Contract invariants and caps
+
+| Area              | Contract                                                                                                                                                                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lesson and tool   | `LessonSchema` contains stable metadata, learning objectives, tool configuration, and the public rubric. Detailed lesson steps, tabs, practice, quizzes, and notes belong to M1-00.                                                                                                                                           |
+| Public rubric     | Four to six uniquely identified dimensions, integer weights totaling 100, a name and description per dimension, and the fixed pass mark of 70. This is the only rubric shape allowed in renderer-facing contracts.                                                                                                            |
+| Private rubric    | `src/private-rubric.ts` separately defines the scoring prompt and exactly three anchor examples. It is not re-exported from the package entry point and is not included in Tutor or renderer IPC payloads.                                                                                                                    |
+| Score             | Each dimension has an integer score and an exact evidence excerpt from the learner's submission, trimmed and capped at 240 characters. Strengths cap at 2 items, gaps at 3, each at 240 characters. `nextAction` is one string capped at 280 characters.                                                                      |
+| Feedback minimums | For a computed score of 30 or below, no strength is required; at 90 or above, no gap is required. Otherwise at least one of each is required.                                                                                                                                                                                 |
+| Tutor             | Messages cap at 20,000 characters, history at 100 messages, work-in-progress text at 100,000 characters. Attachments are Tutor-only: at most 4 JPEG/PNG/WebP images, 2 MiB each and 6 MiB total.                                                                                                                              |
+| Scorer            | Submission text caps at 320,000 characters; tool-check metadata caps at 8 entries. The cap assumes a compiled Week 4 Spec Pack with eight tool outputs of up to 32,000 characters each (about 256,000 characters), plus headings and explanatory text. A test fixture with eight 32,000-character outputs verifies this fits. |
+| API keys          | Keys are trimmed, must contain no spaces or newlines, and cap at 4,096 characters. A key not beginning with `nvapi-` is accepted with a warning. Key responses contain only the last four characters; malformed-key errors are fixed safe text.                                                                               |
+| Usage             | Tutor and Scorer have independent daily request/token caps and per-minute request limits. Defaults for each role are 100 requests/day, 100,000 tokens/day, and 5 requests/minute. Nullable daily caps mean unlimited; the per-minute limit must be positive. Token totals include an explicit estimated/not-estimated flag.   |
+
+## Score computation
+
+The model-output schema accepts only dimension scores, evidence, bounded strengths and gaps, and one next action. It has no total-score or verdict field. `computeScore` is the single exported function that calculates the weighted total from public rubric weights and dimension scores, rounds to the nearest integer using JavaScript `Math.round` (half values round upward), and assigns `pass` at 70 or above and `revise` below 70. Rubric-bound final response validation independently rejects a total or verdict inconsistent with those dimensions.
+
+Evidence must be an exact substring of the submitted learner text, not a model paraphrase. The model-output and computed-score schemas are strict, so extra fields such as `overallScore` and `verdict` are rejected from model output.
+
+## IPC
+
+Every request, response, and event uses the versioned envelope `{ schemaVersion: 1, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric.
+
+| Channel           | Direction             | Payload                                                                                  |
+| ----------------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| `app:get-version` | renderer → main       | Empty request; version result                                                            |
+| `settings:get`    | renderer → main       | Empty request; model IDs and per-role usage limits                                       |
+| `settings:update` | renderer → main       | Partial model IDs and/or per-role usage limits                                           |
+| `keys:set`        | renderer → main       | AI role and key; response is masked metadata plus an optional prefix warning             |
+| `keys:remove`     | renderer → main       | AI role; removal result                                                                  |
+| `keys:test`       | renderer → main       | AI role; valid or fixed safe failure                                                     |
+| `tutor:send`      | renderer → main       | Request ID, allowlisted lesson context, mode, message/history, optional draft and images |
+| `tutor:cancel`    | renderer → main       | Request ID                                                                               |
+| `scorer:submit`   | renderer → main       | Request ID, lesson ID, learner submission, public rubric, non-chat evidence              |
+| `usage:get`       | renderer → main       | Empty request; per-role meter and limits                                                 |
+| `tutor:stream`    | main → renderer event | Versioned `chunk`, `done`, `error`, or `cancel`, each tied to a request ID               |
+
+`PreloadApi` declares named methods for each operation and a named Tutor-stream subscription; it does not expose a generic `invoke(channel)` method. The Electron preload and main-process handlers are not part of M0-00 and must implement this interface and call the validators in M0-02.
+
+Example:
+
+```ts
+import {
+  IpcContracts,
+  validateIpcRequest,
+  validateIpcResponse,
+  type IpcRequest,
+  type IpcResponse,
+} from '@learn-to-vibe-code/shared';
+
+type SettingsRequest = IpcRequest<'settings:get'>;
+type SettingsResponse = IpcResponse<'settings:get'>;
+
+const request: SettingsRequest = { schemaVersion: 1, payload: {} };
+const parsedRequest = validateIpcRequest('settings:get', request);
+const result: SettingsResponse = validateIpcResponse('settings:get', parsedRequest, {
+  schemaVersion: 1,
+  payload: {
+    models: { tutor: 'configured-tutor-model', scorer: 'configured-scorer-model' },
+    usageLimits: {
+      tutor: { dailyRequestCap: 100, dailyTokenCap: 100_000, perMinuteRequestLimit: 5 },
+      scorer: { dailyRequestCap: 100, dailyTokenCap: 100_000, perMinuteRequestLimit: 5 },
+    },
+  },
+});
+```
+
+## Privacy and validation boundaries
+
+- The Tutor context builder copies only lesson ID, week/day, title, objectives, and tool configuration. The strict Tutor request does not accept a rubric, private scoring data, or unexpected fields.
+- The Scorer request accepts only the learner's submission, public rubric, and non-chat evidence; strict parsing rejects Tutor history, image attachments, private rubric fields, and other unknown data.
+- The private rubric schema is kept out of the public package entry point. Do not serialize private prompts or examples to the renderer or include them in Tutor context.
+- Only `keys:set` accepts a raw key, and only in its request. Use the IPC validation helper so malformed-key errors are normalized to fixed text. Never log the input or relay raw Zod issues. Provider key checks must return a `SafeAiErrorCode` and fixed code-mapped message.
+- Provider errors must be converted with `createSafeAiError`; arbitrary provider messages and secrets are not valid renderer errors.
+- `isUsageLimitReached(role, usage, limits)` checks only the selected role's counters and limits. Tutor traffic therefore cannot consume the Scorer's daily cap. The actual persistence and request scheduling enforcement will be implemented with the M0 AI services.
+- Schema versioning allows a later contract migration to be explicit. Update the version and schemas together when compatibility changes.
+
+Treat IPC, persisted settings, and model responses as untrusted until parsed by the corresponding schema.

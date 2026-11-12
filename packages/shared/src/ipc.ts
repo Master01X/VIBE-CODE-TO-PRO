@@ -1,0 +1,365 @@
+import { z } from 'zod';
+import {
+  AiRoleSchema,
+  NonEmptyTextSchema,
+  RequestIdSchema,
+  SafeAiErrorSchema,
+  SlugSchema,
+} from './common.js';
+import { PublicRubricSchema, type PublicRubric } from './lesson.js';
+import { createScoreSchemaForRubric } from './score.js';
+import {
+  TutorCancelRequestSchema,
+  TutorCancelResponseSchema,
+  TutorSendRequestSchema,
+  TutorSendResponseSchema,
+  TutorStreamEventSchema,
+} from './tutor.js';
+import {
+  DEFAULT_USAGE_LIMITS,
+  UsageLimitsSchema,
+  UsageLimitsUpdateSchema,
+  UsageMeterSchema,
+} from './usage.js';
+
+export const IPC_SCHEMA_VERSION = 1 as const;
+export const API_KEY_EXPECTED_PREFIX = 'nvapi-' as const;
+export const MAX_API_KEY_LENGTH = 4_096;
+export const MAX_SCORER_SUBMISSION_CHARS = 320_000;
+export const SAFE_KEY_INPUT_ERROR_MESSAGE = 'The API key request is invalid.';
+
+const EmptyRequestSchema = z.object({}).strict();
+const VersionedRequestSchema = <T extends z.ZodType>(payloadSchema: T) =>
+  z
+    .object({
+      schemaVersion: z.literal(IPC_SCHEMA_VERSION),
+      payload: payloadSchema,
+    })
+    .strict();
+
+export const createIpcEnvelopeSchema = VersionedRequestSchema;
+
+export const AiSettingsSchema = z
+  .object({
+    models: z
+      .object({
+        tutor: z.string().min(1).max(200),
+        scorer: z.string().min(1).max(200),
+      })
+      .strict(),
+    usageLimits: UsageLimitsSchema,
+  })
+  .strict();
+
+export const DEFAULT_AI_USAGE_LIMITS = UsageLimitsSchema.parse(DEFAULT_USAGE_LIMITS);
+
+export const SettingsUpdateRequestSchema = z
+  .object({
+    models: z
+      .object({
+        tutor: z.string().min(1).max(200).optional(),
+        scorer: z.string().min(1).max(200).optional(),
+      })
+      .strict()
+      .optional(),
+    usageLimits: UsageLimitsUpdateSchema.optional(),
+  })
+  .strict()
+  .superRefine((settings, context) => {
+    const hasModelUpdate =
+      settings.models !== undefined &&
+      Object.values(settings.models).some((value) => value !== undefined);
+    const hasUsageUpdate =
+      settings.usageLimits !== undefined &&
+      Object.values(settings.usageLimits).some(
+        (roleLimits) =>
+          roleLimits !== undefined &&
+          Object.values(roleLimits).some((value) => value !== undefined),
+      );
+    if (!hasModelUpdate && !hasUsageUpdate) {
+      context.addIssue({
+        code: 'custom',
+        message: 'At least one settings value must be provided.',
+      });
+    }
+  });
+
+export const KeySetRequestSchema = z
+  .object({
+    role: AiRoleSchema,
+    key: z
+      .string()
+      .trim()
+      .min(8)
+      .max(MAX_API_KEY_LENGTH)
+      .regex(/^\S+$/, 'API keys cannot contain spaces or newlines.'),
+  })
+  .strict();
+
+export const MaskedKeySchema = z
+  .object({
+    role: AiRoleSchema,
+    lastFour: z.string().length(4),
+    configured: z.literal(true),
+    prefixWarning: z.literal('unrecognized_prefix').nullable(),
+  })
+  .strict();
+
+export const createMaskedKey = (role: 'tutor' | 'scorer', rawKey: string) => {
+  const parsedKey = KeySetRequestSchema.shape.key.safeParse(rawKey);
+  if (!parsedKey.success) {
+    throw new Error(SAFE_KEY_INPUT_ERROR_MESSAGE);
+  }
+
+  return MaskedKeySchema.parse({
+    role,
+    lastFour: parsedKey.data.slice(-4),
+    configured: true,
+    prefixWarning: parsedKey.data.startsWith(API_KEY_EXPECTED_PREFIX)
+      ? null
+      : 'unrecognized_prefix',
+  });
+};
+
+export const KeyRemoveRequestSchema = z
+  .object({
+    role: AiRoleSchema,
+  })
+  .strict();
+
+export const KeyTestRequestSchema = KeyRemoveRequestSchema;
+
+export const KeyTestResponseSchema = z
+  .discriminatedUnion('status', [
+    z
+      .object({
+        status: z.literal('valid'),
+        role: AiRoleSchema,
+      })
+      .strict(),
+    z
+      .object({
+        status: z.enum(['missing_key', 'invalid_key', 'rate_limited', 'offline', 'provider_error']),
+        role: AiRoleSchema,
+        error: SafeAiErrorSchema,
+      })
+      .strict(),
+  ])
+  .superRefine((result, context) => {
+    if ('error' in result && result.error.code !== result.status) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Key test status and error code must match.',
+        path: ['error', 'code'],
+      });
+    }
+  });
+
+export const ScorerEvidenceSchema = z
+  .object({
+    hintCount: z.number().int().nonnegative(),
+    timeSpentSeconds: z.number().int().nonnegative(),
+    toolChecks: z
+      .array(
+        z
+          .object({
+            id: SlugSchema,
+            description: NonEmptyTextSchema,
+            status: z.enum(['pass', 'fail', 'warning']),
+          })
+          .strict(),
+      )
+      .max(8),
+  })
+  .strict();
+
+export const ScorerSubmitRequestSchema = z
+  .object({
+    requestId: RequestIdSchema,
+    lessonId: SlugSchema,
+    submission: z.string().min(1).max(MAX_SCORER_SUBMISSION_CHARS),
+    rubric: PublicRubricSchema,
+    evidence: ScorerEvidenceSchema,
+  })
+  .strict();
+
+export const createScorerSubmitResponseSchemaForRubric = (rubric: PublicRubric) =>
+  z.discriminatedUnion('status', [
+    z
+      .object({
+        status: z.literal('scored'),
+        requestId: RequestIdSchema,
+        score: createScoreSchemaForRubric(rubric),
+      })
+      .strict(),
+    z
+      .object({
+        status: z.literal('pending'),
+        requestId: RequestIdSchema,
+        reason: z.enum(['missing_key', 'offline', 'rate_limited', 'usage_limit_reached']),
+      })
+      .strict(),
+  ]);
+
+type ResponseSchemaFactory = (request: unknown) => z.ZodType;
+const staticResponse =
+  <Schema extends z.ZodType>(schema: Schema) =>
+  (): Schema =>
+    schema;
+
+const AppVersionRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const SettingsGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const SettingsUpdateEnvelopeSchema = VersionedRequestSchema(SettingsUpdateRequestSchema);
+const KeySetEnvelopeSchema = VersionedRequestSchema(KeySetRequestSchema);
+const KeyRemoveEnvelopeSchema = VersionedRequestSchema(KeyRemoveRequestSchema);
+const KeyTestEnvelopeSchema = VersionedRequestSchema(KeyTestRequestSchema);
+const TutorSendEnvelopeSchema = VersionedRequestSchema(TutorSendRequestSchema);
+const TutorCancelEnvelopeSchema = VersionedRequestSchema(TutorCancelRequestSchema);
+const ScorerSubmitEnvelopeSchema = VersionedRequestSchema(ScorerSubmitRequestSchema);
+const UsageGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+
+export const IpcContracts = {
+  'app:get-version': {
+    request: AppVersionRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ version: z.string().min(1) }).strict()),
+    ),
+  },
+  'settings:get': {
+    request: SettingsGetRequestSchema,
+    response: staticResponse(VersionedRequestSchema(AiSettingsSchema)),
+  },
+  'settings:update': {
+    request: SettingsUpdateEnvelopeSchema,
+    response: staticResponse(VersionedRequestSchema(AiSettingsSchema)),
+  },
+  'keys:set': {
+    request: KeySetEnvelopeSchema,
+    response: staticResponse(VersionedRequestSchema(MaskedKeySchema)),
+  },
+  'keys:remove': {
+    request: KeyRemoveEnvelopeSchema,
+    response: staticResponse(
+      VersionedRequestSchema(
+        z
+          .object({
+            role: AiRoleSchema,
+            removed: z.boolean(),
+          })
+          .strict(),
+      ),
+    ),
+  },
+  'keys:test': {
+    request: KeyTestEnvelopeSchema,
+    response: staticResponse(VersionedRequestSchema(KeyTestResponseSchema)),
+  },
+  'tutor:send': {
+    request: TutorSendEnvelopeSchema,
+    response: staticResponse(VersionedRequestSchema(TutorSendResponseSchema)),
+  },
+  'tutor:cancel': {
+    request: TutorCancelEnvelopeSchema,
+    response: staticResponse(VersionedRequestSchema(TutorCancelResponseSchema)),
+  },
+  'scorer:submit': {
+    request: ScorerSubmitEnvelopeSchema,
+    response: (request: unknown) => {
+      const parsedRequest = ScorerSubmitEnvelopeSchema.parse(request);
+      return VersionedRequestSchema(
+        createScorerSubmitResponseSchemaForRubric(parsedRequest.payload.rubric),
+      );
+    },
+  },
+  'usage:get': {
+    request: UsageGetRequestSchema,
+    response: staticResponse(VersionedRequestSchema(UsageMeterSchema)),
+  },
+} as const;
+
+export const IpcEventSchemas = {
+  'tutor:stream': VersionedRequestSchema(TutorStreamEventSchema),
+} as const;
+
+export type IpcChannel = keyof typeof IpcContracts;
+export type IpcRequest<C extends IpcChannel> = z.input<(typeof IpcContracts)[C]['request']>;
+export type ParsedIpcRequest<C extends IpcChannel> = z.output<(typeof IpcContracts)[C]['request']>;
+
+type IpcResponseSchema<T> = T extends (...args: infer _Arguments) => infer Schema
+  ? Schema extends z.ZodType
+    ? Schema
+    : never
+  : never;
+
+export type IpcResponse<C extends IpcChannel> = z.output<
+  IpcResponseSchema<(typeof IpcContracts)[C]['response']>
+>;
+export type IpcEventName = keyof typeof IpcEventSchemas;
+export type IpcEventPayload<C extends IpcEventName> = z.output<(typeof IpcEventSchemas)[C]>;
+
+export const validateIpcRequest = <C extends IpcChannel>(
+  channel: C,
+  input: unknown,
+): ParsedIpcRequest<C> => {
+  if (channel === 'keys:set') {
+    const result = KeySetEnvelopeSchema.safeParse(input);
+    if (!result.success) {
+      throw new Error(SAFE_KEY_INPUT_ERROR_MESSAGE);
+    }
+
+    return result.data as ParsedIpcRequest<C>;
+  }
+
+  const contract = IpcContracts[channel] as {
+    request: z.ZodType;
+  };
+  return contract.request.parse(input) as ParsedIpcRequest<C>;
+};
+
+export const validateIpcResponse = <C extends IpcChannel>(
+  channel: C,
+  request: ParsedIpcRequest<C>,
+  response: unknown,
+): IpcResponse<C> => {
+  const contract = IpcContracts[channel] as {
+    response: ResponseSchemaFactory;
+  };
+  const result = contract.response(request).safeParse(response);
+  if (!result.success) {
+    const message =
+      channel === 'keys:set' || channel === 'keys:remove' || channel === 'keys:test'
+        ? 'The key operation response was invalid.'
+        : 'The IPC response failed validation.';
+    throw new Error(message);
+  }
+
+  return result.data as IpcResponse<C>;
+};
+
+export interface PreloadApi {
+  getAppVersion(request: IpcRequest<'app:get-version'>): Promise<IpcResponse<'app:get-version'>>;
+  getSettings(request: IpcRequest<'settings:get'>): Promise<IpcResponse<'settings:get'>>;
+  updateSettings(request: IpcRequest<'settings:update'>): Promise<IpcResponse<'settings:update'>>;
+  setKey(request: IpcRequest<'keys:set'>): Promise<IpcResponse<'keys:set'>>;
+  removeKey(request: IpcRequest<'keys:remove'>): Promise<IpcResponse<'keys:remove'>>;
+  testKey(request: IpcRequest<'keys:test'>): Promise<IpcResponse<'keys:test'>>;
+  sendTutorMessage(request: IpcRequest<'tutor:send'>): Promise<IpcResponse<'tutor:send'>>;
+  cancelTutorRequest(request: IpcRequest<'tutor:cancel'>): Promise<IpcResponse<'tutor:cancel'>>;
+  submitForScore(request: IpcRequest<'scorer:submit'>): Promise<IpcResponse<'scorer:submit'>>;
+  getUsage(request: IpcRequest<'usage:get'>): Promise<IpcResponse<'usage:get'>>;
+  onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
+}
+
+export type AiSettings = z.infer<typeof AiSettingsSchema>;
+export type SettingsUpdateRequest = z.infer<typeof SettingsUpdateRequestSchema>;
+export type KeySetRequest = z.infer<typeof KeySetRequestSchema>;
+export type MaskedKey = z.infer<typeof MaskedKeySchema>;
+export type KeyRemoveRequest = z.infer<typeof KeyRemoveRequestSchema>;
+export type KeyTestRequest = z.infer<typeof KeyTestRequestSchema>;
+export type KeyTestResponse = z.infer<typeof KeyTestResponseSchema>;
+export type ScorerEvidence = z.infer<typeof ScorerEvidenceSchema>;
+export type ScorerSubmitRequest = z.infer<typeof ScorerSubmitRequestSchema>;
+export type ScorerSubmitResponseForRubric = z.output<
+  ReturnType<typeof createScorerSubmitResponseSchemaForRubric>
+>;
+export type ScorerSubmitResponse = ScorerSubmitResponseForRubric;

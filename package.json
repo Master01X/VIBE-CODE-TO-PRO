@@ -8,14 +8,14 @@
     "node": ">=24.21.0 <25"
   },
   "scripts": {
-    "build": "tsc -p apps/desktop/tsconfig.json",
+    "build": "tsc -p packages/shared/tsconfig.json && tsc -p apps/desktop/tsconfig.json",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint . && prettier --check .",
     "prepare": "husky",
     "secret:scan": "secretlint \"**/*\"",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit -p apps/desktop/tsconfig.json"
+    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.json"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
