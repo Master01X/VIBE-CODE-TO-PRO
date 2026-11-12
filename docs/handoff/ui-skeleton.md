@@ -32,7 +32,7 @@ Completed the responsive prototype in `prototype/`. It includes eight Phase 3 to
 - [x] All eight tool surfaces are present and switchable.
 - [x] Responsive pane controls and keyboard interactions work.
 - [x] Prototype changes are committed and pushed to `Master01X/ui-skeleton-cline`.
-- [ ] Pull request opened and reviewed.
+- [x] [PR #9](https://github.com/Master01X/VIBE-CODE-TO-PRO/pull/9) opened and reviewed; no CI checks are configured.
 
 ## Blockers
 - None for this prototype. Production M0 remains gated by approval of ADR-001–004.
