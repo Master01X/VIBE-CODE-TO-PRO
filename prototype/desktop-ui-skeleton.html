@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Learn to Vibe Code — Desktop UI skeleton</title>
+  <link rel="stylesheet" href="desktop-ui-skeleton.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <div class="left">
+      <span class="brand-mark">▍</span>
+      <span class="brand">Learn to Vibe Code</span>
+      <span class="subtitle">· Week 4 · PRD Builder</span>
+    </div>
+    <div class="right">
+      <span class="tag ok"><span class="dot dot-ok" aria-hidden="true"></span>Tutor ready</span>
+      <span class="tag tu"><span class="dot dot-tu" aria-hidden="true"></span>Scorer ready</span>
+    </div>
+  </header>
+
+  <div class="shell" id="lesson-shell">
+    <nav class="rail" aria-label="Main navigation">
+      <button class="rail-button active" aria-label="Workspace" aria-pressed="true">⌘</button>
+      <button class="rail-button" aria-label="Home">⌂</button>
+      <button class="rail-button" aria-label="Curriculum">☰</button>
+      <button class="rail-button" aria-label="Spec Pack">▣</button>
+      <button class="rail-button" aria-label="Notes">✎</button>
+      <div class="spacer"></div>
+      <button class="rail-button" aria-label="Settings">⚙</button>
+    </nav>
+
+    <aside class="brief-panel" id="brief-panel" aria-label="Brief details">
+      <div class="panel-head">
+        <span class="label">Brief · 4 min</span>
+        <span class="keycap">Ctrl B</span>
+        <button class="pane-close" type="button" data-pane-close="brief" aria-label="Close Brief">×</button>
+      </div>
+      <div class="brief-body">
+        <h2>The one-page PRD</h2>
+        <p>A PRD says what to build, who it is for, and — most importantly — what you are <strong>not</strong> building.</p>
+        <div class="info-card">
+          <span class="label">Real-world example</span>
+          <p>A team asked for “a fitness app.” The PRD that shipped named one user, one loop, and five things explicitly left out.</p>
+        </div>
+        <div class="label">Done when</div>
+        <div class="check-list">
+          <div class="check-row"><span class="check check-on">✓</span>Summary fits in two sentences</div>
+          <div class="check-row"><span class="check check-on">✓</span>One named user, one problem</div>
+          <div class="check-row"><span class="check">□</span>Five explicit out-of-scope items</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace" aria-label="Active workspace">
+      <header class="workspace-header">
+        <div>Workspace · <span class="mono" data-active-file>prd.md</span></div>
+        <div class="workspace-actions">
+          <button class="btn pane-toggle" type="button" data-pane-toggle="brief" aria-controls="brief-panel" aria-expanded="true">Brief <span class="keycap">Ctrl B</span></button>
+          <span class="muted">Autosaved · checkpoint 3</span>
+          <button class="btn pane-toggle" type="button" data-pane-toggle="tutor" aria-controls="tutor-panel" aria-expanded="true">Tutor <span class="keycap">Ctrl J</span></button>
+        </div>
+      </header>
+      <nav class="tool-nav" role="tablist" aria-label="Workspace tools">
+        <button class="tool-tab" id="tool-tab-pipeline" type="button" role="tab" data-tool="pipeline" aria-controls="tool-panel-pipeline" aria-selected="false" tabindex="-1" aria-label="Idea-to-Spec pipeline">Idea → Spec</button>
+        <button class="tool-tab active" id="tool-tab-prd" type="button" role="tab" data-tool="prd" aria-controls="tool-panel-prd" aria-selected="true" tabindex="0">PRD Builder</button>
+        <button class="tool-tab" id="tool-tab-stories" type="button" role="tab" data-tool="stories" aria-controls="tool-panel-stories" aria-selected="false" tabindex="-1" aria-label="User Stories and Flow Mapper">User Stories</button>
+        <button class="tool-tab" id="tool-tab-mvp" type="button" role="tab" data-tool="mvp" aria-controls="tool-panel-mvp" aria-selected="false" tabindex="-1">MVP Cutter</button>
+        <button class="tool-tab" id="tool-tab-data" type="button" role="tab" data-tool="data" aria-controls="tool-panel-data" aria-selected="false" tabindex="-1">Data Modeler</button>
+        <button class="tool-tab" id="tool-tab-stack" type="button" role="tab" data-tool="stack" aria-controls="tool-panel-stack" aria-selected="false" tabindex="-1" aria-label="Stack Primer, Chooser, and Architecture One-Pager">Stack Chooser</button>
+        <button class="tool-tab" id="tool-tab-wireframe" type="button" role="tab" data-tool="wireframe" aria-controls="tool-panel-wireframe" aria-selected="false" tabindex="-1">Wireframe Board</button>
+        <button class="tool-tab" id="tool-tab-interview" type="button" role="tab" data-tool="interview" aria-controls="tool-panel-interview" aria-selected="false" tabindex="-1">Interview AI</button>
+      </nav>
+      <div class="workspace-body">
+        <p class="sr-only" id="tool-announcement" aria-live="polite"></p>
+        <section class="tool-panel" id="tool-panel-pipeline" role="tabpanel" aria-labelledby="tool-tab-pipeline" data-tool-panel="pipeline" data-tool-title="Idea-to-Spec pipeline" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Structuring ideas</p><h1>Idea-to-Spec pipeline</h1><p>Move one product idea through a clear sequence of decisions.</p></div><span class="tag">5 stages</span></div>
+          <ol class="pipeline">
+            <li class="pipeline-step complete"><span class="step-mark">✓</span><div><h2>Idea</h2><p>A habit tracker for one person at a time.</p></div></li>
+            <li class="pipeline-step current"><span class="step-mark">2</span><div><h2>Problem and user</h2><p>Name who struggles and what gets in their way.</p></div></li>
+            <li class="pipeline-step"><span class="step-mark">3</span><div><h2>PRD</h2><p>Set outcomes, boundaries, and risks.</p></div></li>
+            <li class="pipeline-step"><span class="step-mark">4</span><div><h2>Data model</h2><p>Describe the records the product needs.</p></div></li>
+            <li class="pipeline-step"><span class="step-mark">5</span><div><h2>Wireframe</h2><p>Sketch the screens that support the main loop.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-prd" role="tabpanel" aria-labelledby="tool-tab-prd" data-tool-panel="prd" data-tool-title="PRD Builder">
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Session 2 of 8</p><h1>PRD Builder</h1><p>Define what StreakBoard does, who it serves, and what stays out of scope.</p></div><span class="tag">312 / 400 words</span></div>
+          <div class="prd-grid">
+            <article class="info-card"><div class="card-heading"><h2>Summary</h2><span class="mono muted">34 w</span></div><p>StreakBoard helps people who keep dropping daily habits see one clear streak per habit, so they check in once a day instead of managing a to-do app.</p></article>
+            <article class="info-card"><div class="card-heading"><h2>Users</h2><span class="mono muted">41 w</span></div><p>Primary: a student with 3 to 5 daily habits who reopens the app only when reminded. Not: teams, coaches, or anyone who needs shared habits.</p></article>
+            <article class="info-card"><div class="card-heading"><h2>Must-haves</h2><span class="mono muted">88 w</span></div><ol class="plain-list"><li>Add a habit with a name and a daily target</li><li>One-tap check-in from the home screen</li><li>Streak count per habit, reset after a missed day</li></ol></article>
+            <article class="info-card"><div class="card-heading"><h2>Nice-to-haves</h2><span class="mono muted">52 w</span></div><ul class="plain-list"><li>Reminder at a chosen time</li><li>Weekly summary view</li><li>Dark mode</li></ul></article>
+            <article class="info-card warning-card"><div class="card-heading"><h2>Out of scope</h2><span class="tag tag-warning">Needs 3+ items</span></div><p>Social sharing · Team habits · Coaching plans</p></article>
+            <article class="info-card"><div class="card-heading"><h2>Risks</h2><span class="mono muted">97 w</span></div><ul class="plain-list"><li>Streak rules confuse users after a missed day</li><li>Notification permission is denied</li></ul></article>
+          </div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-stories" role="tabpanel" aria-labelledby="tool-tab-stories" data-tool-panel="stories" data-tool-title="User Stories and Flow Mapper" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · From need to action</p><h1>User Stories and Flow Mapper</h1><p>Connect a user’s goal to the steps the product must support.</p></div><span class="tag">3 steps</span></div>
+          <article class="info-card story-card"><span class="label">User story</span><p>As a student building a routine, I want to check in with one tap so I can keep track without managing a to-do list.</p></article>
+          <ol class="flow-list"><li><span>1</span>Open Today</li><li><span>2</span>Choose a habit</li><li><span>3</span>Check in and see the updated streak</li></ol>
+          <div class="tool-note"><strong>Flow question</strong><p>What should the user see if they already checked in today?</p></div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-mvp" role="tabpanel" aria-labelledby="tool-tab-mvp" data-tool-panel="mvp" data-tool-title="MVP Cutter" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Scope discipline</p><h1>MVP Cutter</h1><p>Keep the first release focused on the smallest useful habit loop.</p></div><span class="tag">6 candidates</span></div>
+          <div class="priority-list"><article class="info-card priority-core"><span class="tag tag-success">Core</span><h2>Add a habit</h2><p>Required to create the routine.</p></article><article class="info-card priority-core"><span class="tag tag-success">Core</span><h2>One-tap check-in</h2><p>Delivers the daily action.</p></article><article class="info-card"><span class="tag">Later</span><h2>Weekly summary</h2><p>Helpful, but not needed to prove the loop.</p></article><article class="info-card"><span class="tag">Out</span><h2>Social sharing</h2><p>Not part of the first release.</p></article></div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-data" role="tabpanel" aria-labelledby="tool-tab-data" data-tool-panel="data" data-tool-title="Data Modeler" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Model the records</p><h1>Data Modeler</h1><p>Describe the information StreakBoard must remember.</p></div><span class="tag">2 entities</span></div>
+          <div class="entity-grid"><article class="info-card"><div class="card-heading"><h2>Habit</h2><span class="tag">entity</span></div><ul class="plain-list"><li><code>id</code> · unique identifier</li><li><code>name</code> · what the person wants to do</li><li><code>dailyTarget</code> · expected check-ins</li></ul></article><article class="info-card"><div class="card-heading"><h2>CheckIn</h2><span class="tag">entity</span></div><ul class="plain-list"><li><code>id</code> · unique identifier</li><li><code>habitId</code> · related habit</li><li><code>date</code> · day of the check-in</li></ul></article></div>
+          <div class="relationship"><span>Habit</span><span class="relationship-line" aria-hidden="true"></span><span>has many</span><span class="relationship-line" aria-hidden="true"></span><span>CheckIn</span></div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-stack" role="tabpanel" aria-labelledby="tool-tab-stack" data-tool-panel="stack" data-tool-title="Stack Primer, Chooser, and Architecture One-Pager" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Choose with reasons</p><h1>Stack Primer / Chooser / Architecture One-Pager</h1><p>Compare a few understandable options before choosing a stack.</p></div><span class="tag">Decision draft</span></div>
+          <div class="stack-grid"><article class="info-card selected-card"><span class="tag tag-success">Candidate</span><h2>Browser-first app</h2><p>HTML, CSS, and JavaScript for a small local prototype.</p></article><article class="info-card"><span class="tag">Alternative</span><h2>Hosted web app</h2><p>Add a backend and database when shared access is a real requirement.</p></article></div>
+          <div class="tool-note"><strong>Decision to record</strong><p>What user need justifies adding a server or persistent database?</p></div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-wireframe" role="tabpanel" aria-labelledby="tool-tab-wireframe" data-tool-panel="wireframe" data-tool-title="Wireframe Board" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Sketch the main loop</p><h1>Wireframe Board</h1><p>Arrange simple screens before deciding on visual polish.</p></div><span class="tag">2 screens</span></div>
+          <div class="wireframe-board"><article class="wireframe"><h2>Today</h2><div class="wireframe-block">StreakBoard</div><div class="wireframe-block">Habit list</div><div class="wireframe-block">Check in</div></article><article class="wireframe"><h2>Habit detail</h2><div class="wireframe-block">Habit name</div><div class="wireframe-block">Streak history</div><div class="wireframe-block">Edit target</div></article></div>
+        </section>
+
+        <section class="tool-panel" id="tool-panel-interview" role="tabpanel" aria-labelledby="tool-tab-interview" data-tool-panel="interview" data-tool-title="Interview the AI" hidden>
+          <div class="tool-heading"><div><p class="eyebrow">Phase 3 · Test the assumptions</p><h1>Interview the AI</h1><p>Practice asking questions that reveal needs before proposing features.</p></div><span class="tag">Practice</span></div>
+          <div class="interview-thread"><p class="message tutor-message">Tell me about the last time you missed a habit you wanted to keep.</p><p class="message user-message">I forgot after a busy day.</p><p class="message tutor-message">What reminder, if any, would have felt helpful rather than annoying?</p></div>
+          <div class="tool-note"><strong>Try next</strong><p>Ask one open question about what the person did, not what feature they want.</p></div>
+        </section>
+      </div>
+      <footer class="workspace-footer">
+        <button class="btn">Hint <span class="keycap">/hint</span></button>
+        <button class="btn">Checkpoint <span class="keycap">Ctrl S</span></button>
+        <button class="btn primary">Submit for scoring <span class="keycap primary-key">Ctrl Enter</span></button>
+      </footer>
+    </main>
+
+    <button class="pane-backdrop" type="button" data-close-panels aria-label="Close side panel overlays" hidden></button>
+
+    <aside class="tutor-panel" id="tutor-panel" aria-label="Tutor panel">
+      <div class="tutor-head">
+        <div class="left-cluster"><span class="dot dot-tu" aria-hidden="true"></span><b>Tutor</b></div>
+        <span class="keycap">Ctrl J</span>
+        <button class="pane-close" type="button" data-pane-close="tutor" aria-label="Close Tutor">×</button>
+      </div>
+      <div class="mode-row">
+        <span class="tag tu">Coach</span>
+        <span class="tag">Interview</span>
+        <span class="tag">Builder</span>
+        <span class="tag">Critic</span>
+      </div>
+      <div class="chat-box">
+        <div class="message tutor-message">Your Users section names one person clearly. Good. What happens to a user who is <em>not</em> that student?</div>
+        <div class="message user-message">They can still use it, I guess.</div>
+        <div class="message tutor-message">“I guess” is a scope leak. Look at your Out of scope box. Which two things could live there?</div>
+      </div>
+      <div class="tutor-footer">
+        <div class="command-chips" aria-label="Tutor commands">
+          <button type="button" class="tag">/ask</button>
+          <button type="button" class="tag">/review</button>
+          <button type="button" class="tag">/example</button>
+          <button type="button" class="tag">/diff</button>
+          <button type="button" class="tag">/reset</button>
+        </div>
+        <div class="prompt-box">Ask the Tutor or type / for commands</div>
+        <div class="usage-row"><span>Hints used: 2</span><span class="spacer"></span><span>Never writes your PRD</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <span class="status"><span class="dot dot-ok" aria-hidden="true"></span>Saved locally</span>
+    <span>Workspace: C:\Users\you\VibeCode</span>
+    <span class="spacer"></span>
+    <span>Tutor 38 / 200 requests today</span>
+    <span>Level 3 · Architect</span>
+    <span class="accent-text">Streak 6 days</span>
+  </footer>
+
+  <script src="desktop-ui-skeleton.js"></script>
+</body>
+</html>
