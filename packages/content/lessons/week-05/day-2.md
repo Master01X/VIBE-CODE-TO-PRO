@@ -1,4 +1,4 @@
-# Week 4 · Day 10: Assembling and Reviewing Your Spec Pack
+# Week 5 · Day 2: Assembling and Reviewing Your Spec Pack
 
 **Study time:** ~2 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~25 min  |  **Exercise:** ~35 min  |  **Quiz + self-check:** ~15 min
 
@@ -176,7 +176,7 @@ Rules:
 | **Inference/speculation** | *Speculation:* "share link" likely means manually copying a displayed link within the planning UI, but this is not explicitly stated. |
 | **Suggested options (no rewrite)** | (A) Clarify in PRD/feature list that MVP sharing = display/copy a placeholder session reference with no external notifications. (B) If external sending is desired, move it to Later and update non-goals/architecture accordingly. |
 
-**Transparent resolution (learner decision, recorded):** **Accept finding and revise for clarity.** Reason: "I accept the risk. I will explicitly define MVP sharing as 'copy a fictional session reference shown on screen' and keep external notifications out of scope, so PRD, flow, and architecture remain aligned." 
+**Transparent resolution (learner decision, recorded):** **Accept finding and revise for clarity.** Reason: "I accept the risk. I will explicitly define MVP sharing as 'copy a fictional session reference shown on screen' and keep external notifications out of scope, so PRD, flow, and architecture remain aligned."
 
 ---
 
@@ -184,7 +184,7 @@ Rules:
 
 **Goal:** Assemble a small, consistent Spec Pack for a fictional idea and run a critic review that you control.
 
-**Time:** ~35 minutes  
+**Time:** ~35 minutes
 **Materials:** Plain text editor or paper. Use **fictional placeholders only** (for example, "Project: Campus Lunch Poll", "User: Alex", "Session ID: SAMPLE-123").
 
 ### Safety and scope rules (required)
@@ -349,4 +349,4 @@ Questions to revisit:
 -
 ```
 
-**Tomorrow:** Week 5 begins with prompt mastery — learning how to write clear, structured prompts that give AI the right context, constraints, and success criteria for better results.
+**Tomorrow:** Week 5 Day 3 — The Anatomy of an Excellent Prompt: learn how to communicate role, goal, context, constraints, and acceptance criteria clearly.
