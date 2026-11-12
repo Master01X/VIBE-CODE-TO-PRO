@@ -1,48 +1,38 @@
 # Handoff: desktop UI skeleton (preparatory prototype)
 
-## Plan (written before coding)
-- Review the incomplete prior pass: `prototype/desktop-ui-skeleton.html` + `desktop-ui-skeleton.css` (untracked, task incomplete).
-- Fix class-name mismatches between HTML and CSS so every HTML class resolves to a stylesheet rule.
-- Consolidate the duplicated inline `<style>` block into `desktop-ui-skeleton.css` as the single source of truth.
-- Keep the deliverable a preparatory static HTML/CSS prototype only: no React/Electron/Tauri scaffold, no app shell choice, no manifest changes, no M0 work (ADR-001–004 not approved).
-- Commit the skeleton, add this handoff report, advance the `Master01X/ui-skeleton-cline` branch ref, and attempt to push to `origin`.
+## Plan
+- Complete the existing prototype without choosing a production framework or desktop shell.
+- Keep it dependency-free and limited to HTML, CSS, and JavaScript; do not change manifests or begin M0 work (ADR-001–004 are not approved).
+- Validate the static tool surfaces, responsive pane behavior, keyboard interaction, and accessibility before publishing.
 
 ## Summary
-Finished the desktop UI skeleton prototype in `prototype/`. The skeleton renders a title bar (brand, subtitle, status tags, window controls), a shell with a rail navigation, a brief panel, a workspace (PRD draft placeholder), a tutor panel (chat + modes), and a status bar, using the dark design-token set from BUILD_PLAN.md §2 with a light-set system-theme override.
+Completed the responsive prototype in `prototype/`. It includes eight Phase 3 tool surfaces, accessible tab navigation, desktop Brief/Tutor panes, narrow-screen overlays, and keyboard controls. The surfaces are examples only: they do not load lessons, call an AI service, or save data. No OS window controls or production architecture choices are included.
 
 ## What was done
-- `desktop-ui-skeleton.html`:
-  - `class="tag tag-ok"` → `class="tag ok"` and `class="tag tag-tut"` → `class="tag tu"` so the existing CSS selectors `.tag.ok` / `.tag.tu` match (previously they never matched because HTML used single hyphenated classes).
-  - Removed the duplicated inline `<style>` block; those styles now live in the CSS file.
-- `desktop-ui-skeleton.css`:
-  - Added standalone `.muted { color: var(--mu); }` (HTML uses a standalone `muted` class; CSS previously only scoped it under `.panel-head .muted`).
-  - Added `.dot-ok { color: var(--ok); }` and `.dot-tu { color: var(--tu); }`.
-  - Added `.accent-text { color: var(--ac); font-weight: 700; }` and `.primary-key { font-family: "JetBrains Mono", monospace; }`.
-- Committed the skeleton as `f217135` (`feat(prototype): finish desktop UI skeleton`).
-- Created this handoff report.
+- Fixed the original HTML/CSS class mismatches and moved duplicated inline styles into `desktop-ui-skeleton.css`.
+- Added the Idea-to-Spec pipeline, PRD Builder, User Stories and Flow Mapper, MVP Cutter, Data Modeler, Stack Chooser, Wireframe Board, and Interview AI surfaces.
+- Added tab switching and arrow-key navigation, pane toggles (`Ctrl+B` / `Ctrl+J`), narrow-screen overlays, Escape dismissal, and accessible pane state.
+- Added `prototype/README.md` with local usage and prototype limitations.
+- Completed the initial skeleton in `f217135` and the interactive prototype in `53e5014`.
 
-## What was found
-- Prior pass left both prototype files untracked (`git status`: `?? prototype/`) and never committed, so the task was incomplete.
-- HTML/CSS class mismatches meant status dots/tags and the accent/muted/primary-key text would render unstyled.
-- No `package.json`/workspace scripts exist at root; no lint/typecheck/test/build gate to run (content/prototype-only task, consistent with prior C2 handoffs).
-- `AGENTS.md`, `BUILD_PLAN.md`, and `TASK_MANAGEMENT.md` referenced by the brief do not exist in this worktree (they lived in the original `D:\VIBE CODE PRO\` environment). Proceeded from the CSS comments ("Design tokens: BUILD_PLAN.md §2") and the established handoff/commit convention of prior tasks (C2-01…C2-06).
+## Validation
+- `node --check prototype/desktop-ui-skeleton.js` passed.
+- `git diff --check` passed.
+- Browser checks passed at desktop and phone-sized viewports for tool switching, keyboard navigation, pane toggles, Escape dismissal, and hidden-pane accessibility state.
 
-## What is left
-- Push branch `Master01X/ui-skeleton-cline` to `origin` (attempted below; network/auth may be unavailable in this worktree).
-- Open a PR to `main` if push succeeds and the review process requires it.
-
-## Files modified
-- `prototype/desktop-ui-skeleton.html` (new, committed in f217135)
-- `prototype/desktop-ui-skeleton.css` (new, committed in f217135)
-- `docs/handoff/ui-skeleton.md` (this file)
+## Files
+- `prototype/desktop-ui-skeleton.html`
+- `prototype/desktop-ui-skeleton.css`
+- `prototype/desktop-ui-skeleton.js`
+- `prototype/README.md`
+- `docs/handoff/ui-skeleton.md`
 
 ## Acceptance criteria
-- [x] HTML classes resolve to CSS selectors (tag ok/tu, dot-ok/dot-tu, muted, accent-text, primary-key).
-- [x] No duplicated inline styles; `desktop-ui-skeleton.css` is the single stylesheet.
-- [x] Standalone static HTML/CSS prototype; no framework, no app shell, no manifest changes, no M0.
-- [x] Skeleton committed (`f217135`) plus this handoff report.
-- [ ] Branch pushed to `origin` and PR opened (network/auth dependent).
+- [x] Standalone HTML/CSS/JavaScript prototype; no framework, app shell, or manifest changes.
+- [x] All eight tool surfaces are present and switchable.
+- [x] Responsive pane controls and keyboard interactions work.
+- [x] Prototype changes are committed and pushed to `Master01X/ui-skeleton-cline`.
+- [ ] Pull request opened and reviewed.
 
 ## Blockers
-- `Master01X/ui-skeleton-cline` is checked out in another worktree (`C:/Users/DoubleM/orca/workspaces/VIBE-CODE-TO-PRO/ui-skeleton-cline`), so it cannot be checked out here; branch ref will be advanced with `git branch -f` instead (both worktrees share commit c0a42cf, so no history is lost).
-- Push/PR may be blocked if network or GitHub auth is unavailable in this worktree.
+- None for this prototype. Production M0 remains gated by approval of ADR-001–004.
