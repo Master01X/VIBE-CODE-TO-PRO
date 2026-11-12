@@ -37,7 +37,7 @@ Create the Windows-first pnpm workspace and its quality gates so contract and ap
 1. Pin Node to major 24 for local guidance and Windows CI. Pin Corepack's pnpm version to `12.18.0`; commit the lockfile.
 2. Use exact versions for the approved toolchain packages: TypeScript `6.0.3`, ESLint `10.14.0`, `@eslint/js` `10.0.1`, `typescript-eslint` `8.72.2`, Prettier `3.10.0`, Vite `8.3.8`, Vitest `5.1.0`, `@types/node` `24.19.2`, Secretlint `13.1.0`, `@secretlint/secretlint-rule-preset-recommend` `13.1.0`, and Husky `9.1.7`. Do not add product dependencies.
 3. Configure pnpm workspaces for `apps/*` and `packages/*`, strict TypeScript defaults, ESLint, Prettier, Vitest, and repeatable `lint`, `typecheck`, `test`, `build`, and `secret:scan` scripts.
-4. Configure a GitHub Actions workflow on `windows-latest` for pull requests and pushes to `main`. Install with the frozen lockfile and run every required quality command.
+4. Configure a GitHub Actions workflow on `windows-latest` for pull requests and pushes to `main` and `feat/**`. The feature-branch push trigger lets the newly introduced workflow run before its first merge. Install with the frozen lockfile and run every required quality command.
 5. Add a pre-commit Secretlint hook and run the same secret scan in CI. Keep reports masked; do not add real credentials or weaken detection to make examples pass.
 6. Configure LF line endings and ignore generated output, dependencies, and local secret files without hiding `.env.example`.
 7. Leave all lesson, prototype, reference, and existing course files unchanged. Do not change repository visibility. The Owner authorized proceeding without branch protection; keep the work on this feature branch and use the normal PR workflow.
