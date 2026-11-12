@@ -1,4 +1,4 @@
-# Week 5 · Day 1: The Anatomy of an Excellent Prompt — Clear Communication, Not Clever Tricks
+# Week 5 · Day 3: The Anatomy of an Excellent Prompt — Clear Communication, Not Clever Tricks
 
 **Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
 
@@ -340,4 +340,4 @@ Something I'm still unsure about:
 -
 ```
 
-**Tomorrow:** Preview (Week 5 Day 2, if supported by the course outline): practice using this prompt anatomy to review and refine a request based on clear feedback and acceptance criteria.
+**Tomorrow:** Week 5 Day 4 — Core Prompt Techniques: practice planning before code, working in small slices, showing evidence, using examples and constraints, comparing options, and asking for critique while staying in control.
