@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Learn to Vibe Code — Desktop UI skeleton</title>
+  <link rel="stylesheet" href="desktop-ui-skeleton.css" />
+</head>
+<body>
+  <header class="titlebar" role="menubar" aria-label="Application title bar">
+    <div class="left">
+      <span class="brand-mark">▍</span>
+      <span class="brand">Learn to Vibe Code</span>
+      <span class="subtitle">· Week 4 · PRD Builder</span>
+    </div>
+    <div class="right">
+      <span class="tag ok"><span class="dot dot-ok" aria-hidden="true"></span>Tutor ready</span>
+      <span class="tag tu"><span class="dot dot-tu" aria-hidden="true"></span>Scorer ready</span>
+      <div class="window-controls" aria-hidden="true"><i>–</i><i>□</i><i>×</i></div>
+    </div>
+  </header>
+
+  <div class="shell" role="application" aria-label="Lesson workspace">
+    <nav class="rail" aria-label="Main navigation">
+      <button class="rail-button active" aria-label="Workspace" aria-pressed="true">⌘</button>
+      <button class="rail-button" aria-label="Home">⌂</button>
+      <button class="rail-button" aria-label="Curriculum">☰</button>
+      <button class="rail-button" aria-label="Spec Pack">▣</button>
+      <button class="rail-button" aria-label="Notes">✎</button>
+      <div class="spacer"></div>
+      <button class="rail-button" aria-label="Settings">⚙</button>
+    </nav>
+
+    <aside class="brief-panel" aria-label="Brief details">
+      <div class="panel-head">
+        <span class="label">Brief · 4 min</span>
+        <span class="keycap">Ctrl B</span>
+      </div>
+      <div class="brief-body">
+        <h2>The one-page PRD</h2>
+        <p>A PRD says what to build, who it is for, and — most importantly — what you are <strong>not</strong> building.</p>
+        <div class="info-card">
+          <span class="label">Real-world example</span>
+          <p>A team asked for “a fitness app.” The PRD that shipped named one user, one loop, and five things explicitly left out.</p>
+        </div>
+        <div class="label">Done when</div>
+        <div class="check-list">
+          <div class="check-row"><span class="check check-on">✓</span>Summary fits in two sentences</div>
+          <div class="check-row"><span class="check check-on">✓</span>One named user, one problem</div>
+          <div class="check-row"><span class="check">□</span>Five explicit out-of-scope items</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace" aria-label="Active workspace">
+      <header class="workspace-header">
+        <div>Workspace · <span class="mono">prd.md</span></div>
+        <div class="muted" style="font-size:11px">Autosaved · checkpoint 3</div>
+      </header>
+      <div class="workspace-body">
+        <h1>Draft your PRD</h1>
+        <p>Use the Brief on the left and the Tutor on the right. The Tutor coaches but never writes your deliverable.</p>
+        <div class="info-card" style="border-color:var(--ln);">
+          <p style="font-size:13px;color:var(--tx)">Working area for the active tool. Replace this placeholder with the real editor canvas in M1/M2.</p>
+        </div>
+      </div>
+      <footer class="workspace-footer">
+        <button class="btn">Hint <span class="keycap">/hint</span></button>
+        <button class="btn">Checkpoint <span class="keycap">Ctrl S</span></button>
+        <button class="btn primary">Submit for scoring <span class="keycap primary-key">Ctrl Enter</span></button>
+      </footer>
+    </main>
+
+    <aside class="tutor-panel" aria-label="Tutor panel">
+      <div class="tutor-head">
+        <div class="left-cluster"><span class="dot dot-tu" aria-hidden="true"></span><b>Tutor</b></div>
+        <span class="keycap">Ctrl J</span>
+      </div>
+      <div class="mode-row">
+        <span class="tag tu">Coach</span>
+        <span class="tag">Interview</span>
+        <span class="tag">Builder</span>
+        <span class="tag">Critic</span>
+      </div>
+      <div class="chat-box">
+        <div class="message tutor-message">Your Users section names one person clearly. Good. What happens to a user who is <em>not</em> that student?</div>
+        <div class="message user-message">They can still use it, I guess.</div>
+        <div class="message tutor-message">“I guess” is a scope leak. Look at your Out of scope box. Which two things could live there?</div>
+      </div>
+      <div class="tutor-footer">
+        <div class="prompt-box">Ask the Tutor or type / for commands</div>
+        <div class="usage-row"><span>Hints used: 2</span><span class="spacer"></span><span>Never writes your PRD</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <span class="status"><span class="dot dot-ok" aria-hidden="true"></span>Saved locally</span>
+    <span>Workspace: C:\Users\you\VibeCode</span>
+    <span class="spacer"></span>
+    <span>Tutor 38 / 200 requests today</span>
+    <span>Level 3 · Architect</span>
+    <span class="accent-text">Streak 6 days</span>
+  </footer>
+
+</body>
+</html>
