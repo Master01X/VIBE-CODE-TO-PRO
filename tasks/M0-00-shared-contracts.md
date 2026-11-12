@@ -21,7 +21,7 @@ Create the shared, runtime-validated contracts that the Electron main process an
 - `packages/shared/**`
 - `apps/desktop/package.json`
 - Root `package.json` and `pnpm-lock.yaml`
-- `docs/contracts.md`
+- `docs/contracts.md`, `docs/status.md`
 - `tasks/M0-00-shared-contracts.md`, `TASKS.md`, `docs/handoff/M0-00.md`
 
 ## Requirements
@@ -37,6 +37,7 @@ Create the shared, runtime-validated contracts that the Electron main process an
 4. Add focused Vitest coverage for valid payloads, required bounds/cardinalities, score/verdict consistency and rubric matching, rubric weight totals, usage aggregation, safe error messages, and rejection of unexpected Tutor-history fields in Scorer submissions.
 5. Add `docs/contracts.md` with schema invariants, TypeScript usage, IPC channel directions/payloads, security boundaries, and the explicit split between M0 lesson metadata and M1 lesson content.
 6. Update root typecheck/build scripts so the shared package is validated and built before the desktop package; preserve existing commands and Windows compatibility.
+7. Add `docs/status.md` summarizing completed work, current PR status, approved decisions, remaining Owner review items, and what is not yet implemented.
 
 ## Acceptance criteria
 
@@ -48,6 +49,7 @@ Create the shared, runtime-validated contracts that the Electron main process an
 - [x] The Scorer IPC response schema is created from the validated request, making rubric matching mandatory at that boundary.
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm secret:scan` pass on Windows.
 - [x] No changes outside Allowed paths; references and lesson content remain untouched.
+- [x] `docs/status.md` summarizes completed work, current review state, Owner attention items, and unbuilt scope.
 - [ ] Owner reviews the shared API before merge because downstream tasks depend on these contracts.
 
 ## Test plan
