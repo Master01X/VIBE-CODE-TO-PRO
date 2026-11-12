@@ -23,7 +23,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | M0-00 | Shared contracts | Shared | Lead | Backlog | feat/M0-00-contracts | | ADR-001, M0-01 | Run after scaffold so contract typecheck/schema tests use the shared toolchain |
-| M0-01 | Monorepo scaffold + CI | Service | OpenCode | Backlog | feat/M0-01-scaffold | | ADR-001 | |
+| M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | In Review | feat/M0-01-scaffold | #77 | ADR-001 | Owner authorized proceeding without branch protection; repository visibility unchanged |
 | M0-02 | Electron shell, hardened | Service | OpenCode | Backlog | feat/M0-02-shell | | M0-00, M0-01 | |
 | M0-03 | App frame (React, tokens) | UI | Cline | Backlog | feat/M0-03-app-frame | | M0-01 | |
 | M0-04 | SQLite + migrations | Service | OpenCode | Backlog | feat/M0-04-db | | M0-00, M0-02 | |
