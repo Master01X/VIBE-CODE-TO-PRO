@@ -25,8 +25,8 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-00 | Shared contracts | Shared | Lead | Done | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Owner approved; merged as `863fadbc`; local checks and Windows CI passed |
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
 | M0-02 | Electron shell, hardened | Service | OpenCode | In Review | feat/M0-02-shell | #79 | M0-00, M0-01 | First production runtime; do not load or ship static prototypes |
-| M0-03 | App frame (React, tokens) | UI | Cline | Backlog | feat/M0-03-app-frame | | M0-01 | |
-| M0-04 | SQLite + migrations | Service | OpenCode | Backlog | feat/M0-04-db | | M0-00, M0-02 | |
+| M0-03 | App frame (React, tokens) | UI | Cline | In Review | feat/M0-03-app-frame | #80 | M0-01 | Stacked on M0-02; CI green |
+| M0-04 | SQLite + migrations | Service | OpenCode (Lead-assigned service worker) | In Progress | feat/M0-04-db | | M0-00, M0-02 | Stacked on M0-02 pending merge |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Backlog | feat/M0-05-key-vault | | M0-02, M0-04 | Security review |
 | M0-06 | AI service layer | Service | OpenCode | Backlog | feat/M0-06-ai-service | | M0-00, M0-05 | Security review |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
 import { validateIpcRequest, validateIpcResponse } from '@learn-to-vibe-code/shared';
 import {
   acquireSingleInstance,
@@ -13,6 +14,7 @@ const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
 const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'index.html');
 
 let mainWindow: BrowserWindow | undefined;
+let database: DatabaseServices | undefined;
 
 const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
 
@@ -36,6 +38,7 @@ if (hasSingleInstanceLock) {
   };
 
   void app.whenReady().then(() => {
+    database = openUserDatabase(app.getPath('userData'));
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -44,5 +47,10 @@ if (hasSingleInstanceLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+  });
+
+  app.on('before-quit', () => {
+    database?.close();
+    database = undefined;
   });
 }
