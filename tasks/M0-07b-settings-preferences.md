@@ -25,8 +25,8 @@ key management.
 
 Workspace-folder selection, data export/import, and reset are excluded. The frozen shared IPC
 contract contains no corresponding operations. Do not add a shared contract, preload method, main
-handler, placeholder action, or runtime dependency in this task. The Owner approved the exact
-test-only dev dependencies `@testing-library/react` and `jsdom` to exercise async UI states.
+handler, placeholder action, or runtime dependency in this task. The Owner approved the test-only
+dev dependencies `@testing-library/react@16.3.3` and `jsdom@30.1.3` to exercise async UI states.
 
 ## Allowed paths
 
@@ -51,3 +51,8 @@ or the prototype. Use mocked IPC tests only; no real keys or provider requests.
 - UI states and limit parsing have focused tests.
 - Lint, typecheck, tests, build, and secret scan pass; the PR is opened against
   `Master01X/M0-07-settings`.
+
+## Test plan
+
+Use Testing Library and jsdom with mocked IPC to test loading, validation, save, error, and retry
+states. Do not use real keys or contact the provider.
