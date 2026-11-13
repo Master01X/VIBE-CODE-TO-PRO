@@ -8,6 +8,7 @@ import {
   type NavigationItem,
   type PaneName,
 } from './frame-state.js';
+import { SettingsPage } from './SettingsPage.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -64,6 +65,7 @@ const AppFrame = ({
   const title =
     navigation.find((entry) => entry.item === state.activeNavigation)?.label ?? 'Workspace';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
+  const selectedIsSettings = state.activeNavigation === 'settings';
   const briefVisible = state.narrow ? state.openPane === 'brief' : state.briefVisible;
   const tutorVisible = state.narrow ? state.openPane === 'tutor' : state.tutorVisible;
 
@@ -146,8 +148,13 @@ const AppFrame = ({
               <PaneToggle pane="tutor" expanded={tutorVisible} onToggle={onTogglePane} />
             </div>
           </div>
-          <section className="workspace-canvas" aria-label={`${title} area`}>
-            {selectedIsWorkspace ? (
+          <section
+            className={`workspace-canvas${selectedIsSettings ? ' settings-canvas' : ''}`}
+            aria-label={`${title} area`}
+          >
+            {selectedIsSettings ? (
+              <SettingsPage />
+            ) : selectedIsWorkspace ? (
               <>
                 <h2 className="h1">Your workspace is ready</h2>
                 <p className="mu">
