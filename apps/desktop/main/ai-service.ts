@@ -50,6 +50,8 @@ export const SCORER_INVALID_OUTPUT_MESSAGE =
 export const TUTOR_REQUEST_ID_IN_USE_MESSAGE = 'A Tutor request with this ID is already active.';
 export const MAX_STREAM_CHUNK_CHARS = 20_000;
 export const MAX_REPAIR_EXCERPT_CHARS_IN_PROMPT = 4_000;
+export const MAX_KEY_TESTS_PER_MINUTE = 5;
+export const KEY_TEST_RATE_WINDOW_MS = 60_000;
 
 const TUTOR_SYSTEM_PROMPT = [
   'You are the Tutor for a local coding course.',
@@ -107,6 +109,30 @@ class SafeAiFailure extends Error {
 }
 
 const estimateTokens = (charCount: number): number => Math.ceil(charCount / 4);
+
+/**
+ * Conservative local estimate used only for cap enforcement. Image bytes are
+ * deliberately not tokenized as text; each image gets a fixed budget instead.
+ */
+export const ESTIMATED_IMAGE_TOKENS = 1_000;
+
+export const estimateMessageTokens = (messages: readonly NvidiaMessage[]): number => {
+  let textChars = 0;
+  let imageCount = 0;
+
+  for (const message of messages) {
+    if (typeof message.content === 'string') {
+      textChars += message.content.length;
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type === 'text') textChars += part.text.length;
+      else imageCount += 1;
+    }
+  }
+
+  return estimateTokens(textChars) + imageCount * ESTIMATED_IMAGE_TOKENS;
+};
 
 const buildTutorMessages = (request: TutorSendRequest): NvidiaMessage[] => {
   const messages: NvidiaMessage[] = [
@@ -229,6 +255,8 @@ export class NvidiaAiService implements AiServicePort {
 
   private readonly requestTimeoutMs: number;
 
+  private readonly keyTestTimestamps = new Map<AiRole, number[]>();
+
   constructor(dependencies: AiServiceDependencies) {
     this.dependencies = dependencies;
     this.fetch = dependencies.fetch;
@@ -237,9 +265,26 @@ export class NvidiaAiService implements AiServicePort {
     this.requestTimeoutMs = dependencies.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   }
 
+  private allowKeyTest(role: AiRole): boolean {
+    const now = this.now();
+    const recent = (this.keyTestTimestamps.get(role) ?? []).filter(
+      (timestamp) => timestamp <= now && now - timestamp < KEY_TEST_RATE_WINDOW_MS,
+    );
+    if (recent.length >= MAX_KEY_TESTS_PER_MINUTE) {
+      this.keyTestTimestamps.set(role, recent);
+      return false;
+    }
+    recent.push(now);
+    this.keyTestTimestamps.set(role, recent);
+    return true;
+  }
+
   async testKey(input: AiKeyTestInput): Promise<KeyTestResponse> {
     if (input.role !== 'tutor' && input.role !== 'scorer') {
       throw new Error(SAFE_KEY_INPUT_ERROR_MESSAGE);
+    }
+    if (!this.allowKeyTest(input.role)) {
+      return keyTestFailure(input.role, 'rate_limited');
     }
 
     let model: string;
@@ -324,6 +369,7 @@ export class NvidiaAiService implements AiServicePort {
       fail('provider_error');
       return;
     }
+    const estimatedPromptTokens = estimateMessageTokens(messages);
 
     const chatRequest: NvidiaChatRequest = {
       model: settings.models.tutor,
@@ -356,7 +402,7 @@ export class NvidiaAiService implements AiServicePort {
 
       let consumed: 'ok' | 'usage_limit_reached';
       try {
-        consumed = await this.dependencies.state.consumeRequest('tutor');
+        consumed = await this.dependencies.state.consumeRequest('tutor', estimatedPromptTokens);
       } catch {
         fail('provider_error');
         return;
@@ -457,6 +503,7 @@ export class NvidiaAiService implements AiServicePort {
     if (promptChars > MAX_SCORER_PROMPT_CHARS) {
       throw new Error(createSafeAiError('provider_error').message);
     }
+    const estimatedPromptTokens = estimateMessageTokens(messages);
 
     const firstRequest: NvidiaChatRequest = {
       model,
@@ -469,7 +516,7 @@ export class NvidiaAiService implements AiServicePort {
 
     let firstContent: string | undefined;
     try {
-      const first = await this.callScorer(firstRequest, key, promptChars);
+      const first = await this.callScorer(firstRequest, key, promptChars, estimatedPromptTokens);
       firstContent = first.content;
       const output = parseScoreModelOutput(request, first.content);
       if (output !== undefined) return toScorerResponse(request, output);
@@ -482,13 +529,23 @@ export class NvidiaAiService implements AiServicePort {
 
     // Exactly one repair attempt. It counts against the Scorer caps like any
     // other provider attempt because `callScorer` consumes a request first.
+    const repairMessages = buildRepairMessages(request, firstContent);
+    const repairPromptChars = JSON.stringify(repairMessages).length;
+    if (repairPromptChars > MAX_SCORER_PROMPT_CHARS) {
+      throw new Error(SCORER_INVALID_OUTPUT_MESSAGE);
+    }
     const repairRequest: NvidiaChatRequest = {
       ...firstRequest,
-      messages: buildRepairMessages(request, firstContent),
+      messages: repairMessages,
     };
 
     try {
-      const repaired = await this.callScorer(repairRequest, key, promptChars);
+      const repaired = await this.callScorer(
+        repairRequest,
+        key,
+        repairPromptChars,
+        estimateMessageTokens(repairMessages),
+      );
       const output = parseScoreModelOutput(request, repaired.content);
       if (output === undefined) throw new Error(SCORER_INVALID_OUTPUT_MESSAGE);
       return toScorerResponse(request, output);
@@ -518,13 +575,14 @@ export class NvidiaAiService implements AiServicePort {
     request: NvidiaChatRequest,
     key: string,
     promptChars: number,
+    estimatedPromptTokens: number,
   ): Promise<{ content: string }> {
     let lastCode: SafeAiErrorCode = 'provider_error';
 
     for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt += 1) {
       let consumed: 'ok' | 'usage_limit_reached';
       try {
-        consumed = await this.dependencies.state.consumeRequest('scorer');
+        consumed = await this.dependencies.state.consumeRequest('scorer', estimatedPromptTokens);
       } catch {
         throw new SafeAiFailure('provider_error');
       }
@@ -596,10 +654,17 @@ export class NvidiaAiService implements AiServicePort {
     promptChars: number,
     outputChars: number,
   ): Promise<void> {
-    if (usage !== undefined) {
+    // A provider may report a zero usage object on an otherwise valid response.
+    // Treat that as missing so the local estimate keeps caps meaningful.
+    const exactUsage =
+      usage !== undefined && (usage.promptTokens > 0 || usage.completionTokens > 0)
+        ? usage
+        : undefined;
+
+    if (exactUsage !== undefined) {
       await this.dependencies.state.recordTokens(role, {
-        inputTokens: usage.promptTokens,
-        outputTokens: usage.completionTokens,
+        inputTokens: exactUsage.promptTokens,
+        outputTokens: exactUsage.completionTokens,
         estimated: false,
       });
       return;

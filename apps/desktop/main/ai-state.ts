@@ -70,7 +70,7 @@ export interface AiStatePort {
   getSettings(): Promise<AiSettings>;
   updateSettings(update: SettingsUpdateRequest): Promise<AiSettings>;
   getUsage(): Promise<UsageMeter>;
-  consumeRequest(role: AiRole): Promise<ConsumeRequestResult>;
+  consumeRequest(role: AiRole, estimatedPromptTokens?: number): Promise<ConsumeRequestResult>;
   recordTokens(
     role: AiRole,
     tokens: {
@@ -309,7 +309,7 @@ export class AiStateStore implements AiStatePort {
     });
   }
 
-  async consumeRequest(role: AiRole): Promise<ConsumeRequestResult> {
+  async consumeRequest(role: AiRole, estimatedPromptTokens = 0): Promise<ConsumeRequestResult> {
     return this.enqueue(() => {
       const state = this.ensureLoaded();
       const now = this.now();
@@ -317,6 +317,16 @@ export class AiStateStore implements AiStatePort {
       const current = toUsageTotals(roleUsage, now);
 
       if (isUsageLimitReached(role, current, state.settings.usageLimits)) {
+        return Promise.resolve('usage_limit_reached');
+      }
+
+      // The daily token cap must also protect the request that would cross it.
+      // Compare the prompt estimate before sending; output is additionally
+      // bounded by MAX_*_OUTPUT_TOKENS.
+      const tokenCap = state.settings.usageLimits[role].dailyTokenCap;
+      const estimatedTotal =
+        current.inputTokens + current.outputTokens + Math.max(0, Math.trunc(estimatedPromptTokens));
+      if (tokenCap !== null && estimatedTotal > tokenCap) {
         return Promise.resolve('usage_limit_reached');
       }
 

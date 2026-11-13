@@ -304,19 +304,38 @@ describe('Scorer service', () => {
     expect(harness.mock.calls).toHaveLength(1);
   });
 
+  it('rejects a Scorer request whose prompt estimate crosses the token cap', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { scorer: { dailyTokenCap: 1, dailyRequestCap: null } },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-token-preflight'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-token-preflight',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(0);
+  });
+
   it('enforces the Scorer daily token cap', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
       responses: [
         completionResponse(JSON.stringify(VALID_SCORE_OUTPUT), {
-          prompt_tokens: 90,
-          completion_tokens: 20,
-          total_tokens: 110,
+          prompt_tokens: 900,
+          completion_tokens: 200,
+          total_tokens: 1_100,
         }),
       ],
     });
     await harness.state.updateSettings({
-      usageLimits: { scorer: { dailyTokenCap: 100, dailyRequestCap: null } },
+      usageLimits: { scorer: { dailyTokenCap: 1_000, dailyRequestCap: null } },
     });
 
     const first = await harness.service.submitScore(scorerRequest('req-token-1'));

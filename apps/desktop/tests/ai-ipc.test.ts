@@ -173,6 +173,67 @@ describe('AI IPC handlers', () => {
     });
   });
 
+  it('drops chunks emitted after a terminal event', async () => {
+    const harness = await createHarness();
+    const streamTutor = vi.fn<AiServicePort['streamTutor']>(async (request, onEvent) => {
+      onEvent({ type: 'chunk', requestId: request.requestId, chunk: 'before' });
+      onEvent({
+        type: 'done',
+        requestId: request.requestId,
+        message: {
+          id: request.requestId,
+          role: 'assistant',
+          mode: request.mode,
+          content: 'before',
+          createdAt: '2026-11-13T12:00:00.000Z',
+        },
+      });
+      onEvent({ type: 'chunk', requestId: request.requestId, chunk: 'late' });
+    });
+    const handlers = createAiIpcHandlers({
+      service: createService({ streamTutor }),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+    });
+    const { event, sent } = createSender();
+
+    await handlers.tutorSend(event, {
+      schemaVersion: 1,
+      payload: tutorRequest('req-late'),
+    });
+    await flush();
+
+    expect(sent.map((entry) => entry.channel)).toEqual(['tutor:stream', 'tutor:stream']);
+    expect(sent.at(-1)?.payload).toMatchObject({
+      schemaVersion: 1,
+      payload: { type: 'done', requestId: 'req-late' },
+    });
+  });
+
+  it('aborts a stream whose event belongs to another request ID', async () => {
+    const harness = await createHarness();
+    let receivedSignal: AbortSignal | undefined;
+    const streamTutor = vi.fn<AiServicePort['streamTutor']>(async (_request, onEvent, signal) => {
+      receivedSignal = signal;
+      onEvent({ type: 'chunk', requestId: 'req-other', chunk: 'cross-talk' });
+    });
+    const handlers = createAiIpcHandlers({
+      service: createService({ streamTutor }),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+    });
+    const { event, sent } = createSender();
+
+    await handlers.tutorSend(event, {
+      schemaVersion: 1,
+      payload: tutorRequest('req-isolation'),
+    });
+    await flush();
+
+    expect(sent).toEqual([]);
+    expect(receivedSignal?.aborted).toBe(true);
+  });
+
   it('rejects invalid Tutor payloads without starting a request', async () => {
     const harness = await createHarness();
     const streamTutor = vi.fn<AiServicePort['streamTutor']>();

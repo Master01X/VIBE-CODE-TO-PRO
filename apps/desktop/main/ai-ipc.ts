@@ -29,6 +29,7 @@ export interface AiIpcDependencies {
 }
 
 interface ActiveTutorRequest {
+  readonly requestId: string;
   readonly controller: AbortController;
   readonly sender: AiIpcSender;
   settled: boolean;
@@ -47,6 +48,12 @@ export const createAiIpcHandlers = (dependencies: AiIpcDependencies) => {
     // A cancel, done, or error settles the stream. Never deliver a late chunk
     // after the terminal event, and never deliver a second terminal event.
     if (active.settled) return;
+    // Defense in depth: a service defect must never cross-deliver one
+    // request's chunks to another request's renderer subscription.
+    if (event.requestId !== active.requestId) {
+      active.controller.abort();
+      return;
+    }
     if (event.type !== 'chunk') active.settled = true;
     if (active.sender.isDestroyed?.()) return;
 
@@ -124,6 +131,7 @@ export const createAiIpcHandlers = (dependencies: AiIpcDependencies) => {
       }
 
       const active: ActiveTutorRequest = {
+        requestId,
         controller: new AbortController(),
         sender: event.sender,
         settled: false,

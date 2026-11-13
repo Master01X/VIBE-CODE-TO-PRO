@@ -115,6 +115,23 @@ describe('AI state store', () => {
     expect(await harness.state.consumeRequest('scorer')).toBe('usage_limit_reached');
   });
 
+  it('rejects a request whose prompt estimate alone would cross the daily token cap', async () => {
+    const harness = await createHarness();
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: 100, dailyRequestCap: null } },
+    });
+
+    expect(await harness.state.consumeRequest('tutor', 101)).toBe('usage_limit_reached');
+    expect(await harness.state.consumeRequest('tutor', 50)).toBe('ok');
+
+    await harness.state.recordTokens('tutor', {
+      inputTokens: 60,
+      outputTokens: 0,
+      estimated: false,
+    });
+    expect(await harness.state.consumeRequest('tutor', 50)).toBe('usage_limit_reached');
+  });
+
   it('enforces the daily token cap after token counts are recorded', async () => {
     const harness = await createHarness();
     await harness.state.updateSettings({

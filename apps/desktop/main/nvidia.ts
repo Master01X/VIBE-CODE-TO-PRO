@@ -37,6 +37,13 @@ export const MAX_KEY_TEST_RESPONSE_CHARS = 4_096;
 export const MAX_TUTOR_PROMPT_CHARS = 10_000_000;
 export const MAX_SCORER_PROMPT_CHARS = 400_000;
 
+/** Local guard against absurd provider usage counts; falls back to estimation. */
+export const MAX_PROVIDER_TOKEN_COUNT = 10_000_000;
+
+/** SSE framing caps derived from the decoded-content cap. */
+export const MAX_SSE_EVENT_CHARS_MULTIPLIER = 4;
+export const MAX_SSE_STREAM_CHARS_MULTIPLIER = 8;
+
 export const REQUEST_TIMEOUT_MS = 60_000;
 export const KEY_TEST_TIMEOUT_MS = 10_000;
 
@@ -212,9 +219,15 @@ const performFetch = async (
   // The provider may accept an invocation asynchronously (202). This client
   // does not implement the NVCF polling flow, so fail safely instead of
   // treating an empty pending body as a successful completion.
-  if (response.status === 202) throw new NvidiaFatalFailure('provider_error');
+  if (response.status === 202) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new NvidiaFatalFailure('provider_error');
+  }
 
   if (!response.ok) {
+    // Drain nothing from an error body: it may contain provider text we must
+    // never surface, and leaving it unread pins a socket.
+    void response.body?.cancel().catch(() => undefined);
     const failure = statusFailure(response.status);
     if (failure) throw failure;
     throw new NvidiaFatalFailure('provider_error');
@@ -233,7 +246,9 @@ const parseUsage = (value: unknown): NvidiaUsage | undefined => {
     prompt < 0 ||
     typeof completion !== 'number' ||
     !Number.isSafeInteger(completion) ||
-    completion < 0
+    completion < 0 ||
+    prompt > MAX_PROVIDER_TOKEN_COUNT ||
+    completion > MAX_PROVIDER_TOKEN_COUNT
   ) {
     return undefined;
   }
@@ -258,11 +273,7 @@ export const readBoundedResponseText = async (
   maxChars: number,
   signal?: AbortSignal,
 ): Promise<string> => {
-  if (!response.body) {
-    const text = await response.text();
-    if (text.length > maxChars) throw new NvidiaInvalidOutputFailure();
-    return text;
-  }
+  if (!response.body) throw new NvidiaInvalidOutputFailure();
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -284,6 +295,11 @@ export const readBoundedResponseText = async (
     if (isAbortError(error)) throw new NvidiaCancelledFailure();
     throw classifyFetchError(error);
   } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      // The stream may already be closed by an abort.
+    }
     try {
       reader.releaseLock();
     } catch {
@@ -344,21 +360,30 @@ const extractData = (rawEvent: string): string | undefined => {
 
 export const parseSseData = async function* (
   body: ReadableStream<Uint8Array>,
+  maxResponseChars: number,
 ): AsyncGenerator<string, void, unknown> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
+  const maxEventChars = Math.max(4_096, maxResponseChars * MAX_SSE_EVENT_CHARS_MULTIPLIER);
+  const maxStreamChars = Math.max(8_192, maxResponseChars * MAX_SSE_STREAM_CHARS_MULTIPLIER);
   let buffer = '';
+  let totalChars = 0;
 
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      const text = decoder.decode(value, { stream: true });
+      totalChars += text.length;
+      if (totalChars > maxStreamChars) throw new NvidiaInvalidOutputFailure();
+      buffer += text;
+      if (buffer.length > maxEventChars) throw new NvidiaInvalidOutputFailure();
 
       for (;;) {
         const boundary = findEventBoundary(buffer);
         if (!boundary) break;
         const rawEvent = buffer.slice(0, boundary.index);
+        if (rawEvent.length > maxEventChars) throw new NvidiaInvalidOutputFailure();
         buffer = buffer.slice(boundary.index + boundary.length);
         const data = extractData(rawEvent);
         if (data !== undefined) yield data;
@@ -366,14 +391,27 @@ export const parseSseData = async function* (
     }
 
     buffer += decoder.decode();
+    if (buffer.length > maxEventChars) throw new NvidiaInvalidOutputFailure();
     if (buffer.length > 0) {
       const data = extractData(buffer);
       if (data !== undefined) yield data;
     }
   } catch (error) {
     if (isAbortError(error)) throw new NvidiaCancelledFailure();
+    if (
+      error instanceof NvidiaInvalidOutputFailure ||
+      error instanceof NvidiaCancelledFailure ||
+      error instanceof NvidiaTransientFailure
+    ) {
+      throw error;
+    }
     throw classifyFetchError(error);
   } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      // The stream may already be closed by an abort.
+    }
     try {
       reader.releaseLock();
     } catch {
@@ -453,7 +491,7 @@ export const streamNvidiaText = async (
     let usage: NvidiaUsage | undefined;
     let sawDone = false;
 
-    for await (const data of parseSseData(response.body)) {
+    for await (const data of parseSseData(response.body, options.maxResponseChars)) {
       if (options.signal?.aborted) throw new NvidiaCancelledFailure();
       if (data.trim() === '[DONE]') {
         sawDone = true;
@@ -537,10 +575,3 @@ export const requestNvidiaText = async (
     attempt.dispose();
   }
 };
-
-export const createNvidiaChatRequest = (
-  request: Omit<NvidiaChatRequest, 'stream' | 'stream_options'> & {
-    readonly stream: boolean;
-  },
-): NvidiaChatRequest =>
-  request.stream ? { ...request, stream: true, stream_options: { include_usage: true } } : request;

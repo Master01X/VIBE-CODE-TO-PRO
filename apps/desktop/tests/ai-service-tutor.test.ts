@@ -96,6 +96,28 @@ describe('Tutor streaming service', () => {
     });
   });
 
+  it('parses CRLF framing and multi-line data fields', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [
+        sseResponse([
+          'data: {"choices":[{"delta":{"content":"A"}}]}\r\n\r\n',
+          'data: {"choices":\ndata: [{"delta":{"content":"B"}}]}\n\n',
+          sseJson({ choices: [{ delta: {}, finish_reason: 'stop' }] }),
+          sseText('[DONE]'),
+        ]),
+      ],
+    });
+
+    const events = await collectTutorEvents(harness, tutorRequest('req-crlf'));
+
+    expect(events.filter((event) => event.type === 'chunk')).toEqual([
+      { type: 'chunk', requestId: 'req-crlf', chunk: 'A' },
+      { type: 'chunk', requestId: 'req-crlf', chunk: 'B' },
+    ]);
+    expect(events.at(-1)).toMatchObject({ type: 'done', message: { content: 'AB' } });
+  });
+
   it('sends images as OpenAI-compatible image_url content parts with a data URI', async () => {
     const harness = await createHarness({ tutorKey: TUTOR_KEY, responses: [successSse('OK')] });
     const request = {
@@ -350,6 +372,30 @@ describe('Tutor streaming service', () => {
     expect(harness.mock.calls).toHaveLength(2);
   });
 
+  it('stops before the provider call when the prompt estimate crosses the token cap', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse('Should not be sent')],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: 1, dailyRequestCap: null } },
+    });
+
+    const events = await collectTutorEvents(harness, tutorRequest('req-token-cap'));
+
+    expect(harness.mock.calls).toHaveLength(0);
+    expect(events).toEqual([
+      {
+        type: 'error',
+        requestId: 'req-token-cap',
+        error: {
+          code: 'usage_limit_reached',
+          message: SAFE_AI_ERROR_MESSAGES.usage_limit_reached,
+        },
+      },
+    ]);
+  });
+
   it('stops before the provider call when the Tutor usage cap is reached', async () => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,
@@ -376,6 +422,31 @@ describe('Tutor streaming service', () => {
     expect(harness.mock.calls).toHaveLength(1);
   });
 
+  it('fails safely when a single SSE event or the raw stream is unbounded', async () => {
+    const oversizedEvent = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [sseResponse([`data: ${'x'.repeat(MAX_TUTOR_RESPONSE_CHARS * 4 + 1)}`])],
+    });
+    const eventResult = await collectTutorEvents(oversizedEvent, tutorRequest('req-event-cap'));
+    expect(oversizedEvent.mock.calls).toHaveLength(1);
+    expect(eventResult.at(-1)).toMatchObject({
+      type: 'error',
+      error: { code: 'provider_error' },
+    });
+
+    const manyEvents = Array.from({ length: 5_000 }, () => sseJson({ choices: [{ delta: {} }] }));
+    const streaming = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [sseResponse(manyEvents)],
+    });
+    const streamResult = await collectTutorEvents(streaming, tutorRequest('req-stream-cap'));
+    expect(streaming.mock.calls).toHaveLength(1);
+    expect(streamResult.at(-1)).toMatchObject({
+      type: 'error',
+      error: { code: 'provider_error' },
+    });
+  });
+
   it('fails safely when the accumulated response exceeds the contract limit', async () => {
     const huge = 'x'.repeat(MAX_TUTOR_RESPONSE_CHARS + 1);
     const harness = await createHarness({
@@ -388,6 +459,47 @@ describe('Tutor streaming service', () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ type: 'error', error: { code: 'provider_error' } });
     expect(JSON.stringify(events).length).toBeLessThan(500);
+  });
+
+  it('does not trust zero or absurd provider usage counts', async () => {
+    const zeroUsage = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [
+        sseResponse([
+          sseJson({ choices: [{ delta: { content: 'Counted locally' } }] }),
+          sseJson({ choices: [{ delta: {}, finish_reason: 'stop' }] }),
+          sseJson({
+            choices: [],
+            usage: { prompt_tokens: 0, completion_tokens: 0 },
+          }),
+          sseText('[DONE]'),
+        ]),
+      ],
+    });
+    await collectTutorEvents(zeroUsage, tutorRequest('req-zero-usage'));
+    const zeroMeter = await zeroUsage.state.getUsage();
+    expect(zeroMeter.byRole.tutor.inputTokens).toBeGreaterThan(0);
+    expect(zeroMeter.byRole.tutor.outputTokens).toBeGreaterThan(0);
+    expect(zeroMeter.byRole.tutor.tokenCountsEstimated).toBe(true);
+
+    const absurdUsage = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [
+        sseResponse([
+          sseJson({ choices: [{ delta: { content: 'Still valid' } }] }),
+          sseJson({ choices: [{ delta: {}, finish_reason: 'stop' }] }),
+          sseJson({
+            choices: [],
+            usage: { prompt_tokens: Number.MAX_SAFE_INTEGER, completion_tokens: 1 },
+          }),
+          sseText('[DONE]'),
+        ]),
+      ],
+    });
+    await collectTutorEvents(absurdUsage, tutorRequest('req-absurd-usage'));
+    const absurdMeter = await absurdUsage.state.getUsage();
+    expect(absurdMeter.byRole.tutor.inputTokens).toBeGreaterThan(0);
+    expect(absurdMeter.byRole.tutor.inputTokens).toBeLessThan(1_000_000);
   });
 
   it('uses the provider token counts when present and estimates otherwise', async () => {

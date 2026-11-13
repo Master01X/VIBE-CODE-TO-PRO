@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import { AI_STATE_FILE_NAME } from '../main/ai-state.js';
+import { MAX_KEY_TESTS_PER_MINUTE } from '../main/ai-service.js';
 import {
   KEY_TEST_TIMEOUT_MS,
   MAX_KEY_TEST_OUTPUT_TOKENS,
@@ -134,6 +135,30 @@ describe('NVIDIA key test', () => {
 
     await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
     expect(harness.mock.calls[0]?.body.model).toBe('nvidia/configured-tutor');
+  });
+
+  it('rate-limits repeated key tests without touching the role request caps', async () => {
+    const harness = await createHarness({
+      responses: Array.from({ length: MAX_KEY_TESTS_PER_MINUTE + 1 }, () =>
+        completionResponse('OK'),
+      ),
+    });
+
+    for (let index = 0; index < MAX_KEY_TESTS_PER_MINUTE; index += 1) {
+      expect(await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({
+        status: 'valid',
+        role: 'tutor',
+      });
+    }
+
+    const limited = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+    expect(limited).toEqual({
+      status: 'rate_limited',
+      role: 'tutor',
+      error: { code: 'rate_limited', message: SAFE_AI_ERROR_MESSAGES.rate_limited },
+    });
+    expect(harness.mock.calls).toHaveLength(MAX_KEY_TESTS_PER_MINUTE);
+    expect((await harness.state.getUsage()).byRole.tutor.requests).toBe(0);
   });
 
   it('fails safely without a provider request when settings are corrupt', async () => {
