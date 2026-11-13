@@ -30,7 +30,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Backlog | feat/M0-05-key-vault | | M0-02, M0-04 | Security review |
 | M0-06 | AI service layer | Service | OpenCode | Backlog | feat/M0-06-ai-service | | M0-00, M0-05 | Security review |
 | M0-07 | Settings page | UI | GitHub Copilot (Lead) | In Review | Master01X/M0-07-settings | #85 | M0-03, M0-05 | Windows CI quality passed on PR head SHA; implement supported key/model/usage IPC; defer folder and backup/reset operations pending contracts |
-| M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
+| M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead, owner-authorized lane swap) | In Progress | feat/M0-08a-keyless-ui | | M0-06, M0-07 | Stack on PR #85; no-key static Tutor guidance and safe error display |
 | M0-08b | Pending-score queue (service) | Service | OpenCode | Backlog | feat/M0-08b-pending-queue | | M0-06 | |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Backlog | | | all M0 | |
 

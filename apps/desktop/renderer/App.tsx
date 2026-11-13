@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import { SAFE_AI_ERROR_MESSAGES, type SafeAiErrorCode } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -20,7 +21,37 @@ interface AppFrameProps {
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
   rootRef?: RefObject<HTMLDivElement | null>;
+  tutorErrorCode?: SafeAiErrorCode | null;
 }
+
+export const SafeAiErrorNotice = ({ code }: { code: SafeAiErrorCode }) => (
+  <p className="tutor-error" role="alert">
+    {SAFE_AI_ERROR_MESSAGES[code]}
+  </p>
+);
+
+export const TutorFallback = ({
+  onOpenSettings,
+  errorCode = null,
+}: {
+  onOpenSettings: () => void;
+  errorCode?: SafeAiErrorCode | null;
+}) => (
+  <div className="tutor-empty">
+    <h3>Tutor replies are not available in this pane yet</h3>
+    <p className="mu">Keep moving with these questions about your work:</p>
+    <ul className="tutor-hints">
+      <li>What is the goal of my next step?</li>
+      <li>What is the smallest action I can take now?</li>
+      <li>How will I check that it worked?</li>
+    </ul>
+    {errorCode && <SafeAiErrorNotice code={errorCode} />}
+    <p className="mu">You can add or test an AI key in Settings.</p>
+    <button type="button" className="bt sm" onClick={onOpenSettings}>
+      Open Settings
+    </button>
+  </div>
+);
 
 const navigation: { item: NavigationItem; label: string; icon: string }[] = [
   { item: 'workspace', label: 'Workspace', icon: '⌂' },
@@ -60,6 +91,7 @@ const AppFrame = ({
   onTogglePane,
   onDismissOverlay,
   rootRef,
+  tutorErrorCode = null,
 }: AppFrameProps) => {
   const modalPane = state.narrow ? state.openPane : null;
   const title =
@@ -200,13 +232,10 @@ const AppFrame = ({
               </button>
             )}
           </div>
-          <div className="tutor-empty">
-            <h3>Tutor services are not connected</h3>
-            <p className="mu">
-              When the Tutor service is available, this pane will provide guidance without writing
-              your work for you.
-            </p>
-          </div>
+          <TutorFallback
+            errorCode={tutorErrorCode}
+            onOpenSettings={() => onSelectNavigation('settings')}
+          />
         </aside>
 
         {modalPane !== null && (

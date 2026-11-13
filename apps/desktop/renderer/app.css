@@ -727,6 +727,22 @@ input[type='checkbox'] {
 .tutor-empty {
   padding: 20px 16px;
 }
+.tutor-hints {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--mu);
+  font-size: 12px;
+}
+.tutor-hints li + li {
+  margin-top: 6px;
+}
+.tutor-error {
+  padding: 8px 10px;
+  border-left: 2px solid var(--er);
+  background: var(--p2);
+  color: var(--er);
+  font-size: 12px;
+}
 .icon-button {
   width: 36px;
   height: 36px;
