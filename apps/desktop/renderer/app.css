@@ -760,6 +760,123 @@ input[type='checkbox'] {
   color: var(--er);
 }
 
+.workspace-canvas.settings-canvas {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 18px;
+  overflow: auto;
+}
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+.settings-page-header,
+.settings-section-heading,
+.settings-card-heading,
+.settings-actions {
+  display: flex;
+  align-items: center;
+}
+.settings-page-header,
+.settings-section-heading {
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-page-header .h1 {
+  margin-top: 2px;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.settings-section-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.settings-section-heading p {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.settings-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--p1);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+}
+.settings-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.settings-card-heading {
+  justify-content: space-between;
+  gap: 10px;
+}
+.settings-mask,
+.settings-help,
+.settings-label {
+  font-size: 12px;
+}
+.settings-mask {
+  margin-top: 4px;
+  color: var(--mu);
+}
+.settings-label {
+  display: block;
+  font-weight: 600;
+}
+.settings-key-input {
+  min-height: 38px;
+}
+.settings-help {
+  margin-top: -7px;
+}
+.settings-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-feedback {
+  font-size: 12px;
+}
+.settings-feedback.ok {
+  color: var(--ok);
+}
+.settings-feedback.ac,
+.settings-warning {
+  color: var(--ac);
+}
+.settings-feedback.er,
+.settings-error-block {
+  color: var(--er);
+}
+.settings-warning,
+.settings-error-block {
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.settings-error-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .app :focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
@@ -822,6 +939,17 @@ input[type='checkbox'] {
   }
   .pane-heading {
     min-height: 56px;
+  }
+  .workspace-canvas.settings-canvas {
+    padding: 14px;
+  }
+  .settings-page-header,
+  .settings-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .settings-card-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
