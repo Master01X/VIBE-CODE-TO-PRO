@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, safeStorage } from 'electron';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
 import { validateIpcRequest, validateIpcResponse } from '@learn-to-vibe-code/shared';
+import { createKeyIpcHandlers, createUnavailableKeyTestHook } from './key-ipc.js';
+import { KeyVault } from './key-vault.js';
 import {
   acquireSingleInstance,
   createSecureWindowOptions,
@@ -38,6 +40,15 @@ if (hasSingleInstanceLock) {
   };
 
   void app.whenReady().then(() => {
+    const keyHandlers = createKeyIpcHandlers({
+      vault: new KeyVault({ directory: app.getPath('userData'), safeStorage }),
+      expectedRendererUrl: pathToFileURL(rendererPath).href,
+      testConnection: createUnavailableKeyTestHook(),
+    });
+    ipcMain.handle('keys:set', keyHandlers.set);
+    ipcMain.handle('keys:remove', keyHandlers.remove);
+    ipcMain.handle('keys:test', keyHandlers.test);
+
     database = openUserDatabase(app.getPath('userData'));
     createWindow();
     app.on('activate', () => {
