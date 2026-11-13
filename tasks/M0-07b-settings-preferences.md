@@ -25,7 +25,8 @@ key management.
 
 Workspace-folder selection, data export/import, and reset are excluded. The frozen shared IPC
 contract contains no corresponding operations. Do not add a shared contract, preload method, main
-handler, placeholder action, or dependency in this task.
+handler, placeholder action, or runtime dependency in this task. The Owner approved the exact
+test-only dev dependencies `@testing-library/react` and `jsdom` to exercise async UI states.
 
 ## Allowed paths
 
@@ -35,9 +36,12 @@ handler, placeholder action, or dependency in this task.
 - `tasks/M0-07b-settings-preferences.md`
 - `docs/handoff/M0-07b.md`
 - `TASKS.md`
+- `package.json`
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
 
-Do not modify shared contracts, main-process code, preload, package manifests, root configs, or the
-prototype. Use mocked IPC tests only; no real keys or provider requests.
+Do not modify shared contracts, main-process code, preload, application dependencies, root configs,
+or the prototype. Use mocked IPC tests only; no real keys or provider requests.
 
 ## Acceptance criteria
 
