@@ -347,6 +347,8 @@ const ModelSelect = ({
 const LimitField = ({
   role,
   label,
+  minimum,
+  allowsUnlimited,
   value,
   unlimited,
   disabled,
@@ -355,6 +357,8 @@ const LimitField = ({
 }: {
   role: AiRole;
   label: string;
+  minimum: number;
+  allowsUnlimited: boolean;
   value: string;
   unlimited: boolean;
   disabled: boolean;
@@ -362,7 +366,6 @@ const LimitField = ({
   onToggleUnlimited: (unlimited: boolean) => void;
 }) => {
   const id = `${role}-${label.replaceAll(' ', '-').toLowerCase()}`;
-  const allowsUnlimited = label !== 'Requests per minute';
 
   return (
     <div className="settings-limit-field">
@@ -373,7 +376,7 @@ const LimitField = ({
         className="in"
         id={id}
         type="number"
-        min={label === 'Requests per minute' ? 1 : 0}
+        min={minimum}
         step={1}
         value={unlimited ? '' : value}
         disabled={disabled || unlimited}
@@ -655,6 +658,8 @@ export const SettingsPage = () => {
                 <LimitField
                   role={role}
                   label="Daily request cap"
+                  minimum={0}
+                  allowsUnlimited
                   value={limits[role].dailyRequestCap}
                   unlimited={limits[role].unlimitedDailyRequestCap}
                   disabled={settingsStatus !== 'ready' || saveStatus === 'saving'}
@@ -672,6 +677,8 @@ export const SettingsPage = () => {
                 <LimitField
                   role={role}
                   label="Daily token cap"
+                  minimum={0}
+                  allowsUnlimited
                   value={limits[role].dailyTokenCap}
                   unlimited={limits[role].unlimitedDailyTokenCap}
                   disabled={settingsStatus !== 'ready' || saveStatus === 'saving'}
@@ -689,6 +696,8 @@ export const SettingsPage = () => {
                 <LimitField
                   role={role}
                   label="Requests per minute"
+                  minimum={1}
+                  allowsUnlimited={false}
                   value={limits[role].perMinuteRequestLimit}
                   unlimited={false}
                   disabled={settingsStatus !== 'ready' || saveStatus === 'saving'}
