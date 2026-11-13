@@ -1,6 +1,6 @@
 # M1-02: Safe Markdown renderer
 
-**Milestone:** M1 · **Lane:** UI · **Owner:** Cline (Lead-assigned UI worker)
+**Milestone:** M1 · **Lane:** UI · **Owner:** OpenCode (Owner-authorized UI-lane reassignment)
 **Size:** S · **Depends on:** M0-03 · **Branch:** feat/M1-02-markdown
 
 ## Goal

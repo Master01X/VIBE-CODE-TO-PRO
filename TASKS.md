@@ -39,7 +39,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|
 | M1-00 | Lesson/rubric/submission contracts | Shared | Lead | Backlog | M0 gate |
 | M1-01 | Content pipeline + Week 1 importer | Service | OpenCode | Backlog | M1-00 |
-| M1-02 | Markdown renderer + sanitizer | UI | Cline (Lead-assigned UI worker) | In Review | M0-03 |
+| M1-02 | Markdown renderer + sanitizer | UI | OpenCode (Owner-authorized UI-lane reassignment) | In Review | M0-03 |
 | M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Cline | Backlog | M1-00, M1-02 |
 | M1-04a | Tutor service | Service | OpenCode | Backlog | M0-06 |
 | M1-04b | Tutor panel UI | UI | Cline | Backlog | M1-04a |
