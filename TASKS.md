@@ -31,7 +31,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-06 | AI service layer | Service | OpenCode (Cline closeout) | In Review | feat/M0-06-ai-service | #84 | M0-00, M0-05 | Stacked on M0-05; one Medium token-cap finding accepted by Owner; Windows CI quality passed |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
-| M0-08b | Pending-score queue (service) | Service | GitHub Copilot (Lead lane swap) | In Progress | feat/M0-08b-pending-queue | | M0-06 | In-memory automatic retry selected by Owner; lost on app restart; no contract or DB changes |
+| M0-08b | Pending-score queue (service) | Service | GitHub Copilot (Lead lane swap) | In Review | feat/M0-08b-pending-queue | #87 | M0-06 | In-memory automatic retry selected by Owner; lost on app restart; local full gate passed, Windows CI pending |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Backlog | | | all M0 | |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
