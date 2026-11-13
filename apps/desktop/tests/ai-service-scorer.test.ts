@@ -270,6 +270,30 @@ describe('Scorer service', () => {
     expect(harness.mock.calls).toHaveLength(4);
   });
 
+  it('returns pending while a queued background retry is still running', async () => {
+    vi.useFakeTimers();
+    let providerCalls = 0;
+    let finishRetry: ((response: Response) => void) | undefined;
+    const fetchImpl: FetchLike = async () => {
+      providerCalls += 1;
+      if (providerCalls <= 3) return httpError(429);
+      return new Promise<Response>((resolve) => {
+        finishRetry = resolve;
+      });
+    };
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+    const request = scorerRequest('req-pending-during-retry');
+
+    const pending = await harness.service.submitScore(request);
+    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_BASE_DELAY_MS);
+
+    expect(await harness.service.submitScore(request)).toEqual(pending);
+    expect(providerCalls).toBe(4);
+
+    finishRetry?.(httpError(401));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
   it('rejects request ID reuse with different queued submission data', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,

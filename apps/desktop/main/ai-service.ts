@@ -523,7 +523,7 @@ export class NvidiaAiService implements AiServicePort {
       if (existing.state === 'completed' && existing.response !== undefined) {
         return existing.response;
       }
-      if (existing.state === 'waiting' && existing.response !== undefined) {
+      if (existing.response?.status === 'pending') {
         return existing.response;
       }
       if (existing.operation !== undefined) return existing.operation;
