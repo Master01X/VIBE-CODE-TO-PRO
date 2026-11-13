@@ -234,7 +234,10 @@ const AppFrame = ({
           </div>
           <TutorFallback
             errorCode={tutorErrorCode}
-            onOpenSettings={() => onSelectNavigation('settings')}
+            onOpenSettings={() => {
+              onSelectNavigation('settings');
+              if (modalPane === 'tutor') onDismissOverlay();
+            }}
           />
         </aside>
 

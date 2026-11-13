@@ -103,6 +103,27 @@ describe('app frame presentation', () => {
     expect(onSelectNavigation).toHaveBeenCalledWith('settings');
   });
 
+  it('dismisses the narrow Tutor overlay after opening Settings', () => {
+    const onSelectNavigation = vi.fn();
+    const onDismissOverlay = vi.fn();
+    const app = AppFrame({
+      state: { ...initialFrameState, narrow: true, openPane: 'tutor' },
+      version: { status: 'ready', version: '0.1.0' },
+      onSelectNavigation,
+      onTogglePane: vi.fn(),
+      onDismissOverlay,
+    });
+    const fallback = findElement(app, TutorFallback);
+    if (!isValidElement<{ onOpenSettings: () => void }>(fallback)) {
+      throw new Error('Tutor fallback was not rendered.');
+    }
+
+    fallback.props.onOpenSettings();
+
+    expect(onSelectNavigation).toHaveBeenCalledWith('settings');
+    expect(onDismissOverlay).toHaveBeenCalledOnce();
+  });
+
   it.each([
     'missing_key',
     'invalid_key',
