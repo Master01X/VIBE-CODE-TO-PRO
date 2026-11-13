@@ -117,7 +117,7 @@ export interface AiServicePort {
 interface PendingScoreEntry {
   readonly request: ScorerSubmitRequest;
   readonly fingerprint: string;
-  state: 'running' | 'waiting' | 'completed' | 'failed';
+  state: 'running' | 'waiting' | 'completed';
   retryAttempt: number;
   response?: ScorerSubmitResponse;
   operation?: Promise<ScorerSubmitResponse>;
@@ -526,9 +526,6 @@ export class NvidiaAiService implements AiServicePort {
       if (existing.state === 'waiting' && existing.response !== undefined) {
         return existing.response;
       }
-      if (existing.state === 'failed') {
-        throw new Error(createSafeAiError('provider_error').message);
-      }
       if (existing.operation !== undefined) return existing.operation;
     }
 
@@ -652,8 +649,7 @@ export class NvidiaAiService implements AiServicePort {
           delete entry.timer;
         }
         if (this.pendingScores.get(entry.request.requestId) === entry) {
-          entry.state = 'failed';
-          delete entry.response;
+          this.pendingScores.delete(entry.request.requestId);
         }
         throw error;
       });
@@ -681,8 +677,7 @@ export class NvidiaAiService implements AiServicePort {
       delete entry.timer;
       void this.startScoreAttempt(entry).catch(() => {
         if (this.pendingScores.get(entry.request.requestId) === entry) {
-          entry.state = 'failed';
-          delete entry.response;
+          this.pendingScores.delete(entry.request.requestId);
         }
       });
     }, delay);
@@ -692,7 +687,7 @@ export class NvidiaAiService implements AiServicePort {
     if (this.pendingScores.size < MAX_PENDING_SCORE_QUEUE_SIZE) return;
 
     for (const [requestId, entry] of this.pendingScores) {
-      if (entry.state === 'completed' || entry.state === 'failed') {
+      if (entry.state === 'completed') {
         this.pendingScores.delete(requestId);
         return;
       }

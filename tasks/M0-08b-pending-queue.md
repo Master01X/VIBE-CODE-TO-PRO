@@ -22,7 +22,9 @@ open. The Owner selected an in-memory queue; queued submissions are intentionall
 ## Allowed paths
 
 - `apps/desktop/main/ai-service.ts`
+- `apps/desktop/main/index.ts`
 - `apps/desktop/tests/ai-service-scorer.test.ts`
+- `apps/desktop/tests/support/ai-harness.ts`
 - `tasks/M0-08b-pending-queue.md`
 - `docs/handoff/M0-08b.md`
 - `TASKS.md`
@@ -35,7 +37,9 @@ use real keys or contact the real provider.
 1. Retain requests that are pending because of offline, rate-limit, or usage-limit responses.
 2. Retry automatically with bounded exponential delay while the app process stays open.
 3. Keep a completed result in memory so resubmitting the same `requestId` returns that result
-   instead of scoring twice. Return the current pending response for an already queued ID.
+   instead of scoring twice, until the bounded cache reaches capacity; evict the oldest completed
+   result then and document that a later resubmission can score again. Return the current pending
+   response for an already queued ID.
 4. Reject reuse of a queued or cached `requestId` with different request contents using a fixed,
    safe message.
 5. Bound queue memory and retry delay. Do not retain non-retryable failures or missing-key requests.

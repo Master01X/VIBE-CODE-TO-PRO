@@ -322,6 +322,35 @@ describe('Scorer service', () => {
     expect(pendingScoreRetryDelayMs(100)).toBe(PENDING_SCORE_RETRY_MAX_DELAY_MS);
   });
 
+  it('evicts the oldest completed result when the bounded cache is full', async () => {
+    let providerCalls = 0;
+    const fetchImpl: FetchLike = async () => {
+      providerCalls += 1;
+      return completionResponse(JSON.stringify(VALID_SCORE_OUTPUT));
+    };
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+    await harness.state.updateSettings({
+      usageLimits: {
+        scorer: { dailyRequestCap: null, dailyTokenCap: null, perMinuteRequestLimit: 1_000 },
+      },
+    });
+    const firstRequest = scorerRequest('req-oldest-completed');
+
+    for (let index = 0; index < MAX_PENDING_SCORE_QUEUE_SIZE; index += 1) {
+      const request = index === 0 ? firstRequest : scorerRequest(`req-cached-${index}`);
+      expect((await harness.service.submitScore(request)).status).toBe('scored');
+    }
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE);
+
+    expect((await harness.service.submitScore(scorerRequest('req-cache-overflow'))).status).toBe(
+      'scored',
+    );
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE + 1);
+
+    expect((await harness.service.submitScore(firstRequest)).status).toBe('scored');
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE + 2);
+  });
+
   it('stops immediately on non-retryable 4xx and invalid keys', async () => {
     const badRequest = await createHarness({
       scorerKey: SCORER_KEY,
@@ -334,12 +363,16 @@ describe('Scorer service', () => {
 
     const invalidKey = await createHarness({
       scorerKey: SCORER_KEY,
-      responses: [httpError(401)],
+      responses: [httpError(401), completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
     });
-    await expect(invalidKey.service.submitScore(scorerRequest('req-401'))).rejects.toThrow(
+    const request = scorerRequest('req-401');
+    await expect(invalidKey.service.submitScore(request)).rejects.toThrow(
       SAFE_AI_ERROR_MESSAGES.invalid_key,
     );
     expect(invalidKey.mock.calls).toHaveLength(1);
+    await invalidKey.vault.setKey('scorer', SCORER_KEY);
+    expect((await invalidKey.service.submitScore(request)).status).toBe('scored');
+    expect(invalidKey.mock.calls).toHaveLength(2);
   });
 
   it('reports missing_scorer_key independently from the Tutor key', async () => {
