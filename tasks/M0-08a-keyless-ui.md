@@ -1,7 +1,7 @@
 # M0-08a: Keyless Experience
 
 **Milestone:** M0 · **Lane:** UI · **Owner:** GitHub Copilot (Lead, owner-authorized lane swap)
-**Size:** M · **Depends on:** M0-06, M0-07 · **Branch:** `feat/M0-08a-keyless-ui`
+**Size:** M · **Depends on:** M0-06, M0-07b · **Branch:** `feat/M0-08a-keyless-ui`
 
 ## Goal
 

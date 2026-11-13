@@ -29,8 +29,9 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-04 | SQLite + migrations | Service | OpenCode | Backlog | feat/M0-04-db | | M0-00, M0-02 | |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Backlog | feat/M0-05-key-vault | | M0-02, M0-04 | Security review |
 | M0-06 | AI service layer | Service | OpenCode | Backlog | feat/M0-06-ai-service | | M0-00, M0-05 | Security review |
-| M0-07 | Settings page | UI | GitHub Copilot (Lead) | In Review | Master01X/M0-07-settings | #85 | M0-03, M0-05 | Windows CI quality passed on PR head SHA; implement supported key/model/usage IPC; defer folder and backup/reset operations pending contracts |
-| M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead lane swap) | In Review | feat/M0-08a-keyless-ui | #86 | M0-06, M0-07 | Stacked on PR #85; local full gate and Windows CI quality passed |
+| M0-07a | Tutor/Scorer key management | UI | GitHub Copilot (Lead) | In Review | Master01X/M0-07-settings | #85 | M0-03, M0-05 | Split to keep each Settings PR below 800 changed lines |
+| M0-07b | Models, limits, and usage | UI | GitHub Copilot (Lead) | In Review | feat/M0-07b-settings-preferences | #88 | M0-07a | Windows CI pending; Settings preferences controls added |
+| M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead lane swap) | In Review | feat/M0-08a-keyless-ui | #86 | M0-06, M0-07b | Stacked on PR #88; implementation and narrow-overlay tests passed locally |
 | M0-08b | Pending-score queue (service) | Service | OpenCode | Backlog | feat/M0-08b-pending-queue | | M0-06 | |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Backlog | | | all M0 | |
 
