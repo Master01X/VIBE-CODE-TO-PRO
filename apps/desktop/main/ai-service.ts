@@ -127,20 +127,10 @@ interface PendingScoreEntry {
 class SafeAiFailure extends Error {
   readonly code: SafeAiErrorCode;
 
-  constructor(
-    code: SafeAiErrorCode,
-    readonly retryable = false,
-  ) {
+  constructor(code: SafeAiErrorCode) {
     super(SAFE_AI_ERROR_MESSAGES[code]);
     this.name = 'SafeAiFailure';
     this.code = code;
-  }
-}
-
-class RetryableScoreFailure extends Error {
-  constructor() {
-    super(SAFE_AI_ERROR_MESSAGES.provider_error);
-    this.name = 'RetryableScoreFailure';
   }
 }
 
@@ -536,9 +526,6 @@ export class NvidiaAiService implements AiServicePort {
       if (existing.state === 'waiting' && existing.response !== undefined) {
         return existing.response;
       }
-      if (existing.state === 'waiting') {
-        throw new Error(createSafeAiError('provider_error').message);
-      }
       if (existing.state === 'failed') {
         throw new Error(createSafeAiError('provider_error').message);
       }
@@ -660,19 +647,13 @@ export class NvidiaAiService implements AiServicePort {
       })
       .catch((error: unknown) => {
         delete entry.operation;
+        if (entry.timer !== undefined) {
+          clearTimeout(entry.timer);
+          delete entry.timer;
+        }
         if (this.pendingScores.get(entry.request.requestId) === entry) {
-          if (error instanceof RetryableScoreFailure) {
-            entry.state = 'waiting';
-            delete entry.response;
-            this.schedulePendingScoreRetry(entry);
-          } else {
-            if (entry.timer !== undefined) {
-              clearTimeout(entry.timer);
-              delete entry.timer;
-            }
-            entry.state = 'failed';
-            delete entry.response;
-          }
+          entry.state = 'failed';
+          delete entry.response;
         }
         throw error;
       });
@@ -700,10 +681,8 @@ export class NvidiaAiService implements AiServicePort {
       delete entry.timer;
       void this.startScoreAttempt(entry).catch(() => {
         if (this.pendingScores.get(entry.request.requestId) === entry) {
-          if (entry.state !== 'waiting') {
-            entry.state = 'failed';
-            delete entry.response;
-          }
+          entry.state = 'failed';
+          delete entry.response;
         }
       });
     }, delay);
@@ -730,9 +709,6 @@ export class NvidiaAiService implements AiServicePort {
     }
     if (failure.code === 'usage_limit_reached') {
       return { status: 'pending', requestId: request.requestId, reason: 'usage_limit_reached' };
-    }
-    if (failure.code === 'provider_error' && failure.retryable) {
-      throw new RetryableScoreFailure();
     }
     throw new Error(createSafeAiError(failure.code).message);
   }
@@ -791,7 +767,7 @@ export class NvidiaAiService implements AiServicePort {
             await this.sleep(retryDelayMs(attempt));
             continue;
           }
-          throw new SafeAiFailure(lastCode, true);
+          throw new SafeAiFailure(lastCode);
         }
 
         if (error instanceof NvidiaFatalFailure) {

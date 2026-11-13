@@ -208,34 +208,6 @@ describe('Scorer service', () => {
     expect(harness.sleepCalls).toEqual([RETRY_BASE_DELAY_MS]);
   });
 
-  it('queues provider outages after request retries and retrieves the eventual score', async () => {
-    vi.useFakeTimers();
-    const harness = await createHarness({
-      scorerKey: SCORER_KEY,
-      responses: [
-        httpError(503),
-        httpError(503),
-        httpError(503),
-        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
-      ],
-    });
-    const request = scorerRequest('req-provider-outage');
-
-    await expect(harness.service.submitScore(request)).rejects.toThrow(
-      SAFE_AI_ERROR_MESSAGES.provider_error,
-    );
-    expect(harness.mock.calls).toHaveLength(3);
-    await expect(harness.service.submitScore(request)).rejects.toThrow(
-      SAFE_AI_ERROR_MESSAGES.provider_error,
-    );
-    expect(harness.mock.calls).toHaveLength(3);
-
-    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_BASE_DELAY_MS);
-
-    expect((await harness.service.submitScore(request)).status).toBe('scored');
-    expect(harness.mock.calls).toHaveLength(4);
-  });
-
   it('returns pending rate_limited after transient retries are exhausted', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
