@@ -52,6 +52,21 @@ export const MAX_STREAM_CHUNK_CHARS = 20_000;
 export const MAX_REPAIR_EXCERPT_CHARS_IN_PROMPT = 4_000;
 export const MAX_KEY_TESTS_PER_MINUTE = 5;
 export const KEY_TEST_RATE_WINDOW_MS = 60_000;
+export const MAX_PENDING_SCORE_QUEUE_SIZE = 50;
+export const PENDING_SCORE_RETRY_BASE_DELAY_MS = 5_000;
+export const PENDING_SCORE_RETRY_MAX_DELAY_MS = 5 * 60_000;
+export const PENDING_SCORE_REQUEST_ID_CONFLICT_MESSAGE =
+  'A Scorer request ID is already in use for different submission data.';
+export const PENDING_SCORE_QUEUE_FULL_MESSAGE =
+  'The pending score queue is full. Try again after a queued score finishes.';
+
+export const pendingScoreRetryDelayMs = (attempt: number): number => {
+  const exponent = Math.min(Math.max(0, Math.trunc(attempt)), 16);
+  return Math.min(
+    PENDING_SCORE_RETRY_BASE_DELAY_MS * 2 ** exponent,
+    PENDING_SCORE_RETRY_MAX_DELAY_MS,
+  );
+};
 
 const TUTOR_SYSTEM_PROMPT = [
   'You are the Tutor for a local coding course.',
@@ -96,6 +111,17 @@ export interface AiServicePort {
     signal: AbortSignal,
   ): Promise<void>;
   submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse>;
+  dispose?(): void;
+}
+
+interface PendingScoreEntry {
+  readonly request: ScorerSubmitRequest;
+  readonly fingerprint: string;
+  state: 'running' | 'waiting' | 'completed';
+  retryAttempt: number;
+  response?: ScorerSubmitResponse;
+  operation?: Promise<ScorerSubmitResponse>;
+  timer?: ReturnType<typeof setTimeout>;
 }
 
 class SafeAiFailure extends Error {
@@ -256,6 +282,8 @@ export class NvidiaAiService implements AiServicePort {
   private readonly requestTimeoutMs: number;
 
   private readonly keyTestTimestamps = new Map<AiRole, number[]>();
+
+  private readonly pendingScores = new Map<string, PendingScoreEntry>();
 
   constructor(dependencies: AiServiceDependencies) {
     this.dependencies = dependencies;
@@ -486,6 +514,42 @@ export class NvidiaAiService implements AiServicePort {
   }
 
   async submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse> {
+    const fingerprint = JSON.stringify(request);
+    const existing = this.pendingScores.get(request.requestId);
+    if (existing !== undefined) {
+      if (existing.fingerprint !== fingerprint) {
+        throw new Error(PENDING_SCORE_REQUEST_ID_CONFLICT_MESSAGE);
+      }
+      if (existing.state === 'completed' && existing.response !== undefined) {
+        return existing.response;
+      }
+      if (existing.response?.status === 'pending') {
+        return existing.response;
+      }
+      if (existing.operation !== undefined) return existing.operation;
+    }
+
+    if (existing === undefined) {
+      this.makeRoomForPendingScore();
+    }
+    const entry: PendingScoreEntry = existing ?? {
+      request,
+      fingerprint,
+      state: 'running',
+      retryAttempt: 0,
+    };
+    if (existing === undefined) this.pendingScores.set(request.requestId, entry);
+    return this.startScoreAttempt(entry);
+  }
+
+  dispose(): void {
+    for (const entry of this.pendingScores.values()) {
+      if (entry.timer !== undefined) clearTimeout(entry.timer);
+    }
+    this.pendingScores.clear();
+  }
+
+  private async scoreOnce(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse> {
     const key = await this.readKey('scorer');
     if (key === undefined) {
       return { status: 'pending', requestId: request.requestId, reason: 'missing_key' };
@@ -556,6 +620,79 @@ export class NvidiaAiService implements AiServicePort {
       }
       throw error;
     }
+  }
+
+  private startScoreAttempt(entry: PendingScoreEntry): Promise<ScorerSubmitResponse> {
+    entry.state = 'running';
+    const operation = this.scoreOnce(entry.request);
+    entry.operation = operation;
+
+    return operation
+      .then((response) => {
+        delete entry.operation;
+        if (response.status === 'scored') {
+          entry.state = 'completed';
+          entry.response = response;
+        } else if (this.isAutomaticallyRetryable(response)) {
+          entry.state = 'waiting';
+          entry.response = response;
+          this.schedulePendingScoreRetry(entry);
+        } else {
+          this.pendingScores.delete(entry.request.requestId);
+        }
+        return response;
+      })
+      .catch((error: unknown) => {
+        delete entry.operation;
+        if (entry.timer !== undefined) {
+          clearTimeout(entry.timer);
+          delete entry.timer;
+        }
+        if (this.pendingScores.get(entry.request.requestId) === entry) {
+          this.pendingScores.delete(entry.request.requestId);
+        }
+        throw error;
+      });
+  }
+
+  private isAutomaticallyRetryable(
+    response: ScorerSubmitResponse,
+  ): response is Extract<ScorerSubmitResponse, { status: 'pending' }> {
+    return (
+      response.status === 'pending' &&
+      (response.reason === 'offline' ||
+        response.reason === 'rate_limited' ||
+        response.reason === 'usage_limit_reached')
+    );
+  }
+
+  private schedulePendingScoreRetry(entry: PendingScoreEntry): void {
+    if (this.pendingScores.get(entry.request.requestId) !== entry || entry.state !== 'waiting') {
+      return;
+    }
+
+    const delay = pendingScoreRetryDelayMs(entry.retryAttempt);
+    entry.retryAttempt += 1;
+    entry.timer = setTimeout(() => {
+      delete entry.timer;
+      void this.startScoreAttempt(entry).catch(() => {
+        if (this.pendingScores.get(entry.request.requestId) === entry) {
+          this.pendingScores.delete(entry.request.requestId);
+        }
+      });
+    }, delay);
+  }
+
+  private makeRoomForPendingScore(): void {
+    if (this.pendingScores.size < MAX_PENDING_SCORE_QUEUE_SIZE) return;
+
+    for (const [requestId, entry] of this.pendingScores) {
+      if (entry.state === 'completed') {
+        this.pendingScores.delete(requestId);
+        return;
+      }
+    }
+    throw new Error(PENDING_SCORE_QUEUE_FULL_MESSAGE);
   }
 
   private mapScorerFailure(

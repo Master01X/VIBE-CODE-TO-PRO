@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import {
   MAX_SCORER_RESPONSE_CHARS,
@@ -7,7 +7,15 @@ import {
   retryDelayMs,
   type FetchLike,
 } from '../main/nvidia.js';
-import { SCORER_INVALID_OUTPUT_MESSAGE } from '../main/ai-service.js';
+import {
+  MAX_PENDING_SCORE_QUEUE_SIZE,
+  PENDING_SCORE_QUEUE_FULL_MESSAGE,
+  PENDING_SCORE_REQUEST_ID_CONFLICT_MESSAGE,
+  PENDING_SCORE_RETRY_BASE_DELAY_MS,
+  PENDING_SCORE_RETRY_MAX_DELAY_MS,
+  SCORER_INVALID_OUTPUT_MESSAGE,
+  pendingScoreRetryDelayMs,
+} from '../main/ai-service.js';
 import {
   RUBRIC,
   SCORER_KEY,
@@ -32,6 +40,7 @@ const createHarness = async (options?: HarnessOptions) => {
 
 afterEach(() => {
   for (const harness of harnesses.splice(0)) harness.cleanup();
+  vi.useRealTimers();
 });
 
 const messagesFrom = (body: Record<string, unknown>) =>
@@ -231,6 +240,141 @@ describe('Scorer service', () => {
     });
   });
 
+  it('retries queued scores in the background and returns completed results idempotently', async () => {
+    vi.useFakeTimers();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        httpError(429),
+        httpError(429),
+        httpError(429),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+    const request = scorerRequest('req-background-retry');
+
+    const pending = await harness.service.submitScore(request);
+    expect(pending).toEqual({
+      status: 'pending',
+      requestId: request.requestId,
+      reason: 'rate_limited',
+    });
+    expect(harness.mock.calls).toHaveLength(3);
+
+    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_BASE_DELAY_MS);
+
+    const completed = await harness.service.submitScore(request);
+    expect(completed.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(4);
+    expect(await harness.service.submitScore(request)).toEqual(completed);
+    expect(harness.mock.calls).toHaveLength(4);
+  });
+
+  it('returns pending while a queued background retry is still running', async () => {
+    vi.useFakeTimers();
+    let providerCalls = 0;
+    let finishRetry: ((response: Response) => void) | undefined;
+    const fetchImpl: FetchLike = async () => {
+      providerCalls += 1;
+      if (providerCalls <= 3) return httpError(429);
+      return new Promise<Response>((resolve) => {
+        finishRetry = resolve;
+      });
+    };
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+    const request = scorerRequest('req-pending-during-retry');
+
+    const pending = await harness.service.submitScore(request);
+    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_BASE_DELAY_MS);
+
+    expect(await harness.service.submitScore(request)).toEqual(pending);
+    expect(providerCalls).toBe(4);
+
+    finishRetry?.(httpError(401));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it('rejects request ID reuse with different queued submission data', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [httpError(429), httpError(429), httpError(429)],
+    });
+    const request = scorerRequest('req-collision');
+
+    await harness.service.submitScore(request);
+    await expect(
+      harness.service.submitScore({ ...request, submission: `${request.submission} Changed.` }),
+    ).rejects.toThrow(PENDING_SCORE_REQUEST_ID_CONFLICT_MESSAGE);
+    expect(harness.mock.calls).toHaveLength(3);
+  });
+
+  it('does not queue missing-key submissions and retries them after a key is added', async () => {
+    const harness = await createHarness({
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+    const request = scorerRequest('req-key-added-later');
+
+    expect(await harness.service.submitScore(request)).toMatchObject({
+      status: 'pending',
+      reason: 'missing_key',
+    });
+    await harness.vault.setKey('scorer', SCORER_KEY);
+
+    expect((await harness.service.submitScore(request)).status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('bounds queued requests and retry delays', async () => {
+    vi.useFakeTimers();
+    const fetchImpl: FetchLike = async () => httpError(429);
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+    await harness.state.updateSettings({
+      usageLimits: {
+        scorer: { dailyRequestCap: null, dailyTokenCap: null, perMinuteRequestLimit: 1_000 },
+      },
+    });
+
+    for (let index = 0; index < MAX_PENDING_SCORE_QUEUE_SIZE; index += 1) {
+      const response = await harness.service.submitScore(scorerRequest(`req-queued-${index}`));
+      expect(response.status).toBe('pending');
+    }
+
+    await expect(harness.service.submitScore(scorerRequest('req-queue-overflow'))).rejects.toThrow(
+      PENDING_SCORE_QUEUE_FULL_MESSAGE,
+    );
+    expect(pendingScoreRetryDelayMs(0)).toBe(PENDING_SCORE_RETRY_BASE_DELAY_MS);
+    expect(pendingScoreRetryDelayMs(100)).toBe(PENDING_SCORE_RETRY_MAX_DELAY_MS);
+  });
+
+  it('evicts the oldest completed result when the bounded cache is full', async () => {
+    let providerCalls = 0;
+    const fetchImpl: FetchLike = async () => {
+      providerCalls += 1;
+      return completionResponse(JSON.stringify(VALID_SCORE_OUTPUT));
+    };
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+    await harness.state.updateSettings({
+      usageLimits: {
+        scorer: { dailyRequestCap: null, dailyTokenCap: null, perMinuteRequestLimit: 1_000 },
+      },
+    });
+    const firstRequest = scorerRequest('req-oldest-completed');
+
+    for (let index = 0; index < MAX_PENDING_SCORE_QUEUE_SIZE; index += 1) {
+      const request = index === 0 ? firstRequest : scorerRequest(`req-cached-${index}`);
+      expect((await harness.service.submitScore(request)).status).toBe('scored');
+    }
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE);
+
+    expect((await harness.service.submitScore(scorerRequest('req-cache-overflow'))).status).toBe(
+      'scored',
+    );
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE + 1);
+
+    expect((await harness.service.submitScore(firstRequest)).status).toBe('scored');
+    expect(providerCalls).toBe(MAX_PENDING_SCORE_QUEUE_SIZE + 2);
+  });
+
   it('stops immediately on non-retryable 4xx and invalid keys', async () => {
     const badRequest = await createHarness({
       scorerKey: SCORER_KEY,
@@ -243,12 +387,16 @@ describe('Scorer service', () => {
 
     const invalidKey = await createHarness({
       scorerKey: SCORER_KEY,
-      responses: [httpError(401)],
+      responses: [httpError(401), completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
     });
-    await expect(invalidKey.service.submitScore(scorerRequest('req-401'))).rejects.toThrow(
+    const request = scorerRequest('req-401');
+    await expect(invalidKey.service.submitScore(request)).rejects.toThrow(
       SAFE_AI_ERROR_MESSAGES.invalid_key,
     );
     expect(invalidKey.mock.calls).toHaveLength(1);
+    await invalidKey.vault.setKey('scorer', SCORER_KEY);
+    expect((await invalidKey.service.submitScore(request)).status).toBe('scored');
+    expect(invalidKey.mock.calls).toHaveLength(2);
   });
 
   it('reports missing_scorer_key independently from the Tutor key', async () => {
