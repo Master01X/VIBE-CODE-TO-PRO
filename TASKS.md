@@ -28,7 +28,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-03 | App frame (React, tokens) | UI | Cline | In Review | feat/M0-03-app-frame | #80 | M0-01 | Stacked on M0-02; CI green |
 | M0-04 | SQLite + migrations | Service | OpenCode (Lead-assigned service worker) | In Review | feat/M0-04-db | #81 | M0-00, M0-02 | Stacked on M0-02; local gates and Windows CI run 43346985234 pass |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | In Review | feat/M0-05-key-vault | #83 | M0-02, M0-04 | Stacked on M0-04; security review passed with no findings |
-| M0-06 | AI service layer | Service | OpenCode | In Review | feat/M0-06-ai-service | | M0-00, M0-05 | Stacked on M0-05; security review ran with an accepted Medium finding; PR pending |
+| M0-06 | AI service layer | Service | OpenCode | In Review | feat/M0-06-ai-service | #84 | M0-00, M0-05 | Stacked on M0-05; security review ran with an accepted Medium finding; Windows CI pending on PR |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
 | M0-08b | Pending-score queue (service) | Service | OpenCode | Backlog | feat/M0-08b-pending-queue | | M0-06 | |
