@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
 import { validateIpcRequest, validateIpcResponse } from '@learn-to-vibe-code/shared';
 import { createAiIpcHandlers } from './ai-ipc.js';
-import { createNvidiaAiService } from './ai-service.js';
+import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
 import { AiStateStore } from './ai-state.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
@@ -21,6 +21,7 @@ const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'index.html'
 
 let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
+let aiService: AiServicePort | undefined;
 
 const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
 
@@ -49,7 +50,7 @@ if (hasSingleInstanceLock) {
     const expectedRendererUrl = pathToFileURL(rendererPath).href;
     const vault = new KeyVault({ directory: app.getPath('userData'), safeStorage });
     const state = new AiStateStore({ directory: app.getPath('userData'), now: Date.now });
-    const aiService = createNvidiaAiService({
+    const service = createNvidiaAiService({
       vault,
       state,
       fetch: fetchImpl,
@@ -59,18 +60,19 @@ if (hasSingleInstanceLock) {
           setTimeout(resolve, milliseconds);
         }),
     });
+    aiService = service;
 
     const keyHandlers = createKeyIpcHandlers({
       vault,
       expectedRendererUrl,
-      testConnection: (input) => aiService.testKey(input),
+      testConnection: (input) => service.testKey(input),
     });
     ipcMain.handle('keys:set', keyHandlers.set);
     ipcMain.handle('keys:remove', keyHandlers.remove);
     ipcMain.handle('keys:test', keyHandlers.test);
 
     const aiHandlers = createAiIpcHandlers({
-      service: aiService,
+      service,
       state,
       expectedRendererUrl,
     });
@@ -95,5 +97,7 @@ if (hasSingleInstanceLock) {
   app.on('before-quit', () => {
     database?.close();
     database = undefined;
+    aiService?.dispose?.();
+    aiService = undefined;
   });
 }
