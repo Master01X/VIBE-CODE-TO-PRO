@@ -10,7 +10,6 @@ import {
 import {
   UNAUTHORIZED_IPC_MESSAGE,
   createKeyIpcHandlers,
-  createUnavailableKeyTestHook,
   type KeyTestHook,
 } from '../main/key-ipc.js';
 import { KeyVault } from '../main/key-vault.js';
@@ -34,10 +33,16 @@ const roleRequest = (role: 'tutor' | 'scorer') => ({
   payload: { role },
 });
 
+const unavailableKeyTestHook: KeyTestHook = ({ role }) => ({
+  status: 'provider_error',
+  role,
+  error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+});
+
 describe('key IPC handlers', () => {
   let directory: string;
 
-  const createHandlers = (testConnection: KeyTestHook = createUnavailableKeyTestHook()) => {
+  const createHandlers = (testConnection: KeyTestHook = unavailableKeyTestHook) => {
     const vault = new KeyVault({ directory, safeStorage: createFakeSafeStorage() });
     return {
       vault,
@@ -170,8 +175,8 @@ describe('key IPC handlers', () => {
     expect(hook).not.toHaveBeenCalled();
   });
 
-  it('cannot report success with the temporary production hook', async () => {
-    const { handlers } = createHandlers(createUnavailableKeyTestHook());
+  it('normalizes an unavailable provider hook without leaking the key', async () => {
+    const { handlers } = createHandlers(unavailableKeyTestHook);
     await handlers.set(authorizedSender, setRequest('tutor', FAKE_KEY));
 
     const response = await handlers.test(authorizedSender, roleRequest('tutor'));

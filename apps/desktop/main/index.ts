@@ -3,8 +3,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
 import { validateIpcRequest, validateIpcResponse } from '@learn-to-vibe-code/shared';
-import { createKeyIpcHandlers, createUnavailableKeyTestHook } from './key-ipc.js';
+import { createAiIpcHandlers } from './ai-ipc.js';
+import { createNvidiaAiService } from './ai-service.js';
+import { AiStateStore } from './ai-state.js';
+import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
+import type { FetchLike } from './nvidia.js';
 import {
   acquireSingleInstance,
   createSecureWindowOptions,
@@ -19,6 +23,8 @@ let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
 
 const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
+
+const fetchImpl: FetchLike = (url, init) => fetch(url, init);
 
 if (hasSingleInstanceLock) {
   ipcMain.handle('app:get-version', (event, request: unknown) => {
@@ -40,14 +46,40 @@ if (hasSingleInstanceLock) {
   };
 
   void app.whenReady().then(() => {
+    const expectedRendererUrl = pathToFileURL(rendererPath).href;
+    const vault = new KeyVault({ directory: app.getPath('userData'), safeStorage });
+    const state = new AiStateStore({ directory: app.getPath('userData'), now: Date.now });
+    const aiService = createNvidiaAiService({
+      vault,
+      state,
+      fetch: fetchImpl,
+      now: Date.now,
+      sleep: (milliseconds) =>
+        new Promise((resolve) => {
+          setTimeout(resolve, milliseconds);
+        }),
+    });
+
     const keyHandlers = createKeyIpcHandlers({
-      vault: new KeyVault({ directory: app.getPath('userData'), safeStorage }),
-      expectedRendererUrl: pathToFileURL(rendererPath).href,
-      testConnection: createUnavailableKeyTestHook(),
+      vault,
+      expectedRendererUrl,
+      testConnection: (input) => aiService.testKey(input),
     });
     ipcMain.handle('keys:set', keyHandlers.set);
     ipcMain.handle('keys:remove', keyHandlers.remove);
     ipcMain.handle('keys:test', keyHandlers.test);
+
+    const aiHandlers = createAiIpcHandlers({
+      service: aiService,
+      state,
+      expectedRendererUrl,
+    });
+    ipcMain.handle('settings:get', aiHandlers.settingsGet);
+    ipcMain.handle('settings:update', aiHandlers.settingsUpdate);
+    ipcMain.handle('tutor:send', aiHandlers.tutorSend);
+    ipcMain.handle('tutor:cancel', aiHandlers.tutorCancel);
+    ipcMain.handle('scorer:submit', aiHandlers.scorerSubmit);
+    ipcMain.handle('usage:get', aiHandlers.usageGet);
 
     database = openUserDatabase(app.getPath('userData'));
     createWindow();

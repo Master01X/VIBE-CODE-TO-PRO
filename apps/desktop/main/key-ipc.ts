@@ -40,13 +40,6 @@ const providerErrorResult = (role: AiRole): KeyTestResponse => ({
   error: createSafeAiError('provider_error'),
 });
 
-/**
- * Temporary production hook for M0-06. It deliberately never reports success
- * and makes no network request.
- */
-export const createUnavailableKeyTestHook = (): KeyTestHook => (input) =>
-  providerErrorResult(input.role);
-
 const parseKeyRequest = <C extends KeyChannel>(
   channel: C,
   request: unknown,

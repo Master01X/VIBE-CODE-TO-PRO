@@ -1,0 +1,356 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import {
+  MAX_SCORER_RESPONSE_CHARS,
+  NVIDIA_CHAT_COMPLETIONS_URL,
+  RETRY_BASE_DELAY_MS,
+  retryDelayMs,
+  type FetchLike,
+} from '../main/nvidia.js';
+import { SCORER_INVALID_OUTPUT_MESSAGE } from '../main/ai-service.js';
+import {
+  RUBRIC,
+  SCORER_KEY,
+  SCORER_SUBMISSION,
+  TUTOR_KEY,
+  VALID_SCORE_OUTPUT,
+  completionResponse,
+  createAiHarness,
+  httpError,
+  scorerRequest,
+  type AiHarness,
+  type HarnessOptions,
+} from './support/ai-harness.js';
+
+const harnesses: AiHarness[] = [];
+
+const createHarness = async (options?: HarnessOptions) => {
+  const harness = await createAiHarness(options);
+  harnesses.push(harness);
+  return harness;
+};
+
+afterEach(() => {
+  for (const harness of harnesses.splice(0)) harness.cleanup();
+});
+
+const messagesFrom = (body: Record<string, unknown>) =>
+  body.messages as Array<{ role: string; content: string }>;
+
+describe('Scorer service', () => {
+  it('returns a computed, validated score from valid model JSON', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT), {
+          prompt_tokens: 50,
+          completion_tokens: 25,
+          total_tokens: 75,
+        }),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-score-valid'));
+
+    expect(response.status).toBe('scored');
+    if (response.status !== 'scored') return;
+
+    expect(response.requestId).toBe('req-score-valid');
+    expect(response.score.overallScore).toBe(80);
+    expect(response.score.verdict).toBe('pass');
+    expect(response.score.dimensions).toHaveLength(4);
+    expect(response.score.strengths).toEqual(VALID_SCORE_OUTPUT.strengths);
+    expect(response.score.gaps).toEqual(VALID_SCORE_OUTPUT.gaps);
+
+    const call = harness.mock.calls[0];
+    expect(call?.url).toBe(NVIDIA_CHAT_COMPLETIONS_URL);
+    expect(call?.headers.Authorization).toBe(`Bearer ${SCORER_KEY}`);
+    expect(call?.headers.Authorization).not.toContain(TUTOR_KEY);
+    expect(call?.body).toMatchObject({
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+      stream: false,
+      temperature: 0.2,
+    });
+
+    const messages = messagesFrom(call!.body);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]?.role).toBe('system');
+    expect(messages[0]?.content).toContain('Scorer');
+    expect(messages[1]?.content).toContain('<learner_submission>');
+    expect(messages[1]?.content).toContain(SCORER_SUBMISSION);
+    expect(messages[1]?.content).toContain(RUBRIC.dimensions[0]!.id);
+
+    const usage = await harness.state.getUsage();
+    expect(usage.byRole.scorer).toMatchObject({
+      requests: 1,
+      inputTokens: 50,
+      outputTokens: 25,
+      tokenCountsEstimated: false,
+    });
+    expect(usage.byRole.tutor.requests).toBe(0);
+  });
+
+  it('makes exactly one repair attempt after invalid JSON', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse('not json at all'),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-repair-json'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+
+    const repairMessages = messagesFrom(harness.mock.calls[1]!.body);
+    expect(repairMessages).toHaveLength(4);
+    expect(repairMessages[2]).toMatchObject({
+      role: 'assistant',
+      content: 'not json at all',
+    });
+    expect(repairMessages[3]?.content).toContain('did not match the required JSON schema');
+
+    expect((await harness.state.getUsage()).byRole.scorer.requests).toBe(2);
+  });
+
+  it('repairs a schema-invalid score once and recomputes the total', async () => {
+    const invalidOutput = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: [
+        { dimensionId: 'wrong-id', score: 100, evidence: 'path.join' },
+        ...VALID_SCORE_OUTPUT.dimensions.slice(1),
+      ],
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(invalidOutput)),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-repair-schema'));
+
+    expect(response.status).toBe('scored');
+    if (response.status === 'scored') expect(response.score.overallScore).toBe(80);
+    expect(harness.mock.calls).toHaveLength(2);
+  });
+
+  it('repairs evidence that is not an exact submission excerpt', async () => {
+    const invalidOutput = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension, index) =>
+        index === 0 ? { ...dimension, evidence: 'not in the submission' } : dimension,
+      ),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(invalidOutput)),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-repair-evidence'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+  });
+
+  it('throws a fixed safe failure after the single repair also fails', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse('still not json'), completionResponse('{"bad":true}')],
+    });
+
+    await expect(harness.service.submitScore(scorerRequest('req-both-invalid'))).rejects.toThrow(
+      SCORER_INVALID_OUTPUT_MESSAGE,
+    );
+    expect(harness.mock.calls).toHaveLength(2);
+  });
+
+  it('treats an oversized provider response as invalid output and repairs once', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse('x'.repeat(MAX_SCORER_RESPONSE_CHARS)),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-oversized'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+  });
+
+  it('retries transient failures with bounded backoff', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [httpError(503), completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-503'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+    expect(harness.sleepCalls).toEqual([RETRY_BASE_DELAY_MS]);
+  });
+
+  it('returns pending rate_limited after transient retries are exhausted', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [httpError(429), httpError(429), httpError(429)],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-429'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-429',
+      reason: 'rate_limited',
+    });
+    expect(harness.mock.calls).toHaveLength(3);
+    expect(harness.sleepCalls).toEqual([retryDelayMs(0), retryDelayMs(1)]);
+  });
+
+  it('returns pending offline after network retries are exhausted', async () => {
+    const fetchImpl: FetchLike = async () => {
+      throw new TypeError(`network down ${SCORER_KEY}`);
+    };
+    const harness = await createHarness({ scorerKey: SCORER_KEY, fetchImpl });
+
+    const response = await harness.service.submitScore(scorerRequest('req-offline'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-offline',
+      reason: 'offline',
+    });
+  });
+
+  it('stops immediately on non-retryable 4xx and invalid keys', async () => {
+    const badRequest = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [httpError(400)],
+    });
+    await expect(badRequest.service.submitScore(scorerRequest('req-400'))).rejects.toThrow(
+      SAFE_AI_ERROR_MESSAGES.provider_error,
+    );
+    expect(badRequest.mock.calls).toHaveLength(1);
+
+    const invalidKey = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [httpError(401)],
+    });
+    await expect(invalidKey.service.submitScore(scorerRequest('req-401'))).rejects.toThrow(
+      SAFE_AI_ERROR_MESSAGES.invalid_key,
+    );
+    expect(invalidKey.mock.calls).toHaveLength(1);
+  });
+
+  it('reports missing_scorer_key independently from the Tutor key', async () => {
+    const harness = await createHarness({ tutorKey: TUTOR_KEY });
+
+    const response = await harness.service.submitScore(scorerRequest('req-missing'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-missing',
+      reason: 'missing_key',
+    });
+    expect(harness.mock.calls).toHaveLength(0);
+  });
+
+  it('enforces the Scorer request cap without touching the Tutor cap', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { scorer: { dailyRequestCap: 1, dailyTokenCap: null } },
+    });
+
+    const first = await harness.service.submitScore(scorerRequest('req-cap-1'));
+    const second = await harness.service.submitScore(scorerRequest('req-cap-2'));
+
+    expect(first.status).toBe('scored');
+    expect(second).toEqual({
+      status: 'pending',
+      requestId: 'req-cap-2',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('counts the repair attempt against the request cap', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse('not json')],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { scorer: { dailyRequestCap: 1, dailyTokenCap: null } },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-repair-cap'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-repair-cap',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('enforces the Scorer daily token cap', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT), {
+          prompt_tokens: 90,
+          completion_tokens: 20,
+          total_tokens: 110,
+        }),
+      ],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { scorer: { dailyTokenCap: 100, dailyRequestCap: null } },
+    });
+
+    const first = await harness.service.submitScore(scorerRequest('req-token-1'));
+    const second = await harness.service.submitScore(scorerRequest('req-token-2'));
+
+    expect(first.status).toBe('scored');
+    expect(second).toEqual({
+      status: 'pending',
+      requestId: 'req-token-2',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('never surfaces provider text or an API key in failures', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        httpError(500, `provider echoed ${SCORER_KEY} and ${SCORER_SUBMISSION}`),
+        httpError(500, `provider echoed ${SCORER_KEY} and ${SCORER_SUBMISSION}`),
+        httpError(500, `provider echoed ${SCORER_KEY} and ${SCORER_SUBMISSION}`),
+      ],
+    });
+
+    let message = '';
+    try {
+      await harness.service.submitScore(scorerRequest('req-secret'));
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+    expect(message).not.toContain(SCORER_KEY);
+    expect(message).not.toContain('provider echoed');
+    expect(message).not.toContain(SCORER_SUBMISSION);
+  });
+});

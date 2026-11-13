@@ -1,0 +1,152 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import { AI_STATE_FILE_NAME } from '../main/ai-state.js';
+import {
+  KEY_TEST_TIMEOUT_MS,
+  MAX_KEY_TEST_OUTPUT_TOKENS,
+  MAX_KEY_TEST_RESPONSE_CHARS,
+  NVIDIA_CHAT_COMPLETIONS_URL,
+  type FetchLike,
+} from '../main/nvidia.js';
+import {
+  SCORER_KEY,
+  TUTOR_KEY,
+  completionResponse,
+  createAiHarness,
+  httpError,
+  jsonResponse,
+  type AiHarness,
+  type HarnessOptions,
+} from './support/ai-harness.js';
+
+const harnesses: AiHarness[] = [];
+
+const createHarness = async (options?: HarnessOptions) => {
+  const harness = await createAiHarness(options);
+  harnesses.push(harness);
+  return harness;
+};
+
+afterEach(() => {
+  for (const harness of harnesses.splice(0)) harness.cleanup();
+});
+
+describe('NVIDIA key test', () => {
+  it('makes a minimal real request with the role key and approved model', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [completionResponse('OK')],
+    });
+
+    const result = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+
+    expect(result).toEqual({ status: 'valid', role: 'tutor' });
+    const call = harness.mock.calls[0];
+    expect(call?.url).toBe(NVIDIA_CHAT_COMPLETIONS_URL);
+    expect(call?.headers.Authorization).toBe(`Bearer ${TUTOR_KEY}`);
+    expect(call?.body).toMatchObject({
+      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      max_tokens: MAX_KEY_TEST_OUTPUT_TOKENS,
+      stream: false,
+      temperature: 0.1,
+    });
+    expect(KEY_TEST_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(MAX_KEY_TEST_RESPONSE_CHARS).toBeGreaterThan(0);
+
+    const usage = await harness.state.getUsage();
+    expect(usage.byRole.tutor.requests).toBe(0);
+    expect(usage.byRole.tutor.inputTokens).toBe(0);
+  });
+
+  it('uses the Scorer key and model when testing the Scorer role', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse('OK')],
+    });
+
+    const result = await harness.service.testKey({ role: 'scorer', key: SCORER_KEY });
+
+    expect(result).toEqual({ status: 'valid', role: 'scorer' });
+    expect(harness.mock.calls[0]?.headers.Authorization).toBe(`Bearer ${SCORER_KEY}`);
+    expect(harness.mock.calls[0]?.body.model).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+  });
+
+  it('maps provider statuses to fixed safe key-test results', async () => {
+    const invalidKey = await createHarness({ responses: [httpError(401)] });
+    expect(await invalidKey.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({
+      status: 'invalid_key',
+      role: 'tutor',
+      error: { code: 'invalid_key', message: SAFE_AI_ERROR_MESSAGES.invalid_key },
+    });
+
+    const rateLimited = await createHarness({ responses: [httpError(429)] });
+    expect(await rateLimited.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({
+      status: 'rate_limited',
+      role: 'tutor',
+      error: { code: 'rate_limited', message: SAFE_AI_ERROR_MESSAGES.rate_limited },
+    });
+
+    const providerError = await createHarness({ responses: [httpError(503)] });
+    expect(await providerError.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({
+      status: 'provider_error',
+      role: 'tutor',
+      error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+    });
+  });
+
+  it('maps a network failure to offline', async () => {
+    const fetchImpl: FetchLike = async () => {
+      throw new TypeError(`offline ${TUTOR_KEY}`);
+    };
+    const harness = await createHarness({ fetchImpl });
+
+    const result = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+
+    expect(result).toEqual({
+      status: 'offline',
+      role: 'tutor',
+      error: { code: 'offline', message: SAFE_AI_ERROR_MESSAGES.offline },
+    });
+  });
+
+  it('maps an oversized provider body to provider_error without leaking it', async () => {
+    const harness = await createHarness({
+      responses: [jsonResponse({ choices: [{ message: { content: 'x'.repeat(5_000) } }] })],
+    });
+
+    const result = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+
+    expect(result).toEqual({
+      status: 'provider_error',
+      role: 'tutor',
+      error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+    });
+    expect(JSON.stringify(result)).not.toContain(TUTOR_KEY);
+  });
+
+  it('uses the current configured model', async () => {
+    const harness = await createHarness({
+      responses: [completionResponse('OK')],
+    });
+    await harness.state.updateSettings({ models: { tutor: 'nvidia/configured-tutor' } });
+
+    await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+    expect(harness.mock.calls[0]?.body.model).toBe('nvidia/configured-tutor');
+  });
+
+  it('fails safely without a provider request when settings are corrupt', async () => {
+    const harness = await createHarness({ responses: [completionResponse('OK')] });
+    writeFileSync(join(harness.directory, AI_STATE_FILE_NAME), '{broken');
+
+    const result = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+
+    expect(result).toEqual({
+      status: 'provider_error',
+      role: 'tutor',
+      error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+    });
+    expect(harness.mock.calls).toHaveLength(0);
+  });
+});
