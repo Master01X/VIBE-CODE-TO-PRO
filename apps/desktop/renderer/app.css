@@ -777,7 +777,8 @@ input[type='checkbox'] {
 .settings-page-header,
 .settings-section-heading,
 .settings-card-heading,
-.settings-actions {
+.settings-actions,
+.settings-usage-row {
   display: flex;
   align-items: center;
 }
@@ -840,7 +841,8 @@ input[type='checkbox'] {
   display: block;
   font-weight: 600;
 }
-.settings-key-input {
+.settings-key-input,
+.settings-select {
   min-height: 38px;
 }
 .settings-help {
@@ -877,6 +879,61 @@ input[type='checkbox'] {
   justify-content: space-between;
   gap: 12px;
 }
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-limit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.settings-limit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.settings-limit-field input[type='number'] {
+  min-height: 36px;
+}
+.settings-unlimited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mu);
+  font-size: 11px;
+}
+.settings-unlimited input {
+  accent-color: var(--ac);
+}
+.settings-save-row {
+  min-height: 32px;
+}
+.usage-card h3 {
+  margin-bottom: 2px;
+}
+.settings-usage-row {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.settings-usage-row strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.settings-usage-subtle {
+  color: var(--mu);
+  font-size: 11px;
+}
+.settings-usage-bar {
+  height: 7px;
+}
+.settings-cost-note {
+  font-size: 11px;
+}
+
 .app :focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
@@ -948,7 +1005,8 @@ input[type='checkbox'] {
     align-items: flex-start;
     flex-direction: column;
   }
-  .settings-card-grid {
+  .settings-card-grid,
+  .settings-limit-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
