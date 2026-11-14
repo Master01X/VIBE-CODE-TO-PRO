@@ -36,10 +36,10 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-07c | Tutor safety guard for M0 gate | Service | GitHub Copilot (Lead) | Done | feat/M0-07c-tutor-safety-lead | #115 | M0-06 | Merged as `402990f`; PR checks and post-merge Windows CI passed |
 | M0-07d | Tutor test panel | UI | GitHub Copilot (Lead) | Done | feat/M0-07d-tutor-test-panel-lead | #117 | M0-03, M0-06, M0-07c | Merged as `32b5119`; PR checks and post-merge Windows CI passed |
 | M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | Done | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Merged as `83b64fa`; post-merge Windows CI passed |
-| M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead) | In Progress | feat/M0-08a-keyless-errors-lead | | M0-06, M0-07a, M0-07d, M0-07e | Claimed 2026-11-15 01:18 +08; take over because Cline has no launch path; preserve typed IPC and safe error messages |
+| M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead) | Done | feat/M0-08a-keyless-errors-lead | #121 | M0-06, M0-07a, M0-07d, M0-07e | Added keyless Settings, Tutor safe-error, and Scorer pending-state regression coverage; merged as `b9dd0c7`; post-merge Windows CI passed |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
-| M0-12 | Local opt-in real-key demo runner | Service | OpenCode | Ready | test/M0-12-local-demo-runner | | M0-02, M0-05, M0-06 | Fake-based tests only; do not run real demo until prerequisites pass |
+| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | feat/M0-12-local-demo-runner-lead | | M0-02, M0-05, M0-06 | Claimed 2026-11-15; implement fake-based runner/tests only; do not load or inspect demo env file or run real demo until gate prerequisites pass |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
 
 ## Cross-cutting hardening
