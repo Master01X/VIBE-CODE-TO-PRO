@@ -4,16 +4,18 @@
 
 ## Current blockers
 
-- The renderer in `apps/desktop/renderer/App.tsx` is still a frame placeholder. Settings has no key-entry or key-test flow, the Tutor pane says the service is not connected, and there is no Scorer submission UI. The M0-07 Settings and M0-08a UI PRs are on feature branches and are not merged to `main`.
-- No user-facing backup/export feature or documented application-log location exists on `main`. The required check that keys are absent from logs and an exported backup cannot be completed yet.
+- The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
+- No versioned, key-free backup/export path or documented application-log location exists on `main`. M0-11 is blocked on the M0-00c contract decision, so the required local exposure check cannot be completed.
+- The NVIDIA-token Secretlint improvement (X-03) is still in progress. The M0-12 scenario-runner PR is open; it must merge before the full local demo is eligible to run.
 - Therefore the real-key demo is not runnable and the M0 gate cannot pass. This checklist has not been executed.
 
 ## Preconditions
 
-1. The M0 Settings, Tutor, and Scorer user flows are implemented and merged to `main`, and their visible controls are connected to the existing main-process IPC services.
-2. A documented backup/export path and application-log location are available so the Owner can perform the required local secret-leak check.
-3. Use a clean Windows profile and a recorded release-candidate commit/version. The Owner supplies and enters their own Tutor and Scorer keys directly into the app; never put key values in a ticket, PR, screenshot, terminal command, or this document.
-4. Keep the default finite daily token caps enabled. Do not test image input during this gate: image requests are intentionally rejected while a finite token cap is configured.
+1. The M0 Settings, Tutor, Scorer, and keyless/error flows are implemented and merged to `main`, and their visible controls are connected to the existing main-process IPC services.
+2. A versioned, key-free backup/export path and documented application-log location are available so the local exposure check can be completed without copying key values.
+3. The X-03 NVIDIA-token scan and the M0-12 local demo runner are merged with all required checks green. The runner must fail closed until these prerequisites and the exposure-audit path are ready.
+4. Use a clean Windows profile and a recorded release-candidate commit/version. The demo is authorized by the Owner's delegation; enter keys only through the local app's key-setting path. Never put key values in a ticket, PR, screenshot, terminal command, or this document.
+5. Keep the default finite daily token caps enabled. Do not test image input during this gate: image requests are intentionally rejected while a finite token cap is configured.
 
 ## Demo steps
 
@@ -38,11 +40,11 @@
 7. **Inspect local exposure.** Using only the documented local log and backup/export paths, verify that neither full key appears. Record only pass/fail; do not copy matched secret text into evidence or shared artifacts.
    - **Expected:** No key value appears in application logs or the exported backup.
    - **Fail:** Any key is present, the log/export paths are unavailable, or inspection would require exposing a key in a shared artifact.
-8. **Record the gate result.** Record the candidate commit/version, date, and pass/fail for each step. Remove or revoke demo keys if they were temporary. Do not begin M1 unless every step passes and the Owner records approval.
+8. **Record the gate result.** Record the candidate commit/version, date, and pass/fail for each step. The Owner's delegation authorizes the agents to run this demo; a passing demo clears the M0 gate without a second approval. Add key revocation/rotation to the Pending Owner list. Do not begin M1 unless every step passes.
 
 ## Overall result
 
-- **Pass:** Every precondition is met; all steps pass; keys remain masked and absent from logs/export; Owner approval is recorded.
+- **Pass:** Every precondition is met; all steps pass; keys remain masked and absent from logs/export; the agent-run result is recorded. The Owner's prior delegation supplies gate authority.
 - **Fail/blocked:** Any step fails, any prerequisite is missing, or any secret is exposed. Stop the demo, remove/revoke affected keys if appropriate, record only a safe failure summary, and keep M1 blocked.
 
 This is a checklist only. No real key, provider request, or demo has been run by the build team.

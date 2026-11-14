@@ -39,7 +39,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead) | Done | feat/M0-08a-keyless-errors-lead | #121 | M0-06, M0-07a, M0-07d, M0-07e | Added keyless Settings, Tutor safe-error, and Scorer pending-state regression coverage; merged as `b9dd0c7`; post-merge Windows CI passed |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
-| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Review | feat/M0-12-demo-ai-scenarios-lead | #125 | M0-02, M0-05, M0-06 | Adds Tutor/Scorer/usage plus simulated offline/rate-limit recovery scenarios; lint, typecheck, 201 tests, build, and Secretlint passed; checks pending; real-key path remains fail-closed pending M0-11, X-03, and exposure audit |
+| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | feat/M0-12-demo-ai-scenarios-lead | #123, #125 | M0-02, M0-05, M0-06 | #125 merged as `c942bf5`; synthetic Tutor/Scorer/usage and simulated transient recovery are covered; post-merge main CI is running; real-key path remains fail-closed pending export/log support, X-03, and exposure audit |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
 
 ## Cross-cutting hardening
@@ -47,6 +47,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
 | X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Live Orca dispatch observed 2026-11-15 00:17 +08; original claim time not logged; follow-up sent |
+| M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | In Progress | docs/m0-gate-checklist-current | | M0-07, M0-12 | Replace stale UI status and record the Owner-delegated demo authority; retain export/log and X-03 blockers |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
