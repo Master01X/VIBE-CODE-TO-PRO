@@ -27,7 +27,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
 | M0-02 | Electron shell, hardened | Service | OpenCode | In Review | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79, rebased after M0-00b; first production runtime; no prototypes shipped |
 | M0-03 | App frame (React, tokens) | UI | Cline | Done | feat/M0-03-frame-final | #94 | M0-01, M0-02 | M0-03 stack #91–#94; Settings UI excluded and retained for M0-07a after M0-05 |
-| M0-04 | SQLite + migrations | Service | OpenCode | In Review | feat/M0-04-db-foundation-orca | #95 | M0-00, M0-02 | Stacked implementation; #95 is schema/migration foundation, repository and Electron integration follow |
+| M0-04 | SQLite + migrations | Service | OpenCode | In Review | feat/M0-04-db-core | #96 | M0-00, M0-02 | Stacked implementation; #95 migration foundation, #96 typed repositories, Electron lifecycle integration follows |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Backlog | feat/M0-05-key-vault | | M0-02, M0-04 | Security review |
 | M0-06 | AI service layer | Service | OpenCode | Backlog | feat/M0-06-ai-service | | M0-00, M0-05 | Security review |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
