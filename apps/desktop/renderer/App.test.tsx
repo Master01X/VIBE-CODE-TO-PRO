@@ -4,6 +4,7 @@ import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
 import type { KeySettingsApi } from './key-settings.js';
 import type { ScorerTestApi } from './scorer-test.js';
+import type { TutorTestApi } from './tutor-test.js';
 
 const unusedKeyApi: KeySettingsApi = {
   setKey: async () => {
@@ -23,6 +24,16 @@ const unusedScorerApi: ScorerTestApi = {
   },
 };
 
+const unusedTutorApi: TutorTestApi = {
+  sendTutorMessage: async () => {
+    throw new Error('Unexpected Tutor API call.');
+  },
+  cancelTutorRequest: async () => {
+    throw new Error('Unexpected Tutor API call.');
+  },
+  onTutorStream: () => () => {},
+};
+
 const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   renderToStaticMarkup(
     <AppFrame
@@ -30,6 +41,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
       version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
       keyApi={unusedKeyApi}
       scorerApi={unusedScorerApi}
+      tutorApi={unusedTutorApi}
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
       onDismissOverlay={vi.fn()}
@@ -71,6 +83,15 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Test lesson: Build a safe file path');
     expect(markup).toContain('Public rubric');
     expect(markup).toContain('Prompt injection');
+  });
+
+  it('connects the Tutor pane to the lesson-scoped coach panel', () => {
+    const markup = renderFrame(initialFrameState);
+    expect(markup).toContain('Test lesson:');
+    expect(markup).toContain('Build a safe file path');
+    expect(markup).toContain('Ask about this lesson');
+    expect(markup).toContain('Send question');
+    expect(markup).not.toContain('PRIVATE_RUBRIC');
   });
 
   it('marks a narrow pane as a dismissible dialog', () => {

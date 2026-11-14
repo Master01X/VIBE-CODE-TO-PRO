@@ -1,8 +1,8 @@
 # M0-07d: Tutor Test Panel
 
-**Milestone:** M0 · **Lane:** UI · **Owner:** Cline · **Size:** M
+**Milestone:** M0 · **Lane:** UI · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
-**Depends on:** M0-03, M0-06, M0-07c · **Branch:** `feat/M0-07d-tutor-test-panel`
+**Depends on:** M0-03, M0-06, M0-07c · **Branch:** `feat/M0-07d-tutor-test-panel-lead`
 
 ## Goal
 
@@ -40,3 +40,5 @@ Connect the app's Tutor pane to the existing main-process service so the M0 gate
 - Cancel stops the active stream without cancelling a later request.
 - Renderer tests prove no private rubric material is sent to Tutor.
 - No real network calls or keys are used in tests.
+
+**Claim:** GitHub Copilot (Lead), 2026-11-15 00:29 +08. Cline has no launch path in the current coordinator.

@@ -12,6 +12,8 @@ import { SettingsScreen } from './SettingsScreen.js';
 import type { KeySettingsApi } from './key-settings.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
+import { TutorPanel } from './TutorPanel.js';
+import type { TutorTestApi } from './tutor-test.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -21,6 +23,7 @@ interface AppFrameProps {
   version: VersionStatus;
   keyApi: KeySettingsApi;
   scorerApi: ScorerTestApi;
+  tutorApi: TutorTestApi;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
@@ -63,6 +66,7 @@ const AppFrame = ({
   version,
   keyApi,
   scorerApi,
+  tutorApi,
   onSelectNavigation,
   onTogglePane,
   onDismissOverlay,
@@ -198,7 +202,7 @@ const AppFrame = ({
               Tutor
             </h2>
             <span className="sp" />
-            <span className="tag">Not connected</span>
+            <span className="tag tu">Coach</span>
             {modalPane === 'tutor' && (
               <button
                 type="button"
@@ -210,13 +214,7 @@ const AppFrame = ({
               </button>
             )}
           </div>
-          <div className="tutor-empty">
-            <h3>Tutor services are not connected</h3>
-            <p className="mu">
-              When the Tutor service is available, this pane will provide guidance without writing
-              your work for you.
-            </p>
-          </div>
+          <TutorPanel api={tutorApi} />
         </aside>
 
         {modalPane !== null && (
@@ -378,6 +376,7 @@ export const App = () => {
       version={version}
       keyApi={window.learnToVibeCode}
       scorerApi={window.learnToVibeCode}
+      tutorApi={window.learnToVibeCode}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}
       onDismissOverlay={dismissOverlay}

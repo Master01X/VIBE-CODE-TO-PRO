@@ -906,6 +906,77 @@ input[type='checkbox'] {
 .tutor-empty {
   padding: 20px 16px;
 }
+.tutor-test-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.tutor-test-context {
+  flex: none;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 11px;
+}
+.tutor-test-context strong {
+  color: var(--tx);
+  font-weight: 500;
+}
+.tutor-messages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.tutor-messages .msg {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tutor-messages .msg.me {
+  max-width: 92%;
+}
+.tutor-status,
+.tutor-error {
+  flex: none;
+  padding: 0 12px 8px;
+  font-size: 11px;
+}
+.tutor-status {
+  color: var(--mu);
+}
+.tutor-error {
+  color: var(--er);
+}
+.tutor-question-form {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--ln);
+  background: var(--bg);
+}
+.tutor-question-form label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.tutor-question-form textarea {
+  min-height: 72px;
+  max-height: 160px;
+  resize: vertical;
+}
+.tutor-question-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.tutor-question-actions .bt {
+  min-height: 36px;
+}
 .icon-button {
   width: 36px;
   height: 36px;
