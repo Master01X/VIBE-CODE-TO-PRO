@@ -31,7 +31,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-04 | SQLite + migrations | Service | OpenCode | Done | feat/M0-04-electron-integration | #95–#97 | M0-00, M0-02 | Merged: migration foundation, typed repositories, and Electron lifecycle wiring |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Done | feat/M0-05-key-ipc | #98–#99 | M0-02, M0-04 | Merged vault/redaction and authorized key IPC replacement stack |
 | M0-06 | AI service layer | Service | OpenCode | Done | Master01X/m0-06-ai-ipc | #100–#106, #108–#109 | M0-00, M0-05 | Merged provider, usage, Tutor, Scorer, IPC, conservative cap estimate, and handoff; security re-review found no vulnerabilities |
-| M0-07a | Settings key management | UI | Cline | Ready | feat/M0-07a-settings-key-management | | M0-03, M0-05 | Existing key IPC; masked UI and mocked tests |
+| M0-07a | Settings key management | UI | GitHub Copilot (Lead) | In Progress | feat/M0-07a-settings-key-management | | M0-03, M0-05 | Claimed 2026-11-14 23:42 +08; taken over from the unclaimed Cline queue; existing key IPC only |
 | M0-07b | Settings models, usage, and caps | UI | Cline | Backlog | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Separate follow-up after the key screen |
 | M0-07c | Tutor safety guard for M0 gate | Service | OpenCode | Ready | fix/M0-07c-tutor-safety-guard | | M0-06 | No deliverable writing; exclude private rubric; test injection |
 | M0-07d | Tutor test panel | UI | Cline | Backlog | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Streaming, done, cancel; no private rubric |

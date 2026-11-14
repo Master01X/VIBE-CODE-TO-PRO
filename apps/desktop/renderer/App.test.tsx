@@ -2,12 +2,26 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
+import type { KeySettingsApi } from './key-settings.js';
+
+const unusedKeyApi: KeySettingsApi = {
+  setKey: async () => {
+    throw new Error('Unexpected key API call.');
+  },
+  removeKey: async () => {
+    throw new Error('Unexpected key API call.');
+  },
+  testKey: async () => {
+    throw new Error('Unexpected key API call.');
+  },
+};
 
 const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   renderToStaticMarkup(
     <AppFrame
       state={state}
       version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
+      keyApi={unusedKeyApi}
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
       onDismissOverlay={vi.fn()}
