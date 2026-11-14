@@ -33,12 +33,12 @@
 
 ## In progress
 
-| Agent | Branch/worktree | Task | State |
-|---|---|---|---|
-| Copilot (Lead) | `docs/lead-handoff-refresh` | Shared handoff, board, and status refresh | Active; based on `845bf34`; no product code touched |
-| OpenCode | `X-03-nvidia-secret-scan` | X-03 NVIDIA-token secret scan | Orca task `task_eee2a58e1b15`; Owner confirms it is active on the same loop. `worker-show` liveness is unverifiable; helper-brief message accepted |
-| Worker identity unverified | `m1-05a-submit-score` | M1-05a submit/score implementation | Existing worktree contains uncommitted changes and a handoff; no PR was found for the branch. A separate security-review dispatch exists; do not take over or duplicate |
-| Cline | `m1-05b-score-ui` | M1-05b score-result UI | Owner confirms active. Helper-brief message was accepted by the terminal, but delivery cannot be confirmed. Work is isolated; do not open a PR or merge before the M0 gate |
+| Agent                      | Branch/worktree             | Task                                      | State                                                                                                                                                                      |
+| -------------------------- | --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)             | `docs/lead-handoff-refresh` | Shared handoff, board, and status refresh | Active; based on `845bf34`; no product code touched                                                                                                                        |
+| OpenCode                   | `X-03-nvidia-secret-scan`   | X-03 NVIDIA-token secret scan             | Orca task `task_eee2a58e1b15`; Owner confirms it is active on the same loop. `worker-show` liveness is unverifiable; helper-brief message accepted                         |
+| Worker identity unverified | `m1-05a-submit-score`       | M1-05a submit/score implementation        | Existing worktree contains uncommitted changes and a handoff; no PR was found for the branch. A separate security-review dispatch exists; do not take over or duplicate    |
+| Cline                      | `m1-05b-score-ui`           | M1-05b score-result UI                    | Owner confirms active. Helper-brief message was accepted by the terminal, but delivery cannot be confirmed. Work is isolated; do not open a PR or merge before the M0 gate |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
