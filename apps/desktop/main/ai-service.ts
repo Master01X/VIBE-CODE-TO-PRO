@@ -4,6 +4,8 @@ import {
   type AiRole,
   type KeyTestResponse,
   type SafeAiErrorCode,
+  type TutorSendRequest,
+  type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import type { KeyVaultPort } from './key-vault.js';
 import type { AiStatePort, TokenReservation } from './ai-state.js';
@@ -19,6 +21,7 @@ import {
   type NvidiaChatRequest,
 } from './nvidia.js';
 import { estimateMessageTokens, recordReservedUsage, recordUsage } from './ai-service-usage.js';
+import { streamTutor } from './ai-tutor-service.js';
 
 export interface AiKeyTestInput {
   readonly role: AiRole;
@@ -36,6 +39,11 @@ export interface AiServiceDependencies {
 
 export interface AiServicePort {
   testKey(input: AiKeyTestInput): Promise<KeyTestResponse>;
+  streamTutor(
+    request: TutorSendRequest,
+    onEvent: (event: TutorStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void>;
 }
 
 type KeyTestFailureCode = SafeAiErrorCode;
@@ -139,6 +147,14 @@ export class NvidiaAiService implements AiServicePort {
       }
       return keyTestFailure(input.role, 'provider_error');
     }
+  }
+
+  streamTutor(
+    request: TutorSendRequest,
+    onEvent: (event: TutorStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    return streamTutor(this.dependencies, request, onEvent, signal);
   }
 }
 
