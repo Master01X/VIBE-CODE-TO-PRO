@@ -24,16 +24,29 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|---|---|---|
 | M0-00 | Shared contracts | Shared | Lead | Done | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Owner approved; merged as `863fadbc`; local checks and Windows CI passed |
 | M0-00b | Key-test usage-cap contract | Shared | GitHub Copilot | Done | feat/M0-00b-key-test-cap | #89 | M0-00 | Added `usage_limit_reached` key-test result and IPC schema v2; merged as `a3158c2`; Windows CI passed |
+| M0-00c | Key-free export/import contract | Shared | Lead + Owner | Blocked | | | M0-00 | Needed for the planned Settings backup/export gate; await the Owner's approval of a smallest versioned, key-free contract |
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
 | M0-02 | Electron shell, hardened | Service | OpenCode | Done | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79; merged after M0-00b |
 | M0-03 | App frame (React, tokens) | UI | Cline | Done | feat/M0-03-frame-final | #94 | M0-01, M0-02 | M0-03 stack #91–#94; Settings UI excluded and retained for M0-07a after M0-05 |
 | M0-04 | SQLite + migrations | Service | OpenCode | Done | feat/M0-04-electron-integration | #95–#97 | M0-00, M0-02 | Merged: migration foundation, typed repositories, and Electron lifecycle wiring |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Done | feat/M0-05-key-ipc | #98–#99 | M0-02, M0-04 | Merged vault/redaction and authorized key IPC replacement stack |
 | M0-06 | AI service layer | Service | OpenCode | Done | Master01X/m0-06-ai-ipc | #100–#106, #108–#109 | M0-00, M0-05 | Merged provider, usage, Tutor, Scorer, IPC, conservative cap estimate, and handoff; security re-review found no vulnerabilities |
-| M0-07 | Settings page | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #85, #88 (feature branch only) | M0-03, M0-05 | Settings work is not merged to `main`; key entry/test UI is a gate blocker |
-| M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #86 (feature branch only) | M0-06, M0-07 | Not merged to `main`; Tutor panel remains a placeholder |
+| M0-07a | Settings key management | UI | Cline | Ready | feat/M0-07a-settings-key-management | | M0-03, M0-05 | Existing key IPC; masked UI and mocked tests |
+| M0-07b | Settings models, usage, and caps | UI | Cline | Backlog | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Separate follow-up after the key screen |
+| M0-07c | Tutor safety guard for M0 gate | Service | OpenCode | Ready | fix/M0-07c-tutor-safety-guard | | M0-06 | No deliverable writing; exclude private rubric; test injection |
+| M0-07d | Tutor test panel | UI | Cline | Backlog | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Streaming, done, cancel; no private rubric |
+| M0-07e | Scorer test-submit surface | UI | Cline | Ready | feat/M0-07e-scorer-test-surface | | M0-00b, M0-03, M0-06 | Validated service result display; synthetic fixtures |
+| M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-errors | | M0-06, M0-07a, M0-07d, M0-07e | Show keyless, offline, rate-limited, and safe failure states |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
-| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run: `docs/gates/m0-foundations.md`; blocked by missing Settings/Tutor/Scorer UI and backup/export/log paths; Owner demo and approval remain required |
+| M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
+| M0-12 | Local opt-in real-key demo runner | Service | OpenCode | Ready | test/M0-12-local-demo-runner | | M0-02, M0-05, M0-06 | Fake-based tests only; do not run real demo until prerequisites pass |
+| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
+
+## Cross-cutting hardening
+| ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
+|---|---|---|---|---|---|---|---|---|
+| X-02 | Team handoff and helper brief | Lead | GitHub Copilot | In Progress | docs/X-02-team-handoff | | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
+| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | Ready | fix/X-03-nvidia-secret-scan | | M0-01 | Fake NVIDIA-style token was not detected; preserve Secretlint and `.env*` ignore |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
