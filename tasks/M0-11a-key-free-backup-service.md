@@ -1,25 +1,22 @@
-# M0-11a: Backup/import service and application log path
+# M0-11a: Atomic database backup/restore
 
 **Owner:** GitHub Copilot (Lead)
-**State:** Ready after M0-00c contract merge
-**Depends on:** M0-00c, M0-04, M0-05
-**Allowed paths:** `packages/db/**`, `apps/desktop/main/**`, `apps/desktop/preload/**`, `packages/shared/src/**`, `docs/contracts.md`, `docs/gates/m0-foundations.md`, focused tests
+**State:** In Progress; branch is stacked on the merged M0-00c contract and must be rebased to current main before its PR
+**Depends on:** M0-00c, M0-04
+**Allowed paths:** `packages/db/**`, focused tests
 
 ## Goal
 
-Implement the M0-00c `BackupDocumentSchema` in the main-process export/import path, and provide a documented application-log location for the exposure audit.
+Implement the M0-00c `BackupDataSchema` in the SQLite package with a complete domain-data export and atomic replacement import.
 
 ## Requirements
 
-- Add typed, versioned IPC request/response contracts and named preload methods; do not expose generic IPC or filesystem paths to the renderer.
-- Export only the v1 allowlisted domain data. Never include the separate key vault, app settings, logs, or SQLite migration metadata.
-- Enforce and document a 50 MiB file-size cap before reading/parsing imported data.
-- Validate the complete backup before any import mutation. Replace data in one database transaction; invalid files, unsupported versions, or failed imports must leave current data unchanged.
-- Apply existing redaction/scanning safeguards before writing a backup; do not log backup contents, learner submissions, provider errors, or secrets. Use a fixed safe error surface.
-- Verify and document the exact per-user application-log path. Logs must be local and redact sensitive strings.
+- Export and import only the v1 allowlisted domain data; never include SQLite migration metadata.
+- Validate the complete record structure and cross-record references before importing. Replace rows in one SQLite transaction; invalid data, constraint failures, or failed imports must leave current rows unchanged.
+- Validate stored scores against their referenced lesson rubric and submission evidence.
 - Keep the change to this task, add focused fake-based tests, and remain within the 800-line PR limit.
-- Do not access `DEMO_ENV_FILE`, inspect environment variables, or make real provider requests.
+- No application keys or settings are available to this package. Do not add a dependency on the key vault or AI state store.
 
 ## Acceptance
 
-Tests cover a valid round trip, unknown/unsupported format rejection, key-field exclusion, failed-import atomicity, fixed safe errors, and the documented log location. Run the relevant shared/DB/desktop checks and all required CI gates before merging.
+Tests cover a valid round trip across every persisted table, key-vault/settings exclusion by schema boundary, relationship and score validation, and unchanged data after failed imports. Run the DB and workspace checks before merging.

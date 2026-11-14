@@ -1,8 +1,8 @@
-# M0-11b: Settings backup/import controls
+# M0-11c: Settings backup/import controls
 
 **Owner:** GitHub Copilot (Lead)
-**State:** Blocked until M0-11a is merged
-**Depends on:** M0-11a, M0-07a
+**State:** Blocked until M0-11b is merged
+**Depends on:** M0-11b, M0-07a
 **Allowed paths:** Existing Settings UI files, matching UI tests, `docs/gates/m0-foundations.md`
 
 ## Goal
