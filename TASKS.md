@@ -39,7 +39,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead) | Done | feat/M0-08a-keyless-errors-lead | #121 | M0-06, M0-07a, M0-07d, M0-07e | Added keyless Settings, Tutor safe-error, and Scorer pending-state regression coverage; merged as `b9dd0c7`; post-merge Windows CI passed |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
-| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | feat/M0-12-local-demo-runner-lead | | M0-02, M0-05, M0-06 | Claimed 2026-11-15; implement fake-based runner/tests only; do not load or inspect demo env file or run real demo until gate prerequisites pass |
+| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | docs/M0-12-runner-merged | #123 (runner foundation) | M0-02, M0-05, M0-06 | PR #123 merged as `d71730c` with green post-merge Windows CI; key save/test path is in place; Lead continues Tutor/Scorer, usage, failure, and exposure checks with fake-only tests; do not run real demo before gate prerequisites pass |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
 
 ## Cross-cutting hardening
@@ -73,6 +73,15 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 |---|---|---|
 | C1-* | Week 1 (7 days): **done**, import in M1-01 | Done |
 | C2-* to C12-* | Weeks 2 to 12, one task per day, Week 1 format | Backlog |
+
+## Ready content reviews
+| ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
+|---|---|---|---|---|---|---|---|---|
+| C10-01 | Week 10 Day 1 why projects tangle | Content | Lead | Ready | c10-01-week10-tangle-signals-manual | #55 | none | Review lesson content and validation before merge |
+| C10-02 | Week 10 Day 2 project map and rules | Content | Lead | Ready | c10-02-week10-prevention-manual | #56 | none | Review lesson content and validation before merge |
+| C10-03 | Week 10 Day 3 small, testable changes | Content | Lead | Ready | c10-03-week10-small-changes-manual | #57 | none | Review lesson content and validation before merge |
+| C10-04 | Week 10 Day 4 untangling playbook | Content | Lead | Ready | c10-04-week10-untangling-playbook-manual | #58 | none | Review lesson content and validation before merge |
+| C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Ready | c10-05-week10-root-cause-manual | #59 | none | Review lesson content and validation before merge |
 
 ## Follow-ups parked by reviewers
 | Found in | Idea | Proposed task |
