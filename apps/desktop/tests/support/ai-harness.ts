@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { TutorStreamEvent } from '@learn-to-vibe-code/shared';
 import { KeyVault } from '../../main/key-vault.js';
 import { AiStateStore } from '../../main/ai-state.js';
 import { NvidiaAiService } from '../../main/ai-service.js';
@@ -248,4 +249,15 @@ export const createAiHarness = async (options: HarnessOptions = {}): Promise<AiH
       rmSync(directory, { recursive: true, force: true });
     },
   };
+};
+
+export const collectTutorEvents = async (
+  harness: AiHarness,
+  request: ReturnType<typeof tutorRequest>,
+  signal = new AbortController().signal,
+): Promise<TutorStreamEvent[]> => {
+  const events: TutorStreamEvent[] = [];
+
+  await harness.service.streamTutor(request, (event) => events.push(event), signal);
+  return events;
 };
