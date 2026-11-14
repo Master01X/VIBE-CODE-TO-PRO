@@ -1,68 +1,52 @@
 # Project status
 
-- **Updated:** 2026-11-13
+- **Updated:** 2026-11-14
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** Build kit and M0 toolchain are complete. Shared contracts are in PR #78 and await Owner review. The production app has not been built yet.
+- **Overall:** The replacement M0 service stack is merged. The M0 gate is prepared but blocked; it has not been run, no real API keys were used by the build team, and M1 has not started.
 
-## What this project is
+## M0 replacement stack
 
-Learn to Vibe Code is planned as a local-first Windows desktop learning app. Each lesson combines a short brief, an interactive workspace, live Tutor coaching, and a separate Scorer that returns structured feedback. `BUILD_PLAN.md` is the product source of truth; `TASKS.md` is the task board.
+The base for each PR is `main` after the preceding merge shown below. Changed-line counts are additions plus deletions. The repository threshold is 800 lines; no counting exclusions are documented, and written waivers are called out explicitly.
 
-## Work completed
+| PR   | Task / scope                                 | Base            | Lines | Status                      | Dependency          |
+| ---- | -------------------------------------------- | --------------- | ----: | --------------------------- | ------------------- |
+| #89  | M0-00b key-test usage-limit contract         | main after #78  |   168 | Merged                      | M0-00 (#78)         |
+| #90  | M0-02 hardened Electron shell                | main after #89  |   565 | Merged                      | M0-00b (#89), M0-01 |
+| #91  | M0-03 frame behavior and state tests         | main after #90  |   686 | Merged                      | M0-02 (#90)         |
+| #92  | M0-03 renderer bootstrap and build           | main after #91  |    52 | Merged                      | M0-03 (#91)         |
+| #93  | M0-03 base frame styles                      | main after #92  |   537 | Merged                      | M0-03 (#92)         |
+| #94  | M0-03 responsive frame layout                | main after #93  |   435 | Merged                      | M0-03 (#93)         |
+| #95  | M0-04 SQLite schema and migration foundation | main after #94  |   451 | Merged                      | M0-00, M0-02 (#90)  |
+| #96  | M0-04 typed SQLite repositories              | main after #95  | 1,292 | Merged; written size waiver | M0-04 (#95)         |
+| #97  | M0-04 Electron database lifecycle            | main after #96  |   228 | Merged                      | M0-04 (#96)         |
+| #98  | M0-05 key vault and redaction utilities      | main after #97  |   621 | Merged                      | M0-04 (#97)         |
+| #99  | M0-05 authorized key IPC handlers            | main after #98  |   406 | Merged                      | M0-05 (#98)         |
+| #100 | M0-06 bounded NVIDIA transport               | main after #99  |   691 | Merged                      | M0-05 (#99), M0-00b |
+| #101 | M0-06 persisted usage state and tests        | main after #100 |   946 | Merged; written size waiver | M0-06 (#100)        |
+| #102 | M0-06 key-test accounting                    | main after #101 |   686 | Merged                      | M0-06 (#101)        |
+| #103 | M0-06 Tutor service and tests                | main after #102 |   875 | Merged; written size waiver | M0-06 (#102)        |
+| #104 | M0-06 Scorer service and tests               | main after #103 |   680 | Merged                      | M0-06 (#103)        |
+| #105 | M0-06 IPC handlers and main-process wiring   | main after #104 |   665 | Merged                      | M0-06 (#104)        |
+| #106 | M0-06 accounting contract and handoff docs   | main after #105 |   301 | Merged                      | M0-06 (#105)        |
+| #107 | M0-08b bounded pending-score queue           | main after #106 |   419 | Merged; separate task       | M0-06 (#100–#106)   |
+| #108 | M0-06 conservative token-cap estimates       | main after #107 |   171 | Merged                      | M0-06 (#100–#106)   |
+| #109 | M0-06 handoff and acceptance status          | main after #108 |    40 | Merged; documentation only  | M0-06 (#108)        |
 
-### Build kit and references — merged PR #76
+### Original PR dispositions
 
-- Added the build plan, task workflow, ADRs, and project guidance.
-- Preserved the course plan, UI prototypes, original CSS, UI board, and Week 1 lesson source under `reference/`.
-- References are read-only source material. The HTML prototype is not the production app.
-- The repository remains private. The Owner authorized work to proceed without branch-protection setup; visibility was not changed.
+- #79 was replaced by #90; #80 by #91–#94. The Settings UI work from #80 remains on the parked `Master01X/M0-07-settings` branch and is not in `main`.
+- #81 was replaced by #95–#97. #82 was deferred as M1-02 with no replacement, per the stop-at-M0 instruction. #83 was replaced by #98–#99.
+- #84 was replaced by M0-06 #100–#106 and #108, plus separate M0-08b #107. Original #87 is not in `main`; #107 is its replacement. #79–#84 are closed with disposition comments. PRs #85–#88 were merged into feature branches, not `main`; M0-07 and M0-08a remain incomplete on `main`.
 
-### Monorepo scaffold and CI — merged PR #77
+## M0 gate status
 
-- Added a pnpm workspace, strict TypeScript, ESLint, Prettier, Vitest, Secretlint, and a Husky pre-commit scan.
-- Added the minimal desktop workspace and Windows GitHub Actions quality workflow.
-- Pinned Node 24.21.0 and pnpm 12.18.0.
-- Validation and Windows CI passed.
+The Owner's real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. The gate is currently **blocked** because `main` still has a placeholder renderer: Settings has no key-entry/test flow, Tutor is not connected, and there is no Scorer submission UI. No user-facing backup/export feature or documented application-log path exists to complete the required secret-leak check. These gaps must be resolved before the Owner runs the checklist or M1 starts.
 
-### Shared contracts — open PR #78
+The #108 security re-review found no vulnerabilities. Local lint, typecheck, tests, build, Secretlint, and `git diff --check` passed; #108 Windows CI and main CI after #109 passed at `74dd5d8`. The Owner's real-key demo and gate approval remain outstanding.
 
-- Added `@learn-to-vibe-code/shared` with Zod 4.6.7 and inferred TypeScript types.
-- Added role-independent usage limits and counters, estimated-token status, a per-minute limit, and role-only limit checking.
-- Separated public rubric fields from private prompts/examples; Tutor context uses an explicit allowlist.
-- Added model-output and computed-score shapes, weighted score calculation, verbatim evidence excerpts, and adaptive feedback minimums.
-- Added trimmed/masked key handling with non-blocking prefix warnings and fixed validation errors.
-- Added a 320,000-character Scorer submission cap, a documented eight-output fixture assumption, Tutor-only bounded image attachments, versioned IPC envelopes, validation helpers, and a named `PreloadApi` interface.
-- Updated `docs/contracts.md`, this status file, the M0-00 task brief, and its handoff. Runtime preload and main-process handler integration remain M0-02 work.
-- Local lint, typecheck, tests (13), build, Secretlint, and `git diff --check` pass for this update. Both Windows GitHub Actions quality checks also passed on commit `cd0f92f`.
-- PR #78 remains open. Owner review of the updated public API is required before merge.
+## Project decisions and boundaries
 
-## Approved product decisions
-
-- **App shell:** Electron with a React/TypeScript renderer; privileged services belong in the main process.
-- **AI models:** Tutor = Nemotron 3.5 Super VL; Scorer = Nemotron 3.5 Lightning. Provider model IDs and current availability must still be verified before wiring the AI service.
-- **Terminal:** PowerShell is the Windows default; Git Bash equivalents may be taught where useful.
-- **Execution safety:** real terminal/Git work is confined to the learner workspace; risky lessons use guided simulation.
-- **M0 sequencing exception:** M0-01 scaffold was intentionally merged before M0-00 contracts so contracts could use the toolchain. M0-00 still precedes dependent implementation work.
-- ADR-005 through ADR-008 (Git distribution, content updates, later platforms, backup/sync) remain proposals, not accepted v1 requirements.
-
-## Contract assumptions for Owner review
-
-- Each role defaults to 100 requests/day, 100,000 tokens/day, and 5 requests/minute. Daily caps can be independently set to `null` for unlimited use.
-- Scores round to the nearest integer via `Math.round`; a rounded score of 70 passes. At 30 or below, strength feedback is optional; at 90 or above, gap feedback is optional.
-- Scorer submissions cap at 320,000 characters, sized for eight outputs of up to 32,000 characters each plus headings/context.
-- Tutor accepts up to four JPEG/PNG/WebP images at 2 MiB each and 6 MiB total.
-- The `PreloadApi` contract is in M0-00; the actual preload bridge and main-process handlers are scheduled for M0-02.
-
-## Not built yet
-
-- Production Electron shell, hardened preload bridge, and React app frame.
-- Local SQLite storage, migrations, key vault, redaction, and secrets scanner utilities.
-- NVIDIA Tutor/Scorer service, streaming, score validation in the service, persisted usage enforcement, and keyless/offline queue.
-- Settings UI, lesson player, content importer, and any production replacement for the HTML prototype.
-- Week 1 is present as reference content; it has not yet been imported into the lesson engine.
-
-## Next steps
-
-1. Owner reviews and approves or requests changes on PR #78; merge the shared contracts only after that review.
-2. Continue M0 with the hardened Electron shell and app frame, then SQLite, key vault, AI services, Settings, and graceful failure behavior according to `TASKS.md`.
-3. Pass the M0 gate before beginning the M1 lesson engine and Week 1 importer.
+- Local-first Windows desktop application; Electron main process owns privileged services and API access.
+- Tutor and Scorer use separate user-supplied NVIDIA keys. Keys are stored through the existing Windows secure-storage boundary and are never placed in AI usage state.
+- Tutor and Scorer have role-specific daily request/token caps and rolling per-minute limits. Token estimates conservatively use UTF-8 bytes; image inputs are rejected while the daily token cap is finite because no safe provider-side upper bound is documented.
+- Do not start M1 or run the real-key demo until the blockers above are addressed and the Owner explicitly completes the gate.
