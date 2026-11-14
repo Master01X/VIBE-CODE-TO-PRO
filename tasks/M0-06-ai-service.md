@@ -1,7 +1,7 @@
 # M0-06: Main-process AI services
 
 **Milestone:** M0 · **Lane:** Service · **Owner:** OpenCode
-**Size:** L · **Depends on:** M0-00, M0-05 · **Replacement PRs:** #100–#105
+**Size:** L · **Depends on:** M0-00, M0-05 · **Replacement PRs:** #100–#106, #108
 
 ## Goal
 
@@ -58,12 +58,12 @@ Wire NVIDIA-backed Tutor and Scorer services in Electron's main process, with st
 
 ## Acceptance criteria
 
-- [ ] Tutor streaming and cancellation work against a mock NVIDIA-compatible server.
-- [ ] Scorer validates model output, repairs once, and computes total/verdict in code.
-- [ ] Bounded retries, persisted role-specific usage/settings, and caps work without cross-role blocking.
-- [ ] Daily token caps reserve maximum output and account for concurrent and interrupted requests.
-- [ ] Provider errors and responses never expose API keys or arbitrary provider messages.
-- [ ] All required local checks, Windows CI, and the independent security review pass.
+- [x] Tutor streaming and cancellation work against a mock NVIDIA-compatible server.
+- [x] Scorer validates model output, repairs once, and computes total/verdict in code.
+- [x] Bounded retries, persisted role-specific usage/settings, and caps work without cross-role blocking.
+- [x] Daily token caps reserve maximum output and account for concurrent and interrupted requests.
+- [x] Provider errors and responses never expose API keys or arbitrary provider messages.
+- [x] All required local checks, Windows CI, and the independent security review pass.
 
 ## Test plan
 
@@ -78,4 +78,4 @@ Wire NVIDIA-backed Tutor and Scorer services in Electron's main process, with st
 
 ## Dependency note
 
-M0-05 is merged as PRs #98 and #99, and M0-04 is merged as PRs #95–#97. M0-06 is split into PRs #100–#105: provider transport, persisted usage state, `keys:test` accounting, Tutor, Scorer, then IPC/main-process wiring. Each layer is based on current `main` after its dependency merges. M0-08b remains separate. Stop at the M0 gate and do not start M1.
+M0-05 is merged as PRs #98 and #99, and M0-04 is merged as PRs #95–#97. M0-06 landed as PRs #100–#106: provider transport, persisted usage state, `keys:test` accounting, Tutor, Scorer, IPC/main-process wiring, then accounting documentation. PR #108 is the M0-06 security follow-up for conservative token estimates. M0-08b is separate in #107. Each replacement PR is based on `main` after its dependencies merge. Stop at the M0 gate and do not start M1.
