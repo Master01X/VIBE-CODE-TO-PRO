@@ -515,3 +515,20 @@ input[type='checkbox'] {
   }
 }
 @container (max-width:600px) {
+  .rail {
+    display: none;
+  }
+  .tb .hm {
+    display: none;
+  }
+  #brief-panel {
+    left: 0;
+    width: 88%;
+  }
+  #tutor-panel {
+    width: 92%;
+  }
+  .doc {
+    padding: 14px;
+  }
+}
