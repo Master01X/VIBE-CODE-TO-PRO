@@ -32,10 +32,10 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Done | feat/M0-05-key-ipc | #98–#99 | M0-02, M0-04 | Merged vault/redaction and authorized key IPC replacement stack |
 | M0-06 | AI service layer | Service | OpenCode | Done | Master01X/m0-06-ai-ipc | #100–#106, #108–#109 | M0-00, M0-05 | Merged provider, usage, Tutor, Scorer, IPC, conservative cap estimate, and handoff; security re-review found no vulnerabilities |
 | M0-07a | Settings key management | UI | GitHub Copilot (Lead) | Done | feat/M0-07a-settings-key-management | #113 | M0-03, M0-05 | Merged as `b4d0f96`; post-merge main CI passed |
-| M0-07b | Settings models, usage, and caps | UI | Cline | Backlog | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Separate follow-up after the key screen |
-| M0-07c | Tutor safety guard for M0 gate | Service | OpenCode | Ready | fix/M0-07c-tutor-safety-guard | | M0-06 | No deliverable writing; exclude private rubric; test injection |
+| M0-07b | Settings models, usage, and caps | UI | Cline | Ready | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Dependencies complete; Cline launch path unavailable |
+| M0-07c | Tutor safety guard for M0 gate | Service | GitHub Copilot (Lead) | In Review | feat/M0-07c-tutor-safety-lead | #115 | M0-06 | PR open; local lint, typecheck, tests, build, and Secretlint passed |
 | M0-07d | Tutor test panel | UI | Cline | Backlog | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Streaming, done, cancel; no private rubric |
-| M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | In Review | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Claimed 2026-11-14 23:56 +08; local checks pass; PR CI pending |
+| M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | Done | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Merged as `83b64fa`; post-merge Windows CI passed |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-errors | | M0-06, M0-07a, M0-07d, M0-07e | Show keyless, offline, rate-limited, and safe failure states |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
@@ -46,7 +46,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
-| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | Ready | fix/X-03-nvidia-secret-scan | | M0-01 | Fake NVIDIA-style token was not detected; preserve Secretlint and `.env*` ignore |
+| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Live Orca dispatch observed 2026-11-15 00:17 +08; original claim time not logged; follow-up sent |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |

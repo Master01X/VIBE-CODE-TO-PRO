@@ -1,8 +1,8 @@
 # M0-07c: Tutor Safety Guard for M0 Gate
 
-**Milestone:** M0 · **Lane:** Service · **Owner:** OpenCode · **Size:** M
+**Milestone:** M0 · **Lane:** Service · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
-**Depends on:** M0-06 · **Branch:** `fix/M0-07c-tutor-safety-guard`
+**Depends on:** M0-06 · **Branch:** `feat/M0-07c-tutor-safety-lead`
 
 ## Goal
 
@@ -22,6 +22,7 @@ Prove the M0 Tutor demo cannot write the learner's deliverable or receive privat
 - `apps/desktop/main/**`
 - `apps/desktop/tests/**`
 - `tasks/M0-07c-tutor-safety-guard.md`
+- `docs/handoff/LEAD.md`
 - `docs/handoff/M0-07c.md`
 - `TASKS.md`
 
@@ -39,3 +40,6 @@ Prove the M0 Tutor demo cannot write the learner's deliverable or receive privat
 - Tests prove the Tutor request omits private rubric/scorer fields.
 - Tests prove direct "write this for me" and embedded injection requests do not cause the Tutor to produce the deliverable.
 - Existing Tutor streaming/cancellation behavior and all quality gates remain green.
+
+**Claim:** GitHub Copilot (Lead), 2026-11-15 00:17 +08. OpenCode has a live independent X-03
+dispatch; this takeover avoids overlapping its work.
