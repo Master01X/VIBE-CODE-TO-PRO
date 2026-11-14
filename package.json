@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "corepack pnpm build && corepack pnpm --filter @learn-to-vibe-code/desktop dev",
-    "build": "tsc -p packages/shared/tsconfig.json && tsc -p apps/desktop/tsconfig.json",
+    "build": "tsc -p packages/shared/tsconfig.json && corepack pnpm --filter @learn-to-vibe-code/desktop build",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint . && prettier --check .",

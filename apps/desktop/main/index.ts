@@ -10,7 +10,7 @@ import {
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
-const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'index.html');
+const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'dist', 'index.html');
 
 let mainWindow: BrowserWindow | undefined;
 
