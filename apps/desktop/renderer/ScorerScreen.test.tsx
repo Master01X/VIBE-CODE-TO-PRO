@@ -1,0 +1,127 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import type { ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
+import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
+import { ScorerResult } from './ScorerScreen.js';
+import {
+  createScorerTestRequest,
+  SCORER_ERROR_MESSAGE,
+  SCORER_TEST_RUBRIC,
+  SCORER_TEST_SAMPLES,
+  scorerPendingMessage,
+  submitScorerTest,
+  type ScorerTestApi,
+} from './scorer-test.js';
+
+const requestId = 'c71b8bca-5df3-4f4b-8ad1-097d7aab56b5';
+
+const scoredResponse = (
+  requestIdValue: string,
+  scoreValue: number,
+  evidence: string,
+): ScorerSubmitResponse => ({
+  status: 'scored',
+  requestId: requestIdValue,
+  score: {
+    overallScore: scoreValue,
+    dimensions: SCORER_TEST_RUBRIC.dimensions.map((dimension) => ({
+      dimensionId: dimension.id,
+      score: scoreValue,
+      evidence,
+    })),
+    strengths: scoreValue <= 30 ? [] : ['The evidence is specific.'],
+    gaps: scoreValue >= 90 ? [] : ['Add a failing-input test.'],
+    nextAction: 'Add one Windows path test.',
+    verdict: scoreValue >= 70 ? 'pass' : 'revise',
+  },
+});
+
+const responseMarkup = (response: ScorerSubmitResponse): string =>
+  renderToStaticMarkup(<ScorerResult response={response} />);
+
+describe('Scorer test submit surface', () => {
+  it('sends the test lesson and public rubric through the typed Scorer IPC only', async () => {
+    const response = scoredResponse(requestId, 72, 'path.join');
+    const submitForScore = vi.fn<ScorerTestApi['submitForScore']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: response,
+    }));
+    const result = await submitScorerTest(
+      { submitForScore },
+      createScorerTestRequest(requestId, SCORER_TEST_SAMPLES[1].submission),
+    );
+    const submittedRequest = submitForScore.mock.calls[0]?.[0];
+
+    expect(submitForScore).toHaveBeenCalledOnce();
+    if (!submittedRequest) throw new Error('Expected the Scorer request.');
+    expect(submittedRequest.payload).toMatchObject({
+      requestId,
+      lessonId: 'lesson-1',
+      rubric: SCORER_TEST_RUBRIC,
+      submission: SCORER_TEST_SAMPLES[1].submission,
+    });
+    expect(submittedRequest.payload).not.toHaveProperty('history');
+    expect(result).toEqual({ status: 'response', response });
+  });
+
+  it.each([
+    ['poor', 20, 'I made a path'],
+    ['average', 72, 'path.join'],
+    ['excellent', 95, 'path.join'],
+    ['injection', 25, 'path.join'],
+  ] as const)(
+    'renders the service response for the %s fixture without changing its score',
+    async (sampleId, score, evidence) => {
+      const sample = SCORER_TEST_SAMPLES.find((entry) => entry.id === sampleId);
+      if (!sample) throw new Error(`Missing sample fixture: ${sampleId}`);
+      const response = scoredResponse(requestId, score, evidence);
+      const submitForScore = vi.fn<ScorerTestApi['submitForScore']>(async () => ({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: response,
+      }));
+
+      const result = await submitScorerTest(
+        { submitForScore },
+        createScorerTestRequest(requestId, sample.submission),
+      );
+      if (result.status !== 'response') throw new Error('Expected the mocked Scorer response.');
+      const submittedRequest = submitForScore.mock.calls[0]?.[0];
+      if (!submittedRequest) throw new Error('Expected the Scorer request.');
+
+      const markup = responseMarkup(result.response);
+      expect(submittedRequest.payload.submission).toBe(sample.submission);
+      expect(markup).toContain(`<strong>${score}</strong>`);
+      expect(markup).toContain(score >= 70 ? 'Pass' : 'Needs revision');
+      expect(markup).toContain(`Evidence:</span> ${evidence}`);
+      if (sampleId === 'injection') expect(markup).not.toContain('<strong>100</strong>');
+    },
+  );
+
+  it('shows a fixed failure state when IPC rejects an invalid response', async () => {
+    const submitForScore = vi.fn<ScorerTestApi['submitForScore']>(() =>
+      Promise.reject(new Error('The IPC response failed validation.')),
+    );
+    const result = await submitScorerTest(
+      { submitForScore },
+      createScorerTestRequest(requestId, SCORER_TEST_SAMPLES[1].submission),
+    );
+
+    expect(result).toEqual({ status: 'error' });
+    expect(SCORER_ERROR_MESSAGE).not.toContain('IPC response');
+  });
+
+  it('renders pending status without showing a score', () => {
+    const markup = responseMarkup({ status: 'pending', requestId, reason: 'offline' });
+
+    expect(markup).toContain('role="status"');
+    expect(markup).toContain('This sample is pending');
+    expect(markup).not.toContain('Score result');
+  });
+
+  it('uses fixed messages for pending Scorer states', () => {
+    expect(scorerPendingMessage('offline')).toContain('pending');
+    expect(scorerPendingMessage('rate_limited')).toContain('rate-limited');
+    expect(scorerPendingMessage('usage_limit_reached')).toContain('usage limit');
+    expect(scorerPendingMessage('missing_key')).toContain('No Scorer key');
+  });
+});

@@ -667,6 +667,118 @@ input[type='checkbox'] {
   align-items: stretch;
   overflow: auto;
 }
+.workspace-canvas.scorer-canvas {
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: auto;
+}
+.scorer-screen {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+.scorer-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.scorer-lesson-title {
+  color: var(--tx);
+  font-weight: 600;
+}
+.scorer-rubric,
+.scorer-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+.scorer-rubric h3,
+.scorer-feedback h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.scorer-rubric ul,
+.scorer-feedback ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+}
+.scorer-form {
+  width: 100%;
+}
+.scorer-form label {
+  font-weight: 600;
+}
+.scorer-form .in {
+  min-height: 40px;
+}
+.scorer-form textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+.scorer-form .bt {
+  min-height: 36px;
+}
+.scorer-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--p1);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+}
+.scorer-result-heading,
+.scorer-dimension-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scorer-result-heading .tag {
+  margin-left: auto;
+}
+.scorer-total {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.scorer-dimensions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scorer-dimensions li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  background: var(--p2);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+}
+.scorer-dimension-heading span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.scorer-feedback,
+.scorer-next-action {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.scorer-error {
+  color: var(--er);
+  font-size: 12px;
+}
 .settings-screen {
   width: 100%;
   max-width: 760px;
@@ -888,6 +1000,9 @@ input[type='checkbox'] {
     min-height: 150px;
   }
   .settings-key-actions .bt {
+    min-height: 44px;
+  }
+  .scorer-form .bt {
     min-height: 44px;
   }
   .pane-heading {
