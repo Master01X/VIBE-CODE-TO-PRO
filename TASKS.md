@@ -32,7 +32,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-06 | AI service layer | Service | OpenCode | In Progress | Master01X/m0-06-ai-ipc | #100–#105 | M0-00, M0-05 | Replacement stack: #100 transport, #101 usage state, #102 keys:test accounting, #103 Tutor, #104 Scorer, #105 IPC/wiring; M0-08b separate; security review pending |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
-| M0-08b | Pending-score queue (service) | Service | OpenCode | Backlog | feat/M0-08b-pending-queue | | M0-06 | |
+| M0-08b | Pending-score queue (service) | Service | GitHub Copilot | In Progress | Master01X/m0-08b-queue | #107 | M0-06 | Replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Backlog | | | all M0 | |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)

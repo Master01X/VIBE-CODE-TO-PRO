@@ -13,7 +13,7 @@ import {
   denyUntrustedNavigation,
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
-import { createNvidiaAiService } from './ai-service.js';
+import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
 import { AiStateStore } from './ai-state.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
@@ -24,6 +24,7 @@ const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'dist', 'ind
 
 let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
+let aiService: AiServicePort | undefined;
 
 const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
 
@@ -64,6 +65,7 @@ if (hasSingleInstanceLock) {
       now: () => Date.now(),
       sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     });
+    aiService = service;
     const expectedRendererUrl = pathToFileURL(rendererPath).href;
     const keyHandlers = createKeyIpcHandlers({
       vault,
@@ -102,5 +104,7 @@ if (hasSingleInstanceLock) {
   app.on('before-quit', () => {
     database?.close();
     database = undefined;
+    aiService?.dispose?.();
+    aiService = undefined;
   });
 }

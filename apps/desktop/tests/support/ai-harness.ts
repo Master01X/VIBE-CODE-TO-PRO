@@ -246,6 +246,7 @@ export const createAiHarness = async (options: HarnessOptions = {}): Promise<AiH
     mock,
     sleepCalls,
     cleanup() {
+      service.dispose();
       rmSync(directory, { recursive: true, force: true });
     },
   };
