@@ -8,6 +8,8 @@ At session start and after every context reset, read this file first, then `docs
 
 Before work, claim exactly one Ready task on `TASKS.md` with your agent name and the current time. Use one Orca worktree, branch, and PR per task, from current `main`. Stay within the task's Allowed paths. Keep each PR to one task and at most 800 changed lines unless the repo documents a waiver. Rebase often; never force-push or delete someone else's branch, files, or PR.
 
+Keep at least five independent, fully briefed, unblocked tasks in `Ready` on `TASKS.md` (blocked or rebase-dependent work does not count). Do not assign a new task to a worker who already has an active task.
+
 Run the task's focused checks and the repository gates (`corepack pnpm lint`, `typecheck`, `test`, `build`, and `secret:scan`) as applicable. Never weaken or skip checks. Include tests for behavior changes, accurate results, and a handoff report. Never self-review; get an independent review for security-sensitive changes. Under the Owner's team workflow, you may merge your own PR only after checks are green, it is rebased, its description and scope are accurate, and it meets the size limit. Confirm main CI is green after every merge and update `docs/handoff/LEAD.md` and `TASKS.md`.
 
 If blocked, record the exact blocker and workaround, then take another Ready task. If the same failure happens three times, change approach and log why. Do not invent product scope. Use the chosen prototype's extracted CSS for UI changes; do not approximate its appearance.
