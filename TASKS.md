@@ -45,7 +45,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 ## Cross-cutting hardening
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
-| X-02 | Team handoff and helper brief | Lead | GitHub Copilot | In Progress | docs/X-02-team-handoff | | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
+| X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
 | X-03 | NVIDIA token secret scan | CI/Service | OpenCode | Ready | fix/X-03-nvidia-secret-scan | | M0-01 | Fake NVIDIA-style token was not detected; preserve Secretlint and `.env*` ignore |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
