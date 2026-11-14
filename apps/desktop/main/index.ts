@@ -12,7 +12,10 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
 } from './security.js';
-import { createKeyIpcHandlers, createUnavailableKeyTestHook } from './key-ipc.js';
+import { createAiIpcHandlers } from './ai-ipc.js';
+import { createNvidiaAiService } from './ai-service.js';
+import { AiStateStore } from './ai-state.js';
+import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -45,17 +48,47 @@ if (hasSingleInstanceLock) {
 
   void app.whenReady().then(() => {
     database = openUserDatabase(app.getPath('userData'));
-    const keyHandlers = createKeyIpcHandlers({
-      vault: new KeyVault({
-        directory: app.getPath('userData'),
-        safeStorage,
-      }),
-      expectedRendererUrl: pathToFileURL(rendererPath).href,
-      testConnection: createUnavailableKeyTestHook(),
+    const userDataDirectory = app.getPath('userData');
+    const vault = new KeyVault({
+      directory: userDataDirectory,
+      safeStorage,
     });
+    const state = new AiStateStore({
+      directory: userDataDirectory,
+      now: () => Date.now(),
+    });
+    const service = createNvidiaAiService({
+      vault,
+      state,
+      fetch: globalThis.fetch.bind(globalThis),
+      now: () => Date.now(),
+      sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    });
+    const expectedRendererUrl = pathToFileURL(rendererPath).href;
+    const keyHandlers = createKeyIpcHandlers({
+      vault,
+      expectedRendererUrl,
+      testConnection: (input) => service.testKey(input),
+    });
+    const aiHandlers = createAiIpcHandlers({ service, state, expectedRendererUrl });
+
     ipcMain.handle('keys:set', (event, request: unknown) => keyHandlers.set(event, request));
     ipcMain.handle('keys:remove', (event, request: unknown) => keyHandlers.remove(event, request));
     ipcMain.handle('keys:test', (event, request: unknown) => keyHandlers.test(event, request));
+    ipcMain.handle('tutor:send', (event, request: unknown) => aiHandlers.tutorSend(event, request));
+    ipcMain.handle('tutor:cancel', (event, request: unknown) =>
+      aiHandlers.tutorCancel(event, request),
+    );
+    ipcMain.handle('scorer:submit', (event, request: unknown) =>
+      aiHandlers.scorerSubmit(event, request),
+    );
+    ipcMain.handle('settings:get', (event, request: unknown) =>
+      aiHandlers.settingsGet(event, request),
+    );
+    ipcMain.handle('settings:update', (event, request: unknown) =>
+      aiHandlers.settingsUpdate(event, request),
+    );
+    ipcMain.handle('usage:get', (event, request: unknown) => aiHandlers.usageGet(event, request));
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
