@@ -1,0 +1,146 @@
+import {
+  createSafeAiError,
+  SAFE_KEY_INPUT_ERROR_MESSAGE,
+  type AiRole,
+  type KeyTestResponse,
+  type SafeAiErrorCode,
+} from '@learn-to-vibe-code/shared';
+import type { KeyVaultPort } from './key-vault.js';
+import type { AiStatePort, TokenReservation } from './ai-state.js';
+import {
+  KEY_TEST_TIMEOUT_MS,
+  MAX_KEY_TEST_OUTPUT_TOKENS,
+  MAX_KEY_TEST_RESPONSE_CHARS,
+  TOP_P,
+  NvidiaFatalFailure,
+  NvidiaTransientFailure,
+  requestNvidiaText,
+  type FetchLike,
+  type NvidiaChatRequest,
+} from './nvidia.js';
+import { estimateMessageTokens, recordReservedUsage, recordUsage } from './ai-service-usage.js';
+
+export interface AiKeyTestInput {
+  readonly role: AiRole;
+  readonly key: string;
+}
+
+export interface AiServiceDependencies {
+  readonly vault: KeyVaultPort;
+  readonly state: AiStatePort;
+  readonly fetch: FetchLike;
+  readonly now: () => number;
+  readonly sleep: (milliseconds: number) => Promise<void>;
+  requestTimeoutMs?: number;
+}
+
+export interface AiServicePort {
+  testKey(input: AiKeyTestInput): Promise<KeyTestResponse>;
+}
+
+type KeyTestFailureCode = SafeAiErrorCode;
+
+const keyTestFailure = (role: AiRole, code: KeyTestFailureCode): KeyTestResponse => ({
+  status: code,
+  role,
+  error: createSafeAiError(code),
+});
+
+export class NvidiaAiService implements AiServicePort {
+  private readonly dependencies: AiServiceDependencies;
+
+  private readonly fetch: FetchLike;
+
+  constructor(dependencies: AiServiceDependencies) {
+    this.dependencies = dependencies;
+    this.fetch = dependencies.fetch;
+  }
+
+  async testKey(input: AiKeyTestInput): Promise<KeyTestResponse> {
+    if (input.role !== 'tutor' && input.role !== 'scorer') {
+      throw new Error(SAFE_KEY_INPUT_ERROR_MESSAGE);
+    }
+
+    let model: string;
+    try {
+      const settings = await this.dependencies.state.getSettings();
+      model = settings.models[input.role];
+    } catch {
+      return keyTestFailure(input.role, 'provider_error');
+    }
+
+    const request: NvidiaChatRequest = {
+      model,
+      messages: [
+        {
+          role: 'user',
+          content: 'Reply with the single word OK.',
+        },
+      ],
+      temperature: 0.1,
+      top_p: TOP_P,
+      max_tokens: MAX_KEY_TEST_OUTPUT_TOKENS,
+      stream: false,
+    };
+
+    const promptChars = JSON.stringify(request.messages).length;
+    let reservation: TokenReservation | 'usage_limit_reached';
+    try {
+      reservation = await this.dependencies.state.consumeRequest(
+        input.role,
+        estimateMessageTokens(request.messages),
+        MAX_KEY_TEST_OUTPUT_TOKENS,
+      );
+    } catch {
+      return keyTestFailure(input.role, 'provider_error');
+    }
+    if (reservation === 'usage_limit_reached') {
+      return keyTestFailure(input.role, 'usage_limit_reached');
+    }
+
+    try {
+      const result = await requestNvidiaText(request, {
+        fetch: this.fetch,
+        apiKey: input.key,
+        maxResponseChars: MAX_KEY_TEST_RESPONSE_CHARS,
+        timeoutMs: KEY_TEST_TIMEOUT_MS,
+      });
+      await recordUsage(
+        this.dependencies.state,
+        input.role,
+        result.usage,
+        promptChars,
+        result.content.length,
+        reservation,
+      );
+      return { status: 'valid', role: input.role };
+    } catch (error) {
+      try {
+        if (error instanceof NvidiaFatalFailure) {
+          await recordUsage(
+            this.dependencies.state,
+            input.role,
+            undefined,
+            promptChars,
+            0,
+            reservation,
+          );
+        } else {
+          await recordReservedUsage(this.dependencies.state, input.role, reservation);
+        }
+      } catch {
+        // The persisted reservation continues to protect the cap.
+      }
+      if (error instanceof NvidiaFatalFailure && error.code === 'invalid_key') {
+        return keyTestFailure(input.role, 'invalid_key');
+      }
+      if (error instanceof NvidiaTransientFailure) {
+        return keyTestFailure(input.role, error.code);
+      }
+      return keyTestFailure(input.role, 'provider_error');
+    }
+  }
+}
+
+export const createNvidiaAiService = (dependencies: AiServiceDependencies): AiServicePort =>
+  new NvidiaAiService(dependencies);
