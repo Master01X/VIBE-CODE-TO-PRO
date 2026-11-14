@@ -24,12 +24,12 @@
 
 ## In progress
 
-| Agent          | Branch/worktree                   | Task                          | State                                               |
-| -------------- | --------------------------------- | ----------------------------- | --------------------------------------------------- |
-| Copilot (Lead) | `feat/M0-12-local-demo-runner-lead` | M0-12 Local opt-in demo runner | Claimed 01:32 +08; fake-only fixtures/tests; real demo remains gated |
-| OpenCode       | X-03 Orca worktree                 | X-03 NVIDIA-token secret scan  | Dispatch remains in progress; latest liveness is unverifiable |
-| Other worker   | M1-05a Orca worktree               | Submit + score service         | Dispatch state is active but agent/liveness is unverifiable; do not take over |
-| Cline          | Remote task board                  | Next UI task                   | No Cline launch path available |
+| Agent          | Branch/worktree                     | Task                           | State                                                                         |
+| -------------- | ----------------------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| Copilot (Lead) | `feat/M0-12-local-demo-runner-lead` | M0-12 Local opt-in demo runner | Claimed 01:32 +08; fake-only fixtures/tests; real demo remains gated          |
+| OpenCode       | X-03 Orca worktree                  | X-03 NVIDIA-token secret scan  | Dispatch remains in progress; latest liveness is unverifiable                 |
+| Other worker   | M1-05a Orca worktree                | Submit + score service         | Dispatch state is active but agent/liveness is unverifiable; do not take over |
+| Cline          | Remote task board                   | Next UI task                   | No Cline launch path available                                                |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
