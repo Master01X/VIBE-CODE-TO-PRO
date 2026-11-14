@@ -35,7 +35,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-07b | Settings models, usage, and caps | UI | Cline | Backlog | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Separate follow-up after the key screen |
 | M0-07c | Tutor safety guard for M0 gate | Service | OpenCode | Ready | fix/M0-07c-tutor-safety-guard | | M0-06 | No deliverable writing; exclude private rubric; test injection |
 | M0-07d | Tutor test panel | UI | Cline | Backlog | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Streaming, done, cancel; no private rubric |
-| M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | In Progress | feat/M0-07e-scorer-test-surface | | M0-00b, M0-03, M0-06 | Claimed 2026-11-14 23:56 +08; implementation and local Windows checks complete; preparing PR |
+| M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | In Review | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Claimed 2026-11-14 23:56 +08; local checks pass; PR CI pending |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-errors | | M0-06, M0-07a, M0-07d, M0-07e | Show keyless, offline, rate-limited, and safe failure states |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
 | M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
