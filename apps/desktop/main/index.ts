@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, safeStorage } from 'electron';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
@@ -12,6 +12,8 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
 } from './security.js';
+import { createKeyIpcHandlers, createUnavailableKeyTestHook } from './key-ipc.js';
+import { KeyVault } from './key-vault.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -43,6 +45,17 @@ if (hasSingleInstanceLock) {
 
   void app.whenReady().then(() => {
     database = openUserDatabase(app.getPath('userData'));
+    const keyHandlers = createKeyIpcHandlers({
+      vault: new KeyVault({
+        directory: app.getPath('userData'),
+        safeStorage,
+      }),
+      expectedRendererUrl: pathToFileURL(rendererPath).href,
+      testConnection: createUnavailableKeyTestHook(),
+    });
+    ipcMain.handle('keys:set', (event, request: unknown) => keyHandlers.set(event, request));
+    ipcMain.handle('keys:remove', (event, request: unknown) => keyHandlers.remove(event, request));
+    ipcMain.handle('keys:test', (event, request: unknown) => keyHandlers.test(event, request));
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
