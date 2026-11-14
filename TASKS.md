@@ -47,7 +47,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
 | X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Live Orca dispatch observed 2026-11-15 00:17 +08; original claim time not logged; follow-up sent |
-| M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | In Review | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Correct stale UI status, record Owner-delegated demo authority and preserve export/log, X-03, and exposure-audit blockers |
+| M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority, and preserved export/log, X-03, and exposure-audit blockers |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
@@ -78,8 +78,8 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 ## Ready content reviews
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
-| C10-01 | Week 10 Day 1 why projects tangle | Content | Lead | Ready | c10-01-week10-tangle-signals-manual | #55 | none | Review lesson content and validation before merge |
-| C10-02 | Week 10 Day 2 project map and rules | Content | Lead | Ready | c10-02-week10-prevention-manual | #56 | none | Review lesson content and validation before merge |
+| C10-01 | Week 10 Day 1 why projects tangle | Content | Lead | Changes Requested | c10-01-week10-tangle-signals-manual | #55 | none | Content review passed; requested rebase onto current main before merge |
+| C10-02 | Week 10 Day 2 project map and rules | Content | Lead | Changes Requested | c10-02-week10-prevention-manual | #56 | none | Content review passed; requested rebase onto current main before merge |
 | C10-03 | Week 10 Day 3 small, testable changes | Content | Lead | Ready | c10-03-week10-small-changes-manual | #57 | none | Review lesson content and validation before merge |
 | C10-04 | Week 10 Day 4 untangling playbook | Content | Lead | Ready | c10-04-week10-untangling-playbook-manual | #58 | none | Review lesson content and validation before merge |
 | C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Ready | c10-05-week10-root-cause-manual | #59 | none | Review lesson content and validation before merge |
