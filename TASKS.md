@@ -85,11 +85,13 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 | C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Changes Requested | c10-05-week10-root-cause-manual | #59 | none | Content review passed; requested rebase onto current main before merge |
 | C10-06 | Week 10 Day 6 project rescue mission | Content | Lead | Changes Requested | c10-06-week10-rescue-mission-manual | #60 | none | Add a fictional Git history for the rescue decision and rebase onto current main |
 | C10-07 | Week 10 Day 7 anti-tangle milestone | Content | Lead | Changes Requested | c10-07-week10-antitangle-milestone-manual | #61 | none | Require the checklist in the project rules file and rebase onto current main |
-| C11-01 | Week 11 Day 1 environments | Content | Lead | Ready | c11-01-week11-environments-manual | #62 | none | Review lesson content and validation before merge |
-| C11-02 | Week 11 Day 2 choosing hosting | Content | Lead | Ready | c11-02-week11-hosting-choice-manual | #63 | none | Review lesson content and validation before merge |
+| C11-01 | Week 11 Day 1 environments | Content | Lead | Changes Requested | c11-01-week11-environments-manual | #62 | none | Content review passed; requested rebase onto current main before merge |
+| C11-02 | Week 11 Day 2 choosing hosting | Content | Lead | Changes Requested | c11-02-week11-hosting-choice-manual | #63 | none | Content review passed; requested rebase onto current main before merge |
 | C11-03 | Week 11 Day 3 Git deployment and CI | Content | Lead | Ready | c11-03-week11-git-deploy-manual | #64 | none | Review lesson content and validation before merge |
 | C11-04 | Week 11 Day 4 production secrets | Content | Lead | Ready | c11-04-week11-production-secrets-manual | #65 | none | Review lesson content and validation before merge |
 | C11-05 | Week 11 Day 5 domains and production data | Content | Lead | Ready | c11-05-week11-domain-data-manual | #66 | none | Review lesson content and validation before merge |
+| C11-06 | Week 11 Day 6 pre-launch monitoring and rollback | Content | Lead | Ready | c11-06-week11-launch-readiness | #67 | none | Review lesson content and validation before merge |
+| C11-07 | Week 11 Day 7 launch and maintenance | Content | Lead | Ready | c11-07-week11-shipping-milestone | #68 | none | Review lesson content and validation before merge |
 
 ## Follow-ups parked by reviewers
 | Found in | Idea | Proposed task |
