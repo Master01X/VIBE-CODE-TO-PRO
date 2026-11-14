@@ -46,6 +46,12 @@ Every request, response, and event uses the versioned envelope `{ schemaVersion:
 
 `PreloadApi` declares named methods for each operation and a named Tutor-stream subscription; it does not expose a generic `invoke(channel)` method. The Electron preload and main-process handlers are not part of M0-00 and must implement this interface and call the validators in M0-02.
 
+## Backup format v1
+
+`BackupDocumentSchema` defines the local export/import file format independently of the IPC envelope. A document has the fixed format identifier `learn-to-vibe-code-backup`, `formatVersion: 1`, the export time and app version, and a strict allowlist of persisted domain records. Its version is independent of `IPC_SCHEMA_VERSION`; adding backup support does not require changing IPC v2.
+
+The allowlist covers users, courses, phases, lessons, tool sessions, checkpoints, submissions, scores, Tutor messages, spec packs, and achievements. Unknown fields on the document and typed records are rejected; learner-owned JSON fields preserve arbitrary finite JSON values with a 64-level nesting limit. Each record collection is bounded. The format deliberately excludes the separate key vault, app settings, application logs, and SQLite migration metadata. The M0-11 implementation must validate the complete document before import, replace domain data atomically, and leave the existing database unchanged on invalid input or failure. Export must use the existing redaction/scanning boundary and must never serialize key-vault contents.
+
 Example:
 
 ```ts

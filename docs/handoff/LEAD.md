@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 07:12 +08 (PR #131 merged; post-merge main CI green)
+**Updated:** 2026-11-15 07:26 +08 (M0-00c/M0-11 prioritized; stale claims reassigned by commit/PR evidence)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** Clean Orca worktree on `docs/post-131-handoff`, based on `origin/main` at `7dacd98`
+**Coordinator worktree:** `Master01X/M0-00c-key-free-export-contract`, based on `origin/main` at `cebdbd6`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -34,30 +34,33 @@
 
 ## In progress
 
-| Agent                      | Branch/worktree           | Task                               | State                                                                                                                                                                      |
-| -------------------------- | ------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)             | `docs/post-131-handoff`   | Post-merge handoff refresh         | Active; based on `7dacd98`; no product code touched                                                                                                                        |
-| OpenCode                   | `X-03-nvidia-secret-scan` | X-03 NVIDIA-token secret scan      | Orca task `task_eee2a58e1b15`; Owner confirms it is active on the same loop. `worker-show` liveness is unverifiable; helper-brief message accepted                         |
-| Worker identity unverified | `m1-05a-submit-score`     | M1-05a submit/score implementation | Existing worktree contains uncommitted changes and a handoff; no PR was found for the branch. A separate security-review dispatch exists; do not take over or duplicate    |
-| Cline                      | `m1-05b-score-ui`         | M1-05b score-result UI             | Owner confirms active. Helper-brief message was accepted by the terminal, but delivery cannot be confirmed. Work is isolated; do not open a PR or merge before the M0 gate |
+| Agent                     | Branch/worktree                   | Task                               | State                                                                                                    |
+| ------------------------- | --------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)            | `M0-00c-key-free-export-contract` | M0-00c key-free backup contract    | Active; based on `cebdbd6`; adding independent strict backup format v1 and focused schema tests          |
+| Copilot (Lead)            | queued after M0-00c               | M0-11a export/import and log path  | Ready; detailed brief at `tasks/M0-11a-key-free-backup-service.md`; M0-11b UI follows as a separate task |
+| Copilot (Lead)            | `fix/X-03-nvidia-secret-scan`     | X-03 NVIDIA-token secret scan      | OpenCode claim stale by commit/PR evidence; reassigned to Lead after M0-11. Existing worktree preserved  |
+| Copilot (Lead, post-gate) | `M1-05a-submit-score`             | M1-05a submit/score implementation | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR    |
+| Copilot (Lead, post-gate) | `M1-05b-score-ui`                 | M1-05b score-result UI             | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR    |
 
-Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
+Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
+
+The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuitable as an integration base because it is divergent and heavily dirty.
 
 ## Next five tasks, priority order
 
-1. **X-04 — Verify clean Windows installer packaging.** `tasks/X-04-windows-installer-verification.md`; clean-checkout build/install/start evidence.
-2. **X-05 — Document run, test, build, and package steps.** `tasks/X-05-run-test-build-guide.md`; commands verified against manifests and CI.
-3. **X-06 — Inventory planned tool-screen states.** `tasks/X-06-tool-screen-inventory.md`; classify every planned screen as implemented, clearly locked, or missing.
-4. **X-07 — Audit keyboard and mouse accessibility.** `tasks/X-07-accessibility-audit.md`; evidence-based audit of merged M0 surfaces.
-5. **X-08 — Verify first-run, Settings, and keyless flows.** `tasks/X-08-keyless-flow-verification.md`; fake-only tests and safe local UI checks.
+1. **M0-00c — Land the versioned key-free backup contract.** Active on `Master01X/M0-00c-key-free-export-contract`; independent `formatVersion: 1`, strict allowlist, IPC v2 unchanged.
+2. **M0-11a — Implement export/import and the application-log path.** `tasks/M0-11a-key-free-backup-service.md`; begin after M0-00c merges.
+3. **M0-11b — Add Settings backup/import controls.** `tasks/M0-11b-settings-backup-controls.md`; separate UI PR after M0-11a merges.
+4. **X-03 — Complete the NVIDIA-token secret scan.** Reassigned to Lead; preserve the stale worktree and implement from current main after M0-11.
+5. **Exposure audit, then the authorized real-key demo.** Start immediately after X-03 lands; do not start the demo before the export/log and scanner prerequisites are green.
 
-All five are briefed, independent, and Ready; they remain unassigned while both workers have existing in-flight work. The lesson PRs are not counted as Ready because their branches need updates/rebases.
+The five independent hardening tasks X-04 through X-08 remain Ready and briefed on the task board, so at least five unblocked tasks stay queued outside the critical path. Lesson PRs are not counted as Ready because their branches need updates/rebases.
 
-M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. Main is green at `7dacd98` after PR #131 (Windows CI run `43651861290`). C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. GitHub does not allow formal “request changes” reviews on these self-authored PRs, so comments and board state record the requests. No lesson PR is ready for review until its branch is refreshed. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. The Owner confirms OpenCode is active on the existing X-03 loop; Orca liveness is unverifiable. Cline is active on M1-05b per the Owner; the separate M1-05a implementation worktree has uncommitted changes and no verified PR. Do not duplicate or take over those tasks.
+M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. Main is green at `cebdbd6` after PR #132 (Windows CI run `43652364295`). C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. GitHub does not allow formal “request changes” reviews on these self-authored PRs, so comments and board state record the requests. No lesson PR is ready for review until its branch is refreshed. **M0-00c and M0-11 are now the Lead's active critical path**; M0-11 is split into service/log and Settings UI PRs. X-03 and M1-05a/b claims were released and reassigned based on commit timestamps and the absence of matching PRs, not Orca liveness. Their existing dirty worktrees remain untouched. No M1 work may merge before M0 gate clearance.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `7dacd98`; post-merge Windows CI run `43651861290` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `cebdbd6`; post-merge Windows CI run `43652364295` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - PRs #55–#75 remain open and require branch updates/rebases before review; #60/61 also need lesson corrections. No lesson review is presently unblocked.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0 gate remains blocked until the versioned key-free export/log path, X-03 scanner, and exposure audit are complete; the real-key demo has not run.
@@ -65,9 +68,9 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - M0-12 runner foundation PR #123 and scenario PR #125 are merged. PR #125 adds synthetic Tutor/Scorer, usage, and simulated offline/rate-limit pending-score recovery scenarios, with fake-based tests. Post-merge CI passed. Full exposure audit remains blocked on M0-11; the real demo has not run.
 - The Owner confirms the demo keys are available. No agent has accessed the demo environment file or its contents. The demo remains blocked by product prerequisites; only the approved local demo runner may load the file, and it must never display or log key material.
 - `.gitignore` excludes `.env*`; the pre-commit hook runs Secretlint. However, the current Secretlint preset did not detect the synthetic token `nvapi-TEST-000`. X-03 is required before the demo. The dedicated script must also refuse staged `.env*` paths without opening those files.
-- The gate checklist requires export and log inspection. Existing project notes defer export/import because there is no frozen IPC contract. Do not bypass this by adding unversioned IPC; record the Owner decision needed and proceed with other M0 work.
+- M0-00c introduces a strict backup-file format v1 independent of IPC v2; this preserves the existing IPC envelope while explicitly versioning the exported file. The contract is being implemented now; M0-11 must validate before import, replace data atomically, and exclude keys/settings/logs.
 - Main content references weeks 1–9; Week 10–12 PRs remain open. The lesson player has not passed the all-12-week end-to-end gate.
-- M1-05a and M1-05b have existing isolated work in progress, but the M0 gate has not passed. No M1 work may be integrated or merged before then.
+- X-03, M1-05a, and M1-05b have no recent commits or matching PR activity. Claims are stale and reassigned; dirty worktrees are preserved. M1 branches are substantially behind/diverged from main and cannot be safely rebased while dirty. No M1 work may be integrated or merged before the M0 gate passes.
 
 ## Decision log
 
@@ -110,12 +113,14 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - 2026-11-15 — Queue X-04 through X-08 from the Owner's explicit hardening loops because every lesson review still depends on a branch update; keep the tasks unassigned until a worker's current task is complete.
 - 2026-11-15 — Treat Owner confirmation as evidence that OpenCode/Cline are working, but retain Orca's liveness uncertainty rather than claiming machine-verified activity.
 - 2026-11-15 — Merge PR #131 after its quality checks passed; confirm post-merge Windows CI green at `7dacd98`.
+- 2026-11-15 — Keep the backup file contract at an independent `formatVersion: 1` rather than bumping IPC v2; strict whitelisting versions the export format without changing unrelated channels.
+- 2026-11-15 — Reassign X-03, M1-05a, and M1-05b after verifying no new commits or matching PRs beyond the 45-minute threshold; preserve their dirty worktrees and prohibit M1 merges until M0 clears.
+- 2026-11-15 — Defer rebasing the stale dirty branches because rebasing before their uncommitted changes are safely preserved could lose or conflict with active work; record the blocker rather than modifying those worktrees.
 
 ## Pending Owner
 
-1. **Export/import contract decision:** review the proposed smallest versioned, key-free backup/import IPC contract for M0-07. Expected result: approve it or explicitly defer it; until then, do not implement an unversioned contract or claim the M0 gate is ready.
-2. **After a successful real-key demo:** revoke or rotate the two demo keys. Expected result: no demo key remains active.
-3. **Light palette:** review the proposed palette in `docs/design/visual-comparison.md` when visual comparison begins; it is not a gate for the current M0 tasks.
+1. **After a successful real-key demo:** revoke or rotate the two demo keys. Expected result: no demo key remains active.
+2. **Light palette:** review the proposed palette in `docs/design/visual-comparison.md` when visual comparison begins; it is not a gate for the current M0 tasks.
 
 ## Definition of Done
 
@@ -133,9 +138,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `7dacd98`; post-merge Windows CI run `43651861290` passed. No installer has been confirmed.
-2. **Merged/open/blocked:** PR #131 is the latest merged handoff update. M0 services, M0 UI, synthetic demo scenarios, and the five X-04–X-08 hardening briefs are on main; PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. X-03 is active per the Owner but liveness is unverifiable. M0-00c/M0-11, the exposure audit, and the real-key demo remain blocked. M1-05a/05b have isolated work in progress but cannot be integrated before M0 passes.
-3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
-4. **Decisions without Owner:** (highest likelihood of change) keep M1 work isolated until the M0 gate passes; keep X-04–X-08 unassigned while both workers have active tasks; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement.
-5. **Known risks:** Export/log path remains blocked on M0-00c; X-03 has not yet been verified complete; real-key demo, installer, and all-12-week E2E are unverified. PRs #55–#75 require updates/rebase; #60/61 need lesson corrections.
+1. **Main and installer:** `origin/main` at `cebdbd6`; post-merge Windows CI run `43652364295` passed. No installer has been confirmed.
+2. **Merged/open/blocked:** PR #132 is the latest merged handoff update. M0 services, M0 UI, synthetic demo scenarios, and the five X-04–X-08 hardening briefs are on main; PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. M0-00c is active on the Lead branch; M0-11 is split into service/log and Settings UI work. X-03 is reassigned to the Lead after M0-11. The exposure audit and real-key demo remain blocked on these prerequisites. M1-05a/05b are reassigned post-gate; dirty branches remain untouched and unmerged.
+3. **Pending Owner:** after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
+4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement.
+5. **Known risks:** M0-00c/M0-11 are not yet merged; X-03 has not yet been verified complete; real-key demo, installer, and all-12-week E2E are unverified. Stale dirty branches need safe preservation/rebase; PRs #55–#75 require updates/rebase; #60/61 need lesson corrections.
 6. **Run/test/package:** from a clean checkout, use the repository's verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. Installer commands and installation remain unverified; X-04/X-05 track packaging verification and accurate instructions. Real demo is local opt-in only and must never run in CI.

@@ -24,7 +24,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|---|---|---|
 | M0-00 | Shared contracts | Shared | Lead | Done | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Owner approved; merged as `863fadbc`; local checks and Windows CI passed |
 | M0-00b | Key-test usage-cap contract | Shared | GitHub Copilot | Done | feat/M0-00b-key-test-cap | #89 | M0-00 | Added `usage_limit_reached` key-test result and IPC schema v2; merged as `a3158c2`; Windows CI passed |
-| M0-00c | Key-free export/import contract | Shared | Lead + Owner | Blocked | | | M0-00 | Needed for the planned Settings backup/export gate; await the Owner's approval of a smallest versioned, key-free contract |
+| M0-00c | Key-free export/import contract | Shared | GitHub Copilot (Lead) | In Progress | Master01X/M0-00c-key-free-export-contract | | M0-00 | Independent strict backup format v1; IPC v2 unchanged; focused schema tests underway |
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
 | M0-02 | Electron shell, hardened | Service | OpenCode | Done | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79; merged after M0-00b |
 | M0-03 | App frame (React, tokens) | UI | Cline | Done | feat/M0-03-frame-final | #94 | M0-01, M0-02 | M0-03 stack #91–#94; Settings UI excluded and retained for M0-07a after M0-05 |
@@ -38,7 +38,9 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | Done | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Merged as `83b64fa`; post-merge Windows CI passed |
 | M0-08a | Keyless mode + errors (UI) | UI | GitHub Copilot (Lead) | Done | feat/M0-08a-keyless-errors-lead | #121 | M0-06, M0-07a, M0-07d, M0-07e | Added keyless Settings, Tutor safe-error, and Scorer pending-state regression coverage; merged as `b9dd0c7`; post-merge Windows CI passed |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
-| M0-11 | Export/import and documented log path | Shared + Service | Lead + OpenCode | Blocked | | | M0-00c, M0-04, M0-05 | Gate blocker; no unversioned IPC. Pending Owner decision on smallest versioned key-free export contract |
+| M0-11 | Export/import and documented log path | Shared + Service | GitHub Copilot (Lead) | In Progress | | | M0-00c, M0-04, M0-05 | Lead owns the M0 critical path. Split into M0-11a service/log path and M0-11b Settings UI; all IPC remains versioned and key-free |
+| M0-11a | Backup/import service and application log path | Service | GitHub Copilot (Lead) | Ready | | | M0-00c, M0-04, M0-05 | Brief: `tasks/M0-11a-key-free-backup-service.md`; wait for M0-00c contract merge; exclude vault/settings/logs and import atomically |
+| M0-11b | Settings backup/import controls | UI | GitHub Copilot (Lead) | Blocked | | | M0-11a, M0-07a | Brief: `tasks/M0-11b-settings-backup-controls.md`; use existing prototype CSS and typed preload API |
 | M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | feat/M0-12-demo-ai-scenarios-lead | #123, #125 | M0-02, M0-05, M0-06 | #125 merged as `c942bf5`; synthetic Tutor/Scorer/usage and simulated transient recovery are covered; post-merge main CI passed; real-key path remains fail-closed pending export/log support, X-03, and exposure audit |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
 
@@ -46,7 +48,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
-| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Orca task `task_eee2a58e1b15`; Owner confirms active on the same loop. Liveness is unverifiable; helper-brief message accepted 2026-11-15 07:02 +08 |
+| X-03 | NVIDIA token secret scan | CI/Service | GitHub Copilot (Lead) | Ready | fix/X-03-nvidia-secret-scan | | M0-01 | OpenCode claim stale by commit/PR evidence at 07:26 +08; last commit `402990f` at 00:27 +08, no PR, branch 29 commits behind main with 6 uncommitted paths. Preserve worktree; Lead queued after M0-11 |
 | M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority, and preserved export/log, X-03, and exposure-audit blockers |
 | X-04 | Verify clean Windows installer packaging | CI/Service | Unassigned | Ready | | | none | Brief: `tasks/X-04-windows-installer-verification.md`; record exact clean-checkout build/install/start evidence; no keys or real network |
 | X-05 | Document run, test, build, and package steps | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-05-run-test-build-guide.md`; document verified commands and explicitly label unverified packaging steps |
@@ -63,15 +65,15 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Cline | Backlog | M1-00, M1-02 |
 | M1-04a | Tutor service | Service | OpenCode | Backlog | M0-06 |
 | M1-04b | Tutor panel UI | UI | Cline | Backlog | M1-04a |
-| M1-05a | Submit + score service | Service | OpenCode | In Progress | M1-00, M0-06 |
-| M1-05b | Score UI | UI | Cline | In Progress | M1-05a |
+| M1-05a | Submit + score service | Service | GitHub Copilot (Lead, post-gate) | Blocked | M1-00, M0-06 |
+| M1-05b | Score UI | UI | GitHub Copilot (Lead, post-gate) | Blocked | M1-05a |
 | M1-06 | Checkpoints, undo/redo, /diff | Service + UI | split | Backlog | M0-04 |
 | M1-07 | Command palette + shortcuts | UI | Cline | Backlog | M1-03 |
 | M1-08 | XP, streaks, levels, unlock gates | Service + UI | split | Backlog | M1-05a |
 | M1-09 | Week 1 end-to-end test + a11y pass | UI | Cline | Backlog | all M1 |
 | M1-GATE | Gate + tag `m1-lesson-engine` | Lead | Lead + Owner | Backlog | all M1 |
 
-M1-05a has unmerged work in the existing `Master01X/m1-05a-submit-score` worktree; its implementation and a separate security-review dispatch are not verified as merged. Cline is working on the isolated M1-05b presentation task per the Owner. These existing worktrees are not to be duplicated or taken over. No M1 work may be integrated or merged before the M0 gate passes.
+M1-05a and M1-05b claims were stale at 2026-11-15 07:26 +08: their latest commits were 2026-11-13 16:05 +08 (`98bb44f`) and 2026-11-13 22:05 +08 (`def4f62`), with no matching open PRs. Their dirty worktrees are preserved and not overwritten. Both tasks are reassigned to the Lead for post-gate integration; their branches must be safely rebased before any PR, and no M1 work may be integrated or merged before the M0 gate passes.
 
 ## Later milestones
 M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md` §5).
