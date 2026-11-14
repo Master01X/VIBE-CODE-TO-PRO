@@ -33,7 +33,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-07 | Settings page | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #85, #88 (feature branch only) | M0-03, M0-05 | Settings work is not merged to `main`; key entry/test UI is a gate blocker |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #86 (feature branch only) | M0-06, M0-07 | Not merged to `main`; Tutor panel remains a placeholder |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
-| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | | all M0 | Checklist prepared, not run: `docs/gates/m0-foundations.md`; blocked by missing Settings/Tutor/Scorer UI and backup/export/log paths; Owner demo and approval remain required |
+| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run: `docs/gates/m0-foundations.md`; blocked by missing Settings/Tutor/Scorer UI and backup/export/log paths; Owner demo and approval remain required |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
