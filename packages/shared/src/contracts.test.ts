@@ -11,6 +11,7 @@ import {
   DEFAULT_USAGE_LIMITS,
   IpcContracts,
   IpcEventSchemas,
+  IPC_SCHEMA_VERSION,
   isUsageLimitReached,
   KeySetRequestSchema,
   LessonSchema,
@@ -63,7 +64,7 @@ const makeModelOutput = (
   nextAction: 'Clarify the main user flow.',
 });
 
-const envelope = <T>(payload: T) => ({ schemaVersion: 1 as const, payload });
+const envelope = <T>(payload: T) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
 
 const baseTutorLesson: TutorLessonContext = {
   id: 'week-1-day-1',
@@ -442,7 +443,7 @@ describe('shared contracts', () => {
       envelope({ version: '0.1.0' }),
     );
     expect(() =>
-      validateIpcRequest('app:get-version', { schemaVersion: 2, payload: {} }),
+      validateIpcRequest('app:get-version', { schemaVersion: 1, payload: {} }),
     ).toThrow();
     expect(() =>
       validateIpcResponse('app:get-version', request, envelope({ version: '0.1.0', key: 'x' })),
@@ -509,5 +510,19 @@ describe('shared contracts', () => {
     expect(() => validateIpcResponse('keys:test', keyTestRequest, keyTestFailure)).toThrow(
       'The key operation response was invalid.',
     );
+    const usageLimitedKeyTest = envelope({
+      status: 'usage_limit_reached',
+      role: 'tutor',
+      error: createSafeAiError('usage_limit_reached'),
+    });
+    expect(
+      validateIpcResponse('keys:test', keyTestRequest, usageLimitedKeyTest).payload.status,
+    ).toBe('usage_limit_reached');
+    expect(
+      IpcContracts['keys:test'].request.safeParse({
+        schemaVersion: 1,
+        payload: { role: 'tutor' },
+      }).success,
+    ).toBe(false);
   });
 });
