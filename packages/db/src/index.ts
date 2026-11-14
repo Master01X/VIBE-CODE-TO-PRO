@@ -1,0 +1,27 @@
+export { createInMemoryDatabase, openUserDatabase, type DatabaseServices } from './database.js';
+export { RecordNotFoundError, type Repositories } from './repositories.js';
+export type {
+  Achievement,
+  AchievementInput,
+  AiMessage,
+  AiMessageInput,
+  Checkpoint,
+  CheckpointInput,
+  Course,
+  CourseInput,
+  JsonValue,
+  LessonInput,
+  Phase,
+  PhaseInput,
+  ScoreInput,
+  SpecPack,
+  SpecPackInput,
+  StoredLesson,
+  StoredScore,
+  Submission,
+  SubmissionInput,
+  ToolSession,
+  ToolSessionInput,
+  User,
+  UserInput,
+} from './types.js';
