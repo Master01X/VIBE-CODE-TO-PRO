@@ -1,7 +1,12 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validateIpcRequest, validateIpcResponse } from '@learn-to-vibe-code/shared';
+import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
+import {
+  IPC_SCHEMA_VERSION,
+  validateIpcRequest,
+  validateIpcResponse,
+} from '@learn-to-vibe-code/shared';
 import {
   acquireSingleInstance,
   createSecureWindowOptions,
@@ -13,6 +18,7 @@ const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
 const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'dist', 'index.html');
 
 let mainWindow: BrowserWindow | undefined;
+let database: DatabaseServices | undefined;
 
 const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
 
@@ -24,7 +30,7 @@ if (hasSingleInstanceLock) {
 
     const parsedRequest = validateIpcRequest('app:get-version', request);
     return validateIpcResponse('app:get-version', parsedRequest, {
-      schemaVersion: 1,
+      schemaVersion: IPC_SCHEMA_VERSION,
       payload: { version: app.getVersion() },
     });
   });
@@ -36,6 +42,7 @@ if (hasSingleInstanceLock) {
   };
 
   void app.whenReady().then(() => {
+    database = openUserDatabase(app.getPath('userData'));
     createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -44,5 +51,10 @@ if (hasSingleInstanceLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+  });
+
+  app.on('before-quit', () => {
+    database?.close();
+    database = undefined;
   });
 }
