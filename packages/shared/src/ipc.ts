@@ -22,7 +22,7 @@ import {
   UsageMeterSchema,
 } from './usage.js';
 
-export const IPC_SCHEMA_VERSION = 1 as const;
+export const IPC_SCHEMA_VERSION = 2 as const;
 export const API_KEY_EXPECTED_PREFIX = 'nvapi-' as const;
 export const MAX_API_KEY_LENGTH = 4_096;
 export const MAX_SCORER_SUBMISSION_CHARS = 320_000;
@@ -139,7 +139,14 @@ export const KeyTestResponseSchema = z
       .strict(),
     z
       .object({
-        status: z.enum(['missing_key', 'invalid_key', 'rate_limited', 'offline', 'provider_error']),
+        status: z.enum([
+          'missing_key',
+          'invalid_key',
+          'rate_limited',
+          'offline',
+          'usage_limit_reached',
+          'provider_error',
+        ]),
         role: AiRoleSchema,
         error: SafeAiErrorSchema,
       })
