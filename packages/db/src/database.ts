@@ -1,6 +1,7 @@
 import BetterSqlite3 from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { createBackupService } from './backup.js';
 import { runMigrations } from './migrations.js';
 import { createRepositories } from './repositories.js';
 
@@ -15,6 +16,7 @@ const createDatabase = (databasePath: string) => {
     runMigrations(database);
     return {
       repositories: createRepositories(database),
+      backup: createBackupService(database),
       close: (): void => {
         database.close();
       },
