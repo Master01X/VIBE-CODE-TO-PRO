@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 01:12 +08:00
+**Updated:** 2026-11-15 01:14 +08:00
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -44,7 +44,7 @@ Also queued and unblocked: **M0-08a** keyless/failure UI and **M0-12** local opt
 - Remote `main` is `901ade3`; post-merge main CI passed. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07c Tutor service safety and M0-07d Tutor panel are merged. M0 gate remains blocked until a usable documented export/log path is implemented and the secret scan is strengthened; do not run the demo or start M1 before prerequisites are met.
-- M0-07b Settings models, usage, and caps implementation is ready for PR. Tests, typecheck, lint, build, and Secretlint passed locally; full suite reports 182 passing tests. PR and Windows CI are pending.
+- M0-07b Settings models, usage, and caps implementation is ready for PR. Tests, typecheck, lint, build, and Secretlint passed locally; full suite reports 181 passing tests. PR and Windows CI are pending.
 - The Owner confirms the demo keys are in the designated env file. No path or contents were inspected. The demo remains blocked by product prerequisites; only the approved local demo runner may load the file, and it must never display or log key material.
 - `.gitignore` excludes `.env*`; the pre-commit hook runs Secretlint. However, the current Secretlint preset did not detect the synthetic token `nvapi-TEST-000`. X-03 is required before the demo. The dedicated script must also refuse staged `.env*` paths without opening those files.
 - The gate checklist requires export and log inspection. Existing project notes defer export/import because there is no frozen IPC contract. Do not bypass this by adding unversioned IPC; record the Owner decision needed and proceed with other M0 work.

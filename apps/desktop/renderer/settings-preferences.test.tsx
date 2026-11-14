@@ -11,7 +11,6 @@ import { SettingsRolePreferences } from './SettingsPreferences.js';
 import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
-  refreshSettingsUsage,
   saveSettingsPreferences,
   updateSettingsPreferences,
   type SettingsPreferencesApi,
@@ -158,17 +157,6 @@ describe('settings preferences', () => {
       message: 'Settings could not be saved. Check the values and try again.',
     });
     expect(JSON.stringify(result)).not.toContain(privateDetail);
-  });
-
-  it('refreshes current usage through the usage endpoint', async () => {
-    const api = createApi();
-
-    await expect(refreshSettingsUsage(api)).resolves.toEqual(usage);
-
-    expect(api.getUsage).toHaveBeenCalledExactlyOnceWith({
-      schemaVersion: IPC_SCHEMA_VERSION,
-      payload: {},
-    });
   });
 
   it('allows blank daily caps for unlimited use but requires a positive minute limit', () => {

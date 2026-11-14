@@ -77,11 +77,6 @@ export const loadSettingsPreferences = async (
   return { settings: settingsResponse.payload, usage: usageResponse.payload };
 };
 
-export const refreshSettingsUsage = async (api: SettingsPreferencesApi): Promise<UsageMeter> => {
-  const response = await api.getUsage({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} });
-  return response.payload;
-};
-
 export const updateSettingsPreferences = async (
   api: SettingsPreferencesApi,
   update: SettingsUpdateRequest,

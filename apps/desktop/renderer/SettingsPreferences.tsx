@@ -9,7 +9,6 @@ import {
 import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
-  refreshSettingsUsage,
   saveSettingsPreferences,
   usageLimitDraft,
   type SettingsPreferencesApi,
@@ -204,7 +203,6 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -244,18 +242,6 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
       return true;
     } finally {
       setSaving(false);
-    }
-  };
-
-  const refreshUsage = async (): Promise<void> => {
-    setRefreshing(true);
-    setErrorMessage(null);
-    try {
-      setUsage(await refreshSettingsUsage(api));
-    } catch {
-      setErrorMessage('Usage could not be refreshed. Try again.');
-    } finally {
-      setRefreshing(false);
     }
   };
 
@@ -307,14 +293,6 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
               />
             ))}
           </div>
-          <button
-            type="button"
-            className="bt"
-            onClick={() => void refreshUsage()}
-            disabled={refreshing}
-          >
-            {refreshing ? 'Refreshing usage…' : 'Refresh usage'}
-          </button>
         </>
       )}
     </section>
