@@ -25,15 +25,15 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-00 | Shared contracts | Shared | Lead | Done | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Owner approved; merged as `863fadbc`; local checks and Windows CI passed |
 | M0-00b | Key-test usage-cap contract | Shared | GitHub Copilot | Done | feat/M0-00b-key-test-cap | #89 | M0-00 | Added `usage_limit_reached` key-test result and IPC schema v2; merged as `a3158c2`; Windows CI passed |
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
-| M0-02 | Electron shell, hardened | Service | OpenCode | In Review | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79, rebased after M0-00b; first production runtime; no prototypes shipped |
+| M0-02 | Electron shell, hardened | Service | OpenCode | Done | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79; merged after M0-00b |
 | M0-03 | App frame (React, tokens) | UI | Cline | Done | feat/M0-03-frame-final | #94 | M0-01, M0-02 | M0-03 stack #91–#94; Settings UI excluded and retained for M0-07a after M0-05 |
-| M0-04 | SQLite + migrations | Service | OpenCode | In Review | feat/M0-04-electron-integration | #97 | M0-00, M0-02 | Stack: #95 migration foundation, #96 typed repositories, #97 main-process lifecycle integration |
-| M0-05 | Key vault + redact + scanner | Service | OpenCode | In Review | feat/M0-05-key-ipc | #99 | M0-02, M0-04 | Stack: #98 vault/redaction, #99 IPC handlers; independent security review required |
-| M0-06 | AI service layer | Service | OpenCode | In Progress | Master01X/m0-06-ai-ipc | #100–#105 | M0-00, M0-05 | Replacement stack: #100 transport, #101 usage state, #102 keys:test accounting, #103 Tutor, #104 Scorer, #105 IPC/wiring; M0-08b separate; security review pending |
-| M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
-| M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
-| M0-08b | Pending-score queue (service) | Service | GitHub Copilot | In Progress | Master01X/m0-08b-queue | #107 | M0-06 | Replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
-| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Backlog | | | all M0 | |
+| M0-04 | SQLite + migrations | Service | OpenCode | Done | feat/M0-04-electron-integration | #95–#97 | M0-00, M0-02 | Merged: migration foundation, typed repositories, and Electron lifecycle wiring |
+| M0-05 | Key vault + redact + scanner | Service | OpenCode | Done | feat/M0-05-key-ipc | #98–#99 | M0-02, M0-04 | Merged vault/redaction and authorized key IPC replacement stack |
+| M0-06 | AI service layer | Service | OpenCode | Done | Master01X/m0-06-ai-ipc | #100–#106, #108–#109 | M0-00, M0-05 | Merged provider, usage, Tutor, Scorer, IPC, conservative cap estimate, and handoff; security re-review found no vulnerabilities |
+| M0-07 | Settings page | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #85, #88 (feature branch only) | M0-03, M0-05 | Settings work is not merged to `main`; key entry/test UI is a gate blocker |
+| M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | Master01X/M0-07-settings (parked) | #86 (feature branch only) | M0-06, M0-07 | Not merged to `main`; Tutor panel remains a placeholder |
+| M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
+| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run: `docs/gates/m0-foundations.md`; blocked by missing Settings/Tutor/Scorer UI and backup/export/log paths; Owner demo and approval remain required |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
