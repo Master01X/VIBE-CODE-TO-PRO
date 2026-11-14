@@ -4,6 +4,8 @@ import {
   type AiRole,
   type KeyTestResponse,
   type SafeAiErrorCode,
+  type ScorerSubmitRequest,
+  type ScorerSubmitResponse,
   type TutorSendRequest,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
@@ -22,6 +24,8 @@ import {
 } from './nvidia.js';
 import { estimateMessageTokens, recordReservedUsage, recordUsage } from './ai-service-usage.js';
 import { streamTutor } from './ai-tutor-service.js';
+import { submitScore } from './ai-scorer-service.js';
+export { SCORER_INVALID_OUTPUT_MESSAGE } from './ai-scorer-service.js';
 
 export interface AiKeyTestInput {
   readonly role: AiRole;
@@ -44,6 +48,7 @@ export interface AiServicePort {
     onEvent: (event: TutorStreamEvent) => void,
     signal: AbortSignal,
   ): Promise<void>;
+  submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse>;
 }
 
 type KeyTestFailureCode = SafeAiErrorCode;
@@ -155,6 +160,10 @@ export class NvidiaAiService implements AiServicePort {
     signal: AbortSignal,
   ): Promise<void> {
     return streamTutor(this.dependencies, request, onEvent, signal);
+  }
+
+  submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse> {
+    return submitScore(this.dependencies, request);
   }
 }
 
