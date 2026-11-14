@@ -45,6 +45,7 @@ describe('SettingsScreen', () => {
     expect(markup.match(/type="password"/g)).toHaveLength(2);
     expect(markup).toContain('Test connection');
     expect(markup).toContain('Remove key');
+    expect(markup.match(/Not checked/g)).toHaveLength(2);
     expect(markup).toContain('Connection tests count toward your usage limits.');
   });
 

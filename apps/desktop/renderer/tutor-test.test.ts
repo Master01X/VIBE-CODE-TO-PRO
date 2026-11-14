@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createSafeAiError,
   SAFE_AI_ERROR_MESSAGES,
   TutorSendRequestSchema,
   type TutorMessage,
@@ -116,5 +117,32 @@ describe('Tutor test request and stream state', () => {
     expect(staleChunk).toBe(secondStarted);
     expect(failed.status).toBe('error');
     expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+  });
+
+  it.each([
+    'missing_key',
+    'invalid_key',
+    'rate_limited',
+    'offline',
+    'usage_limit_reached',
+    'provider_error',
+  ] as const)('shows the fixed safe Tutor message for %s', (code) => {
+    const started = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-safe-error',
+      message: userMessage('request-safe-error', 'How do I test a Windows path?'),
+    });
+    const failed = tutorTestReducer(started, {
+      type: 'stream-event',
+      event: {
+        type: 'error',
+        requestId: 'request-safe-error',
+        error: createSafeAiError(code),
+      },
+    });
+
+    expect(failed.status).toBe('error');
+    expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES[code]);
+    expect(failed.errorMessage).not.toContain('provider diagnostic');
   });
 });
