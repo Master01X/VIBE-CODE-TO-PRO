@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 (PR #127 merged; C10-01 through C10-05 reviewed)
+**Updated:** 2026-11-15 (C10-01 through C10-07 reviewed; five Week 11 tasks queued)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -30,28 +30,28 @@
 
 ## In progress
 
-| Agent          | Branch/worktree          | Task                           | State                                                                                 |
-| -------------- | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------- |
-| Copilot (Lead) | PRs #55–#59 review queue | Week 10 Day 1–5 content review | Content reviews passed; requested each author rebase onto current `main` before merge |
-| OpenCode       | X-03 Orca worktree       | X-03 NVIDIA-token secret scan  | Dispatch remains in progress; latest liveness is unverifiable                         |
-| Other worker   | M1-05a Orca worktree     | Submit + score service         | Dispatch state is active but agent/liveness is unverifiable; do not take over         |
-| Cline          | Remote task board        | Next UI task                   | No Cline launch path available                                                        |
+| Agent          | Branch/worktree          | Task                          | State                                                                                                      |
+| -------------- | ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead) | PRs #55–#61 review queue | Week 10 content review        | Requested rebases for all; #60 needs simulated Git history and #61 needs the rules-file milestone explicit |
+| OpenCode       | X-03 Orca worktree       | X-03 NVIDIA-token secret scan | Dispatch remains in progress; latest liveness is unverifiable                                              |
+| Other worker   | M1-05a Orca worktree     | Submit + score service        | Dispatch state is active but agent/liveness is unverifiable; do not take over                              |
+| Cline          | Remote task board        | Next UI task                  | No Cline launch path available                                                                             |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
 ## Next five tasks, priority order
 
-1. **C10-06 — Review PR #60, Week 10 Day 6 project rescue mission (ready).** Review lesson content and run its validation; keep the change to this single PR.
-2. **C10-07 — Review PR #61, Week 10 Day 7 anti-tangle milestone (ready).** Review lesson content and run its validation; keep the change to this single PR.
-3. **C11-01 — Review PR #62, Week 11 Day 1 environments (ready).** Review lesson content and run its validation; keep the change to this single PR.
-4. **C11-02 — Review PR #63, Week 11 Day 2 choosing hosting (ready).** Review lesson content and run its validation; keep the change to this single PR.
-5. **C11-03 — Review PR #64, Week 11 Day 3 Git deployment and CI (ready).** Review lesson content and run its validation; keep the change to this single PR.
+1. **C11-01 — Review PR #62, Week 11 Day 1 environments (ready).** Review lesson content and run its validation; keep the change to this single PR.
+2. **C11-02 — Review PR #63, Week 11 Day 2 choosing hosting (ready).** Review lesson content and run its validation; keep the change to this single PR.
+3. **C11-03 — Review PR #64, Week 11 Day 3 Git deployment and CI (ready).** Review lesson content and run its validation; keep the change to this single PR.
+4. **C11-04 — Review PR #65, Week 11 Day 4 production secrets (ready).** Review lesson content and run its validation; keep the change to this single PR.
+5. **C11-05 — Review PR #66, Week 11 Day 5 domains and production data (ready).** Review lesson content and run its validation; keep the change to this single PR.
 
-M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario work merged as PR #125 (`c942bf5`); PR checks and post-merge main CI passed. It covers synthetic Tutor/Scorer, usage, simulated offline/rate-limit recovery, and fake-only test coverage. The real-key demo remains fail-closed and has not run. The gate checklist refresh merged as PR #126 (`f8e871a`) with post-merge Windows CI passed. Handoff update PR #127 (`5ee2e8c`) records five unblocked review tasks; its post-merge CI is running. C10-01 through C10-05 content reviews passed; each PR author was asked to rebase onto current `main` before merge. C10-06/07 and C11-01 through C11-05 remain queued. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. Cline has no launch path; OpenCode's X-03 dispatch remains in progress but liveness is unverifiable. A separate M1-05a dispatch is active with no identified agent; it is not being taken over.
+M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario work merged as PR #125 (`c942bf5`); PR checks and post-merge main CI passed. It covers synthetic Tutor/Scorer, usage, simulated offline/rate-limit recovery, and fake-only test coverage. The real-key demo remains fail-closed and has not run. The gate checklist refresh merged as PR #126 (`f8e871a`) with post-merge Windows CI passed. Handoff update PR #127 (`5ee2e8c`) records the queue; its post-merge CI passed. C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs a simulated Git history and C10-07 needs the project-rules checklist deliverable explicit, and both need rebase. C11-01 through C11-05 are queued, keeping five unblocked reviews ready. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. Cline has no launch path; OpenCode's X-03 dispatch remains in progress but liveness is unverifiable. A separate M1-05a dispatch is active with no identified agent; it is not being taken over.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `5ee2e8c`; PR #127 post-merge Windows CI is running. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
+- Remote `main` is `5ee2e8c`; PR #127 post-merge Windows CI passed. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0 gate remains blocked until a versioned key-free export/log path exists, X-03 strengthens the secret scan, and the exposure audit is implementable; do not run the demo or start M1 before prerequisites are met.
 - M0-07b Settings models, usage, and caps merged as #119; all required checks and post-merge Windows CI passed. M0-08a safe-state coverage merged as #121; post-merge Windows CI passed.
@@ -90,6 +90,8 @@ M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario wor
 - 2026-11-15 — Request rebases for C10-01 and C10-02 because their branches do not contain current `main`; the content itself matches the course-plan outlines.
 - 2026-11-15 — Request rebases for C10-03 through C10-05 because their branches do not contain current `main`; their lesson content matches the Week 10 plan.
 - 2026-11-15 — Merge handoff/queue update PR #127; keep post-merge CI visible and maintain five unblocked content reviews.
+- 2026-11-15 — Request a simulated Git-history addition for C10-06 to meet the course rescue-mission requirement without using real repositories.
+- 2026-11-15 — Require C10-07's milestone checklist in the project rules file as specified by the course plan.
 
 ## Pending Owner
 
@@ -113,9 +115,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `5ee2e8c`; PR #127 post-merge Windows CI is running. No installer was confirmed in the latest status.
-2. **Merged/open/blocked:** M0 replacement services through #110, handoff PRs #111–#112, #116, #118, #120, #122, #124, #126, and #127; Settings PRs #113 and #119; Scorer PR #114; Tutor safety PR #115; Tutor panel PR #117; M0-08a regression coverage PR #121; and M0-12 runner PRs #123 and #125 are merged. C10-01 through C10-05 have content approval but need rebase; other lesson PRs remain open. X-03 is in progress; M0-11 export/log path and the real-key gate demo remain blocked.
+1. **Main and installer:** `origin/main` at `5ee2e8c`; PR #127 post-merge Windows CI passed. No installer was confirmed in the latest status.
+2. **Merged/open/blocked:** M0 replacement services through #110, handoff PRs #111–#112, #116, #118, #120, #122, #124, #126, and #127; Settings PRs #113 and #119; Scorer PR #114; Tutor safety PR #115; Tutor panel PR #117; M0-08a regression coverage PR #121; and M0-12 runner PRs #123 and #125 are merged. C10-01 through C10-05 have content approval but need rebase; C10-06/07 need rebase and targeted lesson corrections; other lesson PRs remain open. X-03 is in progress; M0-11 export/log path and the real-key gate demo remain blocked.
 3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) keep M1 blocked until the demo passes; split M0 UI into gate-sized tasks; require an explicit scanner for NVIDIA token patterns; use a clean remote-main worktree because local main is dirty/diverged; keep Tutor and Scorer model suggestions isolated by role while allowing custom model IDs; take over M0-12 because OpenCode is occupied and no Cline launch path exists.
-5. **Known risks:** Export/log path remains blocked on the M0-00c contract decision; X-03 still needs to address the false negative for synthetic `nvapi-`; real-key demo, installer, and all-12-week E2E are unverified. PRs #55–#59 require rebase before merge.
+5. **Known risks:** Export/log path remains blocked on the M0-00c contract decision; X-03 still needs to address the false negative for synthetic `nvapi-`; real-key demo, installer, and all-12-week E2E are unverified. PRs #55–#61 require rebase before merge; #60/61 need lesson corrections.
 6. **Run/test/package:** from a clean checkout, use the repository's documented `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. No installer command has been confirmed; document and verify it before marking packaging complete. Real demo is local opt-in only and must never run in CI.
