@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-11-15
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** M0 service and gate UI work is merged; `main` is green at `845bf34` (PR #130). The build is incomplete and M0 gate is blocked. The real-key demo has not run. Isolated M1-05a/M1-05b work exists but cannot be integrated before the M0 gate passes.
+- **Overall:** M0 service and gate UI work is merged; `main` is green at `7dacd98` (PR #131). The build is incomplete and M0 gate is blocked. The real-key demo has not run. Isolated M1-05a/M1-05b work exists but cannot be integrated before the M0 gate passes.
 
 ## M0 replacement stack
 
@@ -49,4 +49,4 @@ The latest main CI run after PR #130 is green at `845bf34` (run `43631129969`). 
 - Local-first Windows desktop application; Electron main process owns privileged services and API access.
 - Tutor and Scorer use separate user-supplied NVIDIA keys. Keys are stored through the existing Windows secure-storage boundary and are never placed in AI usage state.
 - Tutor and Scorer have role-specific daily request/token caps and rolling per-minute limits. Token estimates conservatively use UTF-8 bytes; image inputs are rejected while the daily token cap is finite because no safe provider-side upper bound is documented.
-- Do not start M1 or run the real-key demo until the blockers above are addressed and the Owner explicitly completes the gate.
+- Do not integrate or merge M1 work, or run the real-key demo, until the blockers above are addressed and the Owner-delegated demo passes.
