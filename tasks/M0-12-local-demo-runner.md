@@ -34,7 +34,7 @@ Implement a local-only, explicitly opt-in runner for the Owner-authorized M0 dem
 5. Add tests with fake file-reader, IPC, and provider adapters. Tests must prove output contains neither fake key values nor provider text.
 6. Do not execute the real demo in this task. It remains blocked until all M0 gate UI/export/log prerequisites are implemented and merged and the environment variable is available.
 7. Fail closed before reading the designated file or starting Electron while the UI, versioned export/log path, NVIDIA token scan, or exposure-audit prerequisites are incomplete.
-8. Through the existing preload API, support synthetic Tutor streaming/refusal/cancellation, Scorer calibration and injection comparison, usage accounting, and cap-reached scenarios. Report fixed statuses only.
+8. Through the existing preload API, support synthetic Tutor streaming/refusal/cancellation, Scorer calibration and injection comparison, usage accounting, cap-reached, and simulated offline/rate-limit pending-score recovery scenarios. Report fixed statuses only.
 
 ## Acceptance criteria
 

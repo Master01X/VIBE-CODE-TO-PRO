@@ -13,6 +13,7 @@ export interface DemoPort {
       | 'tutorCancellation'
       | 'scorerCalibration'
       | 'promptInjection'
+      | 'failureRecovery'
       | 'usageAccounting'
       | 'usageLimit'
       | 'exposureAudit',

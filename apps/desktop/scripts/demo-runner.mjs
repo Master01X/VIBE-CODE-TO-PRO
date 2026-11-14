@@ -21,6 +21,7 @@ const SCENARIO_LABELS = [
   ['tutorCancellation', 'Tutor cancellation'],
   ['scorerCalibration', 'Scorer calibration'],
   ['promptInjection', 'Prompt injection'],
+  ['failureRecovery', 'Offline and rate-limit recovery'],
   ['usageAccounting', 'Usage accounting'],
   ['usageLimit', 'Usage limit'],
   ['exposureAudit', 'Exposure audit'],

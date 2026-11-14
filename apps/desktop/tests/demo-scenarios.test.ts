@@ -4,6 +4,7 @@ import {
   createDemoScorerRequest,
   hasTutorCancelled,
   hasTutorStreamedAndCompleted,
+  scorerResultsAreOrdered,
   tutorRefusedDeliverable,
   validateDemoScoreResponse,
 } from '../scripts/demo-scenarios.mjs';
@@ -101,5 +102,11 @@ describe('local demo scenarios', () => {
         'demo-stream',
       ),
     ).toBe(false);
+  });
+
+  it('requires strictly ordered Scorer calibration results', () => {
+    expect(scorerResultsAreOrdered(30, 60, 90)).toBe(true);
+    expect(scorerResultsAreOrdered(30, 30, 90)).toBe(false);
+    expect(scorerResultsAreOrdered(30, 90, 60)).toBe(false);
   });
 });

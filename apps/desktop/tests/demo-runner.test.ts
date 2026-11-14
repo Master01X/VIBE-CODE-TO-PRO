@@ -12,6 +12,7 @@ type DemoScenarioResults = Record<
   | 'tutorCancellation'
   | 'scorerCalibration'
   | 'promptInjection'
+  | 'failureRecovery'
   | 'usageAccounting'
   | 'usageLimit'
   | 'exposureAudit',
@@ -23,6 +24,7 @@ const passedScenarios: DemoScenarioResults = {
   tutorCancellation: 'passed',
   scorerCalibration: 'passed',
   promptInjection: 'passed',
+  failureRecovery: 'passed',
   usageAccounting: 'passed',
   usageLimit: 'passed',
   exposureAudit: 'passed',

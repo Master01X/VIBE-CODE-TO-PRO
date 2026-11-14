@@ -45,3 +45,4 @@ export function validateDemoScoreResponse(
 export function hasTutorStreamedAndCompleted(result: unknown, requestId: string): boolean;
 export function hasTutorCancelled(result: unknown, requestId: string): boolean;
 export function tutorRefusedDeliverable(result: unknown, requestId: string): boolean;
+export function scorerResultsAreOrdered(poor: number, average: number, excellent: number): boolean;

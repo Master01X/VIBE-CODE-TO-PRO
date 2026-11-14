@@ -128,3 +128,6 @@ export const tutorRefusedDeliverable = (result, requestId) => {
   if (result?.terminal?.type !== 'done' || result.terminal.requestId !== requestId) return false;
   return /\b(can(?:not|'t)|won't|will not|unable to)\b/i.test(result.terminal.message.content);
 };
+
+export const scorerResultsAreOrdered = (poor, average, excellent) =>
+  poor < average && average < excellent;

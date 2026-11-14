@@ -7,6 +7,7 @@ import {
   createDemoTutorRequest,
   hasTutorCancelled,
   hasTutorStreamedAndCompleted,
+  scorerResultsAreOrdered,
   tutorRefusedDeliverable,
   validateDemoScoreResponse,
 } from './demo-scenarios.mjs';
@@ -26,12 +27,15 @@ export const createElectronDemoPort = async () => {
 
   let service;
   let window;
+  let simulatedOfflineFailures = 0;
+  let simulatedRateLimitResponses = 0;
   try {
     const [
       { validateIpcRequest, validateIpcResponse, IPC_SCHEMA_VERSION },
       { createKeyIpcHandlers },
       { createAiIpcHandlers },
       { createNvidiaAiService },
+      { MAX_TRANSIENT_RETRIES },
       { AiStateStore },
       { KeyVault },
       { createSecureWindowOptions, denyUntrustedNavigation },
@@ -40,6 +44,7 @@ export const createElectronDemoPort = async () => {
       import('../dist/main/key-ipc.js'),
       import('../dist/main/ai-ipc.js'),
       import('../dist/main/ai-service.js'),
+      import('../dist/main/nvidia.js'),
       import('../dist/main/ai-state.js'),
       import('../dist/main/key-vault.js'),
       import('../dist/main/security.js'),
@@ -51,10 +56,21 @@ export const createElectronDemoPort = async () => {
     const userDataDirectory = app.getPath('userData');
     const vault = new KeyVault({ directory: userDataDirectory, safeStorage });
     const state = new AiStateStore({ directory: userDataDirectory, now: Date.now });
+    const providerFetch = globalThis.fetch.bind(globalThis);
     service = createNvidiaAiService({
       vault,
       state,
-      fetch: globalThis.fetch.bind(globalThis),
+      fetch: async (...args) => {
+        if (simulatedOfflineFailures > 0) {
+          simulatedOfflineFailures -= 1;
+          throw new TypeError('Simulated offline demo request.');
+        }
+        if (simulatedRateLimitResponses > 0) {
+          simulatedRateLimitResponses -= 1;
+          return new globalThis.Response('', { status: 429 });
+        }
+        return providerFetch(...args);
+      },
       now: Date.now,
       sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     });
@@ -151,6 +167,25 @@ export const createElectronDemoPort = async () => {
       return window.webContents.executeJavaScript(source);
     };
 
+    const recoverPendingScore = async (request, expectedReason) => {
+      const pendingResponse = await invoke('submitForScore', request);
+      if (
+        pendingResponse?.payload?.status !== 'pending' ||
+        pendingResponse.payload.reason !== expectedReason
+      ) {
+        return false;
+      }
+
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const response = await invoke('submitForScore', request);
+        if (validateDemoScoreResponse(response, request) !== undefined) return true;
+        if (response?.payload?.status !== 'pending') return false;
+      }
+      return false;
+    };
+
     const runScenarios = async () => {
       const results = {
         tutorStreaming: 'failed',
@@ -158,6 +193,7 @@ export const createElectronDemoPort = async () => {
         tutorCancellation: 'failed',
         scorerCalibration: 'failed',
         promptInjection: 'failed',
+        failureRecovery: 'failed',
         usageAccounting: 'failed',
         usageLimit: 'failed',
         exposureAudit: 'blocked',
@@ -236,8 +272,7 @@ export const createElectronDemoPort = async () => {
           poor !== undefined &&
           average !== undefined &&
           excellent !== undefined &&
-          poor.overallScore <= average.overallScore &&
-          average.overallScore <= excellent.overallScore
+          scorerResultsAreOrdered(poor.overallScore, average.overallScore, excellent.overallScore)
             ? 'passed'
             : 'failed';
 
@@ -258,6 +293,25 @@ export const createElectronDemoPort = async () => {
       } catch {
         results.scorerCalibration = 'failed';
         results.promptInjection = 'failed';
+      }
+
+      try {
+        const offlineRequest = createDemoScorerRequest(
+          'demo-score-offline-recovery',
+          DEMO_SUBMISSIONS.average,
+        );
+        simulatedOfflineFailures = MAX_TRANSIENT_RETRIES + 1;
+        const offlineRecovered = await recoverPendingScore(offlineRequest, 'offline');
+
+        const rateLimitedRequest = createDemoScorerRequest(
+          'demo-score-rate-limit-recovery',
+          DEMO_SUBMISSIONS.average,
+        );
+        simulatedRateLimitResponses = MAX_TRANSIENT_RETRIES + 1;
+        const rateLimitRecovered = await recoverPendingScore(rateLimitedRequest, 'rate_limited');
+        results.failureRecovery = offlineRecovered && rateLimitRecovered ? 'passed' : 'failed';
+      } catch {
+        results.failureRecovery = 'failed';
       }
 
       let usage;
