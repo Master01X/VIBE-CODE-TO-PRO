@@ -80,11 +80,16 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 |---|---|---|---|---|---|---|---|---|
 | C10-01 | Week 10 Day 1 why projects tangle | Content | Lead | Changes Requested | c10-01-week10-tangle-signals-manual | #55 | none | Content review passed; requested rebase onto current main before merge |
 | C10-02 | Week 10 Day 2 project map and rules | Content | Lead | Changes Requested | c10-02-week10-prevention-manual | #56 | none | Content review passed; requested rebase onto current main before merge |
-| C10-03 | Week 10 Day 3 small, testable changes | Content | Lead | Ready | c10-03-week10-small-changes-manual | #57 | none | Review lesson content and validation before merge |
-| C10-04 | Week 10 Day 4 untangling playbook | Content | Lead | Ready | c10-04-week10-untangling-playbook-manual | #58 | none | Review lesson content and validation before merge |
-| C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Ready | c10-05-week10-root-cause-manual | #59 | none | Review lesson content and validation before merge |
+| C10-03 | Week 10 Day 3 small, testable changes | Content | Lead | Changes Requested | c10-03-week10-small-changes-manual | #57 | none | Content review passed; requested rebase onto current main before merge |
+| C10-04 | Week 10 Day 4 untangling playbook | Content | Lead | Changes Requested | c10-04-week10-untangling-playbook-manual | #58 | none | Content review passed; requested rebase onto current main before merge |
+| C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Changes Requested | c10-05-week10-root-cause-manual | #59 | none | Content review passed; requested rebase onto current main before merge |
 | C10-06 | Week 10 Day 6 project rescue mission | Content | Lead | Ready | c10-06-week10-rescue-mission-manual | #60 | none | Review lesson content and validation before merge |
 | C10-07 | Week 10 Day 7 anti-tangle milestone | Content | Lead | Ready | c10-07-week10-antitangle-milestone-manual | #61 | none | Review lesson content and validation before merge |
+| C11-01 | Week 11 Day 1 environments | Content | Lead | Ready | c11-01-week11-environments-manual | #62 | none | Review lesson content and validation before merge |
+| C11-02 | Week 11 Day 2 choosing hosting | Content | Lead | Ready | c11-02-week11-hosting-choice-manual | #63 | none | Review lesson content and validation before merge |
+| C11-03 | Week 11 Day 3 Git deployment and CI | Content | Lead | Ready | c11-03-week11-git-deploy-manual | #64 | none | Review lesson content and validation before merge |
+| C11-04 | Week 11 Day 4 production secrets | Content | Lead | Ready | c11-04-week11-production-secrets-manual | #65 | none | Review lesson content and validation before merge |
+| C11-05 | Week 11 Day 5 domains and production data | Content | Lead | Ready | c11-05-week11-domain-data-manual | #66 | none | Review lesson content and validation before merge |
 
 ## Follow-ups parked by reviewers
 | Found in | Idea | Proposed task |
