@@ -1,8 +1,8 @@
 # M0-12: Local Opt-In Real-Key Demo Runner
 
-**Milestone:** M0 · **Lane:** Service · **Owner:** OpenCode · **Size:** M
+**Milestone:** M0 · **Lane:** Service · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
-**Depends on:** M0-02, M0-05, M0-06 · **Branch:** `test/M0-12-local-demo-runner`
+**Depends on:** M0-02, M0-05, M0-06 · **Branch:** `feat/M0-12-local-demo-runner-lead`
 
 ## Goal
 

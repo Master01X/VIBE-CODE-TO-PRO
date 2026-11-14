@@ -1,0 +1,165 @@
+import { describe, expect, it, vi } from 'vitest';
+import { parseDemoCredentials, runLocalDemo } from '../scripts/demo-runner.mjs';
+
+const tutorKey = 'fake-tutor-key-1234';
+const scorerKey = 'fake-scorer-key-5678';
+const providerText = 'private provider response that must not be shown';
+const envText = `NVIDIA_TUTOR_API_KEY=${tutorKey}\nNVIDIA_SCORER_API_KEY=${scorerKey}\n`;
+
+const createPort = () => {
+  const saved = new Map<string, string>();
+  const setKey = vi.fn(async (role: 'tutor' | 'scorer', key: string) => {
+    saved.set(role, key);
+    return {
+      schemaVersion: 2,
+      payload: {
+        role,
+        lastFour: key.slice(-4),
+        configured: true,
+        prefixWarning: 'unrecognized_prefix',
+      },
+    };
+  });
+  const testKey = vi.fn(async (role: 'tutor' | 'scorer') => {
+    const key = saved.get(role);
+    return {
+      schemaVersion: 2,
+      payload: {
+        status: key === 'demo-invalid-key' ? 'invalid_key' : 'valid',
+        role,
+        ...(key === 'demo-invalid-key'
+          ? { error: { code: 'invalid_key', message: providerText } }
+          : {}),
+      },
+    };
+  });
+  const close = vi.fn(async () => undefined);
+  return { port: { setKey, testKey, close }, saved, setKey, testKey, close };
+};
+
+describe('local opt-in demo runner', () => {
+  it('does not read a file or create an app without explicit opt-in', async () => {
+    const readEnvFile = vi.fn();
+    const createApp = vi.fn();
+    const output = vi.fn();
+
+    await expect(
+      runLocalDemo({
+        env: {},
+        readEnvFile,
+        createPort: createApp,
+        output,
+      }),
+    ).resolves.toEqual({ status: 'skipped' });
+
+    expect(readEnvFile).not.toHaveBeenCalled();
+    expect(createApp).not.toHaveBeenCalled();
+    expect(output).not.toHaveBeenCalled();
+  });
+
+  it('reports the fixed blocked message when the path or values are unavailable', async () => {
+    const createApp = vi.fn(async () => createPort().port);
+    const output = vi.fn();
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1' },
+        readEnvFile: vi.fn(),
+        createPort: createApp,
+        output,
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
+    expect(createApp).not.toHaveBeenCalled();
+    expect(output.mock.calls).toEqual([['Demo blocked: keys not available']]);
+
+    output.mockClear();
+    const createMissingFilePort = vi.fn(async () => createPort().port);
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: vi.fn().mockRejectedValue(new Error('fake read failure')),
+        createPort: createMissingFilePort,
+        output,
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
+    expect(output.mock.calls).toEqual([['Demo blocked: keys not available']]);
+    expect(createMissingFilePort).not.toHaveBeenCalled();
+
+    output.mockClear();
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: vi.fn().mockResolvedValue('NVIDIA_TUTOR_API_KEY=\n'),
+        createPort: createMissingFilePort,
+        output,
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
+    expect(output.mock.calls).toEqual([['Demo blocked: keys not available']]);
+    expect(createMissingFilePort).not.toHaveBeenCalled();
+  });
+
+  it('parses only the two required values without evaluating shell syntax', () => {
+    expect(
+      parseDemoCredentials(
+        `# synthetic fixture\nexport NVIDIA_TUTOR_API_KEY=${tutorKey}\nNVIDIA_SCORER_API_KEY="${scorerKey}"\n`,
+      ),
+    ).toEqual({ tutorKey, scorerKey });
+    expect(parseDemoCredentials(`${envText}NVIDIA_TUTOR_API_KEY=duplicate\n`)).toBeUndefined();
+    expect(
+      parseDemoCredentials(`NVIDIA_TUTOR_API_KEY=$(echo bad)\nNVIDIA_SCORER_API_KEY=x\n`),
+    ).toBe(undefined);
+  });
+
+  it('keeps roles separate, returns only masked suffixes, and restores after the wrong-key check', async () => {
+    const harness = createPort();
+    const output: string[] = [];
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: async () => envText,
+        createPort: async () => harness.port,
+        output: (line) => output.push(line),
+      }),
+    ).resolves.toEqual({ status: 'passed' });
+
+    expect(harness.setKey.mock.calls).toEqual([
+      ['tutor', tutorKey],
+      ['scorer', scorerKey],
+      ['tutor', 'demo-invalid-key'],
+      ['tutor', tutorKey],
+    ]);
+    expect(harness.testKey.mock.calls).toEqual([['tutor'], ['scorer'], ['tutor']]);
+    expect(harness.saved.get('tutor')).toBe(tutorKey);
+    expect(output).toContain('tutor key saved; last four 1234');
+    expect(output).toContain('scorer key saved; last four 5678');
+    expect(output).toContain('wrong-key safe failure: passed');
+    expect(output.join('\n')).not.toContain(tutorKey);
+    expect(output.join('\n')).not.toContain(scorerKey);
+    expect(output.join('\n')).not.toContain('demo-invalid-key');
+    expect(output.join('\n')).not.toContain(providerText);
+    expect(harness.close).toHaveBeenCalledOnce();
+  });
+
+  it('hides provider errors and closes the app when an adapter throws', async () => {
+    const harness = createPort();
+    harness.testKey.mockImplementationOnce(async () => {
+      throw new Error(providerText);
+    });
+    const output: string[] = [];
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: async () => envText,
+        createPort: async () => harness.port,
+        output: (line) => output.push(line),
+      }),
+    ).resolves.toEqual({ status: 'failed' });
+
+    expect(output.join('\n')).not.toContain(providerText);
+    expect(output.join('\n')).not.toContain(tutorKey);
+    expect(output.join('\n')).not.toContain(scorerKey);
+    expect(harness.close).toHaveBeenCalledOnce();
+  });
+});
