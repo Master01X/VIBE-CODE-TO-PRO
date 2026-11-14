@@ -12,14 +12,11 @@ export const NVIDIA_CHAT_COMPLETIONS_URL =
   `https://${NVIDIA_API_HOST}/v1/chat/completions` as const;
 
 /** Request IDs accepted by the NVIDIA OpenAI-compatible inference API. */
-export const DEFAULT_TUTOR_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b' as const;
-export const DEFAULT_SCORER_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b' as const;
-
-/** Human-readable labels stay separate from request IDs. */
-export const MODEL_DISPLAY_NAMES = {
-  tutor: 'NVIDIA Nemotron 3.5 Super VL 120B A12B',
-  scorer: 'NVIDIA Nemotron 3.5 Lightning 30B A3B',
-} as const;
+export {
+  DEFAULT_TUTOR_MODEL,
+  DEFAULT_SCORER_MODEL,
+  MODEL_DISPLAY_NAMES,
+} from '@learn-to-vibe-code/shared';
 
 export const TUTOR_TEMPERATURE = 0.4;
 export const SCORER_TEMPERATURE = 0.2;

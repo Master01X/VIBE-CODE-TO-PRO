@@ -16,13 +16,17 @@ import {
   testRoleKey,
   type KeySettingsApi,
 } from './key-settings.js';
+import type { SettingsScreenApi } from './settings-preferences.js';
 
 const createApi = () =>
   ({
     setKey: vi.fn<KeySettingsApi['setKey']>(),
     removeKey: vi.fn<KeySettingsApi['removeKey']>(),
     testKey: vi.fn<KeySettingsApi['testKey']>(),
-  }) satisfies KeySettingsApi;
+    getSettings: vi.fn<SettingsScreenApi['getSettings']>(),
+    updateSettings: vi.fn<SettingsScreenApi['updateSettings']>(),
+    getUsage: vi.fn<SettingsScreenApi['getUsage']>(),
+  }) satisfies SettingsScreenApi;
 
 const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
   schemaVersion: IPC_SCHEMA_VERSION,
@@ -34,6 +38,8 @@ describe('SettingsScreen', () => {
     const markup = renderToStaticMarkup(<SettingsScreen api={createApi()} />);
 
     expect(markup).toContain('AI connections');
+    expect(markup).toContain('Models, usage, and limits');
+    expect(markup).toContain('Loading models and usage…');
     expect(markup).toContain('Tutor API key');
     expect(markup).toContain('Scorer API key');
     expect(markup.match(/type="password"/g)).toHaveLength(2);
