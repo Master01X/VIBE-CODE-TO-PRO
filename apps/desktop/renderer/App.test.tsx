@@ -1,0 +1,56 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { AppFrame } from './App.js';
+import { initialFrameState, type FrameState } from './frame-state.js';
+
+const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
+  renderToStaticMarkup(
+    <AppFrame
+      state={state}
+      version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
+      onSelectNavigation={vi.fn()}
+      onTogglePane={vi.fn()}
+      onDismissOverlay={vi.fn()}
+    />,
+  );
+
+describe('app frame presentation', () => {
+  it('renders labeled navigation, pane controls, status, and a real app version', () => {
+    const markup = renderFrame(initialFrameState);
+    expect(markup).toContain('aria-label="Workspace navigation"');
+    expect(markup).toContain('aria-label="Hide Brief pane"');
+    expect(markup).toContain('aria-label="Hide Tutor pane"');
+    expect(markup).toContain('aria-current="page"');
+    expect(markup).toContain('Version 0.1.0');
+  });
+
+  it('keeps the production frame in rail, Brief, Workspace, Tutor order', () => {
+    const markup = renderFrame(initialFrameState);
+    const railIndex = markup.indexOf('<nav');
+    const briefIndex = markup.indexOf('id="brief-panel"');
+    const workspaceIndex = markup.indexOf('<main class="workspace"');
+    const tutorIndex = markup.indexOf('id="tutor-panel"');
+
+    expect(railIndex).toBeLessThan(briefIndex);
+    expect(briefIndex).toBeLessThan(workspaceIndex);
+    expect(workspaceIndex).toBeLessThan(tutorIndex);
+  });
+
+  it('provides a safe error message and a retry action when version loading fails', () => {
+    const markup = renderFrame(initialFrameState, 'error');
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain('App version unavailable');
+    expect(markup).toContain('aria-label="Application status"');
+  });
+
+  it('marks a narrow pane as a dismissible dialog', () => {
+    const markup = renderFrame({
+      ...initialFrameState,
+      narrow: true,
+      openPane: 'brief',
+    });
+    expect(markup).toContain('role="dialog"');
+    expect(markup).toContain('aria-modal="true"');
+    expect(markup.match(/aria-label="Close Brief pane"/g)).toHaveLength(2);
+  });
+});
