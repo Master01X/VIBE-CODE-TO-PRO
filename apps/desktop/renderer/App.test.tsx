@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
-import type { KeySettingsApi } from './key-settings.js';
+import type { SettingsScreenApi } from './settings-preferences.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
 
-const unusedKeyApi: KeySettingsApi = {
+const unusedSettingsApi: SettingsScreenApi = {
   setKey: async () => {
     throw new Error('Unexpected key API call.');
   },
@@ -15,6 +15,15 @@ const unusedKeyApi: KeySettingsApi = {
   },
   testKey: async () => {
     throw new Error('Unexpected key API call.');
+  },
+  getSettings: async () => {
+    throw new Error('Unexpected settings API call.');
+  },
+  updateSettings: async () => {
+    throw new Error('Unexpected settings API call.');
+  },
+  getUsage: async () => {
+    throw new Error('Unexpected usage API call.');
   },
 };
 
@@ -39,7 +48,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
     <AppFrame
       state={state}
       version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
-      keyApi={unusedKeyApi}
+      settingsApi={unusedSettingsApi}
       scorerApi={unusedScorerApi}
       tutorApi={unusedTutorApi}
       onSelectNavigation={vi.fn()}

@@ -9,7 +9,7 @@ import {
   type PaneName,
 } from './frame-state.js';
 import { SettingsScreen } from './SettingsScreen.js';
-import type { KeySettingsApi } from './key-settings.js';
+import type { SettingsScreenApi } from './settings-preferences.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
@@ -21,7 +21,7 @@ export type VersionStatus =
 interface AppFrameProps {
   state: FrameState;
   version: VersionStatus;
-  keyApi: KeySettingsApi;
+  settingsApi: SettingsScreenApi;
   scorerApi: ScorerTestApi;
   tutorApi: TutorTestApi;
   onSelectNavigation: (item: NavigationItem) => void;
@@ -64,7 +64,7 @@ const PaneToggle = ({
 const AppFrame = ({
   state,
   version,
-  keyApi,
+  settingsApi,
   scorerApi,
   tutorApi,
   onSelectNavigation,
@@ -176,7 +176,7 @@ const AppFrame = ({
                 </p>
               </>
             ) : selectedIsSettings ? (
-              <SettingsScreen api={keyApi} />
+              <SettingsScreen api={settingsApi} />
             ) : selectedIsTools ? (
               <ScorerScreen api={scorerApi} />
             ) : (
@@ -374,7 +374,7 @@ export const App = () => {
     <AppFrame
       state={frameState}
       version={version}
-      keyApi={window.learnToVibeCode}
+      settingsApi={window.learnToVibeCode}
       scorerApi={window.learnToVibeCode}
       tutorApi={window.learnToVibeCode}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}

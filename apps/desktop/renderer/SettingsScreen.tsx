@@ -11,6 +11,8 @@ import {
   testRoleKey,
   type KeySettingsApi,
 } from './key-settings.js';
+import { SettingsPreferences } from './SettingsPreferences.js';
+import type { SettingsScreenApi } from './settings-preferences.js';
 
 const roles: {
   readonly role: AiRole;
@@ -163,7 +165,7 @@ const RoleKeySettings = ({
   );
 };
 
-export const SettingsScreen = ({ api }: { readonly api: KeySettingsApi }) => (
+export const SettingsScreen = ({ api }: { readonly api: SettingsScreenApi }) => (
   <div className="settings-screen">
     <header className="settings-intro">
       <h2 className="h1">AI connections</h2>
@@ -172,6 +174,7 @@ export const SettingsScreen = ({ api }: { readonly api: KeySettingsApi }) => (
       </p>
       <p className="mu sm">Connection tests count toward your usage limits.</p>
     </header>
+    <SettingsPreferences api={api} />
     {roles.map((entry) => (
       <RoleKeySettings key={entry.role} api={api} {...entry} />
     ))}

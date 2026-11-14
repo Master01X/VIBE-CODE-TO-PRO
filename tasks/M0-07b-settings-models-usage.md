@@ -21,6 +21,9 @@ Complete the Settings model selectors, per-role usage display, and cap controls 
 ## Allowed paths
 
 - `apps/desktop/renderer/**`
+- `apps/desktop/main/nvidia.ts`
+- `packages/shared/src/ai-models.ts`
+- `packages/shared/src/index.ts`
 - `tasks/M0-07b-settings-models-usage.md`
 - `docs/handoff/LEAD.md`
 - `TASKS.md`
@@ -28,11 +31,11 @@ Complete the Settings model selectors, per-role usage display, and cap controls 
 ## Requirements
 
 1. Load and update models, usage limits, and usage counters through the existing typed preload API.
-2. Keep Tutor and Scorer models, counters, and limits visibly separate; use only model IDs already supported by the app.
+2. Keep Tutor and Scorer models, counters, and limits visibly separate; expose the existing model IDs from one shared metadata source without changing their defaults.
 3. Show request/token usage, whether token counts are estimated, daily caps, and the per-minute request limit.
 4. Allow nullable daily request/token caps to represent unlimited; keep the positive per-minute constraint and existing schema validation.
 5. Show explicit loading, save, and fixed safe error states; never display keys or raw provider text.
-6. Add mocked-IPC tests; do not make real provider calls or change shared IPC contracts.
+6. Add mocked-IPC tests; do not make real provider calls or change shared IPC schemas.
 7. Leave workspace selection, export/import, reset, and keyless/failure flows out of this task.
 
 ## Acceptance criteria
