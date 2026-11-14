@@ -9,14 +9,14 @@
   },
   "scripts": {
     "dev": "corepack pnpm build && corepack pnpm --filter @learn-to-vibe-code/desktop dev",
-    "build": "tsc -p packages/shared/tsconfig.json && corepack pnpm --filter @learn-to-vibe-code/desktop build",
+    "build": "tsc -p packages/shared/tsconfig.json && corepack pnpm --filter @learn-to-vibe-code/db build && corepack pnpm --filter @learn-to-vibe-code/desktop build",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint . && prettier --check .",
     "prepare": "husky",
     "secret:scan": "secretlint \"**/*\"",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.renderer.json"
+    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.test.json && corepack pnpm --filter @learn-to-vibe-code/db typecheck && tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.renderer.json"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
