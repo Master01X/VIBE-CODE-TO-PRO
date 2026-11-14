@@ -22,10 +22,10 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 **Owner-approved sequencing exception:** Run M0-01 before M0-00 so the scaffold provides the toolchain needed to validate contracts. This is an M0 setup exception to the general contract-first order in `BUILD_PLAN.md`; M0-00 still precedes its dependent implementation tasks.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
-| M0-00 | Shared contracts | Shared | Lead | In Review | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Checklist requirements implemented; local checks pass; Owner API review required before merge |
-| M0-00b | Key-test usage-cap contract | Shared | GitHub Copilot | In Review | feat/M0-00b-key-test-cap | #89 | M0-00 | Added `usage_limit_reached` key-test result and IPC schema v2; all local gates pass; Owner API review required |
+| M0-00 | Shared contracts | Shared | Lead | Done | feat/M0-00-contracts | #78 | ADR-001, M0-01 | Owner approved; merged as `863fadbc`; local checks and Windows CI passed |
+| M0-00b | Key-test usage-cap contract | Shared | GitHub Copilot | Done | feat/M0-00b-key-test-cap | #89 | M0-00 | Added `usage_limit_reached` key-test result and IPC schema v2; merged as `a3158c2`; Windows CI passed |
 | M0-01 | Monorepo scaffold + CI | Shared (Lead-owned root config) | GitHub Copilot | Done | feat/M0-01-scaffold | #77 | ADR-001 | Merged; Owner authorized proceeding without branch protection; repository visibility unchanged |
-| M0-02 | Electron shell, hardened | Service | OpenCode | Backlog | feat/M0-02-shell | | M0-00, M0-01 | |
+| M0-02 | Electron shell, hardened | Service | OpenCode | In Review | feat/M0-02-shell-rebased | #90 | M0-00, M0-01 | Replacement for #79, rebased after M0-00b; first production runtime; no prototypes shipped |
 | M0-03 | App frame (React, tokens) | UI | Cline | Backlog | feat/M0-03-app-frame | | M0-01 | |
 | M0-04 | SQLite + migrations | Service | OpenCode | Backlog | feat/M0-04-db | | M0-00, M0-02 | |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | Backlog | feat/M0-05-key-vault | | M0-02, M0-04 | Security review |

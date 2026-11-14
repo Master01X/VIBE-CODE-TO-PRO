@@ -1,0 +1,43 @@
+// Electron requires a CommonJS preload when renderer sandboxing is enabled.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+import electron = require('electron');
+import type {
+  IpcEventPayload,
+  IpcRequest,
+  IpcResponse,
+  PreloadApi,
+} from '@learn-to-vibe-code/shared';
+
+const { contextBridge, ipcRenderer } = electron;
+
+const api: PreloadApi = Object.freeze({
+  getAppVersion: (request: IpcRequest<'app:get-version'>) =>
+    ipcRenderer.invoke('app:get-version', request) as Promise<IpcResponse<'app:get-version'>>,
+  getSettings: (request: IpcRequest<'settings:get'>) =>
+    ipcRenderer.invoke('settings:get', request) as Promise<IpcResponse<'settings:get'>>,
+  updateSettings: (request: IpcRequest<'settings:update'>) =>
+    ipcRenderer.invoke('settings:update', request) as Promise<IpcResponse<'settings:update'>>,
+  setKey: (request: IpcRequest<'keys:set'>) =>
+    ipcRenderer.invoke('keys:set', request) as Promise<IpcResponse<'keys:set'>>,
+  removeKey: (request: IpcRequest<'keys:remove'>) =>
+    ipcRenderer.invoke('keys:remove', request) as Promise<IpcResponse<'keys:remove'>>,
+  testKey: (request: IpcRequest<'keys:test'>) =>
+    ipcRenderer.invoke('keys:test', request) as Promise<IpcResponse<'keys:test'>>,
+  sendTutorMessage: (request: IpcRequest<'tutor:send'>) =>
+    ipcRenderer.invoke('tutor:send', request) as Promise<IpcResponse<'tutor:send'>>,
+  cancelTutorRequest: (request: IpcRequest<'tutor:cancel'>) =>
+    ipcRenderer.invoke('tutor:cancel', request) as Promise<IpcResponse<'tutor:cancel'>>,
+  submitForScore: (request: IpcRequest<'scorer:submit'>) =>
+    ipcRenderer.invoke('scorer:submit', request) as Promise<IpcResponse<'scorer:submit'>>,
+  getUsage: (request: IpcRequest<'usage:get'>) =>
+    ipcRenderer.invoke('usage:get', request) as Promise<IpcResponse<'usage:get'>>,
+  onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => {
+      listener(payload as IpcEventPayload<'tutor:stream'>);
+    };
+    ipcRenderer.on('tutor:stream', handler);
+    return () => ipcRenderer.removeListener('tutor:stream', handler);
+  },
+});
+
+contextBridge.exposeInMainWorld('learnToVibeCode', api);
