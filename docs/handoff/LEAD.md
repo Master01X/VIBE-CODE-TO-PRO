@@ -28,12 +28,12 @@
 
 ## In progress
 
-| Agent          | Branch/worktree                  | Task                                | State                                                                                                                    |
-| -------------- | -------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Copilot (Lead) | `docs/m0-gate-checklist-current` | Refresh stale M0 gate documentation | In progress; update the gate checklist and handoff to reflect merged UI, PR #125, and the Owner-delegated demo authority |
-| OpenCode       | X-03 Orca worktree               | X-03 NVIDIA-token secret scan       | Dispatch remains in progress; latest liveness is unverifiable                                                            |
-| Other worker   | M1-05a Orca worktree             | Submit + score service              | Dispatch state is active but agent/liveness is unverifiable; do not take over                                            |
-| Cline          | Remote task board                | Next UI task                        | No Cline launch path available                                                                                           |
+| Agent          | Branch/worktree                  | Task                                | State                                                                                          |
+| -------------- | -------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Copilot (Lead) | `docs/m0-gate-checklist-current` | Refresh stale M0 gate documentation | PR #126 open with checks running; correct stale UI status and preserve remaining gate blockers |
+| OpenCode       | X-03 Orca worktree               | X-03 NVIDIA-token secret scan       | Dispatch remains in progress; latest liveness is unverifiable                                  |
+| Other worker   | M1-05a Orca worktree             | Submit + score service              | Dispatch state is active but agent/liveness is unverifiable; do not take over                  |
+| Cline          | Remote task board                | Next UI task                        | No Cline launch path available                                                                 |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
@@ -45,15 +45,15 @@ Existing local worktrees and parked feature branches were not modified. The prim
 4. **C10-04 — Review PR #58, Week 10 Day 4 untangling playbook (ready).** Review lesson content and run its validation; keep the change to this single PR.
 5. **C10-05 — Review PR #59, Week 10 Day 5 root-cause diagnosis (ready).** Review lesson content and run its validation; keep the change to this single PR.
 
-M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario work merged as PR #125 (`c942bf5`); PR checks passed and post-merge main CI is running. It covers synthetic Tutor/Scorer, usage, simulated offline/rate-limit recovery, and fake-only test coverage. The real-key demo remains fail-closed and has not run. The gate checklist previously claimed the M0 UI was absent; the documentation refresh corrects that stale status. Five Week 10 content reviews are queued and unblocked in `TASKS.md`. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. Cline has no launch path; OpenCode's X-03 dispatch remains in progress but liveness is unverifiable. A separate M1-05a dispatch is active with no identified agent; it is not being taken over.
+M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario work merged as PR #125 (`c942bf5`); PR checks and post-merge main CI passed. It covers synthetic Tutor/Scorer, usage, simulated offline/rate-limit recovery, and fake-only test coverage. The real-key demo remains fail-closed and has not run. The gate checklist previously claimed the M0 UI was absent; the documentation refresh is open as PR #126 with checks running. Five Week 10 content reviews are queued and unblocked in `TASKS.md`. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. Cline has no launch path; OpenCode's X-03 dispatch remains in progress but liveness is unverifiable. A separate M1-05a dispatch is active with no identified agent; it is not being taken over.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `c942bf5`; PR #125 checks passed and its post-merge Windows CI is running. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
+- Remote `main` is `c942bf5`; PR #125 checks and post-merge Windows CI passed. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0 gate remains blocked until a versioned key-free export/log path exists, X-03 strengthens the secret scan, and the exposure audit is implementable; do not run the demo or start M1 before prerequisites are met.
 - M0-07b Settings models, usage, and caps merged as #119; all required checks and post-merge Windows CI passed. M0-08a safe-state coverage merged as #121; post-merge Windows CI passed.
-- M0-12 runner foundation PR #123 and scenario PR #125 are merged. PR #125 adds synthetic Tutor/Scorer, usage, and simulated offline/rate-limit pending-score recovery scenarios, with fake-based tests. Post-merge CI is in progress. Full exposure audit remains blocked on M0-11; the real demo has not run.
+- M0-12 runner foundation PR #123 and scenario PR #125 are merged. PR #125 adds synthetic Tutor/Scorer, usage, and simulated offline/rate-limit pending-score recovery scenarios, with fake-based tests. Post-merge CI passed. Full exposure audit remains blocked on M0-11; the real demo has not run.
 - The Owner confirms the demo keys are in the designated env file. No path or contents were inspected. The demo remains blocked by product prerequisites; only the approved local demo runner may load the file, and it must never display or log key material.
 - `.gitignore` excludes `.env*`; the pre-commit hook runs Secretlint. However, the current Secretlint preset did not detect the synthetic token `nvapi-TEST-000`. X-03 is required before the demo. The dedicated script must also refuse staged `.env*` paths without opening those files.
 - The gate checklist requires export and log inspection. Existing project notes defer export/import because there is no frozen IPC contract. Do not bypass this by adding unversioned IPC; record the Owner decision needed and proceed with other M0 work.
@@ -107,9 +107,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `c942bf5`; PR #125 checks passed and post-merge main CI is in progress. No installer was confirmed in the latest status.
+1. **Main and installer:** `origin/main` at `c942bf5`; PR #125 checks and post-merge main CI passed. No installer was confirmed in the latest status.
 2. **Merged/open/blocked:** M0 replacement services through #110, handoff PRs #111–#112, #116, #118, #120, #122, and #124; Settings PRs #113 and #119; Scorer PR #114; Tutor safety PR #115; Tutor panel PR #117; M0-08a regression coverage PR #121; and M0-12 runner PRs #123 and #125 are merged. Lesson PRs remain open. X-03 is in progress; M0-11 export/log path and the real-key gate demo remain blocked.
 3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) keep M1 blocked until the demo passes; split M0 UI into gate-sized tasks; require an explicit scanner for NVIDIA token patterns; use a clean remote-main worktree because local main is dirty/diverged; keep Tutor and Scorer model suggestions isolated by role while allowing custom model IDs; take over M0-12 because OpenCode is occupied and no Cline launch path exists.
-5. **Known risks:** Export/log path remains blocked on the M0-00c contract decision; X-03 still needs to address the false negative for synthetic `nvapi-`; post-merge CI, real-key demo, installer, and all-12-week E2E are unverified.
+5. **Known risks:** Export/log path remains blocked on the M0-00c contract decision; X-03 still needs to address the false negative for synthetic `nvapi-`; real-key demo, installer, and all-12-week E2E are unverified.
 6. **Run/test/package:** from a clean checkout, use the repository's documented `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. No installer command has been confirmed; document and verify it before marking packaging complete. Real demo is local opt-in only and must never run in CI.
