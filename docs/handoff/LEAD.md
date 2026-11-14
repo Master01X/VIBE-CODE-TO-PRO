@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 07:02 +08 (PR #130 merged; main CI green)
+**Updated:** 2026-11-15 07:12 +08 (PR #131 merged; post-merge main CI green)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** Clean Orca worktree on `docs/lead-handoff-refresh`, based on `origin/main` at `845bf34`
+**Coordinator worktree:** Clean Orca worktree on `docs/post-131-handoff`, based on `origin/main` at `7dacd98`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -29,16 +29,17 @@
 - Follow-up content-review queue merged as PR #128 (`a7a1879`); local checks and post-merge Windows CI passed.
 - Week 11/12 review handoff merged as PR #129 (`e5f6e16`); PR checks and post-merge main CI passed.
 - Post-merge CI status update merged as PR #130 (`845bf34`); main CI run `43631129969` passed.
+- Team handoff and five ready hardening briefs merged as PR #131 (`7dacd98`); post-merge main CI run `43651861290` passed.
 - The latest M0 gate checklist is prepared but not run.
 
 ## In progress
 
-| Agent                      | Branch/worktree             | Task                                      | State                                                                                                                                                                      |
-| -------------------------- | --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)             | `docs/lead-handoff-refresh` | Shared handoff, board, and status refresh | Active; based on `845bf34`; no product code touched                                                                                                                        |
-| OpenCode                   | `X-03-nvidia-secret-scan`   | X-03 NVIDIA-token secret scan             | Orca task `task_eee2a58e1b15`; Owner confirms it is active on the same loop. `worker-show` liveness is unverifiable; helper-brief message accepted                         |
-| Worker identity unverified | `m1-05a-submit-score`       | M1-05a submit/score implementation        | Existing worktree contains uncommitted changes and a handoff; no PR was found for the branch. A separate security-review dispatch exists; do not take over or duplicate    |
-| Cline                      | `m1-05b-score-ui`           | M1-05b score-result UI                    | Owner confirms active. Helper-brief message was accepted by the terminal, but delivery cannot be confirmed. Work is isolated; do not open a PR or merge before the M0 gate |
+| Agent                      | Branch/worktree           | Task                               | State                                                                                                                                                                      |
+| -------------------------- | ------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)             | `docs/post-131-handoff`   | Post-merge handoff refresh         | Active; based on `7dacd98`; no product code touched                                                                                                                        |
+| OpenCode                   | `X-03-nvidia-secret-scan` | X-03 NVIDIA-token secret scan      | Orca task `task_eee2a58e1b15`; Owner confirms it is active on the same loop. `worker-show` liveness is unverifiable; helper-brief message accepted                         |
+| Worker identity unverified | `m1-05a-submit-score`     | M1-05a submit/score implementation | Existing worktree contains uncommitted changes and a handoff; no PR was found for the branch. A separate security-review dispatch exists; do not take over or duplicate    |
+| Cline                      | `m1-05b-score-ui`         | M1-05b score-result UI             | Owner confirms active. Helper-brief message was accepted by the terminal, but delivery cannot be confirmed. Work is isolated; do not open a PR or merge before the M0 gate |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
@@ -52,11 +53,11 @@ Existing local worktrees and parked feature branches were not modified. The prim
 
 All five are briefed, independent, and Ready; they remain unassigned while both workers have existing in-flight work. The lesson PRs are not counted as Ready because their branches need updates/rebases.
 
-M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. Main is green at `845bf34` after PR #130 (Windows CI run `43631129969`). C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. GitHub does not allow formal “request changes” reviews on these self-authored PRs, so comments and board state record the requests. No lesson PR is ready for review until its branch is refreshed. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. The Owner confirms OpenCode is active on the existing X-03 loop; Orca liveness is unverifiable. Cline is active on M1-05b per the Owner; the separate M1-05a implementation worktree has uncommitted changes and no verified PR. Do not duplicate or take over those tasks.
+M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. Main is green at `7dacd98` after PR #131 (Windows CI run `43651861290`). C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. GitHub does not allow formal “request changes” reviews on these self-authored PRs, so comments and board state record the requests. No lesson PR is ready for review until its branch is refreshed. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. The Owner confirms OpenCode is active on the existing X-03 loop; Orca liveness is unverifiable. Cline is active on M1-05b per the Owner; the separate M1-05a implementation worktree has uncommitted changes and no verified PR. Do not duplicate or take over those tasks.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `845bf34`; post-merge Windows CI run `43631129969` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `7dacd98`; post-merge Windows CI run `43651861290` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - PRs #55–#75 remain open and require branch updates/rebases before review; #60/61 also need lesson corrections. No lesson review is presently unblocked.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0 gate remains blocked until the versioned key-free export/log path, X-03 scanner, and exposure audit are complete; the real-key demo has not run.
@@ -108,6 +109,7 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - 2026-11-15 — Send the existing helper brief to OpenCode and Cline before any new assignment; Orca accepted both messages, though the Cline terminal cannot confirm delivery.
 - 2026-11-15 — Queue X-04 through X-08 from the Owner's explicit hardening loops because every lesson review still depends on a branch update; keep the tasks unassigned until a worker's current task is complete.
 - 2026-11-15 — Treat Owner confirmation as evidence that OpenCode/Cline are working, but retain Orca's liveness uncertainty rather than claiming machine-verified activity.
+- 2026-11-15 — Merge PR #131 after its quality checks passed; confirm post-merge Windows CI green at `7dacd98`.
 
 ## Pending Owner
 
@@ -127,12 +129,12 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - The security checklist passes and all required checks are green on main.
 - Run, test, and build documentation exists.
 
-The repository's M0 gate checklist and approval rule remain authoritative for technical prerequisites. The Owner's delegation supplies gate authority once the complete demo passes; until then, M0 is blocked and M1 does not start.
+The repository's M0 gate checklist and approval rule remain authoritative for technical prerequisites. The Owner's delegation supplies gate authority once the complete demo passes; until then, M0 is blocked and existing M1 work remains isolated and cannot be integrated or merged.
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `845bf34`; post-merge Windows CI run `43631129969` passed. No installer has been confirmed.
-2. **Merged/open/blocked:** PR #130 is the latest merged handoff update. M0 services, M0 UI, and synthetic demo scenarios are merged; PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. X-03 is active per the Owner but liveness is unverifiable. M0-00c/M0-11, the exposure audit, and the real-key demo remain blocked. M1-05a/05b have isolated work in progress but cannot be integrated before M0 passes.
+1. **Main and installer:** `origin/main` at `7dacd98`; post-merge Windows CI run `43651861290` passed. No installer has been confirmed.
+2. **Merged/open/blocked:** PR #131 is the latest merged handoff update. M0 services, M0 UI, synthetic demo scenarios, and the five X-04–X-08 hardening briefs are on main; PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. X-03 is active per the Owner but liveness is unverifiable. M0-00c/M0-11, the exposure audit, and the real-key demo remain blocked. M1-05a/05b have isolated work in progress but cannot be integrated before M0 passes.
 3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) keep M1 work isolated until the M0 gate passes; keep X-04–X-08 unassigned while both workers have active tasks; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement.
 5. **Known risks:** Export/log path remains blocked on M0-00c; X-03 has not yet been verified complete; real-key demo, installer, and all-12-week E2E are unverified. PRs #55–#75 require updates/rebase; #60/61 need lesson corrections.
