@@ -1,25 +1,26 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-14 20:37 +08:00
+**Updated:** 2026-11-14 20:42 +08:00
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/X-02-team-handoff`, based on `origin/main` at `cd3d0fd`
+**Coordinator worktree:** `docs/X-02-team-handoff`, synchronized to `origin/main` at `048de10`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
 
 - Main contains the M0 replacement service stack through PR #110, including the hardened Electron shell, shared contracts, SQLite foundation, key vault, Tutor/Scorer transport, usage accounting, and pending-score service.
-- The latest checked main CI run for `cd3d0fd` succeeded.
+- The handoff, helper brief, and prioritized M0 queue merged as PR #111 (`048de10`); its quality check passed.
+- Post-merge CI for `048de10` is running; confirm it passes before dispatching implementation work.
 - The latest M0 gate checklist is prepared but not run.
 
 ## In progress
 
-| Agent          | Branch/worktree          | Task                                                       | State       |
-| -------------- | ------------------------ | ---------------------------------------------------------- | ----------- |
-| Copilot (Lead) | `docs/X-02-team-handoff` | Add this handoff, helper brief, and five ready task briefs | In progress |
-| Cline          | Not yet assigned         | First task: M0-07a Settings key management                 | Ready       |
-| OpenCode       | Not yet assigned         | First task: X-03 explicit NVIDIA-token secret scan         | Ready       |
+| Agent          | Branch/worktree          | Task                                                       | State          |
+| -------------- | ------------------------ | ---------------------------------------------------------- | -------------- |
+| Copilot (Lead) | `docs/X-02-team-handoff` | Add this handoff, helper brief, and five ready task briefs | Merged in #111 |
+| Cline          | Not yet assigned         | First task: M0-07a Settings key management                 | Ready          |
+| OpenCode       | Not yet assigned         | First task: X-03 explicit NVIDIA-token secret scan         | Ready          |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
@@ -35,7 +36,7 @@ Also queued and unblocked: **M0-12** local opt-in demo runner. It may be impleme
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `cd3d0fd` and the last five queried main workflow runs succeeded. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
+- Remote `main` is `048de10`; PR #111 quality passed and its post-merge CI is running. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
 - Open PRs #61–#75 are Week 10–12 lesson-content PRs. No open app-feature PR was listed. The board/status has not yet tracked these open lesson PRs individually.
 - M0 gate remains blocked: main lacks Settings key entry/test, a connected Tutor surface, a Scorer test-submit surface, and a usable documented export/log path. The current gate checklist says do not run the demo or start M1 until prerequisites are implemented.
 - `DEMO_ENV_FILE` is unset. **Demo blocked: keys not available.** No key contents were accessed. Do not inspect any file path; retry only after the local demo runner and gate prerequisites are ready, and check variable availability without displaying its value.
@@ -50,6 +51,7 @@ Also queued and unblocked: **M0-12** local opt-in demo runner. It may be impleme
 - 2026-11-14 — Do not run the real-key demo yet: the environment variable is unset and the M0 gate checklist has missing UI/export/log prerequisites; this avoids both secret exposure and a false pass.
 - 2026-11-14 — Add an explicit NVIDIA token scanner before demo execution because the existing preset missed a synthetic token; preserve `.env*` exclusion and never scan/read the actual demo file.
 - 2026-11-14 — Keep M1 blocked until the Owner-delegated demo passes; the requested Tutor safety checks are part of the gate work even though the detailed Tutor pedagogy task appears later in the plan.
+- 2026-11-14 — Merge the shared handoff after its quality check passed; wait for post-merge main CI before starting implementation workers.
 
 ## Pending Owner
 
@@ -73,8 +75,8 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `cd3d0fd`; latest checked main CI passed. No installer was confirmed in the latest status.
-2. **Merged/open/blocked:** M0 replacement services through #110 are merged. Open PRs #61–#75 contain Week 10–12 lessons. M0 UI, export/log path, and gate demo remain blocked.
+1. **Main and installer:** `origin/main` at `048de10`; PR #111 quality passed and post-merge CI is running. No installer was confirmed in the latest status.
+2. **Merged/open/blocked:** M0 replacement services through #110 and the team handoff in #111 are merged. Open PRs #61–#75 contain Week 10–12 lessons. M0 UI, export/log path, and gate demo remain blocked.
 3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) keep M1 blocked until the demo passes; split M0 UI into gate-sized tasks; require an explicit scanner for NVIDIA token patterns; use a clean remote-main worktree because local main is dirty/diverged.
 5. **Known risks:** missing M0 Settings/Tutor/Scorer surfaces; no export/log path; secret scan false negative for synthetic `nvapi-`; local branch has extensive unmerged changes; installer and all-12-week E2E are unverified.
