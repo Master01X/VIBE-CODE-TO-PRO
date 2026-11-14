@@ -1,6 +1,6 @@
 # M0-07e: Scorer Test-Submit Surface
 
-**Milestone:** M0 · **Lane:** UI · **Owner:** Cline · **Size:** M
+**Milestone:** M0 · **Lane:** UI · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
 **Depends on:** M0-00b, M0-03, M0-06 · **Branch:** `feat/M0-07e-scorer-test-surface`
 
@@ -39,3 +39,6 @@ Expose a small in-app synthetic submit surface for verifying the existing Scorer
 - Valid results render according to the existing contract; invalid output is not shown as a score.
 - The UI does not derive score totals/verdicts or send Tutor history.
 - Tests demonstrate the score display remains driven by service results.
+
+**Claim:** GitHub Copilot (Lead), 2026-11-14 23:56 +08. Taken over because the Cline
+launch path is unavailable; work is limited to this task's allowed paths.

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
 import type { KeySettingsApi } from './key-settings.js';
+import type { ScorerTestApi } from './scorer-test.js';
 
 const unusedKeyApi: KeySettingsApi = {
   setKey: async () => {
@@ -16,12 +17,19 @@ const unusedKeyApi: KeySettingsApi = {
   },
 };
 
+const unusedScorerApi: ScorerTestApi = {
+  submitForScore: async () => {
+    throw new Error('Unexpected Scorer API call.');
+  },
+};
+
 const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   renderToStaticMarkup(
     <AppFrame
       state={state}
       version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
       keyApi={unusedKeyApi}
+      scorerApi={unusedScorerApi}
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
       onDismissOverlay={vi.fn()}
@@ -55,6 +63,14 @@ describe('app frame presentation', () => {
     expect(markup).toContain('role="alert"');
     expect(markup).toContain('App version unavailable');
     expect(markup).toContain('aria-label="Application status"');
+  });
+
+  it('routes Tools to the synthetic Scorer test surface', () => {
+    const markup = renderFrame({ ...initialFrameState, activeNavigation: 'tools' });
+    expect(markup).toContain('Scorer test submit');
+    expect(markup).toContain('Test lesson: Build a safe file path');
+    expect(markup).toContain('Public rubric');
+    expect(markup).toContain('Prompt injection');
   });
 
   it('marks a narrow pane as a dismissible dialog', () => {

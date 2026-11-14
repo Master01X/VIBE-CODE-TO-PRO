@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-14 23:42 +08:00
+**Updated:** 2026-11-15 00:07 +08:00
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** clean Orca worktree synchronized to `origin/main` at `339a167`
+**Coordinator worktree:** Orca worktree on `feat/M0-07e-scorer-test-surface`, based on `origin/main` at `b4d0f96`; M0-07e implementation is ready for PR
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -12,33 +12,34 @@
 - Main contains the M0 replacement service stack through PR #110, including the hardened Electron shell, shared contracts, SQLite foundation, key vault, Tutor/Scorer transport, usage accounting, and pending-score service.
 - The handoff, helper brief, and prioritized M0 queue merged as PR #111 (`048de10`); its quality check passed.
 - The post-merge handoff update merged as PR #112 (`339a167`); main CI passed.
+- M0-07a Settings key management merged as PR #113 (`b4d0f96`); post-merge main CI passed.
 - The latest M0 gate checklist is prepared but not run.
 
 ## In progress
 
-| Agent          | Branch/worktree                         | Task                                   | State                     |
-| -------------- | --------------------------------------- | -------------------------------------- | ------------------------- |
-| Copilot (Lead) | `feat/M0-07a-settings-key-management`   | M0-07a Settings key management         | In progress               |
-| Cline          | Remote task board                       | M0-07e Scorer test-submit surface      | Ready; queued             |
-| OpenCode       | `X-03-nvidia-secret-scan` Orca worktree | X-03 explicit NVIDIA-token secret scan | Dispatched; claim pending |
+| Agent          | Branch/worktree                   | Task                              | State                                          |
+| -------------- | --------------------------------- | --------------------------------- | ---------------------------------------------- |
+| Copilot (Lead) | `feat/M0-07e-scorer-test-surface` | M0-07e Scorer test-submit surface | PR #114 open; local checks pass; PR CI pending |
+| Cline          | Remote task board                 | No active task                    | No Cline launch path available                 |
+| OpenCode       | Remote task board                 | X-03 NVIDIA-token secret scan     | Ready on board; no verified result             |
 
 Existing local worktrees and parked feature branches were not modified. The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` is on local `main` at `def4f62`, 45 commits ahead and 22 behind `origin/main`, with 74 changed/untracked paths. It contains unrelated local work and is not safe to use as an integration base.
 
 ## Next five tasks, priority order
 
 1. **M0-07c — Tutor safety guard (OpenCode).** Ensure learner content is untrusted, Tutor cannot write deliverables, and rubric/private scoring data is excluded; tests use fakes.
-2. **M0-07e — Scorer test-submit surface (Cline).** Display validated service results and exercise synthetic submissions without moving scoring into the renderer.
+2. **M0-07e — Scorer test-submit surface (Lead, in review).** Display validated service results and exercise synthetic submissions without moving scoring into the renderer.
 3. **M0-12 — Local opt-in demo runner (OpenCode).** Use fake fixtures only; do not invoke the real-key path before gate prerequisites pass.
-4. **M0-07d — Tutor test panel (Cline).** Starts after M0-07c; wire streaming, completion, and cancellation.
-5. **M0-08a — Keyless and failure states (Cline).** Starts after Settings, Tutor, and Scorer surfaces are ready.
+4. **M0-07d — Tutor test panel (Cline queue).** Starts after M0-07c; wire streaming, completion, and cancellation.
+5. **M0-08a — Keyless and failure states (Cline queue).** Follows Settings, Tutor, and Scorer surfaces.
 
-Also queued and unblocked: **M0-12** local opt-in demo runner. It may be implemented with fake fixtures, but must not be run with real keys until all gate prerequisites are merged. **M0-08a** keyless/failure UI follows the relevant Settings/Tutor/Scorer tasks. **M0-11** export/import and log-path support is blocked on an Owner-approved, versioned contract decision.
+Also queued and unblocked: **M0-12** local opt-in demo runner. It may be implemented with fake fixtures, but must not be run with real keys until all gate prerequisites are merged. **M0-08a** keyless/failure UI follows the relevant Settings/Tutor/Scorer tasks. **M0-11** export/import and log-path support is blocked on an Owner-approved, versioned contract decision. Cline has no launch path in the current coordinator, so Lead is taking the next gate UI task while the board retains Cline's queued tasks.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `339a167`; post-merge CI passed. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
-- Open PRs include Week 8–12 lesson content; no open app-feature PR was listed. Track lesson PRs individually before the all-weeks gate.
-- M0 gate remains blocked: main lacks Settings key entry/test, a connected Tutor surface, a Scorer test-submit surface, and a usable documented export/log path. The current gate checklist says do not run the demo or start M1 until prerequisites are implemented.
+- Remote `main` is `b4d0f96`; post-merge CI passed. No installer/release artifact was found in the checked status; clean-install packaging remains unverified.
+- M0-07e Scorer test-submit PR #114 is open with CI pending. Week 8–12 lesson content PRs are also open; track them individually before the all-weeks gate.
+- M0 gate remains blocked: Settings key entry/test is merged, but connected Tutor and Scorer test-submit surfaces and a usable documented export/log path are still required. The current gate checklist says do not run the demo or start M1 until prerequisites are implemented.
 - The Owner confirms the demo keys are in the designated env file. No path or contents were inspected. The demo remains blocked by product prerequisites; only the approved local demo runner may load the file, and it must never display or log key material.
 - `.gitignore` excludes `.env*`; the pre-commit hook runs Secretlint. However, the current Secretlint preset did not detect the synthetic token `nvapi-TEST-000`. X-03 is required before the demo. The dedicated script must also refuse staged `.env*` paths without opening those files.
 - The gate checklist requires export and log inspection. Existing project notes defer export/import because there is no frozen IPC contract. Do not bypass this by adding unversioned IPC; record the Owner decision needed and proceed with other M0 work.
@@ -54,6 +55,8 @@ Also queued and unblocked: **M0-12** local opt-in demo runner. It may be impleme
 - 2026-11-14 — Merge the shared handoff after its quality check passed; wait for post-merge main CI before starting implementation workers.
 - 2026-11-14 — Take over M0-07a as Lead because it remained unclaimed and no Cline launch path is exposed by Orca; keep Cline's next UI task on the remote board.
 - 2026-11-14 — Reuse the exact prototype palette (#0f1115, #0b0d10, #161a20, #1e242c, #2a313c, #e7eaee, #f2b544, #7db7ff), Inter, and JetBrains Mono. Use a left-aligned vertical Tutor/Scorer flow in the existing workspace; its width is about 696px, so side-by-side controls would be cramped. No new theme or decorative treatment.
+- 2026-11-14 — Take over M0-07e as Lead because Cline remains unavailable and the task is unclaimed; use only the existing typed Scorer IPC and synthetic test inputs.
+- 2026-11-15 — Restrict Scorer inputs to prewritten synthetic samples so real learner content is not accidentally sent to the provider.
 
 ## Pending Owner
 
@@ -77,9 +80,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `339a167`; latest main CI passed. No installer was confirmed in the latest status.
-2. **Merged/open/blocked:** M0 replacement services through #110 and handoff PRs #111–#112 are merged. Lesson PRs remain open. M0 UI, export/log path, and gate demo remain blocked.
+1. **Main and installer:** `origin/main` at `b4d0f96`; latest main CI passed. No installer was confirmed in the latest status.
+2. **Merged/open/blocked:** M0 replacement services through #110, handoff PRs #111–#112, and Settings PR #113 are merged. Scorer PR #114 and lesson PRs remain open. Tutor safety/panel, export/log path, and gate demo remain blocked.
 3. **Pending Owner:** approve the versioned export/import contract decision; after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) keep M1 blocked until the demo passes; split M0 UI into gate-sized tasks; require an explicit scanner for NVIDIA token patterns; use a clean remote-main worktree because local main is dirty/diverged.
-5. **Known risks:** missing M0 Settings/Tutor/Scorer surfaces; no export/log path; secret scan false negative for synthetic `nvapi-`; local branch has extensive unmerged changes; installer and all-12-week E2E are unverified.
+5. **Known risks:** Tutor safety/panel and export/log path remain incomplete; Scorer PR #114 awaits CI/review; secret scan false negative for synthetic `nvapi-`; local branch has extensive unmerged changes; installer and all-12-week E2E are unverified.
 6. **Run/test/package:** from a clean checkout, use the repository's documented `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. No installer command has been confirmed; document and verify it before marking packaging complete. Real demo is local opt-in only and must never run in CI.

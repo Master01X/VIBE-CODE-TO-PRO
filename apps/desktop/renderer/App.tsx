@@ -10,6 +10,8 @@ import {
 } from './frame-state.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import type { KeySettingsApi } from './key-settings.js';
+import { ScorerScreen } from './ScorerScreen.js';
+import type { ScorerTestApi } from './scorer-test.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -18,6 +20,7 @@ interface AppFrameProps {
   state: FrameState;
   version: VersionStatus;
   keyApi: KeySettingsApi;
+  scorerApi: ScorerTestApi;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
@@ -59,6 +62,7 @@ const AppFrame = ({
   state,
   version,
   keyApi,
+  scorerApi,
   onSelectNavigation,
   onTogglePane,
   onDismissOverlay,
@@ -69,6 +73,7 @@ const AppFrame = ({
     navigation.find((entry) => entry.item === state.activeNavigation)?.label ?? 'Workspace';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
   const selectedIsSettings = state.activeNavigation === 'settings';
+  const selectedIsTools = state.activeNavigation === 'tools';
   const briefVisible = state.narrow ? state.openPane === 'brief' : state.briefVisible;
   const tutorVisible = state.narrow ? state.openPane === 'tutor' : state.tutorVisible;
 
@@ -152,7 +157,7 @@ const AppFrame = ({
             </div>
           </div>
           <section
-            className={`workspace-canvas${selectedIsSettings ? ' settings-canvas' : ''}`}
+            className={`workspace-canvas${selectedIsSettings ? ' settings-canvas' : ''}${selectedIsTools ? ' scorer-canvas' : ''}`}
             aria-label={`${title} area`}
           >
             {selectedIsWorkspace ? (
@@ -168,6 +173,8 @@ const AppFrame = ({
               </>
             ) : selectedIsSettings ? (
               <SettingsScreen api={keyApi} />
+            ) : selectedIsTools ? (
+              <ScorerScreen api={scorerApi} />
             ) : (
               <>
                 <h2 className="h1">{title}</h2>
@@ -370,6 +377,7 @@ export const App = () => {
       state={frameState}
       version={version}
       keyApi={window.learnToVibeCode}
+      scorerApi={window.learnToVibeCode}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}
       onDismissOverlay={dismissOverlay}
