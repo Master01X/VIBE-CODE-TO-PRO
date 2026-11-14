@@ -83,6 +83,8 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 | C10-03 | Week 10 Day 3 small, testable changes | Content | Lead | Ready | c10-03-week10-small-changes-manual | #57 | none | Review lesson content and validation before merge |
 | C10-04 | Week 10 Day 4 untangling playbook | Content | Lead | Ready | c10-04-week10-untangling-playbook-manual | #58 | none | Review lesson content and validation before merge |
 | C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Ready | c10-05-week10-root-cause-manual | #59 | none | Review lesson content and validation before merge |
+| C10-06 | Week 10 Day 6 project rescue mission | Content | Lead | Ready | c10-06-week10-rescue-mission-manual | #60 | none | Review lesson content and validation before merge |
+| C10-07 | Week 10 Day 7 anti-tangle milestone | Content | Lead | Ready | c10-07-week10-antitangle-milestone-manual | #61 | none | Review lesson content and validation before merge |
 
 ## Follow-ups parked by reviewers
 | Found in | Idea | Proposed task |

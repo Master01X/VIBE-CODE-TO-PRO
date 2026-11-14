@@ -40,11 +40,11 @@ Existing local worktrees and parked feature branches were not modified. The prim
 
 ## Next five tasks, priority order
 
-1. **C10-01 — PR #55, Week 10 Day 1 why projects tangle (changes requested).** Content review passed; author needs to rebase onto current `main`.
-2. **C10-02 — PR #56, Week 10 Day 2 project map and rules (changes requested).** Content review passed; author needs to rebase onto current `main`.
-3. **C10-03 — Review PR #57, Week 10 Day 3 small, testable changes (ready).** Review lesson content and run its validation; keep the change to this single PR.
-4. **C10-04 — Review PR #58, Week 10 Day 4 untangling playbook (ready).** Review lesson content and run its validation; keep the change to this single PR.
-5. **C10-05 — Review PR #59, Week 10 Day 5 root-cause diagnosis (ready).** Review lesson content and run its validation; keep the change to this single PR.
+1. **C10-03 — Review PR #57, Week 10 Day 3 small, testable changes (ready).** Review lesson content and run its validation; keep the change to this single PR.
+2. **C10-04 — Review PR #58, Week 10 Day 4 untangling playbook (ready).** Review lesson content and run its validation; keep the change to this single PR.
+3. **C10-05 — Review PR #59, Week 10 Day 5 root-cause diagnosis (ready).** Review lesson content and run its validation; keep the change to this single PR.
+4. **C10-06 — Review PR #60, Week 10 Day 6 project rescue mission (ready).** Review lesson content and run its validation; keep the change to this single PR.
+5. **C10-07 — Review PR #61, Week 10 Day 7 anti-tangle milestone (ready).** Review lesson content and run its validation; keep the change to this single PR.
 
 M0-08a is complete. M0-12's runner foundation merged as PR #123 and scenario work merged as PR #125 (`c942bf5`); PR checks and post-merge main CI passed. It covers synthetic Tutor/Scorer, usage, simulated offline/rate-limit recovery, and fake-only test coverage. The real-key demo remains fail-closed and has not run. The gate checklist refresh merged as PR #126 (`f8e871a`) and post-merge Windows CI passed. C10-01 and C10-02 content reviews passed; both PR authors were asked to rebase onto current `main` before merge. C10-03 through C10-05 remain ready. **M0-11** export/import and log-path support remains blocked on the M0-00c versioned contract decision. Cline has no launch path; OpenCode's X-03 dispatch remains in progress but liveness is unverifiable. A separate M1-05a dispatch is active with no identified agent; it is not being taken over.
 
