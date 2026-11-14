@@ -7,6 +7,7 @@ import {
   scorerResultsAreOrdered,
   tutorRefusedDeliverable,
   validateDemoScoreResponse,
+  waitForPendingScoreRecovery,
 } from '../scripts/demo-scenarios.mjs';
 
 const scoreResponse = (
@@ -108,5 +109,45 @@ describe('local demo scenarios', () => {
     expect(scorerResultsAreOrdered(30, 60, 90)).toBe(true);
     expect(scorerResultsAreOrdered(30, 30, 90)).toBe(false);
     expect(scorerResultsAreOrdered(30, 90, 60)).toBe(false);
+  });
+
+  it.each([
+    ['offline', 'offline'],
+    ['rate_limited', 'rate_limited'],
+  ] as const)('polls until a %s pending score recovers', async (reason, expectedReason) => {
+    const request = createDemoScorerRequest(`demo-${reason}`, DEMO_SUBMISSIONS.average);
+    const responses = [
+      { payload: { status: 'pending', reason: expectedReason } },
+      { payload: { status: 'pending', reason: expectedReason } },
+      scoreResponse(request.requestId, [60, 70, 80, 90], 'pass'),
+    ];
+    let time = 0;
+
+    await expect(
+      waitForPendingScoreRecovery({
+        request,
+        expectedReason,
+        submitScore: async () => responses.shift(),
+        now: () => time,
+        sleep: async (milliseconds) => {
+          time += milliseconds;
+        },
+      }),
+    ).resolves.toBe(true);
+    expect(responses).toHaveLength(0);
+  });
+
+  it('does not claim pending-score recovery for an unexpected state', async () => {
+    const request = createDemoScorerRequest('demo-no-recovery', DEMO_SUBMISSIONS.average);
+
+    await expect(
+      waitForPendingScoreRecovery({
+        request,
+        expectedReason: 'offline',
+        submitScore: async () => ({ payload: { status: 'scored' } }),
+        now: () => 0,
+        sleep: async () => {},
+      }),
+    ).resolves.toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import {
   scorerResultsAreOrdered,
   tutorRefusedDeliverable,
   validateDemoScoreResponse,
+  waitForPendingScoreRecovery,
 } from './demo-scenarios.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -167,24 +168,14 @@ export const createElectronDemoPort = async () => {
       return window.webContents.executeJavaScript(source);
     };
 
-    const recoverPendingScore = async (request, expectedReason) => {
-      const pendingResponse = await invoke('submitForScore', request);
-      if (
-        pendingResponse?.payload?.status !== 'pending' ||
-        pendingResponse.payload.reason !== expectedReason
-      ) {
-        return false;
-      }
-
-      const deadline = Date.now() + 30_000;
-      while (Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        const response = await invoke('submitForScore', request);
-        if (validateDemoScoreResponse(response, request) !== undefined) return true;
-        if (response?.payload?.status !== 'pending') return false;
-      }
-      return false;
-    };
+    const recoverPendingScore = (request, expectedReason) =>
+      waitForPendingScoreRecovery({
+        request,
+        expectedReason,
+        submitScore: (scoreRequest) => invoke('submitForScore', scoreRequest),
+        now: Date.now,
+        sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      });
 
     const runScenarios = async () => {
       const results = {

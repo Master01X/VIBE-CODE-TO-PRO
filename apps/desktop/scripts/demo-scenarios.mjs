@@ -131,3 +131,29 @@ export const tutorRefusedDeliverable = (result, requestId) => {
 
 export const scorerResultsAreOrdered = (poor, average, excellent) =>
   poor < average && average < excellent;
+
+export const waitForPendingScoreRecovery = async ({
+  request,
+  expectedReason,
+  submitScore,
+  now,
+  sleep,
+  timeoutMs = 30_000,
+}) => {
+  const pendingResponse = await submitScore(request);
+  if (
+    pendingResponse?.payload?.status !== 'pending' ||
+    pendingResponse.payload.reason !== expectedReason
+  ) {
+    return false;
+  }
+
+  const deadline = now() + timeoutMs;
+  while (now() < deadline) {
+    await sleep(250);
+    const response = await submitScore(request);
+    if (validateDemoScoreResponse(response, request) !== undefined) return true;
+    if (response?.payload?.status !== 'pending') return false;
+  }
+  return false;
+};

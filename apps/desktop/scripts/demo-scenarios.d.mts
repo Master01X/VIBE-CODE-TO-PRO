@@ -46,3 +46,11 @@ export function hasTutorStreamedAndCompleted(result: unknown, requestId: string)
 export function hasTutorCancelled(result: unknown, requestId: string): boolean;
 export function tutorRefusedDeliverable(result: unknown, requestId: string): boolean;
 export function scorerResultsAreOrdered(poor: number, average: number, excellent: number): boolean;
+export function waitForPendingScoreRecovery(options: {
+  request: DemoScorerRequest;
+  expectedReason: 'offline' | 'rate_limited';
+  submitScore: (request: DemoScorerRequest) => Promise<unknown>;
+  now: () => number;
+  sleep: (milliseconds: number) => Promise<void>;
+  timeoutMs?: number;
+}): Promise<boolean>;
