@@ -33,7 +33,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-06 | AI service layer | Service | OpenCode | Done | Master01X/m0-06-ai-ipc | #100–#106, #108–#109 | M0-00, M0-05 | Merged provider, usage, Tutor, Scorer, IPC, conservative cap estimate, and handoff; security re-review found no vulnerabilities |
 | M0-07a | Settings key management | UI | GitHub Copilot (Lead) | Done | feat/M0-07a-settings-key-management | #113 | M0-03, M0-05 | Merged as `b4d0f96`; post-merge main CI passed |
 | M0-07b | Settings models, usage, and caps | UI | Cline | Ready | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Dependencies complete; Cline launch path unavailable |
-| M0-07c | Tutor safety guard for M0 gate | Service | GitHub Copilot (Lead) | In Progress | feat/M0-07c-tutor-safety-lead | | M0-06 | Claimed 2026-11-15 00:17 +08; no deliverable writing; exclude private rubric; test injection |
+| M0-07c | Tutor safety guard for M0 gate | Service | GitHub Copilot (Lead) | In Review | feat/M0-07c-tutor-safety-lead | #115 | M0-06 | PR open; local lint, typecheck, tests, build, and Secretlint passed |
 | M0-07d | Tutor test panel | UI | Cline | Backlog | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Streaming, done, cancel; no private rubric |
 | M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | Done | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Merged as `83b64fa`; post-merge Windows CI passed |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-errors | | M0-06, M0-07a, M0-07d, M0-07e | Show keyless, offline, rate-limited, and safe failure states |
