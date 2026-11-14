@@ -6,6 +6,20 @@ export interface DemoEnvironment {
 export interface DemoPort {
   setKey(role: 'tutor' | 'scorer', key: string): Promise<unknown>;
   testKey(role: 'tutor' | 'scorer'): Promise<unknown>;
+  runScenarios(): Promise<
+    Record<
+      | 'tutorStreaming'
+      | 'tutorRefusal'
+      | 'tutorCancellation'
+      | 'scorerCalibration'
+      | 'promptInjection'
+      | 'failureRecovery'
+      | 'usageAccounting'
+      | 'usageLimit'
+      | 'exposureAudit',
+      'passed' | 'failed' | 'blocked'
+    >
+  >;
   close(): Promise<void>;
 }
 
@@ -22,4 +36,5 @@ export function runLocalDemo(options: {
   readEnvFile(path: string): Promise<string>;
   createPort(): Promise<DemoPort>;
   output?: (line: string) => void;
+  prerequisitesReady?: boolean;
 }): Promise<DemoResult>;
