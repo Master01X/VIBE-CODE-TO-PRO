@@ -18,6 +18,8 @@
 
 Before a `keys:test` provider call, reserve the estimated prompt tokens plus maximum output tokens. Each attempt increments the selected role's daily request counter and rolling per-minute count. Enforce that role's daily request, daily token, and per-minute caps; return `usage_limit_reached` without contacting the provider when any cap is reached.
 
+Prompt estimates use one token per UTF-8 byte of the serialized message array, and fallback output estimates use one token per UTF-8 byte of the output. This deliberately overestimates ordinary text rather than allowing character-based undercounting. Image token usage has no documented safe upper bound, so Tutor image requests are rejected with `usage_limit_reached` while a daily token cap is finite. Setting that cap to `null` allows image requests; daily request and per-minute limits still apply.
+
 ## Score computation
 
 The model-output schema accepts only dimension scores, evidence, bounded strengths and gaps, and one next action. It has no total-score or verdict field. `computeScore` is the single exported function that calculates the weighted total from public rubric weights and dimension scores, rounds to the nearest integer using JavaScript `Math.round` (half values round upward), and assigns `pass` at 70 or above and `revise` below 70. Rubric-bound final response validation independently rejects a total or verdict inconsistent with those dimensions.

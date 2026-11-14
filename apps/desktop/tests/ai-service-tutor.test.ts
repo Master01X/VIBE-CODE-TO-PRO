@@ -121,6 +121,9 @@ describe('Tutor streaming service', () => {
 
   it('sends images as OpenAI-compatible image_url content parts with a data URI', async () => {
     const harness = await createHarness({ tutorKey: TUTOR_KEY, responses: [successSse('OK')] });
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: null } },
+    });
     const request = {
       ...tutorRequest('req-image'),
       images: [{ mimeType: 'image/png' as const, dataBase64: 'AAAA' }],
@@ -135,6 +138,26 @@ describe('Tutor streaming service', () => {
       { type: 'text', text: expect.stringContaining('<learner_message>') },
       { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
     ]);
+  });
+
+  it('rejects images under a finite token cap without contacting the provider', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse('Should not be sent')],
+    });
+    const request = {
+      ...tutorRequest('req-image-token-cap'),
+      images: [{ mimeType: 'image/png' as const, dataBase64: 'AAAA' }],
+    };
+
+    const events = await collectTutorEvents(harness, request);
+
+    expect(harness.mock.calls).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({
+      type: 'error',
+      requestId: 'req-image-token-cap',
+      error: { code: 'usage_limit_reached' },
+    });
   });
 
   it('labels learner content as untrusted data in the fixed system prompt', async () => {
@@ -397,6 +420,28 @@ describe('Tutor streaming service', () => {
     ]);
   });
 
+  it('reserves UTF-8 bytes conservatively for non-ASCII prompts', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse('Should not be sent')],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: 16_000, dailyRequestCap: null } },
+    });
+
+    const request = {
+      ...tutorRequest('req-unicode-token-cap'),
+      message: 'é'.repeat(4_000),
+    };
+    const events = await collectTutorEvents(harness, request);
+
+    expect(harness.mock.calls).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({
+      type: 'error',
+      error: { code: 'usage_limit_reached' },
+    });
+  });
+
   it('reserves the maximum Tutor output before sending a request', async () => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,
@@ -432,7 +477,7 @@ describe('Tutor streaming service', () => {
       ],
     });
     await harness.state.updateSettings({
-      usageLimits: { tutor: { dailyTokenCap: 9_000, dailyRequestCap: null } },
+      usageLimits: { tutor: { dailyTokenCap: 10_000, dailyRequestCap: null } },
     });
 
     const first = harness.service.streamTutor(

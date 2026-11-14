@@ -137,7 +137,6 @@ const callScorer = async (
   dependencies: AiServiceDependencies,
   request: NvidiaChatRequest,
   key: string,
-  promptChars: number,
   estimatedPromptTokens: number,
 ): Promise<{ content: string }> => {
   let lastCode: SafeAiErrorCode = 'provider_error';
@@ -171,8 +170,8 @@ const callScorer = async (
           dependencies.state,
           'scorer',
           result.usage,
-          promptChars,
-          result.content.length,
+          estimatedPromptTokens,
+          result.content,
           reservation,
         );
       } catch {
@@ -205,7 +204,14 @@ const callScorer = async (
 
       if (error instanceof NvidiaFatalFailure) {
         try {
-          await recordUsage(dependencies.state, 'scorer', undefined, promptChars, 0, reservation);
+          await recordUsage(
+            dependencies.state,
+            'scorer',
+            undefined,
+            estimatedPromptTokens,
+            '',
+            reservation,
+          );
         } catch {
           // Ignore persistence failure on the error path.
         }
@@ -267,13 +273,7 @@ export const submitScore = async (
 
   let firstContent: string | undefined;
   try {
-    const first = await callScorer(
-      dependencies,
-      firstRequest,
-      key,
-      promptChars,
-      estimatedPromptTokens,
-    );
+    const first = await callScorer(dependencies, firstRequest, key, estimatedPromptTokens);
     firstContent = first.content;
     const output = parseScoreModelOutput(request, first.content);
     if (output !== undefined) return toScorerResponse(request, output);
@@ -299,7 +299,6 @@ export const submitScore = async (
       dependencies,
       repairRequest,
       key,
-      repairPromptChars,
       estimateMessageTokens(repairMessages),
     );
     const output = parseScoreModelOutput(request, repaired.content);
