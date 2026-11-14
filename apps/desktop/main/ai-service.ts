@@ -32,6 +32,8 @@ export interface AiKeyTestInput {
   readonly key: string;
 }
 
+export const TUTOR_REQUEST_ID_IN_USE_MESSAGE = 'A Tutor request with this ID is already active.';
+
 export interface AiServiceDependencies {
   readonly vault: KeyVaultPort;
   readonly state: AiStatePort;
