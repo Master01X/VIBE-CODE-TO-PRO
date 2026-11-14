@@ -1,0 +1,117 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  IPC_SCHEMA_VERSION,
+  createSafeAiError,
+  type AiRole,
+  type IpcResponse,
+} from '@learn-to-vibe-code/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { SettingsScreen } from './SettingsScreen.js';
+import {
+  initialKeyRoleState,
+  keyRoleReducer,
+  keyStatusMessage,
+  removeRoleKey,
+  saveRoleKey,
+  testRoleKey,
+  type KeySettingsApi,
+} from './key-settings.js';
+
+const createApi = () =>
+  ({
+    setKey: vi.fn<KeySettingsApi['setKey']>(),
+    removeKey: vi.fn<KeySettingsApi['removeKey']>(),
+    testKey: vi.fn<KeySettingsApi['testKey']>(),
+  }) satisfies KeySettingsApi;
+
+const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
+  schemaVersion: IPC_SCHEMA_VERSION,
+  payload: { role, lastFour: '1234', configured: true, prefixWarning: null },
+});
+
+describe('SettingsScreen', () => {
+  it('renders independent, labeled Tutor and Scorer key controls', () => {
+    const markup = renderToStaticMarkup(<SettingsScreen api={createApi()} />);
+
+    expect(markup).toContain('AI connections');
+    expect(markup).toContain('Tutor API key');
+    expect(markup).toContain('Scorer API key');
+    expect(markup.match(/type="password"/g)).toHaveLength(2);
+    expect(markup).toContain('Test connection');
+    expect(markup).toContain('Remove key');
+    expect(markup).toContain('Connection tests count toward your usage limits.');
+  });
+
+  it('saves a key only for its selected role and returns masked metadata', async () => {
+    const api = createApi();
+    const syntheticKey = 'local-test-key-123456';
+    api.setKey.mockResolvedValue(maskedKeyResponse('scorer'));
+
+    const result = await saveRoleKey(api, 'scorer', syntheticKey);
+
+    expect(api.setKey).toHaveBeenCalledExactlyOnceWith({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { role: 'scorer', key: syntheticKey },
+    });
+    expect(api.setKey).not.toHaveBeenCalledWith(
+      expect.objectContaining({ payload: expect.objectContaining({ role: 'tutor' }) }),
+    );
+    expect(result).toEqual(maskedKeyResponse('scorer').payload);
+    expect(JSON.stringify(result)).not.toContain(syntheticKey);
+  });
+
+  it('clears the raw draft when save succeeds or fails', () => {
+    const rawDraft = 'local-test-key-123456';
+    const draftState = keyRoleReducer(initialKeyRoleState, {
+      type: 'draft-changed',
+      value: rawDraft,
+    });
+    const savingState = keyRoleReducer(draftState, {
+      type: 'operation-started',
+      operation: 'save',
+    });
+    const savedState = keyRoleReducer(savingState, {
+      type: 'save-succeeded',
+      maskedKey: maskedKeyResponse('tutor').payload,
+    });
+    const failedState = keyRoleReducer(savingState, { type: 'save-failed' });
+
+    expect(savedState.draft).toBe('');
+    expect(savedState.maskedKey?.lastFour).toBe('1234');
+    expect(JSON.stringify(savedState)).not.toContain(rawDraft);
+    expect(failedState.draft).toBe('');
+  });
+
+  it('tests and removes only the requested role', async () => {
+    const api = createApi();
+    api.testKey.mockResolvedValue({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { status: 'missing_key', role: 'tutor', error: createSafeAiError('missing_key') },
+    });
+    api.removeKey.mockResolvedValue({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { role: 'scorer', removed: true },
+    });
+
+    await expect(testRoleKey(api, 'tutor')).resolves.toBe('missing_key');
+    await expect(removeRoleKey(api, 'scorer')).resolves.toBe(true);
+
+    expect(api.testKey).toHaveBeenCalledExactlyOnceWith({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { role: 'tutor' },
+    });
+    expect(api.removeKey).toHaveBeenCalledExactlyOnceWith({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { role: 'scorer' },
+    });
+  });
+
+  it('uses fixed safe feedback instead of provider error text', () => {
+    expect(keyStatusMessage('missing_key')).toBe('No key is saved for this service.');
+    expect(keyStatusMessage('invalid_key')).toContain('Save a replacement');
+    expect(keyStatusMessage('rate_limited')).toContain('Wait before trying again');
+    expect(keyStatusMessage('offline')).toContain('Check your connection');
+    expect(keyStatusMessage('provider_error')).toBe('Connection test failed. Try again later.');
+    expect(keyStatusMessage('provider_error')).not.toContain('provider');
+  });
+});

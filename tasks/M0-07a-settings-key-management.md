@@ -1,6 +1,6 @@
 # M0-07a: Settings Key Management
 
-**Milestone:** M0 · **Lane:** UI · **Owner:** Cline · **Size:** M
+**Milestone:** M0 · **Lane:** UI · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
 **Depends on:** M0-03, M0-05 · **Branch:** `feat/M0-07a-settings-key-management`
 

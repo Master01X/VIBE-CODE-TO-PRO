@@ -662,6 +662,73 @@ input[type='checkbox'] {
   border: 1px solid var(--ln);
   border-radius: 8px;
 }
+.workspace-canvas.settings-canvas {
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: auto;
+}
+.settings-screen {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+.settings-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.settings-role {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.settings-role-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.settings-role-heading h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-role-heading .tag {
+  margin-left: auto;
+}
+.settings-key-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.settings-key-label {
+  font-weight: 600;
+}
+.settings-key-form .in {
+  min-height: 40px;
+}
+.settings-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+.settings-key-actions .bt {
+  min-height: 36px;
+}
+.settings-key-mask,
+.settings-prefix-warning,
+.settings-key-feedback {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.settings-key-feedback {
+  margin: 0;
+}
 .workspace-canvas .h1 {
   font-size: 20px;
 }
@@ -819,6 +886,9 @@ input[type='checkbox'] {
   .workspace-canvas {
     padding: 20px;
     min-height: 150px;
+  }
+  .settings-key-actions .bt {
+    min-height: 44px;
   }
   .pane-heading {
     min-height: 56px;
