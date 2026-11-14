@@ -126,12 +126,12 @@ export class NvidiaAiService implements AiServicePort {
       stream: false,
     };
 
-    const promptChars = JSON.stringify(request.messages).length;
+    const estimatedPromptTokens = estimateMessageTokens(request.messages);
     let reservation: TokenReservation | 'usage_limit_reached';
     try {
       reservation = await this.dependencies.state.consumeRequest(
         input.role,
-        estimateMessageTokens(request.messages),
+        estimatedPromptTokens,
         MAX_KEY_TEST_OUTPUT_TOKENS,
       );
     } catch {
@@ -152,8 +152,8 @@ export class NvidiaAiService implements AiServicePort {
         this.dependencies.state,
         input.role,
         result.usage,
-        promptChars,
-        result.content.length,
+        estimatedPromptTokens,
+        result.content,
         reservation,
       );
       return { status: 'valid', role: input.role };
@@ -164,8 +164,8 @@ export class NvidiaAiService implements AiServicePort {
             this.dependencies.state,
             input.role,
             undefined,
-            promptChars,
-            0,
+            estimatedPromptTokens,
+            '',
             reservation,
           );
         } else {

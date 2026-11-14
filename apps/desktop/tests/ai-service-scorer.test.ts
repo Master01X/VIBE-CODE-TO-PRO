@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import {
+  MAX_SCORER_OUTPUT_TOKENS,
   MAX_SCORER_RESPONSE_CHARS,
   NVIDIA_CHAT_COMPLETIONS_URL,
   RETRY_BASE_DELAY_MS,
@@ -464,10 +465,26 @@ describe('Scorer service', () => {
       ],
     });
     await harness.state.updateSettings({
-      usageLimits: { scorer: { dailyTokenCap: 4_500, dailyRequestCap: null } },
+      usageLimits: { scorer: { dailyTokenCap: null, dailyRequestCap: null } },
     });
 
     const first = await harness.service.submitScore(scorerRequest('req-token-1'));
+    const usage = await harness.state.getUsage();
+    const promptBytes = new TextEncoder().encode(
+      JSON.stringify(messagesFrom(harness.mock.calls[0]!.body)),
+    ).byteLength;
+    await harness.state.updateSettings({
+      usageLimits: {
+        scorer: {
+          dailyTokenCap:
+            usage.byRole.scorer.inputTokens +
+            usage.byRole.scorer.outputTokens +
+            promptBytes +
+            MAX_SCORER_OUTPUT_TOKENS -
+            1,
+        },
+      },
+    });
     const second = await harness.service.submitScore(scorerRequest('req-token-2'));
 
     expect(first.status).toBe('scored');

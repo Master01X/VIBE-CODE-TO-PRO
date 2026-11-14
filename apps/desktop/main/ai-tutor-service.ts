@@ -120,6 +120,15 @@ export const streamTutor = async (
     return;
   }
 
+  if (
+    request.images !== undefined &&
+    request.images.length > 0 &&
+    settings.usageLimits.tutor.dailyTokenCap !== null
+  ) {
+    fail('usage_limit_reached');
+    return;
+  }
+
   const messages = buildTutorMessages(request);
   const promptChars = JSON.stringify(messages).length;
   if (promptChars > MAX_TUTOR_PROMPT_CHARS) {
@@ -187,8 +196,8 @@ export const streamTutor = async (
           dependencies.state,
           'tutor',
           result.usage,
-          promptChars,
-          content.length,
+          estimatedPromptTokens,
+          content,
           reservation,
         );
       } catch {
@@ -236,7 +245,18 @@ export const streamTutor = async (
 
       if (error instanceof NvidiaFatalFailure) {
         try {
-          await recordUsage(dependencies.state, 'tutor', undefined, promptChars, 0, reservation);
+          if (emittedChunks > 0) {
+            await recordReservedUsage(dependencies.state, 'tutor', reservation);
+          } else {
+            await recordUsage(
+              dependencies.state,
+              'tutor',
+              undefined,
+              estimatedPromptTokens,
+              '',
+              reservation,
+            );
+          }
         } catch {
           // Ignore persistence failure on the error path as well.
         }

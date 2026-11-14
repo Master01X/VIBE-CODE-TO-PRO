@@ -3,34 +3,18 @@ import type { KeyVaultPort } from './key-vault.js';
 import type { AiStatePort, TokenReservation } from './ai-state.js';
 import type { NvidiaMessage, NvidiaUsage } from './nvidia.js';
 
-const estimateTokens = (charCount: number): number => Math.ceil(charCount / 4);
-
-export const ESTIMATED_IMAGE_TOKENS = 1_000;
+const estimateTokens = (text: string): number => new TextEncoder().encode(text).byteLength;
 
 export const estimateMessageTokens = (messages: readonly NvidiaMessage[]): number => {
-  let textChars = 0;
-  let imageCount = 0;
-
-  for (const message of messages) {
-    if (typeof message.content === 'string') {
-      textChars += message.content.length;
-      continue;
-    }
-    for (const part of message.content) {
-      if (part.type === 'text') textChars += part.text.length;
-      else imageCount += 1;
-    }
-  }
-
-  return estimateTokens(textChars) + imageCount * ESTIMATED_IMAGE_TOKENS;
+  return estimateTokens(JSON.stringify(messages));
 };
 
 export const recordUsage = async (
   state: AiStatePort,
   role: AiRole,
   usage: NvidiaUsage | undefined,
-  promptChars: number,
-  outputChars: number,
+  estimatedPromptTokens: number,
+  output: string,
   reservation: TokenReservation,
 ): Promise<void> => {
   const exactUsage =
@@ -54,8 +38,8 @@ export const recordUsage = async (
   await state.recordTokens(
     role,
     {
-      inputTokens: estimateTokens(promptChars),
-      outputTokens: estimateTokens(outputChars),
+      inputTokens: estimatedPromptTokens,
+      outputTokens: estimateTokens(output),
       estimated: true,
     },
     reservation,
