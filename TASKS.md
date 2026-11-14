@@ -34,7 +34,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-07a | Settings key management | UI | GitHub Copilot (Lead) | Done | feat/M0-07a-settings-key-management | #113 | M0-03, M0-05 | Merged as `b4d0f96`; post-merge main CI passed |
 | M0-07b | Settings models, usage, and caps | UI | Cline | Ready | feat/M0-07b-settings-usage | | M0-07a, M0-06 | Dependencies complete; Cline launch path unavailable |
 | M0-07c | Tutor safety guard for M0 gate | Service | GitHub Copilot (Lead) | Done | feat/M0-07c-tutor-safety-lead | #115 | M0-06 | Merged as `402990f`; PR checks and post-merge Windows CI passed |
-| M0-07d | Tutor test panel | UI | GitHub Copilot (Lead) | In Progress | feat/M0-07d-tutor-test-panel | | M0-03, M0-06, M0-07c | Claimed 2026-11-15 00:29 +08; implement streaming, done, cancel; no private rubric |
+| M0-07d | Tutor test panel | UI | GitHub Copilot (Lead) | In Review | feat/M0-07d-tutor-test-panel-lead | #117 | M0-03, M0-06, M0-07c | PR open; local checks passed |
 | M0-07e | Scorer test-submit surface | UI | GitHub Copilot (Lead) | Done | feat/M0-07e-scorer-test-surface | #114 | M0-00b, M0-03, M0-06 | Merged as `83b64fa`; post-merge Windows CI passed |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-errors | | M0-06, M0-07a, M0-07d, M0-07e | Show keyless, offline, rate-limited, and safe failure states |
 | M0-08b | Pending-score queue (service) | Service | GitHub Copilot | Done | Master01X/m0-08b-queue | #107 | M0-06 | Separate replacement for #87; bounded in-memory retries; queue intentionally lost on restart |
