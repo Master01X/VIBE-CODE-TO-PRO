@@ -16,7 +16,7 @@
     "prepare": "husky",
     "secret:scan": "secretlint \"**/*\"",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.test.json"
+    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.json && tsc --noEmit -p apps/desktop/tsconfig.test.json && tsc --noEmit -p apps/desktop/tsconfig.renderer.json"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
