@@ -85,11 +85,20 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 | C10-05 | Week 10 Day 5 root-cause diagnosis | Content | Lead | Changes Requested | c10-05-week10-root-cause-manual | #59 | none | Content review passed; requested rebase onto current main before merge |
 | C10-06 | Week 10 Day 6 project rescue mission | Content | Lead | Changes Requested | c10-06-week10-rescue-mission-manual | #60 | none | Add a fictional Git history for the rescue decision and rebase onto current main |
 | C10-07 | Week 10 Day 7 anti-tangle milestone | Content | Lead | Changes Requested | c10-07-week10-antitangle-milestone-manual | #61 | none | Require the checklist in the project rules file and rebase onto current main |
-| C11-01 | Week 11 Day 1 environments | Content | Lead | Ready | c11-01-week11-environments-manual | #62 | none | Review lesson content and validation before merge |
-| C11-02 | Week 11 Day 2 choosing hosting | Content | Lead | Ready | c11-02-week11-hosting-choice-manual | #63 | none | Review lesson content and validation before merge |
-| C11-03 | Week 11 Day 3 Git deployment and CI | Content | Lead | Ready | c11-03-week11-git-deploy-manual | #64 | none | Review lesson content and validation before merge |
-| C11-04 | Week 11 Day 4 production secrets | Content | Lead | Ready | c11-04-week11-production-secrets-manual | #65 | none | Review lesson content and validation before merge |
-| C11-05 | Week 11 Day 5 domains and production data | Content | Lead | Ready | c11-05-week11-domain-data-manual | #66 | none | Review lesson content and validation before merge |
+| C11-01 | Week 11 Day 1 environments | Content | Lead | Changes Requested | c11-01-week11-environments-manual | #62 | none | Content review passed; requested rebase onto current main before merge |
+| C11-02 | Week 11 Day 2 choosing hosting | Content | Lead | Changes Requested | c11-02-week11-hosting-choice-manual | #63 | none | Content review passed; requested rebase onto current main before merge |
+| C11-03 | Week 11 Day 3 Git deployment and CI | Content | Lead | Changes Requested | c11-03-week11-git-deploy-manual | #64 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C11-04 | Week 11 Day 4 production secrets | Content | Lead | Changes Requested | c11-04-week11-production-secrets-manual | #65 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C11-05 | Week 11 Day 5 domains and production data | Content | Lead | Changes Requested | c11-05-week11-domain-data-manual | #66 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C11-06 | Week 11 Day 6 pre-launch monitoring and rollback | Content | Lead | Changes Requested | c11-06-week11-launch-readiness | #67 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C11-07 | Week 11 Day 7 launch and maintenance | Content | Lead | Changes Requested | c11-07-week11-shipping-milestone | #68 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-01 | Week 12 Day 1 agentic workflows | Content | Lead | Changes Requested | c12-01-agentic-workflows | #69 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-02 | Week 12 Day 2 tools and integrations | Content | Lead | Changes Requested | c12-02-tools-integrations | #70 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-03 | Week 12 Day 3 parallel work | Content | Lead | Changes Requested | c12-03-parallel-work | #71 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-04 | Week 12 Day 4 performance and quality | Content | Lead | Changes Requested | c12-04-performance-quality | #72 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-05 | Week 12 Day 5 collaboration and planning | Content | Lead | Changes Requested | c12-05-collaboration-planning | #73 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-06 | Week 12 Day 6 expert boundaries and portfolio | Content | Lead | Changes Requested | c12-06-expert-and-portfolio | #74 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
+| C12-07 | Week 12 Day 7 capstone | Content | Lead | Changes Requested | c12-07-capstone | #75 | none | Content aligns with plan; requested rebase because branch is 58 commits behind/diverged; validator unavailable |
 
 ## Follow-ups parked by reviewers
 | Found in | Idea | Proposed task |
