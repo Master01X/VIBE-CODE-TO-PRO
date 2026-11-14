@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated:** 2026-11-14
+- **Updated:** 2026-11-15
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** The replacement M0 service stack is merged. The M0 gate is prepared but blocked; it has not been run, no real API keys were used by the build team, and M1 has not started.
+- **Overall:** M0 service and gate UI work is merged; `main` is green at `845bf34` (PR #130). The build is incomplete and M0 gate is blocked. The real-key demo has not run. Isolated M1-05a/M1-05b work exists but cannot be integrated before the M0 gate passes.
 
 ## M0 replacement stack
 
@@ -40,9 +40,9 @@ The base for each PR is `main` after the preceding merge shown below. Changed-li
 
 ## M0 gate status
 
-The Owner's real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. The gate is currently **blocked** because `main` still has a placeholder renderer: Settings has no key-entry/test flow, Tutor is not connected, and there is no Scorer submission UI. No user-facing backup/export feature or documented application-log path exists to complete the required secret-leak check. These gaps must be resolved before the Owner runs the checklist or M1 starts.
+The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. The M0 Settings, Tutor test, Scorer test-submit, keyless, and safe-error surfaces are merged; the M0-12 synthetic scenarios are merged and CI is green. The gate remains **blocked** on the versioned key-free export/log path (M0-00c/M0-11), the NVIDIA-token secret scan (X-03), and the exposure audit. No agent has accessed the demo environment file or its contents. Do not run the real-key demo until the prerequisites are merged and green.
 
-The #108 security re-review found no vulnerabilities. Local lint, typecheck, tests, build, Secretlint, and `git diff --check` passed; #108 Windows CI and main CI after #109 passed at `74dd5d8`. The Owner's real-key demo and gate approval remain outstanding.
+The latest main CI run after PR #130 is green at `845bf34` (run `43631129969`). Open lesson PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, clean Windows installer, and final gate remain unverified. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
 
 ## Project decisions and boundaries
 

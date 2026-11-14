@@ -46,8 +46,13 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
-| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Live Orca dispatch observed 2026-11-15 00:17 +08; original claim time not logged; follow-up sent |
+| X-03 | NVIDIA token secret scan | CI/Service | OpenCode | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Orca task `task_eee2a58e1b15`; Owner confirms active on the same loop. Liveness is unverifiable; helper-brief message accepted 2026-11-15 07:02 +08 |
 | M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority, and preserved export/log, X-03, and exposure-audit blockers |
+| X-04 | Verify clean Windows installer packaging | CI/Service | Unassigned | Ready | | | none | Brief: `tasks/X-04-windows-installer-verification.md`; record exact clean-checkout build/install/start evidence; no keys or real network |
+| X-05 | Document run, test, build, and package steps | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-05-run-test-build-guide.md`; document verified commands and explicitly label unverified packaging steps |
+| X-06 | Inventory planned tool-screen states | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-06-tool-screen-inventory.md`; compare the build plan with current routes and record real, locked, or missing states without adding scope |
+| X-07 | Audit keyboard and mouse accessibility | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-07-accessibility-audit.md`; inspect merged M0 surfaces and report evidence/follow-ups without overlapping active UI implementation |
+| X-08 | Verify first-run, Settings, and keyless flows | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-08-keyless-flow-verification.md`; use existing fake-only paths and report reproducible results; no real keys or network |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
@@ -58,13 +63,15 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Cline | Backlog | M1-00, M1-02 |
 | M1-04a | Tutor service | Service | OpenCode | Backlog | M0-06 |
 | M1-04b | Tutor panel UI | UI | Cline | Backlog | M1-04a |
-| M1-05a | Submit + score service | Service | OpenCode | Backlog | M1-00, M0-06 |
-| M1-05b | Score UI | UI | Cline | Backlog | M1-05a |
+| M1-05a | Submit + score service | Service | OpenCode | In Progress | M1-00, M0-06 |
+| M1-05b | Score UI | UI | Cline | In Progress | M1-05a |
 | M1-06 | Checkpoints, undo/redo, /diff | Service + UI | split | Backlog | M0-04 |
 | M1-07 | Command palette + shortcuts | UI | Cline | Backlog | M1-03 |
 | M1-08 | XP, streaks, levels, unlock gates | Service + UI | split | Backlog | M1-05a |
 | M1-09 | Week 1 end-to-end test + a11y pass | UI | Cline | Backlog | all M1 |
 | M1-GATE | Gate + tag `m1-lesson-engine` | Lead | Lead + Owner | Backlog | all M1 |
+
+M1-05a has unmerged work in the existing `Master01X/m1-05a-submit-score` worktree; its implementation and a separate security-review dispatch are not verified as merged. Cline is working on the isolated M1-05b presentation task per the Owner. These existing worktrees are not to be duplicated or taken over. No M1 work may be integrated or merged before the M0 gate passes.
 
 ## Later milestones
 M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md` §5).
