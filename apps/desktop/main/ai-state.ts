@@ -15,10 +15,11 @@ import {
 import { DEFAULT_SCORER_MODEL, DEFAULT_TUTOR_MODEL } from './nvidia.js';
 
 export const AI_STATE_FILE_NAME = 'ai-state.json';
-export const AI_STATE_FORMAT_VERSION = 1 as const;
+export const AI_STATE_FORMAT_VERSION = 2 as const;
 
 export const MINUTE_WINDOW_MS = 60_000;
 export const MAX_RECENT_TIMESTAMPS = 1_000;
+export const MAX_TOKEN_RESERVATIONS = MAX_RECENT_TIMESTAMPS;
 
 export const AI_STATE_ERROR_MESSAGES = {
   corrupt: 'The saved AI settings or usage data is invalid.',
@@ -38,9 +39,16 @@ interface RoleUsageState {
   requests: number;
   inputTokens: number;
   outputTokens: number;
+  reservations: TokenReservation[];
   estimatedCostUsd: number;
   tokenCountsEstimated: boolean;
   recentRequestTimestamps: number[];
+}
+
+export interface TokenReservation {
+  readonly id: string;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
 }
 
 interface UsageState {
@@ -64,13 +72,17 @@ export interface AiStateStoreOptions {
   readonly now: () => number;
 }
 
-export type ConsumeRequestResult = 'ok' | 'usage_limit_reached';
+export type ConsumeRequestResult = TokenReservation | 'usage_limit_reached';
 
 export interface AiStatePort {
   getSettings(): Promise<AiSettings>;
   updateSettings(update: SettingsUpdateRequest): Promise<AiSettings>;
   getUsage(): Promise<UsageMeter>;
-  consumeRequest(role: AiRole, estimatedPromptTokens?: number): Promise<ConsumeRequestResult>;
+  consumeRequest(
+    role: AiRole,
+    estimatedPromptTokens?: number,
+    reservedOutputTokens?: number,
+  ): Promise<ConsumeRequestResult>;
   recordTokens(
     role: AiRole,
     tokens: {
@@ -78,6 +90,7 @@ export interface AiStatePort {
       readonly outputTokens: number;
       readonly estimated: boolean;
     },
+    reservation?: TokenReservation,
   ): Promise<void>;
 }
 
@@ -111,6 +124,7 @@ const createEmptyRoleUsage = (): RoleUsageState => ({
   requests: 0,
   inputTokens: 0,
   outputTokens: 0,
+  reservations: [],
   estimatedCostUsd: 0,
   tokenCountsEstimated: false,
   recentRequestTimestamps: [],
@@ -126,17 +140,60 @@ const createEmptyUsage = (timestamp: number): UsageState => ({
 
 const cloneSettings = (settings: AiSettings): AiSettings => AiSettingsSchema.parse(settings);
 
-const parseRoleUsage = (value: unknown): RoleUsageState => {
+const parseReservations = (value: unknown): TokenReservation[] => {
+  if (!Array.isArray(value) || value.length > MAX_TOKEN_RESERVATIONS) {
+    throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
+  }
+
+  const reservations: TokenReservation[] = [];
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !hasExactKeys(item, ['id', 'inputTokens', 'outputTokens']) ||
+      typeof item.id !== 'string' ||
+      item.id.length === 0 ||
+      item.id.length > 64 ||
+      !isNonNegativeInteger(item.inputTokens) ||
+      !isNonNegativeInteger(item.outputTokens)
+    ) {
+      throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
+    }
+    reservations.push({
+      id: item.id,
+      inputTokens: item.inputTokens,
+      outputTokens: item.outputTokens,
+    });
+  }
+
+  if (new Set(reservations.map(({ id }) => id)).size !== reservations.length) {
+    throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
+  }
+  return reservations;
+};
+
+const parseRoleUsage = (value: unknown, version: 1 | 2): RoleUsageState => {
+  const keys =
+    version === 1
+      ? [
+          'requests',
+          'inputTokens',
+          'outputTokens',
+          'estimatedCostUsd',
+          'tokenCountsEstimated',
+          'recentRequestTimestamps',
+        ]
+      : [
+          'requests',
+          'inputTokens',
+          'outputTokens',
+          'reservations',
+          'estimatedCostUsd',
+          'tokenCountsEstimated',
+          'recentRequestTimestamps',
+        ];
   if (
     !isRecord(value) ||
-    !hasExactKeys(value, [
-      'requests',
-      'inputTokens',
-      'outputTokens',
-      'estimatedCostUsd',
-      'tokenCountsEstimated',
-      'recentRequestTimestamps',
-    ]) ||
+    !hasExactKeys(value, keys) ||
     !isNonNegativeInteger(value.requests) ||
     !isNonNegativeInteger(value.inputTokens) ||
     !isNonNegativeInteger(value.outputTokens) ||
@@ -153,13 +210,14 @@ const parseRoleUsage = (value: unknown): RoleUsageState => {
     requests: value.requests,
     inputTokens: value.inputTokens,
     outputTokens: value.outputTokens,
+    reservations: version === 1 ? [] : parseReservations(value.reservations),
     estimatedCostUsd: value.estimatedCostUsd,
     tokenCountsEstimated: value.tokenCountsEstimated,
     recentRequestTimestamps: [...value.recentRequestTimestamps],
   };
 };
 
-const parseUsage = (value: unknown): UsageState => {
+const parseUsage = (value: unknown, version: 1 | 2): UsageState => {
   if (
     !isRecord(value) ||
     !hasExactKeys(value, ['date', 'byRole']) ||
@@ -173,8 +231,8 @@ const parseUsage = (value: unknown): UsageState => {
   return {
     date: value.date,
     byRole: {
-      tutor: parseRoleUsage(value.byRole.tutor),
-      scorer: parseRoleUsage(value.byRole.scorer),
+      tutor: parseRoleUsage(value.byRole.tutor, version),
+      scorer: parseRoleUsage(value.byRole.scorer, version),
     },
   };
 };
@@ -190,18 +248,19 @@ const parsePersistedState = (contents: string): PersistedAiState => {
   if (
     !isRecord(parsed) ||
     !hasExactKeys(parsed, ['version', 'settings', 'usage']) ||
-    parsed.version !== AI_STATE_FORMAT_VERSION
+    (parsed.version !== 1 && parsed.version !== AI_STATE_FORMAT_VERSION)
   ) {
     throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
   }
 
+  const version = parsed.version;
   const settings = AiSettingsSchema.safeParse(parsed.settings);
   if (!settings.success) throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
 
   return {
     version: AI_STATE_FORMAT_VERSION,
     settings: settings.data,
-    usage: parseUsage(parsed.usage),
+    usage: parseUsage(parsed.usage, version),
   };
 };
 
@@ -309,33 +368,58 @@ export class AiStateStore implements AiStatePort {
     });
   }
 
-  async consumeRequest(role: AiRole, estimatedPromptTokens = 0): Promise<ConsumeRequestResult> {
-    return this.enqueue(() => {
+  async consumeRequest(
+    role: AiRole,
+    estimatedPromptTokens = 0,
+    reservedOutputTokens = 0,
+  ): Promise<ConsumeRequestResult> {
+    return this.enqueue<ConsumeRequestResult>(() => {
       const state = this.ensureLoaded();
       const now = this.now();
       const roleUsage = state.usage.byRole[role];
       const current = toUsageTotals(roleUsage, now);
-
-      if (isUsageLimitReached(role, current, state.settings.usageLimits)) {
+      if (roleUsage.reservations.length >= MAX_TOKEN_RESERVATIONS) {
         return Promise.resolve('usage_limit_reached');
       }
 
-      // The daily token cap must also protect the request that would cross it.
-      // Compare the prompt estimate before sending; output is additionally
-      // bounded by MAX_*_OUTPUT_TOKENS.
+      const inputTokens = Math.max(0, Math.trunc(estimatedPromptTokens));
+      const outputTokens = Math.max(0, Math.trunc(reservedOutputTokens));
+      const reservedInputTokens = roleUsage.reservations.reduce(
+        (total, reservation) => total + reservation.inputTokens,
+        0,
+      );
+      const reservedTokens = roleUsage.reservations.reduce(
+        (total, reservation) => total + reservation.outputTokens,
+        0,
+      );
+      const usageIncludingReservations: UsageTotals = {
+        ...current,
+        inputTokens: current.inputTokens + reservedInputTokens,
+        outputTokens: current.outputTokens + reservedTokens,
+      };
+
+      if (isUsageLimitReached(role, usageIncludingReservations, state.settings.usageLimits)) {
+        return Promise.resolve('usage_limit_reached');
+      }
+
       const tokenCap = state.settings.usageLimits[role].dailyTokenCap;
       const estimatedTotal =
-        current.inputTokens + current.outputTokens + Math.max(0, Math.trunc(estimatedPromptTokens));
+        usageIncludingReservations.inputTokens +
+        usageIncludingReservations.outputTokens +
+        inputTokens +
+        outputTokens;
       if (tokenCap !== null && estimatedTotal > tokenCap) {
         return Promise.resolve('usage_limit_reached');
       }
 
+      const reservation: TokenReservation = { id: randomUUID(), inputTokens, outputTokens };
       const recent = pruneTimestamps(roleUsage.recentRequestTimestamps, now);
       recent.push(now);
       roleUsage.recentRequestTimestamps = recent.slice(-MAX_RECENT_TIMESTAMPS);
       roleUsage.requests += 1;
+      roleUsage.reservations.push(reservation);
       this.persist(state);
-      return Promise.resolve('ok');
+      return Promise.resolve(reservation);
     });
   }
 
@@ -346,10 +430,20 @@ export class AiStateStore implements AiStatePort {
       readonly outputTokens: number;
       readonly estimated: boolean;
     },
+    reservation?: TokenReservation,
   ): Promise<void> {
     return this.enqueue(() => {
       const state = this.ensureLoaded();
       const roleUsage = state.usage.byRole[role];
+      if (reservation !== undefined) {
+        const reservationIndex = roleUsage.reservations.findIndex(
+          (entry) => entry.id === reservation.id,
+        );
+        if (reservationIndex === -1) {
+          throw new Error(AI_STATE_ERROR_MESSAGES.corrupt);
+        }
+        roleUsage.reservations.splice(reservationIndex, 1);
+      }
       roleUsage.inputTokens += Math.max(0, Math.trunc(tokens.inputTokens));
       roleUsage.outputTokens += Math.max(0, Math.trunc(tokens.outputTokens));
       roleUsage.tokenCountsEstimated = roleUsage.tokenCountsEstimated || tokens.estimated;
@@ -370,10 +464,31 @@ export class AiStateStore implements AiStatePort {
   private ensureLoaded(): PersistedAiState {
     if (this.state === undefined) {
       this.state = this.readState();
+      this.rollDate(this.state);
+      if (this.settleInterruptedReservations(this.state)) {
+        this.persist(this.state);
+      }
     }
 
     this.rollDate(this.state);
     return this.state;
+  }
+
+  private settleInterruptedReservations(state: PersistedAiState): boolean {
+    let recovered = false;
+    for (const role of ['tutor', 'scorer'] as const) {
+      const roleUsage = state.usage.byRole[role];
+      if (roleUsage.reservations.length === 0) continue;
+
+      for (const reservation of roleUsage.reservations) {
+        roleUsage.inputTokens += reservation.inputTokens;
+        roleUsage.outputTokens += reservation.outputTokens;
+      }
+      roleUsage.reservations = [];
+      roleUsage.tokenCountsEstimated = true;
+      recovered = true;
+    }
+    return recovered;
   }
 
   private readState(): PersistedAiState {
@@ -400,7 +515,11 @@ export class AiStateStore implements AiStatePort {
     const today = utcDate(now);
     if (state.usage.date === today) return;
 
+    const tutorReservations = state.usage.byRole.tutor.reservations;
+    const scorerReservations = state.usage.byRole.scorer.reservations;
     state.usage = createEmptyUsage(now);
+    state.usage.byRole.tutor.reservations = tutorReservations;
+    state.usage.byRole.scorer.reservations = scorerReservations;
   }
 
   private persist(state: PersistedAiState): void {

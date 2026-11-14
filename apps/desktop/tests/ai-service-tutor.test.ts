@@ -12,6 +12,7 @@ import {
   TUTOR_KEY,
   collectTutorEvents,
   createAiHarness,
+  createControlledSse,
   httpError,
   sseJson,
   sseResponse,
@@ -394,6 +395,67 @@ describe('Tutor streaming service', () => {
         },
       },
     ]);
+  });
+
+  it('reserves the maximum Tutor output before sending a request', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse('Should not be sent')],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: 1_000, dailyRequestCap: null } },
+    });
+
+    const events = await collectTutorEvents(harness, tutorRequest('req-output-reservation'));
+
+    expect(harness.mock.calls).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({
+      type: 'error',
+      error: { code: 'usage_limit_reached' },
+    });
+  });
+
+  it('blocks a concurrent Tutor request while the first output budget is reserved', async () => {
+    const controlled = createControlledSse();
+    let markFetchStarted: () => void = () => {};
+    const fetchStarted = new Promise<void>((resolve) => {
+      markFetchStarted = resolve;
+    });
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [
+        () => {
+          markFetchStarted();
+          return controlled.response;
+        },
+        successSse('Should not be sent'),
+      ],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { tutor: { dailyTokenCap: 9_000, dailyRequestCap: null } },
+    });
+
+    const first = harness.service.streamTutor(
+      tutorRequest('req-reservation-first'),
+      () => {},
+      new AbortController().signal,
+    );
+    await fetchStarted;
+
+    const second = await collectTutorEvents(harness, tutorRequest('req-reservation-second'));
+
+    expect(harness.mock.calls).toHaveLength(1);
+    expect(second.at(-1)).toMatchObject({
+      type: 'error',
+      error: { code: 'usage_limit_reached' },
+    });
+
+    controlled.push(sseJson({ choices: [{ delta: { content: 'First request' } }] }));
+    controlled.push(sseJson({ choices: [{ delta: {}, finish_reason: 'stop' }] }));
+    controlled.push(sseJson({ choices: [], usage: { prompt_tokens: 12, completion_tokens: 2 } }));
+    controlled.push(sseText('[DONE]'));
+    controlled.close();
+    await first;
   });
 
   it('stops before the provider call when the Tutor usage cap is reached', async () => {

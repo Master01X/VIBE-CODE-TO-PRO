@@ -15,7 +15,7 @@ import {
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import type { KeyVaultPort } from './key-vault.js';
-import type { AiStatePort } from './ai-state.js';
+import type { AiStatePort, TokenReservation } from './ai-state.js';
 import {
   KEY_TEST_TIMEOUT_MS,
   MAX_KEY_TEST_OUTPUT_TOKENS,
@@ -428,14 +428,18 @@ export class NvidiaAiService implements AiServicePort {
     for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt += 1) {
       if (signal.aborted) return;
 
-      let consumed: 'ok' | 'usage_limit_reached';
+      let reservation: TokenReservation | 'usage_limit_reached';
       try {
-        consumed = await this.dependencies.state.consumeRequest('tutor', estimatedPromptTokens);
+        reservation = await this.dependencies.state.consumeRequest(
+          'tutor',
+          estimatedPromptTokens,
+          MAX_TUTOR_OUTPUT_TOKENS,
+        );
       } catch {
         fail('provider_error');
         return;
       }
-      if (consumed === 'usage_limit_reached') {
+      if (reservation === 'usage_limit_reached') {
         fail('usage_limit_reached');
         return;
       }
@@ -451,7 +455,7 @@ export class NvidiaAiService implements AiServicePort {
         });
 
         try {
-          await this.recordUsage('tutor', result.usage, promptChars, content.length);
+          await this.recordUsage('tutor', result.usage, promptChars, content.length, reservation);
         } catch {
           // Usage persistence failure must not turn a completed answer into a
           // provider error. The next request will fail explicitly instead.
@@ -471,13 +475,20 @@ export class NvidiaAiService implements AiServicePort {
         });
         return;
       } catch (error) {
-        if (error instanceof NvidiaCancelledFailure || signal.aborted) return;
+        if (error instanceof NvidiaCancelledFailure || signal.aborted) {
+          try {
+            await this.recordReservedUsage('tutor', reservation);
+          } catch {
+            // The durable reservation continues to protect the cap.
+          }
+          return;
+        }
 
         if (error instanceof NvidiaTransientFailure) {
           try {
-            await this.recordUsage('tutor', undefined, promptChars, content.length);
+            await this.recordReservedUsage('tutor', reservation);
           } catch {
-            // See above: do not leak persistence details to the renderer.
+            // The durable reservation continues to protect the cap.
           }
 
           if (emittedChunks === 0 && attempt < MAX_TRANSIENT_RETRIES) {
@@ -491,7 +502,7 @@ export class NvidiaAiService implements AiServicePort {
 
         if (error instanceof NvidiaFatalFailure) {
           try {
-            await this.recordUsage('tutor', undefined, promptChars, 0);
+            await this.recordUsage('tutor', undefined, promptChars, 0, reservation);
           } catch {
             // Ignore persistence failure on the error path as well.
           }
@@ -500,9 +511,9 @@ export class NvidiaAiService implements AiServicePort {
         }
 
         try {
-          await this.recordUsage('tutor', undefined, promptChars, content.length);
+          await this.recordReservedUsage('tutor', reservation);
         } catch {
-          // Ignore persistence failure for the error path as well.
+          // The durable reservation continues to protect the cap.
         }
 
         fail('provider_error');
@@ -717,13 +728,17 @@ export class NvidiaAiService implements AiServicePort {
     let lastCode: SafeAiErrorCode = 'provider_error';
 
     for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt += 1) {
-      let consumed: 'ok' | 'usage_limit_reached';
+      let reservation: TokenReservation | 'usage_limit_reached';
       try {
-        consumed = await this.dependencies.state.consumeRequest('scorer', estimatedPromptTokens);
+        reservation = await this.dependencies.state.consumeRequest(
+          'scorer',
+          estimatedPromptTokens,
+          request.max_tokens,
+        );
       } catch {
         throw new SafeAiFailure('provider_error');
       }
-      if (consumed === 'usage_limit_reached') {
+      if (reservation === 'usage_limit_reached') {
         throw new SafeAiFailure('usage_limit_reached');
       }
 
@@ -736,7 +751,13 @@ export class NvidiaAiService implements AiServicePort {
         });
 
         try {
-          await this.recordUsage('scorer', result.usage, promptChars, result.content.length);
+          await this.recordUsage(
+            'scorer',
+            result.usage,
+            promptChars,
+            result.content.length,
+            reservation,
+          );
         } catch {
           // A completed score is still returned; the next request fails loudly.
         }
@@ -744,9 +765,9 @@ export class NvidiaAiService implements AiServicePort {
       } catch (error) {
         if (error instanceof NvidiaInvalidOutputFailure) {
           try {
-            await this.recordUsage('scorer', undefined, promptChars, 0);
+            await this.recordReservedUsage('scorer', reservation);
           } catch {
-            // Ignore persistence failure on the error path.
+            // The durable reservation continues to protect the cap.
           }
           throw error;
         }
@@ -754,9 +775,9 @@ export class NvidiaAiService implements AiServicePort {
         if (error instanceof NvidiaTransientFailure) {
           lastCode = error.code;
           try {
-            await this.recordUsage('scorer', undefined, promptChars, 0);
+            await this.recordReservedUsage('scorer', reservation);
           } catch {
-            // Ignore persistence failure on the error path.
+            // The durable reservation continues to protect the cap.
           }
           if (attempt < MAX_TRANSIENT_RETRIES) {
             await this.sleep(retryDelayMs(attempt));
@@ -767,7 +788,7 @@ export class NvidiaAiService implements AiServicePort {
 
         if (error instanceof NvidiaFatalFailure) {
           try {
-            await this.recordUsage('scorer', undefined, promptChars, 0);
+            await this.recordUsage('scorer', undefined, promptChars, 0, reservation);
           } catch {
             // Ignore persistence failure on the error path.
           }
@@ -775,9 +796,19 @@ export class NvidiaAiService implements AiServicePort {
         }
 
         if (error instanceof NvidiaCancelledFailure) {
+          try {
+            await this.recordReservedUsage('scorer', reservation);
+          } catch {
+            // The durable reservation continues to protect the cap.
+          }
           throw new SafeAiFailure('provider_error');
         }
 
+        try {
+          await this.recordReservedUsage('scorer', reservation);
+        } catch {
+          // The durable reservation continues to protect the cap.
+        }
         throw error;
       }
     }
@@ -790,6 +821,7 @@ export class NvidiaAiService implements AiServicePort {
     usage: NvidiaUsage | undefined,
     promptChars: number,
     outputChars: number,
+    reservation: TokenReservation,
   ): Promise<void> {
     // A provider may report a zero usage object on an otherwise valid response.
     // Treat that as missing so the local estimate keeps caps meaningful.
@@ -799,19 +831,39 @@ export class NvidiaAiService implements AiServicePort {
         : undefined;
 
     if (exactUsage !== undefined) {
-      await this.dependencies.state.recordTokens(role, {
-        inputTokens: exactUsage.promptTokens,
-        outputTokens: exactUsage.completionTokens,
-        estimated: false,
-      });
+      await this.dependencies.state.recordTokens(
+        role,
+        {
+          inputTokens: exactUsage.promptTokens,
+          outputTokens: exactUsage.completionTokens,
+          estimated: false,
+        },
+        reservation,
+      );
       return;
     }
 
-    await this.dependencies.state.recordTokens(role, {
-      inputTokens: estimateTokens(promptChars),
-      outputTokens: estimateTokens(outputChars),
-      estimated: true,
-    });
+    await this.dependencies.state.recordTokens(
+      role,
+      {
+        inputTokens: estimateTokens(promptChars),
+        outputTokens: estimateTokens(outputChars),
+        estimated: true,
+      },
+      reservation,
+    );
+  }
+
+  private async recordReservedUsage(role: AiRole, reservation: TokenReservation): Promise<void> {
+    await this.dependencies.state.recordTokens(
+      role,
+      {
+        inputTokens: reservation.inputTokens,
+        outputTokens: reservation.outputTokens,
+        estimated: true,
+      },
+      reservation,
+    );
   }
 
   private async readKey(role: AiRole): Promise<string | undefined> {

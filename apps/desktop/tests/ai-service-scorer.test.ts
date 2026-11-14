@@ -471,6 +471,25 @@ describe('Scorer service', () => {
     expect(harness.mock.calls).toHaveLength(0);
   });
 
+  it('reserves the maximum Scorer output before sending a request', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+    await harness.state.updateSettings({
+      usageLimits: { scorer: { dailyTokenCap: 1_000, dailyRequestCap: null } },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-output-reservation'));
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-output-reservation',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(0);
+  });
+
   it('enforces the Scorer daily token cap', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
@@ -483,7 +502,7 @@ describe('Scorer service', () => {
       ],
     });
     await harness.state.updateSettings({
-      usageLimits: { scorer: { dailyTokenCap: 1_000, dailyRequestCap: null } },
+      usageLimits: { scorer: { dailyTokenCap: 5_000, dailyRequestCap: null } },
     });
 
     const first = await harness.service.submitScore(scorerRequest('req-token-1'));
