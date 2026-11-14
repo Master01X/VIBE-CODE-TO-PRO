@@ -29,7 +29,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-03 | App frame (React, tokens) | UI | Cline | Done | feat/M0-03-frame-final | #94 | M0-01, M0-02 | M0-03 stack #91–#94; Settings UI excluded and retained for M0-07a after M0-05 |
 | M0-04 | SQLite + migrations | Service | OpenCode | In Review | feat/M0-04-electron-integration | #97 | M0-00, M0-02 | Stack: #95 migration foundation, #96 typed repositories, #97 main-process lifecycle integration |
 | M0-05 | Key vault + redact + scanner | Service | OpenCode | In Review | feat/M0-05-key-ipc | #99 | M0-02, M0-04 | Stack: #98 vault/redaction, #99 IPC handlers; independent security review required |
-| M0-06 | AI service layer | Service | OpenCode | Backlog | feat/M0-06-ai-service | | M0-00, M0-05 | Security review |
+| M0-06 | AI service layer | Service | OpenCode | In Progress | Master01X/m0-06-ai-ipc | #100–#105 | M0-00, M0-05 | Replacement stack: #100 transport, #101 usage state, #102 keys:test accounting, #103 Tutor, #104 Scorer, #105 IPC/wiring; M0-08b separate; security review pending |
 | M0-07 | Settings page | UI | Cline | Backlog | feat/M0-07-settings | | M0-03, M0-05 | |
 | M0-08a | Keyless mode + errors (UI) | UI | Cline | Backlog | feat/M0-08a-keyless-ui | | M0-06, M0-07 | |
 | M0-08b | Pending-score queue (service) | Service | OpenCode | Backlog | feat/M0-08b-pending-queue | | M0-06 | |
