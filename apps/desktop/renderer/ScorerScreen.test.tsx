@@ -110,13 +110,16 @@ describe('Scorer test submit surface', () => {
     expect(SCORER_ERROR_MESSAGE).not.toContain('IPC response');
   });
 
-  it('renders pending status without showing a score', () => {
-    const markup = responseMarkup({ status: 'pending', requestId, reason: 'offline' });
+  it.each(['missing_key', 'offline', 'rate_limited', 'usage_limit_reached'] as const)(
+    'renders pending guidance for %s without showing a score',
+    (reason) => {
+      const markup = responseMarkup({ status: 'pending', requestId, reason });
 
-    expect(markup).toContain('role="status"');
-    expect(markup).toContain('This sample is pending');
-    expect(markup).not.toContain('Score result');
-  });
+      expect(markup).toContain('role="status"');
+      expect(markup).toContain(scorerPendingMessage(reason));
+      expect(markup).not.toContain('Score result');
+    },
+  );
 
   it('uses fixed messages for pending Scorer states', () => {
     expect(scorerPendingMessage('offline')).toContain('pending');
