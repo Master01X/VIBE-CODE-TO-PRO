@@ -1,7 +1,7 @@
 # M0-05: Secure key vault
 
 **Milestone:** M0 · **Lane:** Service · **Owner:** OpenCode
-**Size:** M · **Depends on:** M0-02, M0-04 · **Branch:** feat/M0-05-key-vault-2
+**Size:** M · **Depends on:** M0-02, M0-04 · **Branch:** feat/M0-05-key-ipc
 
 ## Goal
 
@@ -65,4 +65,4 @@ Implement encrypted local storage for Tutor and Scorer keys, main-process-only k
 
 ## Dependency note
 
-M0-04 (#95–#97) and M0-02 (#90) are merged. The remaining M0-05 work is split into vault/redaction and IPC-handler layers, both based on current `main`. Merge in stack order after Windows CI passes.
+M0-04 (#95–#97), M0-02 (#90), and the vault/redaction layer (#98) are merged. This PR completes the IPC-handler layer. Run the independent security review on the completed M0-05 diff before marking the task done.
