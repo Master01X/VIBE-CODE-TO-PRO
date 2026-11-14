@@ -5,6 +5,28 @@ const tutorKey = 'fake-tutor-key-1234';
 const scorerKey = 'fake-scorer-key-5678';
 const providerText = 'private provider response that must not be shown';
 const envText = `NVIDIA_TUTOR_API_KEY=${tutorKey}\nNVIDIA_SCORER_API_KEY=${scorerKey}\n`;
+type DemoScenarioStatus = 'passed' | 'failed' | 'blocked';
+type DemoScenarioResults = Record<
+  | 'tutorStreaming'
+  | 'tutorRefusal'
+  | 'tutorCancellation'
+  | 'scorerCalibration'
+  | 'promptInjection'
+  | 'usageAccounting'
+  | 'usageLimit'
+  | 'exposureAudit',
+  DemoScenarioStatus
+>;
+const passedScenarios: DemoScenarioResults = {
+  tutorStreaming: 'passed',
+  tutorRefusal: 'passed',
+  tutorCancellation: 'passed',
+  scorerCalibration: 'passed',
+  promptInjection: 'passed',
+  usageAccounting: 'passed',
+  usageLimit: 'passed',
+  exposureAudit: 'passed',
+};
 
 const createPort = () => {
   const saved = new Map<string, string>();
@@ -34,7 +56,15 @@ const createPort = () => {
     };
   });
   const close = vi.fn(async () => undefined);
-  return { port: { setKey, testKey, close }, saved, setKey, testKey, close };
+  const runScenarios = vi.fn(async () => passedScenarios);
+  return {
+    port: { setKey, testKey, runScenarios, close },
+    saved,
+    setKey,
+    testKey,
+    runScenarios,
+    close,
+  };
 };
 
 describe('local opt-in demo runner', () => {
@@ -80,6 +110,7 @@ describe('local opt-in demo runner', () => {
         readEnvFile: vi.fn().mockRejectedValue(new Error('fake read failure')),
         createPort: createMissingFilePort,
         output,
+        prerequisitesReady: true,
       }),
     ).resolves.toEqual({ status: 'blocked' });
     expect(output.mock.calls).toEqual([['Demo blocked: keys not available']]);
@@ -92,10 +123,30 @@ describe('local opt-in demo runner', () => {
         readEnvFile: vi.fn().mockResolvedValue('NVIDIA_TUTOR_API_KEY=\n'),
         createPort: createMissingFilePort,
         output,
+        prerequisitesReady: true,
       }),
     ).resolves.toEqual({ status: 'blocked' });
     expect(output.mock.calls).toEqual([['Demo blocked: keys not available']]);
     expect(createMissingFilePort).not.toHaveBeenCalled();
+  });
+
+  it('fails closed before reading the demo file while product prerequisites are incomplete', async () => {
+    const readEnvFile = vi.fn();
+    const createApp = vi.fn();
+    const output = vi.fn();
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile,
+        createPort: createApp,
+        output,
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
+
+    expect(readEnvFile).not.toHaveBeenCalled();
+    expect(createApp).not.toHaveBeenCalled();
+    expect(output.mock.calls).toEqual([['Demo blocked: product prerequisites incomplete']]);
   });
 
   it('parses only the two required values without evaluating shell syntax', () => {
@@ -120,6 +171,7 @@ describe('local opt-in demo runner', () => {
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
+        prerequisitesReady: true,
       }),
     ).resolves.toEqual({ status: 'passed' });
 
@@ -134,11 +186,53 @@ describe('local opt-in demo runner', () => {
     expect(output).toContain('tutor key saved; last four 1234');
     expect(output).toContain('scorer key saved; last four 5678');
     expect(output).toContain('wrong-key safe failure: passed');
+    expect(output).toContain('Tutor streaming: passed');
+    expect(output).toContain('Prompt injection: passed');
+    expect(output).toContain('Usage limit: passed');
+    expect(harness.runScenarios).toHaveBeenCalledOnce();
     expect(output.join('\n')).not.toContain(tutorKey);
     expect(output.join('\n')).not.toContain(scorerKey);
     expect(output.join('\n')).not.toContain('demo-invalid-key');
     expect(output.join('\n')).not.toContain(providerText);
     expect(harness.close).toHaveBeenCalledOnce();
+  });
+
+  it('reports scenario failures with fixed output and keeps blocked checks distinct', async () => {
+    const harness = createPort();
+    harness.runScenarios.mockResolvedValue({
+      ...passedScenarios,
+      promptInjection: 'failed',
+      exposureAudit: 'blocked',
+    });
+    const output: string[] = [];
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: async () => envText,
+        createPort: async () => harness.port,
+        output: (line) => output.push(line),
+        prerequisitesReady: true,
+      }),
+    ).resolves.toEqual({ status: 'failed' });
+
+    expect(output).toContain('Prompt injection: failed');
+    expect(output).toContain('Exposure audit: blocked');
+    expect(output.join('\n')).not.toContain(providerText);
+  });
+
+  it('does not report a passed demo while an exposure prerequisite is blocked', async () => {
+    const harness = createPort();
+    harness.runScenarios.mockResolvedValue({ ...passedScenarios, exposureAudit: 'blocked' });
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: async () => envText,
+        createPort: async () => harness.port,
+        prerequisitesReady: true,
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
   });
 
   it('hides provider errors and closes the app when an adapter throws', async () => {
@@ -154,6 +248,7 @@ describe('local opt-in demo runner', () => {
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
+        prerequisitesReady: true,
       }),
     ).resolves.toEqual({ status: 'failed' });
 

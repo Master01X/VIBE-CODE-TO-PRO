@@ -6,7 +6,25 @@ import { pathToFileURL } from 'node:url';
 
 const REQUIRED_KEYS = ['NVIDIA_TUTOR_API_KEY', 'NVIDIA_SCORER_API_KEY'];
 const BLOCKED_MESSAGE = 'Demo blocked: keys not available';
+const PREREQUISITES_BLOCKED_MESSAGE = 'Demo blocked: product prerequisites incomplete';
 const INVALID_DEMO_KEY = 'demo-invalid-key';
+const DEMO_PREREQUISITES = {
+  userFlowsOnMain: true,
+  exportAndLogPath: false,
+  nvidiaSecretScan: false,
+  exposureAudit: false,
+};
+const DEMO_PREREQUISITES_READY = Object.values(DEMO_PREREQUISITES).every(Boolean);
+const SCENARIO_LABELS = [
+  ['tutorStreaming', 'Tutor streaming'],
+  ['tutorRefusal', 'Tutor deliverable refusal'],
+  ['tutorCancellation', 'Tutor cancellation'],
+  ['scorerCalibration', 'Scorer calibration'],
+  ['promptInjection', 'Prompt injection'],
+  ['usageAccounting', 'Usage accounting'],
+  ['usageLimit', 'Usage limit'],
+  ['exposureAudit', 'Exposure audit'],
+];
 
 export const parseDemoCredentials = (contents) => {
   if (typeof contents !== 'string') return undefined;
@@ -69,10 +87,20 @@ const testStatus = (response, role) => {
 
 const writeLine = (output, line) => output(line);
 
-export const runLocalDemo = async ({ env, readEnvFile, createPort, output = () => undefined }) => {
+export const runLocalDemo = async ({
+  env,
+  readEnvFile,
+  createPort,
+  output = () => undefined,
+  prerequisitesReady = DEMO_PREREQUISITES_READY,
+}) => {
   if (env.DEMO_REAL_KEYS !== '1') return { status: 'skipped' };
   if (typeof env.DEMO_ENV_FILE !== 'string' || env.DEMO_ENV_FILE.trim().length === 0) {
     writeLine(output, BLOCKED_MESSAGE);
+    return { status: 'blocked' };
+  }
+  if (!prerequisitesReady) {
+    writeLine(output, PREREQUISITES_BLOCKED_MESSAGE);
     return { status: 'blocked' };
   }
 
@@ -166,7 +194,28 @@ export const runLocalDemo = async ({ env, readEnvFile, createPort, output = () =
       passed = false;
     }
 
-    result = { status: passed ? 'passed' : 'failed' };
+    let blocked = false;
+    let scenarios;
+    try {
+      scenarios = await port.runScenarios();
+    } catch {
+      scenarios = undefined;
+    }
+
+    for (const [id, label] of SCENARIO_LABELS) {
+      const status = scenarios?.[id];
+      if (status === 'passed') {
+        writeLine(output, `${label}: passed`);
+      } else if (status === 'blocked') {
+        writeLine(output, `${label}: blocked`);
+        blocked = true;
+      } else {
+        writeLine(output, `${label}: failed`);
+        passed = false;
+      }
+    }
+
+    result = { status: blocked && passed ? 'blocked' : passed ? 'passed' : 'failed' };
     return result;
   } catch {
     writeLine(output, 'Demo failed: runner error');
