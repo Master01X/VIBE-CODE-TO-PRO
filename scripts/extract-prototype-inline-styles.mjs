@@ -12,7 +12,7 @@ const mapPath = path.join(root, 'docs', 'design', 'inline-style-map.json');
 const mode = process.argv[2];
 const expectedOccurrenceCount = 465;
 const expectedClassCount = 200;
-const cssScope = ':is(#app, .lesson-player)';
+const cssScope = ':is(#app, #shell, .lesson-player)';
 
 if (mode !== '--check' && mode !== '--write') {
   throw new Error('Usage: node scripts/extract-prototype-inline-styles.mjs --check|--write');
