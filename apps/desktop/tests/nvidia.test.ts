@@ -40,14 +40,86 @@ describe('NVIDIA transport', () => {
       return completion('OK');
     });
 
+    const result = await requestNvidiaText(request, {
+      fetch,
+      apiKey: 'nvapi-TEST-key',
+      maxResponseChars: 100,
+      timeoutMs: 1_000,
+    });
+
+    expect(result).toMatchObject({
+      content: 'OK',
+      usage: { promptTokens: 7, completionTokens: 2 },
+      responseShape: {
+        rootFields: [
+          { name: 'choices', type: 'array' },
+          { name: 'usage', type: 'object' },
+        ],
+        choiceFields: [{ name: 'message', type: 'object' }],
+        messageFields: [{ name: 'content', type: 'string' }],
+        contentLength: 2,
+        contentEmpty: false,
+        contentPreview: 'OK',
+      },
+    });
+  });
+
+  it('uses only final content and captures a safe response shape', async () => {
+    const result = await requestNvidiaText(request, {
+      fetch: async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  reasoning_content: 'private reasoning',
+                  content: '<think>hidden thought</think>Final answer',
+                },
+                finish_reason: 'stop',
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      apiKey: 'nvapi-TEST-key',
+      maxResponseChars: 1_000,
+      timeoutMs: 1_000,
+    });
+
+    expect(result.content).toBe('Final answer');
+    expect(result.responseShape).toMatchObject({
+      messageFields: [
+        { name: 'reasoning_content', type: 'string' },
+        { name: 'content', type: 'string' },
+      ],
+      reasoningContentType: 'string',
+      finishReason: 'stop',
+      contentLength: 12,
+      contentEmpty: false,
+      contentPreview: 'Final answer',
+    });
+    expect(JSON.stringify(result.responseShape)).not.toContain('hidden thought');
+    expect(JSON.stringify(result.responseShape)).not.toContain('private reasoning');
+  });
+
+  it('rejects empty final content even when the response contains reasoning only', async () => {
     await expect(
       requestNvidiaText(request, {
-        fetch,
+        fetch: async () =>
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { reasoning_content: 'reasoning only', content: '' } }],
+            }),
+            { status: 200 },
+          ),
         apiKey: 'nvapi-TEST-key',
-        maxResponseChars: 100,
+        maxResponseChars: 1_000,
         timeoutMs: 1_000,
       }),
-    ).resolves.toEqual({ content: 'OK', usage: { promptTokens: 7, completionTokens: 2 } });
+    ).rejects.toMatchObject({
+      diagnosticCode: 'missing_content',
+      responseShape: { contentEmpty: true, contentLength: 0 },
+    });
   });
 
   it('rejects oversized completion bodies without exposing their content', async () => {
@@ -95,6 +167,7 @@ describe('NVIDIA transport', () => {
 
   it('parses SSE across arbitrary chunk boundaries and requires the done marker', async () => {
     const events = [
+      'data: {"choices":[{"delta":{"content":""},"finish_reason":null}]}\n\n',
       'data: {"choices":[{"delta":{"content":"Hel"},"finish_reason":null}]}\r\n\r\n',
       'data: {"choices":[{"delta":{"content":"lo"},"finish_reason":"stop"}]}\n\n',
       'data: {"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2}}\n\n',
@@ -114,23 +187,61 @@ describe('NVIDIA transport', () => {
     const chunks: string[] = [];
     const fetch: FetchLike = async () => new Response(body, { status: 200 });
 
-    await expect(
-      streamNvidiaText(
-        { ...request, stream: true },
-        {
-          fetch,
-          apiKey: 'nvapi-TEST-key',
-          maxResponseChars: MAX_TUTOR_RESPONSE_CHARS,
-          timeoutMs: 1_000,
-          onChunk: (chunk) => chunks.push(chunk),
-        },
-      ),
-    ).resolves.toEqual({
+    const result = await streamNvidiaText(
+      { ...request, stream: true },
+      {
+        fetch,
+        apiKey: 'nvapi-TEST-key',
+        maxResponseChars: MAX_TUTOR_RESPONSE_CHARS,
+        timeoutMs: 1_000,
+        onChunk: (chunk) => chunks.push(chunk),
+      },
+    );
+    expect(result).toMatchObject({
       content: 'Hello',
       usage: { promptTokens: 3, completionTokens: 2 },
       sawDone: true,
+      responseShape: {
+        finishReason: 'stop',
+        contentLength: 5,
+        contentEmpty: false,
+        contentPreview: 'Hello',
+      },
     });
     expect(chunks).toEqual(['Hel', 'lo']);
+  });
+
+  it('filters thinking tags split across streamed deltas and waits for the final done event', async () => {
+    const events = [
+      'data: {"choices":[{"delta":{"content":"<thi"},"finish_reason":null}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"nk>private</thi"},"finish_reason":null}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"nk>Answer"},"finish_reason":"stop"}]}\n\n',
+      'data: [DONE]\n\n',
+    ];
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const event of events) controller.enqueue(encoder.encode(event));
+        controller.close();
+      },
+    });
+    const chunks: string[] = [];
+    const result = await streamNvidiaText(
+      { ...request, stream: true },
+      {
+        fetch: async () => new Response(body, { status: 200 }),
+        apiKey: 'nvapi-TEST-key',
+        maxResponseChars: MAX_TUTOR_RESPONSE_CHARS,
+        timeoutMs: 1_000,
+        onChunk: (chunk) => chunks.push(chunk),
+      },
+    );
+
+    expect(result.sawDone).toBe(true);
+    expect(result.content).toBe('Answer');
+    expect(result.responseShape.contentPreview).toBe('Answer');
+    expect(chunks.join('')).toBe('Answer');
+    expect(chunks.join('')).not.toContain('private');
   });
 
   it('maps HTTP rate limiting to a safe transient failure', async () => {

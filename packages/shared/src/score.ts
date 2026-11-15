@@ -9,6 +9,13 @@ export const NO_GAP_REQUIRED_AT_OR_ABOVE = 90;
 const FeedbackTextSchema = z.string().trim().min(1).max(240);
 const ScoreValueSchema = z.number().int().min(0).max(100);
 
+const normalizeEvidenceText = (text: string): string =>
+  text
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/\s+/gu, ' ')
+    .trim();
+
 export const ScoreDimensionSchema = z
   .object({
     dimensionId: SlugSchema,
@@ -76,6 +83,7 @@ export const createModelScoreOutputSchemaForRubric = (
   const rubric = PublicRubricSchema.parse(rubricInput);
 
   return ModelScoreOutputSchema.superRefine((output, context) => {
+    const normalizedSubmission = normalizeEvidenceText(submission);
     const expectedIds = rubric.dimensions.map((dimension) => dimension.id);
     const actualIds = output.dimensions.map((dimension) => dimension.dimensionId);
     if (
@@ -90,7 +98,7 @@ export const createModelScoreOutputSchemaForRubric = (
     }
 
     output.dimensions.forEach((dimension, index) => {
-      if (!submission.includes(dimension.evidence)) {
+      if (!normalizedSubmission.includes(normalizeEvidenceText(dimension.evidence))) {
         context.addIssue({
           code: 'custom',
           message: 'Evidence must be an exact excerpt from the learner submission.',

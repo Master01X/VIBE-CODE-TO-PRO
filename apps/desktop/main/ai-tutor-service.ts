@@ -156,7 +156,7 @@ export const streamTutor = async (
     max_tokens: MAX_TUTOR_OUTPUT_TOKENS,
     stream: true,
     stream_options: { include_usage: true },
-    reasoning_effort: 'none',
+    chat_template_kwargs: { enable_thinking: false },
   };
 
   const requestTimeoutMs = dependencies.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
@@ -213,6 +213,7 @@ export const streamTutor = async (
         host: NVIDIA_API_HOST,
         path: '/v1/chat/completions',
         model: chatRequest.model,
+        ...(dependencies.captureResponseShape ? { responseShape: result.responseShape } : {}),
       });
 
       try {
@@ -267,6 +268,11 @@ export const streamTutor = async (
         host: NVIDIA_API_HOST,
         path: '/v1/chat/completions',
         model: chatRequest.model,
+        ...(dependencies.captureResponseShape &&
+        error instanceof NvidiaInvalidOutputFailure &&
+        error.responseShape !== undefined
+          ? { responseShape: error.responseShape }
+          : {}),
       });
 
       if (error instanceof NvidiaTransientFailure) {

@@ -68,3 +68,31 @@ The previously mentioned `.env.demo` path was checked by existence only and
 was not found at the integration worktree root. It was not opened, read, copied,
 or modified. The supplied external key file remains the only approved input to
 the opt-in demo runner; its path and contents are intentionally omitted here.
+
+## Invalid-output follow-up
+
+PR #152 (`7d6b1ff`) merged safe malformed-response diagnostics, exposure-audit
+categories, and the runner guard against env files inside registered worktrees.
+Post-merge main CI run `43699021269` passed.
+
+The current fix branch, `fix/m0-response-shape-and-scorer-repair`, captures
+response JSON field names/types, finish reason, content length/empty state, and
+up to 200 characters of final content only in the opt-in local diagnostic log.
+The normal production diagnostic writer does not include response shapes. Tutor
+and Scorer requests disable reasoning using the documented
+`chat_template_kwargs.enable_thinking` option; the key-test limit is now a
+bounded 1,024 tokens. Scorer parsing accepts prose/fences only as extraction
+wrappers, then strictly validates and makes one retry with schema feedback.
+Evidence remains an exact excerpt, with whitespace and quote variants
+normalized only for comparison. Tutor stream filtering handles think tags split
+across chunks, empty deltas, and the final `[DONE]` marker.
+
+Fake-only targeted validation currently passes: 90 focused tests, workspace
+typecheck, lint/format, and Secretlint. The full suite/build, PR checks, and
+post-merge authorized real-key demo are pending. The M0 gate is not cleared.
+
+The Owner subsequently tested the Tutor key in the separate green-main test
+app. Its local diagnostic recorded HTTP 200, code `missing_content`, and model
+`nvidia/nemotron-3.5-super-vl-120b-a12b`. The diagnostic did not include a
+response shape because the running build predates opt-in shape capture. No key,
+header, or provider response body was copied into this report.

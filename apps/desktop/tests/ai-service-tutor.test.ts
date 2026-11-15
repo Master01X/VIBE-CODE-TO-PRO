@@ -110,6 +110,7 @@ describe('Tutor streaming service', () => {
       model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
       stream: true,
       stream_options: { include_usage: true },
+      chat_template_kwargs: { enable_thinking: false },
     });
     expect(messagesFrom(call!.body).at(-1)).toMatchObject({ role: 'user' });
 

@@ -90,7 +90,9 @@ export const createElectronDemoPort = async () => {
     const state = new AiStateStore({ directory: userDataDirectory, now: Date.now });
     const providerFetch = globalThis.fetch.bind(globalThis);
     const diagnosticEvents = [];
-    const diagnosticWriter = createAiDiagnosticWriter(app.getPath('logs'));
+    const diagnosticWriter = createAiDiagnosticWriter(app.getPath('logs'), {
+      includeResponseShape: true,
+    });
     const writeAiDiagnostic = async (event) => {
       diagnosticEvents.push(event);
       try {
@@ -116,6 +118,7 @@ export const createElectronDemoPort = async () => {
       now: Date.now,
       sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
       writeAiDiagnostic,
+      captureResponseShape: true,
     });
 
     const keyHandlers = createKeyIpcHandlers({

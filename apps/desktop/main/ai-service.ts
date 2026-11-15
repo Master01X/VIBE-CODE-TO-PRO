@@ -63,6 +63,7 @@ export interface AiServiceDependencies {
   readonly now: () => number;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly writeAiDiagnostic?: AiDiagnosticWriter;
+  readonly captureResponseShape?: boolean;
   requestTimeoutMs?: number;
 }
 
@@ -132,6 +133,7 @@ export class NvidiaAiService implements AiServicePort {
       top_p: TOP_P,
       max_tokens: MAX_KEY_TEST_OUTPUT_TOKENS,
       stream: false,
+      chat_template_kwargs: { enable_thinking: false },
     };
 
     const estimatedPromptTokens = estimateMessageTokens(request.messages);
@@ -177,6 +179,7 @@ export class NvidiaAiService implements AiServicePort {
         host: NVIDIA_API_HOST,
         path: '/v1/chat/completions',
         model,
+        ...(this.dependencies.captureResponseShape ? { responseShape: result.responseShape } : {}),
       });
       return { status: 'valid', role: input.role };
     } catch (error) {
@@ -198,6 +201,11 @@ export class NvidiaAiService implements AiServicePort {
         host: NVIDIA_API_HOST,
         path: '/v1/chat/completions',
         model,
+        ...(this.dependencies.captureResponseShape &&
+        error instanceof NvidiaInvalidOutputFailure &&
+        error.responseShape !== undefined
+          ? { responseShape: error.responseShape }
+          : {}),
       });
       try {
         if (error instanceof NvidiaFatalFailure) {
