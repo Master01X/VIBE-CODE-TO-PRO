@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 (M0-12 output fixes merged; Settings diagnostics follow-up in progress)
+**Updated:** 2026-11-15 (PR #154 merged; isolated Owner-test app restarted)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `fix/m0-key-diagnostic-ui`, based on main `0deb657`
+**Coordinator worktree:** `docs/handoff-after-154`, based on main `4e61625`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -56,7 +56,8 @@
 - Follow-up work is in progress on `fix/m0-demo-audit-and-output-diagnostics`: diagnostic codes distinguish malformed response shapes; Tutor/Scorer failures get safe local diagnostics; exposure results are categorized and registered worktrees are included; the runner now rejects environment files inside registered worktrees before invoking its reader. Secretlint passes; typecheck and lint pass; the new path guard test passes. Full tests/build and the real-key demo remain to be rerun.
 - PR #152 (`7d6b1ff`) merged the diagnostics/exposure/path-guard follow-up; PR quality and post-merge main CI run `43699021269` passed.
 - PR #153 (`0deb657`) merged the response-shape and invalid-output repairs; 257 tests, typecheck, lint, build, Secretlint, PR checks, and post-merge Windows CI run `43703009124` passed.
-- The Settings diagnostic follow-up is in progress on `fix/m0-key-diagnostic-ui`: it carries a fixed allowlisted diagnostic code through IPC v3, shows the code beside fixed connection-failure text, and labels a saved key separately from a real connection error. It changes no provider requests or key storage.
+- PR #154 (`4e61625`) merged the allowlisted key-test diagnostic code, safe Settings feedback, and corrected key-status badge; 258 tests and all local checks passed, and post-merge Windows CI run `43704131854` passed.
+- The Owner-test app was rebuilt from `4e61625` and restarted with the same isolated profile. No env file or keys were passed to this run.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
@@ -64,8 +65,8 @@
 | Agent                             | Branch/worktree                | Task                                      | State                                                                                                                                  |
 | --------------------------------- | ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2` | X-12 Settings and shared frame            | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main            |
-| Copilot (Lead)                    | `fix/m0-key-diagnostic-ui`     | M0-12b safe Settings diagnostic code      | In progress; 258 tests, typecheck, lint, build, and Secretlint passed. PR and Windows CI pending                                       |
-| Owner app test                    | `test-app`                     | Exercise current green-main desktop build | Running commit `7d6b1ff` with isolated profile `%LOCALAPPDATA%\LearnToVibeCode-owner-test-7d6b1ff`; no demo environment or keys loaded |
+| Copilot (Lead)                    | `docs/handoff-after-154`       | M0-12 demo/gate follow-up                 | Output fixes merged; real-key rerun paused after a Git warning surfaced a repo-local env-file path; file not opened or modified        |
+| Owner app test                    | `test-app`                     | Exercise current green-main desktop build | Running commit `4e61625` with isolated profile `%LOCALAPPDATA%\LearnToVibeCode-owner-test-7d6b1ff`; no demo environment or keys loaded |
 | Unassigned                        | —                              | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                             |
 | Security-review agent (read-only) | repository                     | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                      |
 | Copilot (Lead, post-gate)         | `M1-05a-submit-score`          | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                |
@@ -77,11 +78,11 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **Finish and land the Settings diagnostic follow-up.** Keep the optional diagnostic code allowlisted and provider-text-free; merge only after all checks pass.
-2. **Rerun the authorized demo after merge.** Use only the external env supplied to the opt-in runner; record status/category and response shapes only in local diagnostics.
-3. **Resolve any remaining demo findings and clear M0.** Complete the exposure audit and gate checklist only after every required scenario passes.
-4. **Complete X-12 Settings and shared-frame parity.** OpenCode2 owns the task; keep it independent and do not merge M1 work before the gate passes.
-5. **Implement X-11 Windows installer packaging.** Select/configure a supported solution and verify clean-checkout installer creation, installation, and launch; X-04 confirmed no packaging setup exists.
+1. **Resume the authorized demo and exposure audit only after the repo/worktree env-file safety blocker is resolved.** Never inspect the local env file; the demo runner must use only the authorized external path.
+2. **Complete X-12 Settings and shared-frame parity.** OpenCode2 owns the task; keep it independent and do not merge M1 work before the gate passes.
+3. **Resolve remaining demo findings and clear M0.** Complete the exposure audit and gate checklist only after every required scenario passes.
+4. **Implement and verify X-11 Windows installer packaging.** X-04 found no packaging configuration; test from a clean checkout.
+5. **Continue X-13–X-15 screen parity after X-12.** Keep each screen in a separate PR and do not merge M1 work before the gate passes.
 
 Six independent hardening tasks remain Ready: X-05 through X-08, X-10, and X-11. X-04 is complete. X-12 is In Progress and claimed by OpenCode2; X-13–X-15 are Backlog, each as a separate screen PR after X-12. Existing Cline and OpenCode dispatches were not reassigned.
 
@@ -89,7 +90,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `0deb657`; PR #153's post-merge main CI run `43703009124` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `4e61625`; PR #154's post-merge main CI run `43704131854` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
@@ -104,7 +105,8 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - Main content references weeks 1–9; Week 10–12 PRs remain open. The lesson player has not passed the all-12-week end-to-end gate.
 - X-04 found no installer packaging setup. X-11 must implement packaging and verify creation, installation, and launch before the installer DoD is complete.
 - The original X-03 worktree and M1-05a/M1-05b worktrees were left untouched when claims were reassigned. M1 branches remain substantially behind/diverged from main and cannot be safely rebased while dirty. No M1 work may be integrated or merged before the M0 gate passes.
-- The Owner-test app remains running from `7d6b1ff` in its isolated profile. Do not restart it until the Settings diagnostic PR is merged; rebuild only in the dedicated `test-app` worktree, without loading keys or an env file.
+- The Owner-test app is running from `4e61625` in the dedicated `test-app` worktree with its isolated profile; no env file or keys were passed to the process.
+- A Git/tool warning surfaced a repository-local `.env.demo` path. It was not opened, copied, or modified. Do not run the real-key demo until the local env-file safety requirement is satisfied; never use that file as a credential source.
 
 ## Decision log
 
