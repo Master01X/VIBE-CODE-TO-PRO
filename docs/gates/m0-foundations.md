@@ -5,15 +5,15 @@
 ## Current blockers
 
 - The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
-- No versioned, key-free backup/export path or documented application-log location exists on `main`. M0-11 is blocked on the M0-00c contract decision, so the required local exposure check cannot be completed.
-- The NVIDIA-token Secretlint improvement (X-03) is still in progress. The M0-12 scenario-runner PR is open; it must merge before the full local demo is eligible to run.
+- The versioned key-free backup contract (M0-00c) and atomic database service (M0-11a) are merged. M0-11b's IPC/file/log implementation and M0-11c's Settings controls are not yet merged, so the required local exposure check cannot be completed.
+- The NVIDIA-token Secretlint improvement (X-03) is Ready with no active PR. The M0-12 local demo runner and synthetic scenarios are merged; the real-key demo remains ineligible until M0-11 and X-03 are complete and the exposure audit is done.
 - Therefore the real-key demo is not runnable and the M0 gate cannot pass. This checklist has not been executed.
 
 ## Preconditions
 
 1. The M0 Settings, Tutor, Scorer, and keyless/error flows are implemented and merged to `main`, and their visible controls are connected to the existing main-process IPC services.
-2. A versioned, key-free backup/export path and documented application-log location are available so the local exposure check can be completed without copying key values.
-3. The X-03 NVIDIA-token scan and the M0-12 local demo runner are merged with all required checks green. The runner must fail closed until these prerequisites and the exposure-audit path are ready.
+2. The versioned, key-free backup contract, atomic database service, backup IPC/file operations, Settings controls, and documented application-log location are merged with all required checks green.
+3. The X-03 NVIDIA-token scan and M0-12 local demo runner are merged with all required checks green. Complete the exposure audit before running the demo; the runner must remain fail-closed until these prerequisites are met.
 4. Use a clean Windows profile and a recorded release-candidate commit/version. The demo is authorized by the Owner's delegation; enter keys only through the local app's key-setting path. Never put key values in a ticket, PR, screenshot, terminal command, or this document.
 5. Keep the default finite daily token caps enabled. Do not test image input during this gate: image requests are intentionally rejected while a finite token cap is configured.
 

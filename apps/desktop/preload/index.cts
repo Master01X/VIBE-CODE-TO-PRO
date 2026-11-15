@@ -17,6 +17,10 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('settings:get', request) as Promise<IpcResponse<'settings:get'>>,
   updateSettings: (request: IpcRequest<'settings:update'>) =>
     ipcRenderer.invoke('settings:update', request) as Promise<IpcResponse<'settings:update'>>,
+  exportBackup: (request: IpcRequest<'settings:export'>) =>
+    ipcRenderer.invoke('settings:export', request) as Promise<IpcResponse<'settings:export'>>,
+  importBackup: (request: IpcRequest<'settings:import'>) =>
+    ipcRenderer.invoke('settings:import', request) as Promise<IpcResponse<'settings:import'>>,
   setKey: (request: IpcRequest<'keys:set'>) =>
     ipcRenderer.invoke('keys:set', request) as Promise<IpcResponse<'keys:set'>>,
   removeKey: (request: IpcRequest<'keys:remove'>) =>

@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 07:46 +08 (M0-11a PR #134 opened; quality CI pending)
+**Updated:** 2026-11-15 08:01 +08 (M0-11b implementation and local checks complete; PR preparation)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `Master01X/M0-11a-key-free-backup-service`, rebased onto merged M0-00c commit `e110619`
+**Coordinator worktree:** `Master01X/M0-11b-backup-ipc-log-path`, based on M0-11a merge `04daefb`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -30,20 +30,19 @@
 - Week 11/12 review handoff merged as PR #129 (`e5f6e16`); PR checks and post-merge main CI passed.
 - Post-merge CI status update merged as PR #130 (`845bf34`); main CI run `43631129969` passed.
 - Team handoff and five ready hardening briefs merged as PR #131 (`7dacd98`); post-merge main CI run `43651861290` passed.
-- M0-00c versioned key-free backup contract merged as PR #133 (`e110619`); PR quality check passed. Post-merge main CI run `43654599799` is in progress.
-- Post-merge main CI run `43654599799` passed. M0-11a atomic database backup/restore is open as PR #134; 214 tests, lint, typecheck, build, Secretlint, and whitespace checks pass locally; PR quality CI run `43654885753` is pending.
+- M0-00c versioned key-free backup contract merged as PR #133 (`e110619`); PR quality and post-merge main CI run `43654599799` passed.
+- M0-11a atomic database backup/restore merged as PR #134 (`04daefb`); 214 tests, lint, typecheck, build, Secretlint, PR quality, and post-merge main CI run `43655139294` passed.
 - The latest M0 gate checklist is prepared but not run.
 
 ## In progress
 
-| Agent                     | Branch/worktree                  | Task                                            | State                                                                                                   |
-| ------------------------- | -------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)            | `M0-11a-key-free-backup-service` | M0-11a atomic database backup/restore           | PR #134 open; all local checks pass; quality CI pending                                                 |
-| Copilot (Lead)            | queued after M0-11a              | M0-11b versioned IPC, file operations, log path | Blocked by M0-11a; brief at `tasks/M0-11b-backup-ipc-log-path.md`                                       |
-| Copilot (Lead)            | queued after M0-11b              | M0-11c Settings backup/import UI                | Blocked by M0-11b; brief at `tasks/M0-11c-settings-backup-controls.md`                                  |
-| Copilot (Lead)            | `fix/X-03-nvidia-secret-scan`    | X-03 NVIDIA-token secret scan                   | OpenCode claim stale by commit/PR evidence; reassigned to Lead after M0-11. Existing worktree preserved |
-| Copilot (Lead, post-gate) | `M1-05a-submit-score`            | M1-05a submit/score implementation              | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR   |
-| Copilot (Lead, post-gate) | `M1-05b-score-ui`                | M1-05b score-result UI                          | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR   |
+| Agent                     | Branch/worktree               | Task                                            | State                                                                                                      |
+| ------------------------- | ----------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)            | `M0-11b-backup-ipc-log-path`  | M0-11b versioned IPC, file operations, log path | Claimed 07:52 +08; implementation complete locally; 225 tests, typecheck, lint, build, and Secretlint pass |
+| Copilot (Lead)            | queued after M0-11b           | M0-11c Settings backup/import UI                | Blocked by M0-11b; brief at `tasks/M0-11c-settings-backup-controls.md`                                     |
+| Copilot (Lead)            | `fix/X-03-nvidia-secret-scan` | X-03 NVIDIA-token secret scan                   | OpenCode claim stale by commit/PR evidence; reassigned to Lead after M0-11. Existing worktree preserved    |
+| Copilot (Lead, post-gate) | `M1-05a-submit-score`         | M1-05a submit/score implementation              | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR      |
+| Copilot (Lead, post-gate) | `M1-05b-score-ui`             | M1-05b score-result UI                          | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR      |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -51,19 +50,20 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **M0-11a — Merge atomic database backup/restore.** PR #134 is open; merge only after required checks are green, then confirm post-merge main CI.
-2. **M0-11b — Add versioned IPC, local file operations, and log path.** `tasks/M0-11b-backup-ipc-log-path.md`; begin after M0-11a merges.
-3. **M0-11c — Add Settings backup/import controls.** `tasks/M0-11c-settings-backup-controls.md`; separate UI PR after M0-11b merges.
-4. **X-03 — Complete the NVIDIA-token secret scan.** Reassigned to Lead; preserve the stale worktree and implement from current main after M0-11.
-5. **Exposure audit, then the authorized real-key demo.** Start immediately after X-03 lands; do not start the demo before the export/log and scanner prerequisites are green.
+1. **M0-11b — Add versioned IPC, local file operations, and log path.** Active on `Master01X/M0-11b-backup-ipc-log-path`; follow `tasks/M0-11b-backup-ipc-log-path.md`.
+2. **M0-11c — Add Settings backup/import controls.** `tasks/M0-11c-settings-backup-controls.md`; separate UI PR after M0-11b merges.
+3. **X-03 — Complete the NVIDIA-token secret scan.** Reassigned to Lead; preserve the stale worktree and implement from current main after M0-11.
+4. **Exposure audit, then the authorized real-key demo.** Start immediately after X-03 lands; do not start the demo before the export/log and scanner prerequisites are green.
+5. **Run the M0 gate.** Clear every checklist item after the demo passes; record the report and add key rotation to Pending Owner.
 
 The five independent hardening tasks X-04 through X-08 remain Ready and briefed on the task board, so at least five unblocked tasks stay queued outside the critical path. Lesson PRs are not counted as Ready because their branches need updates/rebases.
 
-M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. PR #133 landed the strict independent backup format v1 without changing IPC v2; post-merge main CI is running on `e110619`. M0-11a database export/import is active in its own stacked branch, with fake-based round-trip and atomic rollback tests. The M0-11 work is split into atomic DB, typed IPC/file/log, and Settings UI PRs to remain small. C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. No lesson PR is ready for review until its branch is refreshed. X-03 and M1-05a/b claims were released and reassigned based on commit timestamps and the absence of matching PRs, not Orca liveness. Their existing dirty worktrees remain untouched. No M1 work may merge before M0 gate clearance.
+M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`); the real-key demo remains fail-closed and has not run. PR #133 landed the strict independent backup format v1 without changing IPC v2; its post-merge CI passed. M0-11a database export/import merged as PR #134 with fake-based round-trip and atomic rollback tests; its post-merge CI passed. M0-11b is active, and M0-11c remains a separate dependent Settings UI PR. C10-01 through C10-05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01 through C11-07 and C12-01 through C12-07 content aligns with the course plan, but the branches need updates/rebases; #60/61 also need targeted content corrections. No lesson PR is ready for review until its branch is refreshed. X-03 and M1-05a/b claims were released and reassigned based on commit timestamps and the absence of matching PRs, not Orca liveness. Their existing dirty worktrees remain untouched. No M1 work may merge before M0 gate clearance.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `e110619`; post-merge Windows CI run `43654599799` passed. PR #134 quality CI is pending. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `04daefb`; post-merge Windows CI run `43655139294` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- M0-11b is implemented on `Master01X/M0-11b-backup-ipc-log-path`; local typecheck, lint, build, Secretlint, and 225 tests pass. No PR is open yet; final review and PR checks remain.
 - PRs #55–#75 remain open and require branch updates/rebases before review; #60/61 also need lesson corrections. No lesson review is presently unblocked.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0 gate remains blocked until the versioned key-free export/log path, X-03 scanner, and exposure audit are complete; the real-key demo has not run.
@@ -71,7 +71,7 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - M0-12 runner foundation PR #123 and scenario PR #125 are merged. PR #125 adds synthetic Tutor/Scorer, usage, and simulated offline/rate-limit pending-score recovery scenarios, with fake-based tests. Post-merge CI passed. Full exposure audit remains blocked on M0-11; the real demo has not run.
 - The Owner confirms the demo keys are available. No agent has accessed the demo environment file or its contents. The demo remains blocked by product prerequisites; only the approved local demo runner may load the file, and it must never display or log key material.
 - `.gitignore` excludes `.env*`; the pre-commit hook runs Secretlint. However, the current Secretlint preset did not detect the synthetic token `nvapi-TEST-000`. X-03 is required before the demo. The dedicated script must also refuse staged `.env*` paths without opening those files.
-- M0-00c's strict backup-file format v1 is merged and independent of IPC v2. M0-11a's typed all-table DB export/import with preflight relationship/score validation and transactional replacement is in PR #134. M0-11b must add file-size checks, safe redaction, IPC, atomic file writing, and the documented log path.
+- M0-00c's strict backup-file format v1 is merged and independent of IPC v2. M0-11a's typed all-table DB export/import with preflight relationship/score validation and transactional replacement merged in #134. M0-11b adds named IPC v2 methods, 50 MiB pre-read checks, recursive key redaction/scan, atomic local writing, import confirmation, and the documented `app.getPath('logs')` path.
 - Main content references weeks 1–9; Week 10–12 PRs remain open. The lesson player has not passed the all-12-week end-to-end gate.
 - X-03, M1-05a, and M1-05b have no recent commits or matching PR activity. Claims are stale and reassigned; dirty worktrees are preserved. M1 branches are substantially behind/diverged from main and cannot be safely rebased while dirty. No M1 work may be integrated or merged before the M0 gate passes.
 
@@ -101,6 +101,7 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 - 2026-11-15 — Add simulated offline and 429 recovery coverage to M0-12 without touching the key file; keep the real-key path fail-closed until every prerequisite is merged and green.
 - 2026-11-15 — Merge M0-12 scenario coverage after local checks and PR checks passed; the runner task remains in progress because the key-free export/log path, X-03 scan, and exposure audit are still blockers.
 - 2026-11-15 — Merge the M0 gate documentation refresh after full local checks and post-merge Windows CI passed; keep remaining M0 security/export blockers unchanged.
+- 2026-11-15 — Merge M0-11a after its PR quality check and post-merge main CI passed; keep backup IPC/file/log work and Settings controls in separate dependent PRs.
 - 2026-11-15 — Request rebases for C10-01 and C10-02 because their branches do not contain current `main`; the content itself matches the course-plan outlines.
 - 2026-11-15 — Request rebases for C10-03 through C10-05 because their branches do not contain current `main`; their lesson content matches the Week 10 plan.
 - 2026-11-15 — Merge handoff/queue update PR #127; keep post-merge CI visible and maintain five unblocked content reviews.
