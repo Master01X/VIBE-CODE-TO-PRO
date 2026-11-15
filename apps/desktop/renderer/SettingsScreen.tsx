@@ -1,4 +1,4 @@
-import { useReducer, type FormEvent } from 'react';
+import { useReducer, useState, type FormEvent } from 'react';
 import type { AiRole } from '@learn-to-vibe-code/shared';
 import {
   initialKeyRoleState,
@@ -13,6 +13,13 @@ import {
 } from './key-settings.js';
 import { SettingsPreferences } from './SettingsPreferences.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
+import {
+  backupStatusIsError,
+  backupStatusMessage,
+  runBackupExport,
+  runBackupImport,
+  type BackupActionStatus,
+} from './settings-backup.js';
 
 const roles: {
   readonly role: AiRole;
@@ -165,6 +172,53 @@ const RoleKeySettings = ({
   );
 };
 
+const SettingsBackup = ({ api }: { readonly api: SettingsScreenApi }) => {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<BackupActionStatus | null>(null);
+
+  const run = async (action: 'export' | 'import'): Promise<void> => {
+    if (busy) return;
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      setStatus(action === 'export' ? await runBackupExport(api) : await runBackupImport(api));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isError = status !== null && backupStatusIsError(status);
+
+  return (
+    <section className="card settings-role" aria-labelledby="settings-backup-title">
+      <header className="settings-role-heading">
+        <div>
+          <h3 id="settings-backup-title">Local backup</h3>
+          <p className="mu sm">Export or restore saved learning data on this device.</p>
+        </div>
+      </header>
+      <div className="settings-key-actions">
+        <button type="button" className="bt pr" disabled={busy} onClick={() => void run('export')}>
+          {busy ? 'Working…' : 'Export backup'}
+        </button>
+        <button type="button" className="bt" disabled={busy} onClick={() => void run('import')}>
+          Import backup
+        </button>
+      </div>
+      {status !== null && (
+        <p
+          className={`settings-key-feedback${isError ? ' settings-preferences-error' : ''}`}
+          role={isError ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {backupStatusMessage(status)}
+        </p>
+      )}
+    </section>
+  );
+};
+
 export const SettingsScreen = ({ api }: { readonly api: SettingsScreenApi }) => (
   <div className="settings-screen">
     <header className="settings-intro">
@@ -175,6 +229,7 @@ export const SettingsScreen = ({ api }: { readonly api: SettingsScreenApi }) => 
       <p className="mu sm">Connection tests count toward your usage limits.</p>
     </header>
     <SettingsPreferences api={api} />
+    <SettingsBackup api={api} />
     {roles.map((entry) => (
       <RoleKeySettings key={entry.role} api={api} {...entry} />
     ))}
