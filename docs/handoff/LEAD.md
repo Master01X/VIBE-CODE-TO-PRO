@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 (X-04 reassigned to Lead after stale claim; main green)
+**Updated:** 2026-11-15 (PR #144 merged; X-04 verification complete; X-11 queued)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/x04-stale-reassignment`, based on green main `236ec60`
+**Coordinator worktree:** `docs/x04-complete-installer-followup`, based on green main `94b4baf`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -41,17 +41,18 @@
 - The authorized demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. Retry when the configured path is available.
 - Post-merge handoff/status PR #141 (`47ed37b`) passed PR CI and post-merge main CI run `43680661675`.
 - X-04 queue update merged as PR #142 (`236ec60`); post-merge main CI run `43681116511` passed.
+- X-04 evidence merged as PR #144 (`94b4baf`); PR quality and post-merge main CI run `43687585754` passed. Frozen install and development build passed; no packaging configuration/dependency/script exists, so installer creation/install/launch remain unverified. Added X-11 to implement and verify packaging.
 - The latest M0 gate checklist is prepared but not run.
 
 ## In progress
 
-| Agent                             | Branch/worktree                           | Task                                      | State                                                                                                                         |
-| --------------------------------- | ----------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)                    | `m0-12-runtime-exposure-audit`            | M0-12 local demo execution                | Runtime audit merged; approved demo blocked because keys are unavailable to the script; retry later                           |
-| Copilot (Lead)                    | `x04-windows-installer-verification-lead` | X-04 clean Windows installer verification | Reassigned 2026-11-15 14:42 +08 after stale OpenCode claim; no branch commit/PR; worker stopped at screenshot permission gate |
-| Security-review agent (read-only) | repository                                | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                             |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                     | M1-05a submit/score implementation        | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR                         |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                         | M1-05b score-result UI                    | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR                         |
+| Agent                             | Branch/worktree                           | Task                                      | State                                                                                                     |
+| --------------------------------- | ----------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)                    | `m0-12-runtime-exposure-audit`            | M0-12 local demo execution                | Runtime audit merged; approved demo blocked because keys are unavailable to the script; retry later      |
+| Unassigned                        | —                                         | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task |
+| Security-review agent (read-only) | repository                                | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed         |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                     | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                   |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                         | M1-05b score-result UI                    | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                   |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -59,13 +60,13 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **Complete X-04 installer verification.** Identify the existing packaging command and record clean-checkout install/build/installer/install/start evidence or the exact blocker.
-2. **Retry the authorized real-key demo when its configured env path is available.** Retry every 30 minutes while active; never inspect or ask for the file/path.
-3. **Run the M0 gate.** Clear every checklist item after the demo passes; record the report and add key rotation to Pending Owner.
+1. **Implement X-11 Windows installer packaging.** Select/configure a supported solution and verify clean-checkout installer creation, installation, and launch; X-04 confirmed no packaging setup exists.
+2. **Retry the authorized real-key demo when its configured env path is available.** Never inspect or ask for the file/path; on unavailable keys record the blocker and continue other tasks.
+3. **Run the M0 gate after the full demo passes.** Clear every checklist item, record the report, and add key rotation to Pending Owner.
 4. **Verify all 12 lesson weeks end-to-end.** Use the lesson player and record load/play evidence without merging M1 work before M0 passes.
-5. **Complete remaining readiness checks.** Verify installer packaging, accessibility, and docs; continue hardening after the gate.
+5. **Complete X-05 run/test/build documentation.** Record verified commands and explicitly label packaging steps until X-11 passes.
 
-Five independent hardening tasks remain Ready: X-05 through X-08 and X-10. X-04 is claimed by the Lead; lesson PRs are not counted as Ready because their branches need updates/rebases.
+Six independent hardening tasks remain Ready: X-05 through X-08, X-10, and X-11. X-04 is complete; lesson PRs are not counted as Ready because their branches need updates/rebases.
 
 M0-08a and M0-11 are complete. M0-12 synthetic scenarios merged as PR #125 (`c942bf5`); runtime exposure comparison and the dedicated Electron launch mode merged as PR #140 (`007afb9`). PR CI and post-merge main CI run `43680146205` passed. The approved demo was attempted and returned `Demo blocked: keys not available`; no env file or key was accessed. Retry when the configured path is available; continue X-04 and other unblocked work meanwhile. PR #133 landed strict backup format v1 without changing IPC v2; M0-11a–c merged as PRs #134–#136. X-03 merged as #138 and PR #139 refreshed status after the X-09 source review; main CI was green at `4df79a3` (`43677976440`). The review found no vulnerabilities in the reviewed M0/X-03 source but excluded actual keys, the designated environment file, Git history, and provider traffic. The runtime comparison does not open environment files and emits only a pass/fail result. C10-01–05 reviews passed with rebase requests; C10-06 needs simulated Git history and C10-07 needs the project-rules checklist deliverable explicit. C11-01–07 and C12-01–07 align with the course plan, but branches need updates/rebases; #60/61 need targeted content corrections. The original dirty X-03 and stale M1-05a/b worktrees remain untouched; no M1 work may merge before M0 clears.
 
@@ -84,6 +85,7 @@ M0-08a and M0-11 are complete. M0-12 synthetic scenarios merged as PR #125 (`c94
 - `.gitignore` excludes `.env*`; the pre-commit hook preserves Secretlint and now rejects recognizable long `nvapi-` tokens from staged index blobs. It rejects staged `.env*` paths without reading their content; short documentation placeholders remain allowed. X-03 has merged.
 - M0-00c's strict backup-file format v1 is merged and independent of IPC v2. M0-11a typed all-table DB backup merged in #134; M0-11b named IPC, safe local file handling, 50 MiB cap, secret scanning, and log path merged in #135; M0-11c Settings UI merged in #136.
 - Main content references weeks 1–9; Week 10–12 PRs remain open. The lesson player has not passed the all-12-week end-to-end gate.
+- X-04 found no installer packaging setup. X-11 must implement packaging and verify creation, installation, and launch before the installer DoD is complete.
 - The original X-03 worktree and M1-05a/M1-05b worktrees were left untouched when claims were reassigned. M1 branches remain substantially behind/diverged from main and cannot be safely rebased while dirty. No M1 work may be integrated or merged before the M0 gate passes.
 
 ## Decision log
@@ -140,6 +142,8 @@ M0-08a and M0-11 are complete. M0-12 synthetic scenarios merged as PR #125 (`c94
 - 2026-11-15 — Keep the Node CLI wrapper separate from Electron: direct Node execution has no Electron APIs; launch the built app in a dedicated demo mode and allowlist child output so the key file is read only inside the authorized demo entry.
 - 2026-11-15 — Merge M0-12 PR #140 after PR CI passed; confirm post-merge main CI run `43680146205` passed. Record the approved demo as blocked because keys were unavailable to the script; do not inspect or request the env file.
 - 2026-11-15 — Assign X-04 to OpenCode and add X-10 from the Definition of Done to maintain five Ready tasks. Reassign X-04 to the Lead after 79 minutes without branch commits or a PR; stop the worker blocked at the screenshot permission gate and preserve its worktree.
+- 2026-11-15 — Close X-04 as verification-complete after PR #144; the clean development build does not prove installer readiness, so create separate X-11 for packaging implementation and end-to-end installer verification.
+- 2026-11-15 — Confirm PR #144 post-merge main CI run `43687585754` passed; main is green at `94b4baf`.
 
 ## Pending Owner
 
@@ -162,9 +166,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `236ec60`; post-merge main CI run `43681116511` passed. No installer has been confirmed.
-2. **Merged/open/blocked:** PRs #133–#142 completed the M0 backup contract, DB service, IPC/file/log path, Settings UI, X-03 scanner, X-09 source-review status, M0-12 runtime audit, current gate handoff, and X-04 claim/queue update. The authorized real-key demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. X-04 is reassigned to the Lead; X-05–X-08 and X-10 remain Ready. PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. M1-05a/05b remain reassigned post-gate; dirty branches are preserved and unmerged.
+1. **Main and installer:** `origin/main` at `94b4baf`; post-merge main CI run `43687585754` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
+2. **Merged/open/blocked:** PRs #133–#144 completed the M0 backup contract, DB service, IPC/file/log path, Settings UI, X-03 scanner, X-09 source-review status, M0-12 runtime audit, current gate handoff, and X-04 packaging investigation. The authorized real-key demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. X-05–X-08, X-10, and X-11 are Ready. PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. M1-05a/05b remain reassigned post-gate; dirty branches are preserved and unmerged.
 3. **Pending Owner:** after a successful demo rotate/revoke both demo keys; review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement.
 5. **Known risks:** The real-key demo is blocked because keys were unavailable to the script; installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. Stale dirty branches need safe preservation/rebase; PRs #55–#75 require updates/rebase; #60/61 need lesson corrections.
-6. **Run/test/package:** from a clean checkout, use the repository's verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. Installer commands and installation remain unverified; X-04/X-05 track packaging verification and accurate instructions. Real demo is local opt-in only and must never run in CI.
+6. **Run/test/package:** from a clean checkout, use the repository's verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. X-04 evidence is `docs/audits/windows-installer.md`; no installer command exists yet. X-11 tracks configuration and installation verification. Real demo is local opt-in only and must never run in CI.
