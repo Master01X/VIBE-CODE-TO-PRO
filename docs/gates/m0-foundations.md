@@ -1,19 +1,19 @@
 # M0 Foundations Owner Gate
 
-**Status:** Prepared, not run. The gate is blocked on the current `main`; do not enter real keys or start M1 until the prerequisites below are implemented.
+**Status:** Prepared, not run. M0-11 and X-03 are merged and green; the source exposure review found no vulnerabilities. The gate remains blocked until the runtime leak comparison and authorized demo pass.
 
 ## Current blockers
 
 - The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
-- The versioned key-free backup contract (M0-00c) and atomic database service (M0-11a) are merged. M0-11b's IPC/file/log implementation and M0-11c's Settings controls are not yet merged, so the required local exposure check cannot be completed.
-- The NVIDIA-token Secretlint improvement (X-03) is Ready with no active PR. The M0-12 local demo runner and synthetic scenarios are merged; the real-key demo remains ineligible until M0-11 and X-03 are complete and the exposure audit is done.
-- Therefore the real-key demo is not runnable and the M0 gate cannot pass. This checklist has not been executed.
+- M0-00c and all three M0-11 slices (#134–#136), including the documented log path, are merged with passing CI.
+- X-03 is merged as #138 and post-merge CI passed. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; it did not inspect environment files, actual keys, Git history, or provider traffic.
+- The M0-12 demo runner is merged, but its prerequisite flags and runtime `exposureAudit` scenario are intentionally fail-closed. Implement and verify the runtime comparison before the real-key demo. This checklist has not been executed.
 
 ## Preconditions
 
 1. The M0 Settings, Tutor, Scorer, and keyless/error flows are implemented and merged to `main`, and their visible controls are connected to the existing main-process IPC services.
 2. The versioned, key-free backup contract, atomic database service, backup IPC/file operations, Settings controls, and documented application-log location are merged with all required checks green.
-3. The X-03 NVIDIA-token scan and M0-12 local demo runner are merged with all required checks green. Complete the exposure audit before running the demo; the runner must remain fail-closed until these prerequisites are met.
+3. The X-03 NVIDIA-token scan and M0-12 local demo runner are merged with all required checks green. The read-only source review is complete; the runner's runtime leak comparison must pass before continuing.
 4. Use a clean Windows profile and a recorded release-candidate commit/version. The demo is authorized by the Owner's delegation; enter keys only through the local app's key-setting path. Never put key values in a ticket, PR, screenshot, terminal command, or this document.
 5. Keep the default finite daily token caps enabled. Do not test image input during this gate: image requests are intentionally rejected while a finite token cap is configured.
 

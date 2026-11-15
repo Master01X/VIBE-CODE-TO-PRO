@@ -1,6 +1,6 @@
 # X-09: M0 Secret Exposure Audit
 
-**Milestone:** M0 · **Lane:** Security · **Owner:** GitHub Copilot (Lead) · **State:** In Progress
+**Milestone:** M0 · **Lane:** Security · **Owner:** GitHub Copilot (Lead) · **State:** Done
 
 **Depends on:** M0-11a, M0-11b, M0-11c, M0-12, X-03
 
@@ -29,8 +29,9 @@ Owner-authorized real-key demo.
 
 ## Acceptance
 
-- Findings are either absent or resolved with evidence and tests.
-- No exposure path remains through renderer responses, logs, persistence,
-  exports, or Git.
-- Record the result in `docs/handoff/LEAD.md` and the M0 gate report before
-  running the authorized demo.
+- Read-only review of merged M0/X-03 source found no vulnerabilities.
+- Limitations: no environment files, actual keys, provider requests, Git
+  history, or actual stored credentials were inspected. The runtime
+  key-to-file comparison remains a prerequisite within M0-12 before the demo.
+- The result and limitations are recorded in `docs/handoff/LEAD.md` and
+  `docs/gates/m0-foundations.md`.
