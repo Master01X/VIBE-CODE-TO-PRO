@@ -37,7 +37,7 @@ describe('app frame interactions', () => {
     expect(transitionFrame(tutorOpen, { type: 'set-narrow', narrow: false }).openPane).toBeNull();
   });
 
-  it('maps Ctrl+B and Ctrl+J while leaving modified and editable shortcuts alone', () => {
+  it('maps Ctrl+K from inputs and Ctrl+B/J outside editable controls', () => {
     const shortcut = (key: string) => ({
       key,
       ctrlKey: true,
@@ -46,6 +46,9 @@ describe('app frame interactions', () => {
       targetIsEditable: false,
     });
 
+    expect(shortcutAction({ ...shortcut('k'), targetIsEditable: true })).toEqual({
+      type: 'toggle-command-palette',
+    });
     expect(shortcutAction(shortcut('b'))).toEqual({ type: 'toggle-pane', pane: 'brief' });
     expect(shortcutAction(shortcut('J'))).toEqual({ type: 'toggle-pane', pane: 'tutor' });
     expect(shortcutAction({ ...shortcut('b'), targetIsEditable: true })).toBeNull();
@@ -60,5 +63,24 @@ describe('app frame interactions', () => {
     });
     expect(selected.activeNavigation).toBe('settings');
     expect(selected.openPane).toBeNull();
+  });
+
+  it('closes the palette when selecting a screen, toggling a pane, or dismissing it', () => {
+    const paletteOpen = transitionFrame(initialFrameState, {
+      type: 'toggle-command-palette',
+    });
+    expect(paletteOpen.commandPaletteOpen).toBe(true);
+
+    const selected = transitionFrame(paletteOpen, {
+      type: 'select-navigation',
+      item: 'settings',
+    });
+    expect(selected.commandPaletteOpen).toBe(false);
+    expect(
+      transitionFrame(paletteOpen, { type: 'toggle-pane', pane: 'brief' }).commandPaletteOpen,
+    ).toBe(false);
+    expect(transitionFrame(paletteOpen, { type: 'dismiss-overlay' }).commandPaletteOpen).toBe(
+      false,
+    );
   });
 });

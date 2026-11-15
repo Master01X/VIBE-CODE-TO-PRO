@@ -29,6 +29,7 @@ interface AppFrameProps {
   keyStatuses: Record<AiRole, KeyStatusSummary>;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
+  onToggleCommandPalette: (trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
   rootRef?: RefObject<HTMLDivElement | null>;
 }
@@ -96,6 +97,157 @@ const StatusChip = ({ role, status }: { role: 'Tutor' | 'Scorer'; status: KeySta
   </span>
 );
 
+interface PaletteEntry {
+  group: 'Screens' | 'Actions';
+  label: string;
+  shortcut?: string;
+  run: () => void;
+}
+
+const CommandPalette = ({
+  activeNavigation,
+  onSelectNavigation,
+  onTogglePane,
+  onDismiss,
+}: {
+  activeNavigation: NavigationItem;
+  onSelectNavigation: (item: NavigationItem) => void;
+  onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
+  onDismiss: () => void;
+}) => {
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const entries: PaletteEntry[] = [
+    ...navigation.map((entry) => ({
+      group: 'Screens' as const,
+      label: entry.label,
+      run: () => onSelectNavigation(entry.item),
+    })),
+    ...(activeNavigation === 'workspace'
+      ? [
+          {
+            group: 'Actions' as const,
+            label: 'Toggle Brief pane',
+            shortcut: 'Ctrl B',
+            run: () => {
+              const trigger = document.getElementById('palBtn');
+              if (trigger) onTogglePane('brief', trigger);
+            },
+          },
+          {
+            group: 'Actions' as const,
+            label: 'Toggle Tutor pane',
+            shortcut: 'Ctrl J',
+            run: () => {
+              const trigger = document.getElementById('palBtn');
+              if (trigger) onTogglePane('tutor', trigger);
+            },
+          },
+        ]
+      : []),
+  ];
+  const filteredEntries = entries.filter((entry) =>
+    entry.label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => setSelectedIndex(0), [query]);
+
+  const runSelected = (): void => {
+    const entry = filteredEntries[selectedIndex];
+    if (entry) {
+      entry.run();
+      if (entry.group === 'Screens') onDismiss();
+    }
+  };
+
+  const groups = Array.from(new Set(filteredEntries.map((entry) => entry.group)));
+  let visibleIndex = -1;
+
+  return (
+    <div
+      id="pal"
+      className="on"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onDismiss();
+      }}
+    >
+      <div className="palbox" role="dialog" aria-modal="true" aria-label="Command palette">
+        <input
+          ref={inputRef}
+          id="palIn"
+          className="in"
+          type="search"
+          value={query}
+          placeholder="Search screens and tools"
+          aria-label="Search screens and tools"
+          aria-controls="palList"
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              onDismiss();
+            } else if (event.key === 'ArrowDown' && filteredEntries.length > 0) {
+              event.preventDefault();
+              setSelectedIndex((index) => (index + 1) % filteredEntries.length);
+            } else if (event.key === 'ArrowUp' && filteredEntries.length > 0) {
+              event.preventDefault();
+              setSelectedIndex(
+                (index) => (index - 1 + filteredEntries.length) % filteredEntries.length,
+              );
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              runSelected();
+            }
+          }}
+        />
+        <div id="palList" role="listbox" aria-label="Screens and actions">
+          {groups.length === 0 ? (
+            <p className="mu sm" role="status">
+              No matching screens or actions.
+            </p>
+          ) : (
+            groups.map((group) => (
+              <div key={group}>
+                <div className="pg">{group}</div>
+                {filteredEntries
+                  .filter((entry) => entry.group === group)
+                  .map((entry) => {
+                    visibleIndex += 1;
+                    const index = visibleIndex;
+                    const selected = index === selectedIndex;
+                    return (
+                      <button
+                        key={`${entry.group}-${entry.label}`}
+                        type="button"
+                        className={`pi${selected ? ' sel' : ''}`}
+                        role="option"
+                        aria-selected={selected}
+                        onMouseEnter={() => setSelectedIndex(index)}
+                        onClick={() => {
+                          entry.run();
+                          if (entry.group === 'Screens') onDismiss();
+                        }}
+                      >
+                        <span className="sp">{entry.label}</span>
+                        {entry.shortcut && <span className="kb">{entry.shortcut}</span>}
+                      </button>
+                    );
+                  })}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AppFrame = ({
   state,
   version,
@@ -105,6 +257,7 @@ const AppFrame = ({
   keyStatuses,
   onSelectNavigation,
   onTogglePane,
+  onToggleCommandPalette,
   onDismissOverlay,
   rootRef,
 }: AppFrameProps) => {
@@ -146,7 +299,7 @@ const AppFrame = ({
 
   return (
     <div className="app" id="shell" ref={rootRef}>
-      <header className="top" inert={modalPane !== null}>
+      <header className="top" inert={modalPane !== null || state.commandPaletteOpen}>
         <button
           className="ri menubtn"
           id="menuBtn"
@@ -184,12 +337,13 @@ const AppFrame = ({
           className="bt"
           id="palBtn"
           type="button"
-          disabled
           aria-label="Search screens and tools"
+          aria-haspopup="dialog"
+          aria-expanded={state.commandPaletteOpen}
+          onClick={(event) => onToggleCommandPalette(event.currentTarget)}
         >
           Search <span className="lg">screens and tools</span> <span className="kb">Ctrl K</span>
         </button>
-        <span className="tag lock">Coming later</span>
         {selectedIsWorkspace && (
           <div className="r">
             <PaneToggle pane="brief" expanded={briefVisible} onToggle={onTogglePane} />
@@ -199,7 +353,11 @@ const AppFrame = ({
       </header>
 
       <div className="mid">
-        <aside id="side" aria-label="Side menu" inert={modalPane !== null}>
+        <aside
+          id="side"
+          aria-label="Side menu"
+          inert={modalPane !== null || state.commandPaletteOpen}
+        >
           <nav id="rail" aria-label="Main sections">
             {navigation.map((entry) => (
               <button
@@ -275,11 +433,15 @@ const AppFrame = ({
               </svg>
               <span className="mu">Collapse to icons</span>
             </button>
-            <button className="bt" type="button" id="sideSearch" disabled>
+            <button
+              className="bt"
+              type="button"
+              id="sideSearch"
+              onClick={(event) => onToggleCommandPalette(event.currentTarget)}
+            >
               <span className="mu">Jump to…</span>
               <span className="kb">Ctrl K</span>
             </button>
-            <span className="tag lock">Coming later</span>
           </div>
           <nav id="sideNav" aria-label="All screens">
             <div className="sg">Main</div>
@@ -309,7 +471,11 @@ const AppFrame = ({
           </div>
         </aside>
         <div id="scrim" aria-hidden="true" onClick={() => setMenuOpen(false)} />
-        <main id="stage" aria-label={`${title} screen`} inert={modalPane !== null}>
+        <main
+          id="stage"
+          aria-label={`${title} screen`}
+          inert={modalPane !== null || state.commandPaletteOpen}
+        >
           {selectedIsWorkspace ? (
             <section className="view" id="v-home" aria-label="Workspace">
               <div className={`lesson bd${briefVisible ? '' : ' nobrief'}`} data-pane={lessonPane}>
@@ -455,7 +621,7 @@ const AppFrame = ({
         </main>
       </div>
 
-      <footer className="sbar" aria-label="Application status">
+      <footer className="sbar" aria-label="Application status" inert={state.commandPaletteOpen}>
         <span className="r">
           <span className="dot ok" aria-hidden="true" />
           Local desktop
@@ -487,6 +653,14 @@ const AppFrame = ({
           </button>
         ))}
       </nav>
+      {state.commandPaletteOpen && (
+        <CommandPalette
+          activeNavigation={state.activeNavigation}
+          onSelectNavigation={selectNavigation}
+          onTogglePane={onTogglePane}
+          onDismiss={onDismissOverlay}
+        />
+      )}
     </div>
   );
 };
@@ -538,6 +712,11 @@ export const App = () => {
     panel?.querySelector<HTMLElement>('.bt')?.focus();
   }, [frameState.narrow, frameState.openPane]);
 
+  useEffect(() => {
+    if (!frameState.commandPaletteOpen) return;
+    rootRef.current?.querySelector<HTMLInputElement>('#palIn')?.focus();
+  }, [frameState.commandPaletteOpen]);
+
   const dismissOverlay = (): void => {
     dispatch({ type: 'dismiss-overlay' });
     window.setTimeout(() => focusTrigger.current?.focus(), 0);
@@ -553,16 +732,30 @@ export const App = () => {
     dispatch({ type: 'toggle-pane', pane });
   };
 
+  const toggleCommandPalette = (trigger: HTMLElement): void => {
+    if (frameState.commandPaletteOpen) {
+      dismissOverlay();
+      return;
+    }
+
+    focusTrigger.current = trigger;
+    dispatch({ type: 'toggle-command-palette' });
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && frameState.narrow && frameState.openPane !== null) {
+      if (
+        event.key === 'Escape' &&
+        (frameState.commandPaletteOpen || (frameState.narrow && frameState.openPane !== null))
+      ) {
         event.preventDefault();
         dismissOverlay();
         return;
       }
 
-      const dialogSelector =
-        frameState.narrow && frameState.openPane !== null
+      const dialogSelector = frameState.commandPaletteOpen
+        ? '#pal'
+        : frameState.narrow && frameState.openPane !== null
           ? frameState.openPane === 'brief'
             ? '#brief-panel'
             : '#tutor-panel'
@@ -602,6 +795,16 @@ export const App = () => {
       }
 
       event.preventDefault();
+      if (action.type === 'toggle-command-palette') {
+        if (frameState.commandPaletteOpen) {
+          dismissOverlay();
+        } else {
+          focusTrigger.current = rootRef.current?.querySelector<HTMLElement>('#palBtn') ?? null;
+          dispatch(action);
+        }
+        return;
+      }
+
       if (frameState.narrow && action.type === 'toggle-pane') {
         const selector = `[aria-controls="${action.pane}-panel"]`;
         const currentTrigger =
@@ -617,7 +820,12 @@ export const App = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [frameState.activeNavigation, frameState.narrow, frameState.openPane]);
+  }, [
+    frameState.activeNavigation,
+    frameState.commandPaletteOpen,
+    frameState.narrow,
+    frameState.openPane,
+  ]);
 
   return (
     <AppFrame
@@ -629,6 +837,7 @@ export const App = () => {
       keyStatuses={keyStatuses}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}
+      onToggleCommandPalette={toggleCommandPalette}
       onDismissOverlay={dismissOverlay}
       rootRef={rootRef}
     />

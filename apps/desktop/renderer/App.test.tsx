@@ -61,6 +61,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
       keyStatuses={initialKeyStatuses}
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
+      onToggleCommandPalette={vi.fn()}
       onDismissOverlay={vi.fn()}
     />,
   );
@@ -75,7 +76,7 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Tutor Not checked');
     expect(markup).toContain('Scorer Not checked');
     expect(markup).toContain('aria-label="Search screens and tools"');
-    expect(markup).toContain('Coming later');
+    expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain('Ctrl K');
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('Version 0.1.0');
@@ -135,5 +136,14 @@ describe('app frame presentation', () => {
     expect(markup).toContain('role="dialog"');
     expect(markup).toContain('aria-modal="true"');
     expect(markup.match(/aria-label="Close Brief pane"/g)).toHaveLength(2);
+  });
+
+  it('renders the command palette with screen and workspace actions', () => {
+    const markup = renderFrame({ ...initialFrameState, commandPaletteOpen: true });
+
+    expect(markup).toContain('aria-label="Command palette"');
+    expect(markup).toContain('role="listbox" aria-label="Screens and actions"');
+    expect(markup).toContain('Workspace');
+    expect(markup).toContain('Toggle Brief pane');
   });
 });
