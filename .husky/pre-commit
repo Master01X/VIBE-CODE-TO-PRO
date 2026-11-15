@@ -1,1 +1,2 @@
+node apps/desktop/scripts/check-staged-secrets.mjs || exit 1
 corepack pnpm secret:scan
