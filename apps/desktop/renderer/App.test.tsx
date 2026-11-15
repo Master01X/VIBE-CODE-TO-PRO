@@ -25,6 +25,12 @@ const unusedSettingsApi: SettingsScreenApi = {
   getUsage: async () => {
     throw new Error('Unexpected usage API call.');
   },
+  exportBackup: async () => {
+    throw new Error('Unexpected backup API call.');
+  },
+  importBackup: async () => {
+    throw new Error('Unexpected backup API call.');
+  },
 };
 
 const unusedScorerApi: ScorerTestApi = {

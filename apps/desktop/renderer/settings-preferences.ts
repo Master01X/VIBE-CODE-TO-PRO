@@ -12,7 +12,8 @@ export type SettingsPreferencesApi = Pick<
   PreloadApi,
   'getSettings' | 'updateSettings' | 'getUsage'
 >;
-export type SettingsScreenApi = KeySettingsApi & SettingsPreferencesApi;
+export type SettingsBackupApi = Pick<PreloadApi, 'exportBackup' | 'importBackup'>;
+export type SettingsScreenApi = KeySettingsApi & SettingsPreferencesApi & SettingsBackupApi;
 
 export interface SettingsPreferencesData {
   readonly settings: AiSettings;

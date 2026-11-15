@@ -26,6 +26,8 @@ const createApi = () =>
     getSettings: vi.fn<SettingsScreenApi['getSettings']>(),
     updateSettings: vi.fn<SettingsScreenApi['updateSettings']>(),
     getUsage: vi.fn<SettingsScreenApi['getUsage']>(),
+    exportBackup: vi.fn<SettingsScreenApi['exportBackup']>(),
+    importBackup: vi.fn<SettingsScreenApi['importBackup']>(),
   }) satisfies SettingsScreenApi;
 
 const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
@@ -38,6 +40,9 @@ describe('SettingsScreen', () => {
     const markup = renderToStaticMarkup(<SettingsScreen api={createApi()} />);
 
     expect(markup).toContain('AI connections');
+    expect(markup).toContain('Local backup');
+    expect(markup).toContain('Export backup');
+    expect(markup).toContain('Import backup');
     expect(markup).toContain('Models, usage, and limits');
     expect(markup).toContain('Loading models and usage…');
     expect(markup).toContain('Tutor API key');
