@@ -8,7 +8,9 @@ Copilot owns the complete 22-view prototype UI, including the shared frame and
 X-12 Settings. The Owner superseded Cline's prior UI claims; do not duplicate
 or edit prototype UI, renderer, or CSS files. Cline and OpenCode are assigned
 non-UI work through the task board: X-11 installer packaging and the M0-12
-demo/exposure chain. Cline's existing `err.txt` and `out.txt` must remain
+demo/exposure chain. Cline's M1-05a review and OpenCode's X-03 dispatch remain
+unsettled (liveness unknown); next-task handoffs were sent. Preserve both.
+Cline's existing `err.txt` and `out.txt` must remain
 untouched and be included in the next read-only exposure audit. Never open,
 edit, print, or copy their contents.
 
