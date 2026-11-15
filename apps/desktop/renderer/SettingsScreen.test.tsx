@@ -39,21 +39,27 @@ const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
 
 describe('SettingsScreen', () => {
   it('renders independent, labeled Tutor and Scorer key controls', () => {
-    const markup = renderToStaticMarkup(<SettingsScreen api={createApi()} />);
+    const markup = renderToStaticMarkup(
+      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} />,
+    );
 
-    expect(markup).toContain('AI connections');
+    expect(markup).toContain('Settings sections');
+    expect(markup).toContain('AI keys');
+    expect(markup).toContain('Models');
+    expect(markup).toContain('Appearance and accessibility');
     expect(markup).toContain('Local backup');
     expect(markup).toContain('Export backup');
     expect(markup).toContain('Import backup');
-    expect(markup).toContain('Models, usage, and limits');
     expect(markup).toContain('Loading models and usage…');
     expect(markup).toContain('Tutor API key');
     expect(markup).toContain('Scorer API key');
     expect(markup.match(/type="password"/g)).toHaveLength(2);
     expect(markup).toContain('Test connection');
-    expect(markup).toContain('Remove key');
+    expect(markup).toContain('Remove');
     expect(markup.match(/Not checked/g)).toHaveLength(2);
     expect(markup).toContain('Connection tests count toward your usage limits.');
+    expect(markup).toContain('Stored with Windows protection.');
+    expect(markup).toContain('Coming later');
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {

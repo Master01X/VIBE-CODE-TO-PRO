@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FocusEvent, type FormEvent } from 'react';
 import {
   AI_MODEL_OPTIONS,
   type AiRole,
@@ -24,6 +24,8 @@ interface RolePreferencesProps {
   readonly settings: AiSettings;
   readonly usage: UsageMeter;
   readonly saving: boolean;
+  readonly helpOpen: boolean;
+  readonly onToggleHelp: () => void;
   readonly onSave: (update: SettingsUpdateRequest) => Promise<boolean>;
 }
 
@@ -32,6 +34,8 @@ export const SettingsRolePreferences = ({
   settings,
   usage,
   saving,
+  helpOpen,
+  onToggleHelp,
   onSave,
 }: RolePreferencesProps) => {
   const [modelId, setModelId] = useState(settings.models[role]);
@@ -39,6 +43,7 @@ export const SettingsRolePreferences = ({
     usageLimitDraft(settings.usageLimits[role]),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const modelListId = `${role}-supported-models`;
   const roleUsage = usage.byRole[role];
   const roleLimits = settings.usageLimits[role];
@@ -56,13 +61,20 @@ export const SettingsRolePreferences = ({
     });
   }, [role, savedModel, savedDailyRequestCap, savedDailyTokenCap, savedPerMinuteRequestLimit]);
 
+  useEffect(() => {
+    if (saveMessage === null) return;
+    const timeout = window.setTimeout(() => setSaveMessage(null), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [saveMessage]);
+
   const updateLimit = (field: keyof UsageLimitDraft, value: string): void => {
     setLimits((current) => ({ ...current, [field]: value }));
     setValidationError(null);
+    setSaveMessage(null);
   };
 
-  const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
+  const save = async (): Promise<void> => {
+    if (saving) return;
     const model = modelId.trim();
     if (model.length === 0 || model.length > 200) {
       setValidationError('Enter a model ID between 1 and 200 characters.');
@@ -77,122 +89,171 @@ export const SettingsRolePreferences = ({
       return;
     }
 
+    const savedLimits = usageLimitDraft(roleLimits);
+    const hasChanges =
+      model !== savedModel ||
+      limits.dailyRequestCap.trim() !== savedLimits.dailyRequestCap ||
+      limits.dailyTokenCap.trim() !== savedLimits.dailyTokenCap ||
+      limits.perMinuteRequestLimit.trim() !== savedLimits.perMinuteRequestLimit;
+    if (!hasChanges) return;
+
     setValidationError(null);
-    await onSave({
+    setSaveMessage(null);
+    const saved = await onSave({
       models: { [role]: model },
       usageLimits: { [role]: parsedLimits.limits },
     });
+    if (saved) setSaveMessage('Saved');
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    void save();
+  };
+
+  const saveOnBlur = (event: FocusEvent<HTMLFormElement>): void => {
+    const nextTarget = event.relatedTarget;
+    if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+      void save();
+    }
   };
 
   return (
-    <section
-      className="card settings-role settings-preferences-role"
-      aria-labelledby={`${role}-model-title`}
-    >
-      <header className="settings-role-heading">
-        <div>
-          <h3 id={`${role}-model-title`}>{roleLabels[role]}</h3>
-          <p className="mu sm">{role === 'tutor' ? 'Learning guidance' : 'Submission feedback'}</p>
-        </div>
-      </header>
-
-      <form className="settings-preferences-form" onSubmit={(event) => void save(event)}>
-        <label htmlFor={`${role}-model`}>Model ID</label>
-        <input
-          id={`${role}-model`}
-          className="in"
-          type="text"
-          list={modelListId}
-          maxLength={200}
-          value={modelId}
-          onChange={(event) => {
-            setModelId(event.currentTarget.value);
-            setValidationError(null);
-          }}
-          disabled={saving}
-          required
-        />
-        <datalist id={modelListId}>
-          {AI_MODEL_OPTIONS[role].map((model) => (
-            <option key={model.id} value={model.id} label={model.label} />
-          ))}
-        </datalist>
-        <p className="mu sm">
-          Choose a listed model or enter another model ID supported by NVIDIA.
-        </p>
-
-        <dl className="settings-usage-metrics" aria-label={`${roleLabels[role]} usage`}>
-          <div>
-            <dt>Requests today</dt>
-            <dd>
-              {roleUsage.requests} / {formatCap(roleLimits.dailyRequestCap)}
-            </dd>
-          </div>
-          <div>
-            <dt>Tokens today</dt>
-            <dd>{(roleUsage.inputTokens + roleUsage.outputTokens).toLocaleString()}</dd>
-          </div>
-          <div>
-            <dt>Requests this minute</dt>
-            <dd>
-              {roleUsage.requestsThisMinute} / {roleLimits.perMinuteRequestLimit}
-            </dd>
-          </div>
-        </dl>
-        <p className="mu sm">
-          Token counts are{' '}
-          {roleUsage.tokenCountsEstimated ? 'estimated' : 'reported by the provider'}.
-        </p>
-
-        <div className="settings-limit-fields">
-          <label htmlFor={`${role}-daily-request-cap`}>Daily request cap</label>
+    <section className="pn" aria-labelledby={`${role}-model-title`}>
+      <div className="ph">
+        <span id={`${role}-model-title`}>{roleLabels[role]} model and limits</span>
+        {saveMessage && (
+          <span className="tag ok" role="status" aria-live="polite">
+            {saveMessage}
+          </span>
+        )}
+      </div>
+      <div className="pb">
+        <form className="c" onSubmit={submit} onBlur={saveOnBlur}>
+          <label className="lbl" htmlFor={`${role}-model`}>
+            Model ID
+          </label>
           <input
-            id={`${role}-daily-request-cap`}
+            id={`${role}-model`}
             className="in"
-            type="number"
-            min={0}
-            step={1}
-            value={limits.dailyRequestCap}
-            placeholder="Unlimited"
-            onChange={(event) => updateLimit('dailyRequestCap', event.currentTarget.value)}
-            disabled={saving}
-          />
-          <label htmlFor={`${role}-daily-token-cap`}>Daily token cap</label>
-          <input
-            id={`${role}-daily-token-cap`}
-            className="in"
-            type="number"
-            min={0}
-            step={1}
-            value={limits.dailyTokenCap}
-            placeholder="Unlimited"
-            onChange={(event) => updateLimit('dailyTokenCap', event.currentTarget.value)}
-            disabled={saving}
-          />
-          <label htmlFor={`${role}-per-minute-limit`}>Requests per minute</label>
-          <input
-            id={`${role}-per-minute-limit`}
-            className="in"
-            type="number"
-            min={1}
-            step={1}
-            value={limits.perMinuteRequestLimit}
-            onChange={(event) => updateLimit('perMinuteRequestLimit', event.currentTarget.value)}
+            type="text"
+            list={modelListId}
+            maxLength={200}
+            value={modelId}
+            onChange={(event) => {
+              setModelId(event.currentTarget.value);
+              setValidationError(null);
+              setSaveMessage(null);
+            }}
             disabled={saving}
             required
           />
-        </div>
-        {validationError !== null && (
-          <p className="settings-preferences-error" role="alert">
-            {validationError}
+          <datalist id={modelListId}>
+            {AI_MODEL_OPTIONS[role].map((model) => (
+              <option key={model.id} value={model.id} label={model.label} />
+            ))}
+          </datalist>
+          <p className="mu sm">
+            Choose a listed model or enter another model ID supported by NVIDIA.
           </p>
-        )}
-        <div className="settings-key-actions">
-          <button type="submit" className="bt pr" disabled={saving}>
-            {saving ? 'Saving…' : 'Save model and limits'}
-          </button>
-        </div>
-      </form>
+          {role === 'tutor' && (
+            <>
+              <button className="bt sm gh" type="button" onClick={onToggleHelp}>
+                How to get a key
+              </button>
+              {helpOpen && (
+                <p className="mu sm" role="status">
+                  Create an NVIDIA API key, then paste it in the Tutor or Scorer key field above.
+                  Keep the key private.
+                </p>
+              )}
+            </>
+          )}
+
+          <dl
+            className="settings-usage-metrics"
+            id={role === 'tutor' ? 'settings-usage' : undefined}
+            aria-label={`${roleLabels[role]} usage`}
+          >
+            <div>
+              <dt>Requests today</dt>
+              <dd>
+                {roleUsage.requests} / {formatCap(roleLimits.dailyRequestCap)}
+              </dd>
+            </div>
+            <div>
+              <dt>Tokens today</dt>
+              <dd>{(roleUsage.inputTokens + roleUsage.outputTokens).toLocaleString()}</dd>
+            </div>
+            <div>
+              <dt>Requests this minute</dt>
+              <dd>
+                {roleUsage.requestsThisMinute} / {roleLimits.perMinuteRequestLimit}
+              </dd>
+            </div>
+          </dl>
+          <p className="mu sm">
+            Token counts are{' '}
+            {roleUsage.tokenCountsEstimated ? 'estimated' : 'reported by the provider'}.
+          </p>
+
+          <div className="settings-limit-fields">
+            <label htmlFor={`${role}-daily-request-cap`}>Daily request cap</label>
+            <input
+              id={`${role}-daily-request-cap`}
+              className="in"
+              type="number"
+              min={0}
+              step={1}
+              value={limits.dailyRequestCap}
+              placeholder="Unlimited"
+              onChange={(event) => updateLimit('dailyRequestCap', event.currentTarget.value)}
+              disabled={saving}
+            />
+            <label htmlFor={`${role}-daily-token-cap`}>Daily token cap</label>
+            <input
+              id={`${role}-daily-token-cap`}
+              className="in"
+              type="number"
+              min={0}
+              step={1}
+              value={limits.dailyTokenCap}
+              placeholder="Unlimited"
+              onChange={(event) => updateLimit('dailyTokenCap', event.currentTarget.value)}
+              disabled={saving}
+            />
+            <label htmlFor={`${role}-per-minute-limit`}>Requests per minute</label>
+            <input
+              id={`${role}-per-minute-limit`}
+              className="in"
+              type="number"
+              min={1}
+              step={1}
+              value={limits.perMinuteRequestLimit}
+              onChange={(event) => updateLimit('perMinuteRequestLimit', event.currentTarget.value)}
+              disabled={saving}
+              required
+            />
+          </div>
+          {validationError !== null && (
+            <p className="er sm" role="alert">
+              {validationError}
+            </p>
+          )}
+          {role === 'tutor' && (
+            <div className="r" aria-disabled="true">
+              <button
+                className="tg lock"
+                type="button"
+                disabled
+                aria-label="Warn before unusually large requests: Coming later"
+              />
+              <span className="sp">Warn before unusually large requests</span>
+              <span className="tag lock">Coming later</span>
+            </div>
+          )}
+        </form>
+      </div>
     </section>
   );
 };
@@ -205,6 +266,7 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [keyHelpOpen, setKeyHelpOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -246,42 +308,46 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
   };
 
   return (
-    <section className="card settings-preferences" aria-labelledby="settings-preferences-title">
-      <header className="settings-role-heading">
-        <div>
-          <h3 id="settings-preferences-title">Models, usage, and limits</h3>
-          <p className="mu sm">Tutor and Scorer usage is tracked separately.</p>
-        </div>
-        {usage !== null && <span className="tag">Usage for {usage.date}</span>}
-      </header>
-
-      {loading && (
-        <p className="mu" role="status" aria-live="polite">
-          Loading models and usage…
-        </p>
-      )}
-      {!loading && loadError && (
-        <div className="settings-preferences-load-error">
-          <p className="settings-preferences-error" role="alert">
-            Models and usage could not be loaded.
+    <>
+      <div className="g2" id="settings-models">
+        {loading && (
+          <section className="pn">
+            <div className="ph">
+              <span>Models and usage</span>
+            </div>
+            <div className="pb">
+              <p className="mu" role="status" aria-live="polite">
+                Loading models and usage…
+              </p>
+            </div>
+          </section>
+        )}
+        {!loading && loadError && (
+          <section className="pn">
+            <div className="ph">
+              <span>Models and usage</span>
+            </div>
+            <div className="pb">
+              <p className="er" role="alert">
+                Models and usage could not be loaded.
+              </p>
+              <button
+                type="button"
+                className="bt"
+                onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          </section>
+        )}
+        {errorMessage !== null && (
+          <p className="er" role="alert">
+            {errorMessage}
           </p>
-          <button
-            type="button"
-            className="bt"
-            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-          >
-            Retry
-          </button>
-        </div>
-      )}
-      {errorMessage !== null && (
-        <p className="settings-preferences-error" role="alert">
-          {errorMessage}
-        </p>
-      )}
-      {!loading && !loadError && settings !== null && usage !== null && (
-        <>
-          <div className="settings-preferences-roles">
+        )}
+        {!loading && !loadError && settings !== null && usage !== null && (
+          <>
             {(['tutor', 'scorer'] as const).map((role) => (
               <SettingsRolePreferences
                 key={role}
@@ -289,12 +355,19 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
                 settings={settings}
                 usage={usage}
                 saving={saving}
+                helpOpen={keyHelpOpen}
+                onToggleHelp={() => setKeyHelpOpen((open) => !open)}
                 onSave={save}
               />
             ))}
-          </div>
-        </>
+          </>
+        )}
+      </div>
+      {usage !== null && (
+        <p className="mu sm" role="status">
+          Usage for {usage.date}
+        </p>
       )}
-    </section>
+    </>
   );
 };

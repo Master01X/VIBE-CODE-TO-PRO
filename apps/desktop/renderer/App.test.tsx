@@ -63,6 +63,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
       onTogglePane={vi.fn()}
       onToggleCommandPalette={vi.fn()}
       onDismissOverlay={vi.fn()}
+      onKeyStatusChange={vi.fn()}
     />,
   );
 

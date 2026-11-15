@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { AiRole } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -31,6 +31,7 @@ interface AppFrameProps {
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onToggleCommandPalette: (trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
+  onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
   rootRef?: RefObject<HTMLDivElement | null>;
 }
 
@@ -259,6 +260,7 @@ const AppFrame = ({
   onTogglePane,
   onToggleCommandPalette,
   onDismissOverlay,
+  onKeyStatusChange,
   rootRef,
 }: AppFrameProps) => {
   const [sideWide, setSideWide] = useState(false);
@@ -597,7 +599,7 @@ const AppFrame = ({
             </section>
           ) : selectedIsSettings ? (
             <section className="view" id="v-settings" aria-label="Settings">
-              <SettingsScreen api={settingsApi} />
+              <SettingsScreen api={settingsApi} onKeyStatusChange={onKeyStatusChange} />
             </section>
           ) : selectedIsTools ? (
             <section className="view" id="v-tools" aria-label="Tools">
@@ -668,9 +670,17 @@ const AppFrame = ({
 export const App = () => {
   const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
-  const keyStatuses = initialKeyStatuses;
+  const [keyStatuses, setKeyStatuses] = useState(initialKeyStatuses);
   const rootRef = useRef<HTMLDivElement>(null);
   const focusTrigger = useRef<HTMLElement | null>(null);
+  const onKeyStatusChange = useCallback((role: AiRole, status: KeyStatusSummary): void => {
+    setKeyStatuses((current) => {
+      const previous = current[role];
+      return previous.label === status.label && previous.tone === status.tone
+        ? current
+        : { ...current, [role]: status };
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -839,6 +849,7 @@ export const App = () => {
       onTogglePane={togglePane}
       onToggleCommandPalette={toggleCommandPalette}
       onDismissOverlay={dismissOverlay}
+      onKeyStatusChange={onKeyStatusChange}
       rootRef={rootRef}
     />
   );

@@ -1,4 +1,4 @@
-import { useReducer, useState, type FormEvent } from 'react';
+import { useEffect, useReducer, useState, type FormEvent } from 'react';
 import type { AiRole } from '@learn-to-vibe-code/shared';
 import {
   initialKeyRoleState,
@@ -14,6 +14,7 @@ import {
 } from './key-settings.js';
 import { SettingsPreferences } from './SettingsPreferences.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
+import type { KeyStatusSummary } from './key-status.js';
 import {
   backupStatusIsError,
   backupStatusMessage,
@@ -26,16 +27,19 @@ const roles: {
   readonly role: AiRole;
   readonly label: string;
   readonly description: string;
+  readonly tone: 'tu' | 'ac';
 }[] = [
   {
     role: 'tutor',
     label: 'Tutor',
     description: 'Uses its key to answer learning questions.',
+    tone: 'tu',
   },
   {
     role: 'scorer',
     label: 'Scorer',
     description: 'Uses its key to evaluate submitted work.',
+    tone: 'ac',
   },
 ];
 
@@ -44,11 +48,15 @@ const RoleKeySettings = ({
   role,
   label,
   description,
+  tone,
+  onStatusChange,
 }: {
   readonly api: KeySettingsApi;
   readonly role: AiRole;
   readonly label: string;
   readonly description: string;
+  readonly tone: 'tu' | 'ac';
+  readonly onStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
 }) => {
   const [state, dispatch] = useReducer(keyRoleReducer, initialKeyRoleState);
   const busy = isKeyOperationBusy(state.status);
@@ -57,6 +65,13 @@ const RoleKeySettings = ({
     state.status === 'offline' ||
     state.status === 'provider_error' ||
     state.status === 'error';
+
+  useEffect(() => {
+    onStatusChange(role, {
+      label: keyStatusLabel(state.status, state.maskedKey !== null),
+      tone: keyStatusTone(state.status),
+    });
+  }, [onStatusChange, role, state.maskedKey, state.status]);
 
   const saveKey = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -96,21 +111,22 @@ const RoleKeySettings = ({
   };
 
   return (
-    <section className="card settings-role" aria-labelledby={`${role}-settings-title`}>
-      <header className="settings-role-heading">
-        <div>
-          <h3 id={`${role}-settings-title`}>{label}</h3>
-          <p className="mu sm">{description}</p>
-        </div>
+    <section className="pn" aria-labelledby={`${role}-settings-title`}>
+      <div className="ph">
+        <span className="r">
+          <span className={`dot ${tone}`} aria-hidden="true" />
+          <span id={`${role}-settings-title`}>{label} key</span>
+        </span>
         <span
           className={`tag${keyStatusTone(state.status) ? ` ${keyStatusTone(state.status)}` : ''}`}
         >
           {keyStatusLabel(state.status, state.maskedKey !== null)}
         </span>
-      </header>
+      </div>
 
-      <form className="settings-key-form" onSubmit={(event) => void saveKey(event)}>
-        <label className="settings-key-label" htmlFor={`${role}-api-key`}>
+      <form className="pb" onSubmit={(event) => void saveKey(event)}>
+        <p className="mu sm">{description}</p>
+        <label className="lbl" htmlFor={`${role}-api-key`}>
           {label} API key
         </label>
         <input
@@ -127,42 +143,46 @@ const RoleKeySettings = ({
           aria-describedby={`${role}-key-help`}
         />
         <p id={`${role}-key-help`} className="mu sm">
-          Only the last four characters are shown after saving.
+          Stored with Windows protection. Shown masked. Never in logs, exports or backups.
         </p>
-        <div className="settings-key-actions">
+        <div className="r wr">
           <button
             type="submit"
             className="bt pr"
             disabled={busy || state.draft.trim().length === 0}
           >
-            Save key
+            {state.maskedKey ? 'Replace' : 'Save key'}
           </button>
           <button type="button" className="bt" disabled={busy} onClick={() => void testKey()}>
             Test connection
           </button>
-          <button type="button" className="bt er" disabled={busy} onClick={() => void removeKey()}>
-            Remove key
+          <button
+            type="button"
+            className="bt gh er"
+            disabled={busy}
+            onClick={() => void removeKey()}
+          >
+            Remove
           </button>
         </div>
+        {state.maskedKey && (
+          <p className="mu sm">
+            Stored key ends in <code className="mono">{state.maskedKey.lastFour}</code>
+          </p>
+        )}
+        {state.maskedKey?.prefixWarning === 'unrecognized_prefix' && (
+          <p className="mu sm" role="status">
+            This key does not use the expected NVIDIA prefix and may be rejected.
+          </p>
+        )}
+        <p
+          className={`sm${feedbackIsError ? ' er' : ' mu'}`}
+          role={feedbackIsError ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {keyStatusMessage(state.status, state.diagnosticCode)}
+        </p>
       </form>
-
-      {state.maskedKey && (
-        <p className="settings-key-mask">
-          Stored key ends in <code className="mono">{state.maskedKey.lastFour}</code>
-        </p>
-      )}
-      {state.maskedKey?.prefixWarning === 'unrecognized_prefix' && (
-        <p className="settings-prefix-warning mu sm">
-          This key does not use the expected NVIDIA prefix and may be rejected.
-        </p>
-      )}
-      <p
-        className="settings-key-feedback"
-        role={feedbackIsError ? 'alert' : 'status'}
-        aria-live="polite"
-      >
-        {keyStatusMessage(state.status, state.diagnosticCode)}
-      </p>
     </section>
   );
 };
@@ -186,47 +206,172 @@ const SettingsBackup = ({ api }: { readonly api: SettingsScreenApi }) => {
   const isError = status !== null && backupStatusIsError(status);
 
   return (
-    <section className="card settings-role" aria-labelledby="settings-backup-title">
-      <header className="settings-role-heading">
-        <div>
-          <h3 id="settings-backup-title">Local backup</h3>
-          <p className="mu sm">Export or restore saved learning data on this device.</p>
-        </div>
-      </header>
-      <div className="settings-key-actions">
-        <button type="button" className="bt pr" disabled={busy} onClick={() => void run('export')}>
-          {busy ? 'Working…' : 'Export backup'}
-        </button>
-        <button type="button" className="bt" disabled={busy} onClick={() => void run('import')}>
-          Import backup
-        </button>
+    <section className="pn" aria-labelledby="settings-backup-title">
+      <div className="ph">
+        <span id="settings-backup-title">Local backup</span>
+        <span className="tag ok">Local only</span>
       </div>
-      {status !== null && (
-        <p
-          className={`settings-key-feedback${isError ? ' settings-preferences-error' : ''}`}
-          role={isError ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          {backupStatusMessage(status)}
-        </p>
-      )}
+      <div className="pb">
+        <p className="mu sm">Exports never include API keys.</p>
+        <div className="r wr">
+          <button type="button" className="bt" disabled={busy} onClick={() => void run('export')}>
+            {busy ? 'Working…' : 'Export backup'}
+          </button>
+          <button type="button" className="bt" disabled={busy} onClick={() => void run('import')}>
+            Import backup
+          </button>
+        </div>
+        {status !== null && (
+          <p
+            className={`sm${isError ? ' er' : ' mu'}`}
+            role={isError ? 'alert' : 'status'}
+            aria-live="polite"
+          >
+            {backupStatusMessage(status)}
+          </p>
+        )}
+      </div>
     </section>
   );
 };
 
-export const SettingsScreen = ({ api }: { readonly api: SettingsScreenApi }) => (
-  <div className="settings-screen">
-    <header className="settings-intro">
-      <h2 className="h1">AI connections</h2>
-      <p className="mu">
-        Add separate keys for Tutor and Scorer. Keys are stored in the local app vault.
-      </p>
-      <p className="mu sm">Connection tests count toward your usage limits.</p>
-    </header>
-    <SettingsPreferences api={api} />
-    <SettingsBackup api={api} />
-    {roles.map((entry) => (
-      <RoleKeySettings key={entry.role} api={api} {...entry} />
-    ))}
+const sections = [
+  ['settings-keys', 'AI keys'],
+  ['settings-models', 'Models'],
+  ['settings-usage', 'Usage'],
+  ['settings-workspace', 'Workspace'],
+  ['settings-shortcuts', 'Shortcuts and input'],
+  ['settings-appearance', 'Appearance and accessibility'],
+  ['settings-data', 'Data'],
+  ['settings-updates', 'Updates'],
+] as const;
+
+const ComingLater = ({ label }: { readonly label: string }) => (
+  <div className="r" aria-disabled="true">
+    <button className="tg lock" type="button" disabled aria-label={`${label}: Coming later`} />
+    <span className="sp">{label}</span>
+    <span className="tag lock">Coming later</span>
   </div>
 );
+
+export const SettingsScreen = ({
+  api,
+  onKeyStatusChange,
+}: {
+  readonly api: SettingsScreenApi;
+  readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
+}) => {
+  const [activeSection, setActiveSection] = useState<string>('settings-keys');
+
+  const goToSection = (id: string): void => {
+    setActiveSection(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="bd">
+      <aside className="inline-width-240px-flex-none-border-rig-e3878f369a" aria-label="Settings">
+        <h1 className="h1 inline-padding-0-10px-12px-bd51689fe4">Settings</h1>
+        <nav aria-label="Settings sections">
+          {sections.map(([id, label]) => (
+            <button
+              key={id}
+              className={`ni sl${activeSection === id ? ' on' : ''}`}
+              type="button"
+              aria-current={activeSection === id ? 'location' : undefined}
+              onClick={() => goToSection(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <main className="inline-flex-1-min-width-0-padding-24px--91492cb3e6">
+        <p className="mu sm">Connection tests count toward your usage limits.</p>
+        <div className="g2" id="settings-keys">
+          {roles.map((entry) => (
+            <RoleKeySettings
+              key={entry.role}
+              api={api}
+              {...entry}
+              onStatusChange={onKeyStatusChange}
+            />
+          ))}
+        </div>
+        <SettingsPreferences api={api} />
+        <div className="g2" id="settings-workspace">
+          <section className="pn">
+            <div className="ph">
+              <span>Workspace</span>
+              <span className="tag lock">Coming later</span>
+            </div>
+            <div className="pb">
+              <ComingLater label="Workspace folder" />
+              <ComingLater label="Confirm destructive commands" />
+              <ComingLater label="Block paths outside the workspace" />
+            </div>
+          </section>
+          <section className="pn" id="settings-shortcuts">
+            <div className="ph">
+              <span>Shortcuts and input</span>
+            </div>
+            <div className="pb">
+              <div className="r">
+                <span className="sp">Command palette</span>
+                <span className="kb">Ctrl K</span>
+              </div>
+              <div className="r">
+                <span className="sp">Focus Tutor</span>
+                <span className="kb">Ctrl J</span>
+              </div>
+              <div className="r">
+                <span className="sp">Toggle Brief</span>
+                <span className="kb">Ctrl B</span>
+              </div>
+              <ComingLater label="Submit for scoring" />
+              <ComingLater label="Vim-style keys in editors" />
+            </div>
+          </section>
+        </div>
+        <div className="g2" id="settings-appearance">
+          <section className="pn">
+            <div className="ph">
+              <span>Appearance and accessibility</span>
+            </div>
+            <div className="pb">
+              <ComingLater label="Theme" />
+              <ComingLater label="Text size" />
+              <ComingLater label="Reduced motion preference" />
+              <ComingLater label="Screen-reader preferences" />
+            </div>
+          </section>
+          <section className="pn" id="settings-data">
+            <div className="ph">
+              <span>Data</span>
+              <span className="tag ok">Local only</span>
+            </div>
+            <div className="pb">
+              <SettingsBackup api={api} />
+              <ComingLater label="Share anonymous usage data" />
+              <ComingLater label="Delete all app data" />
+              <span className="mu sm">No telemetry is sent by this app.</span>
+            </div>
+          </section>
+        </div>
+        <section className="pn" id="settings-updates">
+          <div className="ph">
+            <span>Updates</span>
+            <span className="tag lock">Coming later</span>
+          </div>
+          <div className="pb">
+            <ComingLater label="Check for updates" />
+            <p className="mu sm">
+              The application version is shown in the status bar. Update controls are not available
+              in this build.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+};
