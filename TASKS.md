@@ -52,11 +52,12 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | X-03 | NVIDIA token secret scan | CI/Service | GitHub Copilot (Lead) | Done | fix/X-03-nvidia-secret-scan-lead | #138 | M0-01 | Merged as `dd69334`; staged-index scanner, no-read `.env*` rejection, and path/line-only reporting; local, PR, and post-merge Windows checks passed |
 | X-09 | M0 secret exposure audit | Security | GitHub Copilot (Lead) | Done | | | M0-11a, M0-11b, M0-11c, M0-12, X-03 | Read-only source review found no vulnerabilities in reviewed M0/X-03 changes; no env files, real keys, or network calls accessed; runtime leak check remains part of M0-12 demo |
 | M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority; current gate waits on M0-12 real-key demo |
-| X-04 | Verify clean Windows installer packaging | CI/Service | Unassigned | Ready | | | none | Brief: `tasks/X-04-windows-installer-verification.md`; record exact clean-checkout build/install/start evidence; no keys or real network |
+| X-04 | Verify clean Windows installer packaging | CI/Service | OpenCode | In Progress | x04-windows-installer-verification | | none | Claimed 2026-11-15 13:23 +08; clean current-main worktree; record exact clean-checkout build/install/start evidence; no keys or real network |
 | X-05 | Document run, test, build, and package steps | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-05-run-test-build-guide.md`; document verified commands and explicitly label unverified packaging steps |
 | X-06 | Inventory planned tool-screen states | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-06-tool-screen-inventory.md`; compare the build plan with current routes and record real, locked, or missing states without adding scope |
 | X-07 | Audit keyboard and mouse accessibility | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-07-accessibility-audit.md`; inspect merged M0 surfaces and report evidence/follow-ups without overlapping active UI implementation |
 | X-08 | Verify first-run, Settings, and keyless flows | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-08-keyless-flow-verification.md`; use existing fake-only paths and report reproducible results; no real keys or network |
+| X-10 | Verify progress and curriculum persistence | Service/QA | Unassigned | Ready | | | none | Brief: `tasks/X-10-progress-persistence-verification.md`; record existing progress/XP/level/Curriculum persistence across restarts without adding product scope |
 
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
