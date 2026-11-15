@@ -12,6 +12,7 @@ working M0 Settings, Tutor, and Scorer surfaces. Existing app styles may
 therefore override prototype rules until their screens are brought into parity.
 Do not add look-alike replacements or edit the extracted file directly.
 
-The lesson-player `CSSTXT` and prototype inline styles are separate extraction
-work in UI-07. Visual parity has not yet been measured; this extraction only
-establishes and verifies the source stylesheet.
+UI-07a extracts the lesson-player `CSSTXT` under `.lesson-player` without
+changing declarations. UI-07b separately maps prototype inline styles.
+Visual parity has not yet been measured; these steps only establish and verify
+the source styles.

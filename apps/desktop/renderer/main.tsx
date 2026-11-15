@@ -9,6 +9,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import './prototype.css';
+import './prototype-player.css';
 import './app.css';
 
 const mount = document.getElementById('root');

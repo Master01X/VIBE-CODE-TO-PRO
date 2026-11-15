@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 23:48 +08 (UI-05 handoff merged; full-prototype UI reassigned to Copilot)
+**Updated:** 2026-11-16 (UI-07 split into size-compliant extraction tasks)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/clarify-synthetic-env-warning`, based on main `49e4a16`
+**Coordinator worktree:** `ui-takeover-coordination`, based on main `a9f476b`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -67,28 +67,26 @@
 
 ## Current takeover snapshot
 
-- **Current main:** `d97173a`; post-merge Windows CI `43730699208` passed.
-- **Merged:** UI-05 provides the extractor and 22-view map only; it did not change production UI or add extracted CSS.
-- **UI owner:** Copilot owns the full prototype UI. UI-06 exact base CSS is implemented and open as PR #160 from `feat/UI-06-prototype-css-extraction`; focused lint/format, extraction check, the 264-test suite, full build, and the commit's Secretlint hook pass. UI-07 inline/player CSS mappings follow; X-12 Settings/frame is blocked until both are on main. X-13–X-15 remain one-screen follow-ups.
+- **Main/merged:** `a9f476b`; Windows CI `43733328022` passed. UI-05 provides the 22-view map; UI-06 PR #160 adds the exact CSS base/checker.
+- **UI owner:** Copilot owns all prototype views. UI-07a is active on `feat/UI-07a-player-css`; UI-07b is queued after it. The previous combined diff was 836 changed lines, so the extraction was split before opening a PR. X-12 waits for both tasks.
 - **Superseded Cline UI work:** `ui-skeleton-cline` and `Master01X/ui-skeleton-cline-finalize` are not active implementation sources. The standalone HTML skeleton is preparatory, not the chosen prototype or production renderer. Preserve those worktrees; do not duplicate or delete them.
-- **Helpers:** Cline is assigned X-11 installer packaging (Ready; claim before work after this board update merges). OpenCode is assigned the M0-12 demo/exposure follow-up after the board update merges. Helpers must not edit renderer or prototype UI files.
+- **Helpers:** Cline's M1-05a review (`ctx_2188e4c10991`) and OpenCode's X-03 task (`ctx_af16b6701e2d`) are unsettled; liveness is unverifiable. Handoffs sent: X-11 to Cline, M0-12 to OpenCode after settlement. Preserve worktrees; no renderer/prototype edits.
 - **Exposure inputs:** Keep Cline's `err.txt` and `out.txt` untouched and include their registered worktree paths in the next read-only exposure audit. Do not open, print, copy, or modify their contents; report only the audit result.
-- **Blockers/workarounds:** UI-07's inline style map is not yet available; X-12 remains blocked until UI-06/UI-07 merge. UI-06 preserves M0-specific `app.css` after the exact prototype base in the cascade; screen parity remains pending measurement. M0 remains blocked by the real-key demo and inconclusive exposure audit; no M1 changes may merge before M0 passes.
-- **Next five tasks:** (1) OpenCode runs the authorized M0-12 demo and exposure audit; (2) Copilot completes UI-06; (3) Cline completes X-11; (4) Copilot completes UI-07; (5) Copilot implements X-12.
+- **Blockers/workarounds:** UI-07a is being prepared as a separate PR; UI-07b and X-12 are queued behind it. M0 awaits the authorized demo and conclusive exposure audit; no M1 merges before M0 passes. UI-06 preserves the M0 `app.css` cascade; visual parity remains unmeasured.
+- **Next five:** Complete UI-07a; complete UI-07b; OpenCode settles X-03 then runs M0-12; Cline settles M1-05a review then runs X-11; implement X-12.
 - **Pending Owner:** Review the inconclusive exposure result and rotate/revoke keys if exposure cannot be ruled out; revoke/rotate both keys after a fully passing demo; review the proposed Light palette when visual comparison begins. No Owner response is required to continue.
-- **Decision log:** The Owner's reassignment supersedes OpenCode2's X-12 claim and Cline's prototype-UI claims. Use UI-06/UI-07 as prerequisites. Keep the stale and dirty source worktrees intact; reuse only verified files, never merge their broad branch history. Import the exact prototype base before `app.css` so working M0 styles remain the explicit app-specific layer; do not claim visual parity before comparison.
-- **Return report:** Main is green at `d97173a`. UI-06 is implemented, locally verified, committed as `2e4051c`, pushed, and open as PR #160; remote checks are pending. UI-07 is next; X-12 is blocked on both. M0 is still blocked, the old M1-05a worktree remains dirty and isolated, and the Owner's test app is closed.
+- **Decision log:** Owner superseded Cline/OpenCode2 UI claims. Preserve dirty source worktrees; reuse only verified artifacts. Import exact prototype CSS before M0 `app.css`; do not claim parity before measurement. Split UI-07 into player CSS and inline styles because the combined diff exceeded 800 changed lines.
+- **Return report:** Main `a9f476b` is green; UI-06 #160 merged. UI-07a is active on a main-based branch; UI-07b is queued. Helper handoffs await existing dispatch settlement. X-12/M0 remain blocked; M1 worktrees stay isolated.
 
 ## In progress
 
-| Agent                     | Branch/worktree                      | Task                                      | State                                                                                                                                                    |
-| ------------------------- | ------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)            | `ui-takeover-coordination`           | UI-06 prototype CSS extraction            | PR #160 open from commit `2e4051c`; focused lint/format, extraction check, 264 tests, full build, and commit Secretlint hook pass; remote checks pending |
-| OpenCode (Orca helper)    | New M0-12 worktree after board merge | M0-12 demo and exposure audit             | Assigned; run only through the approved local opt-in script; include the untouched Cline log paths in the audit                                          |
-| Cline (Orca helper)       | New X-11 worktree after board merge  | Windows installer packaging               | Assigned; task remains Ready until the helper claims it and starts the worktree                                                                          |
-| OpenCode (preserved work) | `m1-05a-submit-score`                | M1-05a submit/score implementation        | Existing dirty worktree preserved, not rebased or merged; M0 gate blocks integration                                                                     |
-| Copilot (Lead, post-gate) | `m1-05b-score-ui`                    | M1-05b score-result UI                    | Existing dirty worktree preserved, not rebased or merged; M0 gate blocks integration                                                                     |
-| Owner app test            | `test-app`                           | Exercise current green-main desktop build | Closed at Owner's request; do not restart or modify the isolated test profile                                                                            |
+| Agent                     | Branch/worktree            | Task                                      | State                                                                                                                  |
+| ------------------------- | -------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)            | `ui-takeover-coordination` | UI-07a lesson-player CSS extraction       | Active on `feat/UI-07a-player-css`; local validation in progress                                                       |
+| OpenCode (Orca helper)    | `X-03-nvidia-secret-scan`  | X-03 token secret scan                    | Existing dispatch `ctx_af16b6701e2d` is unsettled with unverifiable liveness; handoff to M0-12 sent; preserve worktree |
+| Cline (Orca helper)       | `m1-05a-submit-score`      | M1-05a independent security review        | Existing dispatch `ctx_2188e4c10991` is unsettled with unverifiable liveness; handoff to X-11 sent; preserve worktree  |
+| Copilot (Lead, post-gate) | `m1-05b-score-ui`          | M1-05b score-result UI                    | Existing dirty worktree preserved, not rebased or merged; M0 gate blocks integration                                   |
+| Owner app test            | `test-app`                 | Exercise current green-main desktop build | Closed at Owner's request; do not restart or modify the isolated test profile                                          |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -96,19 +94,19 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **Run M0-12 with OpenCode.** Use only the approved local runner; include the registered Cline log paths in the read-only exposure audit and report status only.
-2. **Complete UI-06.** Extract and verify the prototype's exact base CSS while preserving functional M0 styles.
-3. **Complete X-11 with Cline.** Configure packaging, then verify clean-checkout build, installation, and launch.
-4. **Complete UI-07.** Extract the player CSS and inline-style mappings with a reproducible check under the 800-line limit.
-5. **Complete X-12.** Implement Settings and the shared route-aware frame using the now-merged CSS base and mappings.
+1. **Complete UI-07a.** Extract and validate the player stylesheet; keep the PR under 800 changed lines.
+2. **Complete UI-07b.** Map all inline-style occurrences after UI-07a merges; keep the PR under 800 changed lines.
+3. **Run M0-12 with OpenCode.** After its current X-03 dispatch settles, use only the approved local runner and include Cline's registered log paths in the read-only exposure audit.
+4. **Complete X-11 with Cline.** After its current M1-05a review settles, configure packaging and verify clean-checkout build, installation, and launch.
+5. **Complete X-12.** Implement Settings and the shared route-aware frame using the merged CSS base and mappings.
 
-Five independent hardening tasks remain Ready: X-05 through X-08 and X-10; X-11 is assigned to Cline and remains Ready until claimed. UI-06 is In Progress; UI-07 is queued behind it; X-12 is Blocked on both CSS tasks; X-13–X-15 remain separate follow-up screen PRs.
+Five independent hardening tasks remain Ready: X-05 through X-08 and X-10. X-11 is Ready and queued for Cline after its current dispatch settles. UI-06 is Done; UI-07a is In Progress; UI-07b is queued; X-12 is Blocked on both extraction tasks; X-13–X-15 remain separate follow-up screen PRs.
 
-M0-08a and M0-11 are complete. M0-12 scenario coverage, runtime exposure comparison, and the dedicated Electron launch mode are merged. The last authorized real-key demo returned `invalid_output` for both roles and the fail-closed exposure audit was inconclusive; no leak is established and no clean audit is established. The full report is `docs/audits/m0-real-key-demo.md`; OpenCode is assigned to rerun only through the approved local runner and include Cline's untouched log paths in the read-only audit. The Owner's manual Tutor save/connect/respond steps passed, but M0 remains blocked until the complete demo and exposure audit pass. X-12 was previously claimed by OpenCode2; the Owner has superseded that claim and assigned the full UI to Copilot. UI-06/UI-07 must land before X-12 because the extracted CSS/map and visual comparison are absent from main. X-13–X-15 remain one-screen follow-ups. M1-05a/05b worktrees remain dirty and isolated; no M1 change may merge before M0 clears.
+M0-08a/M0-11 and M0-12 scenario coverage, runtime exposure comparison, and Electron launch mode are merged. The last authorized demo returned `invalid_output` for both roles; the exposure audit was inconclusive, with no leak established and no clean audit established. See `docs/audits/m0-real-key-demo.md`. OpenCode's rerun uses the approved local runner after X-03 settles and includes Cline's untouched log paths. The Owner's manual Tutor steps passed, but M0 still awaits the full demo/audit. UI-06 is merged; UI-07a and UI-07b block X-12. M1-05a/05b remain dirty/isolated and cannot merge before M0.
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `d97173a`; post-merge Windows CI run `43730699208` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `a9f476b`; post-merge Windows CI run `43733328022` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
@@ -165,6 +163,9 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage, runtime exposure compari
 - 2026-11-15 — Do not use the standalone Cline skeleton as production UI; it is a preparatory prototype unrelated to the selected 22-view source, so only UI-05 scaffolds/map and verified CSS extraction artifacts are reusable.
 - 2026-11-15 — Add UI-06 and UI-07 before X-12 because the extracted base CSS and inline-style map are absent from main; preserve app-specific M0 styles and verify exact source parity.
 - 2026-11-15 — Load the generated exact prototype stylesheet before `app.css`; keep `app.css` as the M0-specific cascade layer to avoid replacing working behavior before each screen is migrated. The extraction check passes, but visual parity remains unmeasured.
+- 2026-11-16 — Merge UI-06 as PR #160 after PR checks passed; confirm post-merge main CI run `43733328022` passed. Start UI-07 from current main and keep player/inline styles in separate generated files so UI-06's exact main stylesheet check remains valid.
+- 2026-11-16 — Use native CSS `@scope (.lesson-player)` to isolate player CSS without adding a parser dependency. Keep the 465-entry source map grouped by class using compact occurrence tuples to meet the PR-size limit; keep dynamic widths and score state data-driven.
+- 2026-11-16 — Orca reports Cline's M1-05a review and OpenCode's X-03 dispatch as unsettled with unverifiable liveness. Send each a next-task handoff but do not stop, overwrite, or duplicate the current dispatch/worktree.
 - 2026-11-15 — Include Cline's untouched `err.txt` and `out.txt` paths in the next local exposure audit, but never open, print, copy, or modify their contents; this satisfies audit coverage without leaking log data.
 - 2026-11-15 — Request a simulated Git-history addition for C10-06 to meet the course rescue-mission requirement without using real repositories.
 - 2026-11-15 — Require C10-07's milestone checklist in the project rules file as specified by the course plan.
@@ -226,10 +227,10 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `d97173a`; post-merge Windows CI run `43730699208` passed. No installer is configured; clean-checkout build, install, and launch remain unverified and are assigned to Cline as X-11.
-2. **Merged/open/blocked:** UI-05 and its merge-status handoff are merged as #158/#159. UI-06 is implemented, locally verified, and open as PR #160; remote checks are pending. UI-07 is next; X-12 is blocked on both. X-13–X-15 remain one-screen follow-ups. M0 remains blocked; M1-05a/05b remain isolated and unmerged.
+1. **Main and installer:** `origin/main` at `a9f476b`; post-merge Windows CI run `43733328022` passed. No installer is configured; clean-checkout build, install, and launch remain unverified and queued for Cline after its current dispatch settles.
+2. **Merged/open/blocked:** UI-05 and UI-06 (#160) are merged. UI-07 is active, locally verified and not yet pushed; X-12 is blocked on UI-07. X-13–X-15 remain one-screen follow-ups. M0 remains blocked; M1-05a/05b remain isolated and unmerged.
 3. **Pending Owner:** review the inconclusive exposure audit and rotate/revoke keys if exposure cannot be ruled out; after a successful demo, rotate/revoke both keys. Review the proposed Light palette when visual comparison begins.
 4. **Decisions without Owner:** preserve dirty worktrees; use a clean Orca worktree from remote main; keep M1 changes unmerged until M0 clears; load exact prototype CSS before the retained M0 stylesheet; keep helpers on non-UI tasks; include Cline's untouched logs only in the read-only exposure audit.
-5. **Known risks:** The last real-key demo returned `invalid_output` for both roles and the exposure audit was inconclusive; no leak is established and no clean audit is established. The post-fix demo remains pending. Installer and all-12-week E2E are unverified. CSS/style-map assets are absent from main until UI-06/UI-07 merge.
+5. **Known risks:** The last real-key demo returned `invalid_output` for both roles and the exposure audit was inconclusive; no leak is established and no clean audit is established. The post-fix demo remains pending. Installer and all-12-week E2E are unverified. UI-07 player/inline mappings are not on main until PR merge; visual parity is not measured.
 6. **Run/test/package:** UI-06 extractor check, focused lint/format, `corepack pnpm test` (264 tests), and `corepack pnpm build` passed. Use verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`) as applicable. The gate checklist is `docs/gates/m0-foundations.md`; X-11 owns installer configuration and verification. The real demo is local opt-in only and never runs in CI.
 7. **Owner test app:** closed at the Owner's request. Do not restart or modify its isolated test profile.
