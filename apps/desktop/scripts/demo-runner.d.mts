@@ -6,6 +6,7 @@ export interface DemoEnvironment {
 export interface DemoPort {
   setKey(role: 'tutor' | 'scorer', key: string): Promise<unknown>;
   testKey(role: 'tutor' | 'scorer'): Promise<unknown>;
+  getModelIds(): Promise<{ tutor: string; scorer: string }>;
   runScenarios(): Promise<
     Record<
       | 'tutorStreaming'
@@ -15,11 +16,14 @@ export interface DemoPort {
       | 'promptInjection'
       | 'failureRecovery'
       | 'usageAccounting'
-      | 'usageLimit'
-      | 'exposureAudit',
+      | 'usageLimit',
       'passed' | 'failed' | 'blocked'
     >
   >;
+  auditExposure(
+    keys: { tutor: string; scorer: string },
+    environmentFilePath: string | undefined,
+  ): Promise<boolean>;
   close(): Promise<void>;
 }
 

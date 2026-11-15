@@ -1,6 +1,11 @@
 import { dirname, join } from 'node:path';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import process from 'node:process';
 import { setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { openUserDatabase } from '@learn-to-vibe-code/db';
+import { auditSecretExposure } from './exposure-audit.mjs';
 import {
   DEMO_SUBMISSIONS,
   createDemoScorerRequest,
@@ -20,17 +25,18 @@ export const createElectronDemoPort = async () => {
   const { app, BrowserWindow, ipcMain, safeStorage } = electron;
 
   if (!app.requestSingleInstanceLock()) {
-    app.quit();
     throw new Error('App is already running.');
   }
 
-  await app.whenReady();
-
   let service;
+  let database;
   let window;
+  let requestedExportPath;
   let simulatedOfflineFailures = 0;
   let simulatedRateLimitResponses = 0;
   try {
+    await app.whenReady();
+
     const [
       { validateIpcRequest, validateIpcResponse, IPC_SCHEMA_VERSION },
       { createKeyIpcHandlers },
@@ -39,6 +45,8 @@ export const createElectronDemoPort = async () => {
       { MAX_TRANSIENT_RETRIES },
       { AiStateStore },
       { KeyVault },
+      { createBackupIpcHandlers },
+      { writeBackupAtomically },
       { createSecureWindowOptions, denyUntrustedNavigation },
     ] = await Promise.all([
       import('@learn-to-vibe-code/shared'),
@@ -48,6 +56,8 @@ export const createElectronDemoPort = async () => {
       import('../dist/main/nvidia.js'),
       import('../dist/main/ai-state.js'),
       import('../dist/main/key-vault.js'),
+      import('../dist/main/backup-ipc.js'),
+      import('../dist/main/backup-files.js'),
       import('../dist/main/security.js'),
     ]);
 
@@ -55,6 +65,7 @@ export const createElectronDemoPort = async () => {
     const rendererPath = join(directory, '..', 'renderer', 'dist', 'index.html');
     const expectedRendererUrl = pathToFileURL(rendererPath).href;
     const userDataDirectory = app.getPath('userData');
+    database = openUserDatabase(userDataDirectory);
     const vault = new KeyVault({ directory: userDataDirectory, safeStorage });
     const state = new AiStateStore({ directory: userDataDirectory, now: Date.now });
     const providerFetch = globalThis.fetch.bind(globalThis);
@@ -82,6 +93,20 @@ export const createElectronDemoPort = async () => {
       testConnection: (input) => service.testKey(input),
     });
     const aiHandlers = createAiIpcHandlers({ service, state, expectedRendererUrl });
+    const backupHandlers = createBackupIpcHandlers({
+      backup: database.backup,
+      vault,
+      expectedRendererUrl,
+      appVersion: app.getVersion(),
+      files: {
+        chooseExportPath: async () => requestedExportPath,
+        chooseImportPath: async () => undefined,
+        statFile: async (path) => ({ size: (await stat(path)).size }),
+        readFile,
+        writeAtomically: writeBackupAtomically,
+        confirmImport: async () => false,
+      },
+    });
 
     ipcMain.handle('app:get-version', (event, request) => {
       if (event.senderFrame?.url !== expectedRendererUrl) {
@@ -104,6 +129,9 @@ export const createElectronDemoPort = async () => {
     ipcMain.handle('tutor:cancel', (event, request) => aiHandlers.tutorCancel(event, request));
     ipcMain.handle('scorer:submit', (event, request) => aiHandlers.scorerSubmit(event, request));
     ipcMain.handle('usage:get', (event, request) => aiHandlers.usageGet(event, request));
+    ipcMain.handle('settings:export', (event, request) =>
+      backupHandlers.exportBackup(event, request),
+    );
 
     window = new BrowserWindow(createSecureWindowOptions(preloadPath));
     denyUntrustedNavigation(window.webContents);
@@ -187,7 +215,6 @@ export const createElectronDemoPort = async () => {
         failureRecovery: 'failed',
         usageAccounting: 'failed',
         usageLimit: 'failed',
-        exposureAudit: 'blocked',
       };
 
       const tutorStreamRequest = createDemoTutorRequest(
@@ -345,20 +372,52 @@ export const createElectronDemoPort = async () => {
       return results;
     };
 
+    const auditExposure = async (keys, environmentFilePath) => {
+      let exportDirectory;
+      try {
+        exportDirectory = await mkdtemp(join(tmpdir(), 'lvc-demo-export-'));
+        requestedExportPath = join(exportDirectory, 'demo-backup.json');
+        const exportResponse = await invoke('exportBackup', {});
+        if (exportResponse?.payload?.status !== 'exported') return false;
+        return await auditSecretExposure({
+          secrets: [keys.tutor, keys.scorer],
+          directories: [userDataDirectory, app.getPath('logs')],
+          exportPath: requestedExportPath,
+          repository: process.cwd(),
+          excludedEnvironmentFile: environmentFilePath,
+        });
+      } catch {
+        return false;
+      } finally {
+        requestedExportPath = undefined;
+        if (exportDirectory !== undefined) {
+          await rm(exportDirectory, { recursive: true, force: true });
+        }
+      }
+    };
+
     return {
       setKey: (role, key) => invoke('setKey', { role, key }),
       testKey: (role) => invoke('testKey', { role }),
+      getModelIds: async () => (await invoke('getSettings', {})).payload.models,
       runScenarios,
+      auditExposure,
       async close() {
-        service?.dispose?.();
-        if (window && !window.isDestroyed()) window.close();
-        app.quit();
+        try {
+          service?.dispose?.();
+          if (window && !window.isDestroyed()) window.close();
+          database?.close();
+          database = undefined;
+        } finally {
+          ipcMain.removeHandler('settings:export');
+        }
       },
     };
   } catch (error) {
     service?.dispose?.();
     if (window && !window.isDestroyed()) window.close();
-    app.quit();
+    database?.close();
+    ipcMain.removeHandler('settings:export');
     throw error;
   }
 };

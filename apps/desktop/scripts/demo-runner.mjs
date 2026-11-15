@@ -1,18 +1,21 @@
-import { readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import { log } from 'node:console';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import process from 'node:process';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REQUIRED_KEYS = ['NVIDIA_TUTOR_API_KEY', 'NVIDIA_SCORER_API_KEY'];
 const BLOCKED_MESSAGE = 'Demo blocked: keys not available';
 const PREREQUISITES_BLOCKED_MESSAGE = 'Demo blocked: product prerequisites incomplete';
 const INVALID_DEMO_KEY = 'demo-invalid-key';
+const directory = dirname(fileURLToPath(import.meta.url));
 const DEMO_PREREQUISITES = {
   userFlowsOnMain: true,
-  exportAndLogPath: false,
-  nvidiaSecretScan: false,
-  exposureAudit: false,
+  exportAndLogPath: true,
+  nvidiaSecretScan: true,
+  exposureAudit: true,
 };
 const DEMO_PREREQUISITES_READY = Object.values(DEMO_PREREQUISITES).every(Boolean);
 const SCENARIO_LABELS = [
@@ -24,7 +27,6 @@ const SCENARIO_LABELS = [
   ['failureRecovery', 'Offline and rate-limit recovery'],
   ['usageAccounting', 'Usage accounting'],
   ['usageLimit', 'Usage limit'],
-  ['exposureAudit', 'Exposure audit'],
 ];
 
 export const parseDemoCredentials = (contents) => {
@@ -88,6 +90,19 @@ const testStatus = (response, role) => {
 
 const writeLine = (output, line) => output(line);
 
+const isSafeOutputLine = (line) =>
+  [
+    /^Demo blocked: keys not available$/,
+    /^Demo blocked: product prerequisites incomplete$/,
+    /^(?:tutor|scorer) key saved; last four .{4}$/,
+    /^(?:tutor|scorer) connection: (?:passed|failed)$/,
+    /^Model IDs: (?:passed|failed)$/,
+    /^wrong-key safe failure: (?:passed|failed|not run)$/,
+    /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit|Exposure audit): (?:passed|failed|blocked)$/,
+    /^Demo failed: (?:app initialization failed|runner error)$/,
+    /^Demo cleanup: failed$/,
+  ].some((pattern) => pattern.test(line));
+
 export const runLocalDemo = async ({
   env,
   readEnvFile,
@@ -132,6 +147,7 @@ export const runLocalDemo = async ({
 
     const keys = { tutor: credentials.tutorKey, scorer: credentials.scorerKey };
     const configured = { tutor: false, scorer: false };
+    const connected = { tutor: false, scorer: false };
     let passed = true;
 
     for (const role of ['tutor', 'scorer']) {
@@ -160,12 +176,29 @@ export const runLocalDemo = async ({
         status = undefined;
       }
       if (status === 'valid') {
+        connected[role] = true;
         writeLine(output, `${role} connection: passed`);
       } else {
         writeLine(output, `${role} connection: failed`);
         passed = false;
       }
     }
+
+    let modelIdsPassed = false;
+    try {
+      const models = await port.getModelIds();
+      modelIdsPassed =
+        connected.tutor &&
+        connected.scorer &&
+        typeof models?.tutor === 'string' &&
+        models.tutor.trim().length > 0 &&
+        typeof models?.scorer === 'string' &&
+        models.scorer.trim().length > 0;
+    } catch {
+      modelIdsPassed = false;
+    }
+    writeLine(output, `Model IDs: ${modelIdsPassed ? 'passed' : 'failed'}`);
+    if (!modelIdsPassed) passed = false;
 
     if (configured.tutor) {
       let wrongKeyResult;
@@ -216,6 +249,15 @@ export const runLocalDemo = async ({
       }
     }
 
+    let exposureAuditPassed = false;
+    try {
+      exposureAuditPassed = await port.auditExposure(keys, env.DEMO_ENV_FILE);
+    } catch {
+      exposureAuditPassed = false;
+    }
+    writeLine(output, `Exposure audit: ${exposureAuditPassed ? 'passed' : 'failed'}`);
+    if (!exposureAuditPassed) passed = false;
+
     result = { status: blocked && passed ? 'blocked' : passed ? 'passed' : 'failed' };
     return result;
   } catch {
@@ -234,24 +276,85 @@ export const runLocalDemo = async ({
 };
 
 const runCli = async () => {
-  const optIn = process.env.DEMO_REAL_KEYS;
-  if (optIn !== '1') process.exit(0);
+  if (process.env.DEMO_REAL_KEYS !== '1') return;
 
-  const env = {
-    DEMO_REAL_KEYS: optIn,
-    DEMO_ENV_FILE: process.env.DEMO_ENV_FILE,
-  };
-  const result = await runLocalDemo({
-    env,
-    readEnvFile: async (path) => readFile(path, 'utf8'),
-    createPort: async () => {
-      const { createElectronDemoPort } = await import('./demo-runtime.mjs');
-      return createElectronDemoPort();
-    },
-    output: (line) => log(line),
-  });
+  if (typeof process.env.DEMO_ENV_FILE !== 'string' || process.env.DEMO_ENV_FILE.trim() === '') {
+    log(BLOCKED_MESSAGE);
+    process.exitCode = 2;
+    return;
+  }
+  if (!DEMO_PREREQUISITES_READY) {
+    log(PREREQUISITES_BLOCKED_MESSAGE);
+    process.exitCode = 2;
+    return;
+  }
 
-  process.exitCode = result.status === 'passed' ? 0 : result.status === 'blocked' ? 2 : 1;
+  let demoUserDataDirectory;
+  try {
+    const electron = await import('electron');
+    demoUserDataDirectory = await mkdtemp(join(tmpdir(), 'lvc-demo-profile-'));
+    const childEnvironment = {};
+    for (const name of [
+      'PATH',
+      'SystemRoot',
+      'WINDIR',
+      'TEMP',
+      'TMP',
+      'USERPROFILE',
+      'APPDATA',
+      'LOCALAPPDATA',
+      'HOMEDRIVE',
+      'HOMEPATH',
+      'PROCESSOR_ARCHITECTURE',
+      'PROGRAMFILES',
+      'PROGRAMFILES(X86)',
+    ]) {
+      if (process.env[name] !== undefined) childEnvironment[name] = process.env[name];
+    }
+    childEnvironment.DEMO_REAL_KEYS = '1';
+    childEnvironment.DEMO_ENV_FILE = process.env.DEMO_ENV_FILE;
+    childEnvironment.LVC_DEMO_RUNNER = '1';
+    childEnvironment.LVC_DEMO_USER_DATA_DIRECTORY = demoUserDataDirectory;
+
+    if (typeof electron.default !== 'string') throw new Error('Electron executable unavailable.');
+    const child = spawn(electron.default, [join(directory, '..')], {
+      cwd: process.cwd(),
+      env: childEnvironment,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+    });
+    child.stdout.setEncoding('utf8');
+
+    let pending = '';
+    child.stdout.on('data', (chunk) => {
+      pending += chunk;
+      const lines = pending.split(/\r?\n/);
+      pending = lines.pop() ?? '';
+      for (const line of lines) {
+        if (isSafeOutputLine(line)) log(line);
+      }
+    });
+    child.stdout.on('end', () => {
+      if (pending.length > 0 && isSafeOutputLine(pending)) log(pending);
+    });
+
+    process.exitCode = await new Promise((resolveExitCode) => {
+      child.once('error', () => resolveExitCode(1));
+      child.once('close', (code) => resolveExitCode(code ?? 1));
+    });
+  } catch {
+    log('Demo failed: app initialization failed');
+    process.exitCode = 1;
+  } finally {
+    if (demoUserDataDirectory !== undefined) {
+      try {
+        await rm(demoUserDataDirectory, { recursive: true, force: true });
+      } catch {
+        log('Demo cleanup: failed');
+        process.exitCode = 1;
+      }
+    }
+  }
 };
 
 const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : undefined;
