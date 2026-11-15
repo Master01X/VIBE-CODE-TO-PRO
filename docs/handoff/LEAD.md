@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 (M0-12 demo diagnosis and safe exposure categories in progress)
+**Updated:** 2026-11-15 (M0-12 response-shape and invalid-output fixes in progress)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/claim-x12-opencode2`, based on main `86843c1`
+**Coordinator worktree:** `fix/m0-response-shape-and-scorer-repair`, based on main `7d6b1ff`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -52,19 +52,23 @@
 - PR #151 merged the handoff refresh as `381af1b`; post-merge Windows CI run `43694819586` passed.
 - The real-key demo rerun is blocked because `DEMO_ENV_FILE` is unset. Recorded “Demo blocked: keys not available”; the runner was not launched and no file or key was accessed. Retry when the variable is available.
 - The authorized demo subsequently ran from clean main at `381af1b`. Both real-role completion requests returned HTTP 200 / `invalid_output`; both authenticated model catalogs matched. The deliberate wrong-key check returned HTTP 401 / `invalid_key`. Tutor streaming and cancellation passed; deliverable refusal, Scorer calibration, prompt-injection resistance, offline/rate-limit recovery, and exposure audit did not pass. Usage accounting and lowered-cap checks passed. The exposure result is inconclusive, not evidence of a leak or a clean audit.
+- Owner's manual Tutor key test in the running `7d6b1ff` app returned HTTP 200 / `missing_content` using `nvidia/nemotron-3.5-super-vl-120b-a12b`; that build did not capture response shapes. The diagnostic is in the isolated test profile's `logs/ai-diagnostics.jsonl`, and the failure contains no key or provider body.
 - Follow-up work is in progress on `fix/m0-demo-audit-and-output-diagnostics`: diagnostic codes distinguish malformed response shapes; Tutor/Scorer failures get safe local diagnostics; exposure results are categorized and registered worktrees are included; the runner now rejects environment files inside registered worktrees before invoking its reader. Secretlint passes; typecheck and lint pass; the new path guard test passes. Full tests/build and the real-key demo remain to be rerun.
+- PR #152 (`7d6b1ff`) merged the diagnostics/exposure/path-guard follow-up; PR quality and post-merge main CI run `43699021269` passed.
+- Response-shape and invalid-output fixes are now in progress on `fix/m0-response-shape-and-scorer-repair` from `7d6b1ff`: opt-in local response shapes, documented `chat_template_kwargs` to disable reasoning, a larger bounded key-test output limit, tolerant-but-strict Scorer JSON parsing with one validation-feedback retry, normalized whitespace/quote evidence matching, and split-tag-safe Tutor stream filtering. Focused 90 tests, typecheck, lint, and Secretlint pass; full suite/build and post-merge real-key demo remain.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
 
-| Agent                             | Branch/worktree                            | Task                                              | State                                                                                                                       |
-| --------------------------------- | ------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`             | X-12 Settings and shared frame                    | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main |
-| Copilot (Lead)                    | `fix/m0-demo-audit-and-output-diagnostics` | M0-12 safe failure diagnostics and exposure audit | In progress; Secretlint, typecheck, lint, and focused path-guard tests passed. Full tests/build and authorized demo pending |
-| Unassigned                        | —                                          | X-11 Windows installer packaging                  | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                  |
-| Security-review agent (read-only) | repository                                 | X-09 M0 exposure audit                            | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                           |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                      | M1-05a submit/score implementation                | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                     |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                          | M1-05b score-result UI                            | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                     |
+| Agent                             | Branch/worktree                           | Task                                      | State                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`            | X-12 Settings and shared frame            | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main                            |
+| Copilot (Lead)                    | `fix/m0-response-shape-and-scorer-repair` | M0-12 invalid-output diagnosis and repair | In progress; focused 90 tests, typecheck, lint, and Secretlint passed. Full suite/build, PR/CI, and post-merge authorized demo pending                 |
+| Owner app test                    | `test-app`                                | Exercise current green-main desktop build | Running commit `7d6b1ff` with isolated profile `C:\Users\DoubleM\AppData\Local\LearnToVibeCode-owner-test-7d6b1ff`; no demo environment or keys loaded |
+| Unassigned                        | —                                         | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                                             |
+| Security-review agent (read-only) | repository                                | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                                      |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                     | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                                |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                         | M1-05b score-result UI                    | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                                |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -72,9 +76,9 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **Finish and land the M0-12 safe diagnostics follow-up.** Run all required local checks, open the PR, and merge only after CI passes; keep the branch under 800 changed lines and do not weaken checks.
-2. **Rerun the authorized demo with the approved external env file.** The runner now rejects repository/worktree paths before calling its reader; record only safe statuses, categories, and synthetic response shapes.
-3. **Resolve demo findings and clear M0.** Handle status/model outcomes according to the runbook, fix fake-tested issues in small changes, then complete the gate checklist.
+1. **Finish and land the M0-12 invalid-output follow-up.** Run full tests/build, open the PR, and merge only after all checks pass; keep the change under 800 lines and do not weaken checks.
+2. **Rerun the authorized demo after merge.** Use only the external env supplied to the opt-in runner; record status/category and response shapes only in local diagnostics.
+3. **Resolve any remaining demo findings and clear M0.** Complete the exposure audit and gate checklist only after every required scenario passes.
 4. **Complete X-12 Settings and shared-frame parity.** OpenCode2 owns the task; keep it independent and do not merge M1 work before the gate passes.
 5. **Implement X-11 Windows installer packaging.** Select/configure a supported solution and verify clean-checkout installer creation, installation, and launch; X-04 confirmed no packaging setup exists.
 
@@ -84,7 +88,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `381af1b` from PR #151; post-merge Windows CI run `43694819586` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `7d6b1ff`; PR #152's post-merge main CI run `43699021269` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
@@ -92,7 +96,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0-11 export/import and log-path service and Settings paths are all merged. X-03 is merged and X-09 source review is complete; the real-key demo ran but did not clear the connection and exposure checks.
 - M0-07b Settings models, usage, and caps merged as #119; all required checks and post-merge Windows CI passed. M0-08a safe-state coverage merged as #121; post-merge Windows CI passed.
-- M0-12 runner foundation PR #123, scenario PR #125, runtime audit PR #140, and connection diagnostics/model-list verification PR #150 are merged. A later authorized demo from `381af1b` returned HTTP 200 / `invalid_output` for both roles and matched both model catalogs; see `docs/audits/m0-real-key-demo.md`. Follow-up diagnostics, categorized audit results, and a repo/worktree env-path guard are uncommitted on `fix/m0-demo-audit-and-output-diagnostics`. The reported `.env.demo` path was not found in this integration worktree; it was not opened or read. Secretlint has now passed.
+- M0-12 runner foundation PR #123, scenario PR #125, runtime audit PR #140, connection diagnostics/model-list verification PR #150, and diagnostics/exposure/path-guard PR #152 are merged. The authorized demo at `381af1b` returned HTTP 200 / `invalid_output` for both roles and matched both model catalogs; PR #152 then merged as `7d6b1ff`. Current response-shape and invalid-output repairs are on `fix/m0-response-shape-and-scorer-repair`; no new real-key run has happened yet.
 - The approved Electron demo entry alone read the environment file and parsed the two values; the wrapper passed only the opt-in flag and path, filtered child output, and never received key material. Do not manually inspect or request the file. The exposure audit is fail-closed and its failed result is inconclusive; diagnose without printing values or provider response bodies before another run.
 - `.gitignore` excludes `.env*`; the pre-commit hook preserves Secretlint and now rejects recognizable long `nvapi-` tokens from staged index blobs. It rejects staged `.env*` paths without reading their content; short documentation placeholders remain allowed. X-03 has merged.
 - M0-00c's strict backup-file format v1 is merged and independent of IPC v2. M0-11a typed all-table DB backup merged in #134; M0-11b named IPC, safe local file handling, 50 MiB cap, secret scanning, and log path merged in #135; M0-11c Settings UI merged in #136.
@@ -166,6 +170,9 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - 2026-11-15 — Keep the existing shared model defaults unchanged until authenticated `/v1/models` results establish whether they are accepted; public catalog references alone do not prove the configured key can access a model.
 - 2026-11-15 — Do not override an unset `DEMO_ENV_FILE` or search for the env file; report “Demo blocked: keys not available” and retry only when the approved runner environment supplies the variable.
 - 2026-11-15 — Do not read environment files from the repository or any registered worktree; enforce path containment before calling the demo reader and test the blocked path using a synthetic file path.
+- 2026-11-15 — Capture response shapes only through the opt-in demo's local diagnostic writer; the production writer excludes shape data, and terminal output remains status/category only.
+- 2026-11-15 — Disable Nemotron reasoning with the model-card-supported `chat_template_kwargs.enable_thinking=false`; raise the bounded key-test output limit to 1,024 tokens rather than sending an undocumented `reasoning_effort` parameter.
+- 2026-11-15 — Tolerate Scorer prose/fences only for JSON extraction, then apply the unchanged strict score schema and one repair attempt with specific validation feedback; normalize only whitespace and quote variants when checking evidence excerpts.
 
 ## Pending Owner
 
@@ -189,9 +196,10 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `381af1b`; post-merge main CI run `43694819586` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
-2. **Merged/open/blocked:** PR #150 merged initial diagnostics/model-list verification. A later authorized demo returned HTTP 200 / `invalid_output` for both real-role completion requests and matched both model catalogs. Follow-up diagnostics and the worktree env-path guard are uncommitted on `fix/m0-demo-audit-and-output-diagnostics`; Secretlint, typecheck, lint, and focused path tests passed, with full tests/build/demo pending. The reported `.env.demo` path was not found in this integration worktree. M0 gate remains blocked; X-12 remains owned by OpenCode2; M1-05a/05b remain isolated and unmerged.
+1. **Main and installer:** `origin/main` at `7d6b1ff`; post-merge main CI run `43699021269` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
+2. **Merged/open/blocked:** PR #152 merged safe diagnostics/exposure categories and the env-path guard. The authorized demo returned HTTP 200 / `invalid_output` for both role completion requests and matched both model catalogs. The current branch adds demo-only response-shape diagnostics, supported reasoning-off requests, Scorer extraction/repair, evidence normalization, and Tutor tag filtering; focused 90 tests, typecheck, lint, and Secretlint passed. Full suite/build, PR/CI, and post-merge demo remain. M0 remains blocked; X-12 remains owned by OpenCode2; M1-05a/05b remain isolated and unmerged.
 3. **Pending Owner:** review the failed exposure audit and rotate/revoke keys if exposure cannot be ruled out; after a successful demo, rotate/revoke both keys. Review the proposed Light palette later.
-4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement; for X-12 use the checked-in prototype as design authority, keep the cap edit autosave/no-Save-button behavior, and avoid disturbing existing helper dispatches.
-5. **Known risks:** The authorized demo returned HTTP 200 / `invalid_output` for both roles; the exposure audit failed inconclusively. No actual leak is established, and no clean audit is established. Follow-up diagnostics are not yet merged. Secretlint passes and the reported `.env.demo` path was not found in this integration worktree. Installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. M1 branches remain isolated. X-12 parity work and Windows screenshot/DOM checks have not started.
+4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement; capture response shapes only in opt-in local diagnostics; use supported reasoning-off and bounded key-test tokens; keep Scorer schema strict and evidence normalization limited to quote/whitespace variants.
+5. **Known risks:** The last authorized demo returned HTTP 200 / `invalid_output` for both roles; the exposure audit failed inconclusively. No actual leak is established, and no clean audit is established. The fixes have not been merged or rerun against the external keys. Installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. M1 branches remain isolated. X-12 parity work and Windows screenshot/DOM checks have not started.
 6. **Run/test/package:** from a clean checkout, use the repository's verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. X-04 evidence is `docs/audits/windows-installer.md`; no installer command exists yet. X-11 tracks configuration and installation verification. Real demo is local opt-in only and must never run in CI.
+7. **Owner test app:** running detached Electron window, PID `7808`, from fresh `test-app` at `7d6b1ff` (green main CI `43699021269`). Dedicated profile: `C:\Users\DoubleM\AppData\Local\LearnToVibeCode-owner-test-7d6b1ff`. Do not rebuild, restart, or edit that worktree while the Owner is testing.

@@ -52,4 +52,41 @@ describe('AI diagnostic logging', () => {
     expect(text).not.toContain('nvapi-x');
     expect(text).not.toContain('private provider error text');
   });
+
+  it('writes response shapes only when explicitly enabled and bounds content previews', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'ltvc-ai-shape-'));
+    directories.push(directory);
+    const responseShape = {
+      rootFields: [{ name: 'choices', type: 'array' }],
+      choiceFields: [{ name: 'message', type: 'object' }],
+      messageFields: [{ name: 'content', type: 'string' }],
+      deltaFields: [],
+      usageFields: [],
+      contentType: 'string',
+      reasoningContentType: null,
+      finishReason: 'stop',
+      contentLength: 250,
+      contentEmpty: false,
+      contentPreview: 'x'.repeat(250),
+    } as const;
+    const event = {
+      role: 'tutor' as const,
+      httpStatus: 200,
+      code: 'ok' as const,
+      host: 'integrate.api.nvidia.com' as const,
+      path: '/v1/chat/completions' as const,
+      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      responseShape,
+    };
+
+    await createAiDiagnosticWriter(directory)(event);
+    await createAiDiagnosticWriter(directory, { includeResponseShape: true })(event);
+
+    const records = (await readFile(join(directory, AI_DIAGNOSTIC_LOG_FILE_NAME), 'utf8'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { responseShape?: { contentPreview?: string } });
+    expect(records[0]).not.toHaveProperty('responseShape');
+    expect(records[1]?.responseShape?.contentPreview).toBe('x'.repeat(200));
+  });
 });

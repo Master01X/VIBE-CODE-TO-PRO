@@ -26,7 +26,7 @@ export const TOP_P = 0.95;
 /** Named, bounded output limits. */
 export const MAX_TUTOR_OUTPUT_TOKENS = 8_192;
 export const MAX_SCORER_OUTPUT_TOKENS = 4_096;
-export const MAX_KEY_TEST_OUTPUT_TOKENS = 8;
+export const MAX_KEY_TEST_OUTPUT_TOKENS = 1_024;
 
 export const MAX_TUTOR_RESPONSE_CHARS = 20_000;
 export const MAX_SCORER_RESPONSE_CHARS = 64_000;
@@ -56,13 +56,29 @@ export interface NvidiaUsage {
   readonly completionTokens: number;
 }
 
+export interface NvidiaResponseShape {
+  readonly rootFields: readonly { readonly name: string; readonly type: string }[];
+  readonly choiceFields: readonly { readonly name: string; readonly type: string }[];
+  readonly messageFields: readonly { readonly name: string; readonly type: string }[];
+  readonly deltaFields: readonly { readonly name: string; readonly type: string }[];
+  readonly usageFields: readonly { readonly name: string; readonly type: string }[];
+  readonly contentType: string | null;
+  readonly reasoningContentType: string | null;
+  readonly finishReason: string | null;
+  readonly contentLength: number | null;
+  readonly contentEmpty: boolean | null;
+  readonly contentPreview: string | null;
+}
+
 export interface NvidiaTextResult {
   readonly content: string;
+  readonly responseShape: NvidiaResponseShape;
   readonly usage?: NvidiaUsage;
 }
 
 export interface NvidiaStreamResult {
   readonly content: string;
+  readonly responseShape: NvidiaResponseShape;
   readonly usage?: NvidiaUsage;
   readonly sawDone: boolean;
 }
@@ -87,7 +103,7 @@ export interface NvidiaChatRequest {
   readonly max_tokens: number;
   readonly stream: boolean;
   readonly stream_options?: { readonly include_usage: boolean };
-  readonly reasoning_effort?: 'none' | 'low' | 'high';
+  readonly chat_template_kwargs?: { readonly enable_thinking: boolean };
 }
 
 export type NvidiaFailureCode = 'invalid_key' | 'rate_limited' | 'offline' | 'provider_error';
@@ -147,6 +163,7 @@ export class NvidiaCancelledFailure extends Error {
 export class NvidiaInvalidOutputFailure extends Error {
   readonly diagnosticCode:
     'invalid_output' | 'invalid_json' | 'missing_choices' | 'missing_message' | 'missing_content';
+  readonly responseShape: NvidiaResponseShape | undefined;
 
   constructor(
     diagnosticCode:
@@ -155,10 +172,12 @@ export class NvidiaInvalidOutputFailure extends Error {
       | 'missing_choices'
       | 'missing_message'
       | 'missing_content' = 'invalid_output',
+    responseShape?: NvidiaResponseShape,
   ) {
     super('NVIDIA response was not valid output.');
     this.name = 'NvidiaInvalidOutputFailure';
     this.diagnosticCode = diagnosticCode;
+    this.responseShape = responseShape;
   }
 }
 
@@ -310,6 +329,61 @@ const contentText = (value: unknown): string | undefined => {
   return parts.join('');
 };
 
+const jsonType = (value: unknown): string => {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+};
+
+const summarizeFields = (value: unknown): NvidiaResponseShape['rootFields'] =>
+  isRecord(value)
+    ? Object.entries(value).map(([name, field]) => ({ name, type: jsonType(field) }))
+    : [];
+
+export const stripThinkBlocks = (content: string): string => {
+  const openingTag = /<think\b[^>]*>/gi;
+  const closingTag = /<\/think\s*>/gi;
+  let output = '';
+  let cursor = 0;
+
+  for (;;) {
+    openingTag.lastIndex = cursor;
+    const opening = openingTag.exec(content);
+    if (opening === null) return output + content.slice(cursor);
+
+    output += content.slice(cursor, opening.index);
+    closingTag.lastIndex = openingTag.lastIndex;
+    const closing = closingTag.exec(content);
+    if (closing === null) return output;
+    cursor = closingTag.lastIndex;
+  }
+};
+
+const responseShape = (payload: unknown, content?: string): NvidiaResponseShape => {
+  const choices = isRecord(payload) && Array.isArray(payload.choices) ? payload.choices : [];
+  const first = choices[0];
+  const message = isRecord(first) && isRecord(first.message) ? first.message : undefined;
+  const usage = isRecord(payload) ? payload.usage : undefined;
+  const rawContent = message?.content;
+  const finalContent = content === undefined ? undefined : stripThinkBlocks(content);
+
+  return {
+    rootFields: summarizeFields(payload),
+    choiceFields: summarizeFields(first),
+    messageFields: summarizeFields(message),
+    deltaFields: [],
+    usageFields: summarizeFields(usage),
+    contentType: rawContent === undefined ? null : jsonType(rawContent),
+    reasoningContentType:
+      message?.reasoning_content === undefined ? null : jsonType(message.reasoning_content),
+    finishReason:
+      isRecord(first) && typeof first.finish_reason === 'string' ? first.finish_reason : null,
+    contentLength: finalContent === undefined ? null : finalContent.length,
+    contentEmpty: finalContent === undefined ? null : finalContent.length === 0,
+    contentPreview: finalContent === undefined ? null : finalContent.slice(0, 200),
+  };
+};
+
 export const readBoundedResponseText = async (
   response: Response,
   maxChars: number,
@@ -361,22 +435,30 @@ export const parseNvidiaTextResponse = async (
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new NvidiaInvalidOutputFailure('invalid_json');
+    throw new NvidiaInvalidOutputFailure('invalid_json', responseShape(undefined));
   }
 
+  const shape = responseShape(parsed);
   if (!isRecord(parsed) || !Array.isArray(parsed.choices) || parsed.choices.length === 0) {
-    throw new NvidiaInvalidOutputFailure('missing_choices');
+    throw new NvidiaInvalidOutputFailure('missing_choices', shape);
   }
 
   const first = parsed.choices[0];
   if (!isRecord(first) || !isRecord(first.message)) {
-    throw new NvidiaInvalidOutputFailure('missing_message');
+    throw new NvidiaInvalidOutputFailure('missing_message', shape);
   }
   const content = contentText(first.message.content);
-  if (content === undefined) throw new NvidiaInvalidOutputFailure('missing_content');
+  if (content === undefined) throw new NvidiaInvalidOutputFailure('missing_content', shape);
+  const finalContent = stripThinkBlocks(content);
+  const shapeWithContent = responseShape(parsed, content);
+  if (finalContent.trim().length === 0) {
+    throw new NvidiaInvalidOutputFailure('missing_content', shapeWithContent);
+  }
 
   const usage = parseUsage(parsed.usage);
-  return usage === undefined ? { content } : { content, usage };
+  return usage === undefined
+    ? { content: finalContent, responseShape: shapeWithContent }
+    : { content: finalContent, responseShape: shapeWithContent, usage };
 };
 
 const findEventBoundary = (buffer: string): { index: number; length: number } | undefined => {
@@ -466,7 +548,17 @@ export const parseSseData = async function* (
 
 const parseStreamChunk = (
   data: string,
-): { content: string; usage?: NvidiaUsage; finished: boolean } => {
+): {
+  content: string;
+  rootFields: NvidiaResponseShape['rootFields'];
+  choiceFields: NvidiaResponseShape['choiceFields'];
+  deltaFields: NvidiaResponseShape['deltaFields'];
+  usageFields: NvidiaResponseShape['usageFields'];
+  contentType: string | null;
+  reasoningContentType: string | null;
+  finishReason: string | null;
+  usage?: NvidiaUsage;
+} => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(data);
@@ -476,18 +568,106 @@ const parseStreamChunk = (
 
   if (!isRecord(parsed)) throw new NvidiaInvalidOutputFailure();
   const usage = parseUsage(parsed.usage);
+  const rootFields = summarizeFields(parsed);
+  const usageFields = summarizeFields(parsed.usage);
 
   if (!Array.isArray(parsed.choices) || parsed.choices.length === 0) {
-    if (usage !== undefined) return { content: '', usage, finished: false };
+    if (usage !== undefined) {
+      return {
+        content: '',
+        rootFields,
+        choiceFields: [],
+        deltaFields: [],
+        usageFields,
+        contentType: null,
+        reasoningContentType: null,
+        finishReason: null,
+        usage,
+      };
+    }
     throw new NvidiaInvalidOutputFailure();
   }
 
   const first = parsed.choices[0];
   if (!isRecord(first) || !isRecord(first.delta)) throw new NvidiaInvalidOutputFailure();
   const content = contentText(first.delta.content) ?? '';
-  const finished = first.finish_reason === 'stop' || first.finish_reason === 'length';
+  const result = {
+    content,
+    rootFields,
+    choiceFields: summarizeFields(first),
+    deltaFields: summarizeFields(first.delta),
+    usageFields,
+    contentType: first.delta.content === undefined ? null : jsonType(first.delta.content),
+    reasoningContentType:
+      first.delta.reasoning_content === undefined ? null : jsonType(first.delta.reasoning_content),
+    finishReason: typeof first.finish_reason === 'string' ? first.finish_reason : null,
+  };
+  return usage === undefined ? result : { ...result, usage };
+};
 
-  return usage === undefined ? { content, finished } : { content, usage, finished };
+class ThinkBlockStreamFilter {
+  private buffer = '';
+  private insideThinkBlock = false;
+
+  push(chunk: string): string {
+    this.buffer += chunk;
+    let visible = '';
+
+    for (;;) {
+      const lowered = this.buffer.toLowerCase();
+      if (this.insideThinkBlock) {
+        const closingIndex = lowered.indexOf('</think>');
+        if (closingIndex === -1) {
+          const retainedLength = partialTagSuffixLength(this.buffer, '</think>');
+          this.buffer = retainedLength === 0 ? '' : this.buffer.slice(-retainedLength);
+          return visible;
+        }
+        this.buffer = this.buffer.slice(closingIndex + 8);
+        this.insideThinkBlock = false;
+        continue;
+      }
+
+      const openingIndex = lowered.indexOf('<think>');
+      if (openingIndex !== -1) {
+        visible += this.buffer.slice(0, openingIndex);
+        this.buffer = this.buffer.slice(openingIndex + 7);
+        this.insideThinkBlock = true;
+        continue;
+      }
+
+      const safeLength = this.buffer.length - partialTagSuffixLength(this.buffer, '<think>');
+      visible += this.buffer.slice(0, safeLength);
+      this.buffer = this.buffer.slice(safeLength);
+      return visible;
+    }
+  }
+
+  finish(): string {
+    if (this.insideThinkBlock) {
+      this.buffer = '';
+      return '';
+    }
+    const remaining = this.buffer;
+    this.buffer = '';
+    return remaining;
+  }
+}
+
+const partialTagSuffixLength = (text: string, marker: string): number => {
+  const lowered = text.toLowerCase();
+  for (let length = Math.min(text.length, marker.length - 1); length > 0; length -= 1) {
+    if (lowered.endsWith(marker.slice(0, length))) return length;
+  }
+  return 0;
+};
+
+const mergeFields = (
+  current: NvidiaResponseShape['rootFields'],
+  next: NvidiaResponseShape['rootFields'],
+): NvidiaResponseShape['rootFields'] => {
+  const fields = new Map(current.map((field) => [field.name, field.type]));
+  for (const field of next) fields.set(field.name, field.type);
+  return [...fields].map(([name, type]) => ({ name, type }));
 };
 
 export interface StreamChunkSink {
@@ -536,6 +716,23 @@ export const streamNvidiaText = async (
     let content = '';
     let usage: NvidiaUsage | undefined;
     let sawDone = false;
+    let rootFields: NvidiaResponseShape['rootFields'] = [];
+    let choiceFields: NvidiaResponseShape['choiceFields'] = [];
+    let deltaFields: NvidiaResponseShape['deltaFields'] = [];
+    let usageFields: NvidiaResponseShape['usageFields'] = [];
+    let contentType: string | null = null;
+    let reasoningContentType: string | null = null;
+    let finishReason: string | null = null;
+    const thinkFilter = new ThinkBlockStreamFilter();
+
+    const emitFinalContent = (chunk: string): void => {
+      if (chunk.length === 0) return;
+      content += chunk;
+      if (content.length > options.maxResponseChars) {
+        throw new NvidiaInvalidOutputFailure();
+      }
+      options.onChunk(chunk);
+    };
 
     for await (const data of parseSseData(response.body, options.maxResponseChars)) {
       if (options.signal?.aborted) throw new NvidiaCancelledFailure();
@@ -546,18 +743,36 @@ export const streamNvidiaText = async (
 
       const chunk = parseStreamChunk(data);
       if (chunk.usage !== undefined) usage = chunk.usage;
-      if (chunk.content.length > 0) {
-        content += chunk.content;
-        if (content.length > options.maxResponseChars) {
-          throw new NvidiaInvalidOutputFailure();
-        }
-        options.onChunk(chunk.content);
-      }
+      rootFields = mergeFields(rootFields, chunk.rootFields);
+      choiceFields = mergeFields(choiceFields, chunk.choiceFields);
+      deltaFields = mergeFields(deltaFields, chunk.deltaFields);
+      usageFields = mergeFields(usageFields, chunk.usageFields);
+      if (chunk.contentType !== null) contentType = chunk.contentType;
+      if (chunk.reasoningContentType !== null) reasoningContentType = chunk.reasoningContentType;
+      if (chunk.finishReason !== null) finishReason = chunk.finishReason;
+      emitFinalContent(thinkFilter.push(chunk.content));
     }
 
     if (!sawDone) throw new NvidiaTransientFailure('provider_error');
+    emitFinalContent(thinkFilter.finish());
 
-    return usage === undefined ? { content, sawDone } : { content, usage, sawDone };
+    const shape: NvidiaResponseShape = {
+      rootFields,
+      choiceFields,
+      messageFields: [],
+      deltaFields,
+      usageFields,
+      contentType,
+      reasoningContentType,
+      finishReason,
+      contentLength: content.length,
+      contentEmpty: content.length === 0,
+      contentPreview: content.slice(0, 200),
+    };
+
+    return usage === undefined
+      ? { content, responseShape: shape, sawDone }
+      : { content, responseShape: shape, usage, sawDone };
   } catch (error) {
     if (options.signal?.aborted) throw new NvidiaCancelledFailure();
     if (attempt.timedOut()) throw new NvidiaTransientFailure('provider_error');

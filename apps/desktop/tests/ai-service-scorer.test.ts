@@ -107,6 +107,7 @@ describe('Scorer service', () => {
       model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
       stream: false,
       temperature: 0.2,
+      chat_template_kwargs: { enable_thinking: false },
     });
     expect(call?.body.response_format).toBeUndefined();
 
@@ -153,6 +154,22 @@ describe('Scorer service', () => {
     expect((await harness.state.getUsage()).byRole.scorer.requests).toBe(2);
   });
 
+  it('extracts strict score JSON from prose and a markdown code fence', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(
+          `Here is the requested score:\n\`\`\`json\n${JSON.stringify(VALID_SCORE_OUTPUT)}\n\`\`\``,
+        ),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-fenced-score'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
   it('repairs a schema-invalid score once and recomputes the total', async () => {
     const invalidOutput = {
       ...VALID_SCORE_OUTPUT,
@@ -174,6 +191,9 @@ describe('Scorer service', () => {
     expect(response.status).toBe('scored');
     if (response.status === 'scored') expect(response.score.overallScore).toBe(80);
     expect(harness.mock.calls).toHaveLength(2);
+    expect(messagesFrom(harness.mock.calls[1]!.body)[3]?.content).toContain(
+      'Score dimensions must match the submitted rubric.',
+    );
   });
 
   it('repairs evidence that is not an exact submission excerpt', async () => {
@@ -195,6 +215,9 @@ describe('Scorer service', () => {
 
     expect(response.status).toBe('scored');
     expect(harness.mock.calls).toHaveLength(2);
+    expect(messagesFrom(harness.mock.calls[1]!.body)[3]?.content).toContain(
+      'Evidence must be an exact excerpt from the learner submission.',
+    );
   });
 
   it('throws a fixed safe failure after the single repair also fails', async () => {

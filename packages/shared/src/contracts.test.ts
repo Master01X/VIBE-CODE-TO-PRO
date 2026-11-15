@@ -162,6 +162,32 @@ describe('shared contracts', () => {
     ).toBe(false);
   });
 
+  it('matches evidence with normalized whitespace and quote variants but rejects paraphrases', () => {
+    const quotedSubmission = `${submission}\nThe user said "ship it" with care.`;
+    const modelOutput = makeModelOutput([80, 80, 80, 80]);
+    const normalizedExcerpt = {
+      ...modelOutput,
+      dimensions: modelOutput.dimensions.map((dimension, index) =>
+        index === 0
+          ? { ...dimension, evidence: 'The user said “ship   it”\nwith care.' }
+          : dimension,
+      ),
+    };
+
+    expect(
+      createModelScoreOutputSchemaForRubric(rubric, quotedSubmission).safeParse(normalizedExcerpt)
+        .success,
+    ).toBe(true);
+    expect(
+      createModelScoreOutputSchemaForRubric(rubric, quotedSubmission).safeParse({
+        ...normalizedExcerpt,
+        dimensions: normalizedExcerpt.dimensions.map((dimension, index) =>
+          index === 0 ? { ...dimension, evidence: 'The user shipped it with care.' } : dimension,
+        ),
+      }).success,
+    ).toBe(false);
+  });
+
   it('relaxes feedback minimums at score extremes and requires one next action', () => {
     const lowScore = computeScore(
       makeModelOutput([20, 20, 20, 20], [], ['One gap.']),

@@ -54,8 +54,10 @@ describe('NVIDIA key test', () => {
       max_tokens: MAX_KEY_TEST_OUTPUT_TOKENS,
       stream: false,
       temperature: 0.1,
+      chat_template_kwargs: { enable_thinking: false },
     });
     expect(call?.body.response_format).toBeUndefined();
+    expect(call?.body.reasoning_effort).toBeUndefined();
     expect(KEY_TEST_TIMEOUT_MS).toBeGreaterThan(0);
     expect(MAX_KEY_TEST_RESPONSE_CHARS).toBeGreaterThan(0);
 
@@ -76,6 +78,7 @@ describe('NVIDIA key test', () => {
     expect(result).toEqual({ status: 'valid', role: 'scorer' });
     expect(harness.mock.calls[0]?.headers.Authorization).toBe(`Bearer ${SCORER_KEY}`);
     expect(harness.mock.calls[0]?.body.model).toBe(DEFAULT_SCORER_MODEL);
+    expect(harness.mock.calls[0]?.body.chat_template_kwargs).toEqual({ enable_thinking: false });
     expect(harness.mock.calls[0]?.body.response_format).toBeUndefined();
   });
 
