@@ -48,20 +48,20 @@
 - X-12 Settings/shared-frame brief and X-13–X-15 screen queue merged as PR #147 (`86843c1`); PR quality passed and post-merge main CI is running as `43690260491`.
 - X-12 is claimed by OpenCode2 at 2026-11-15 15:31 +08. Dispatch will start from a separate worktree after this claim update is merged; existing Cline/OpenCode gate-chain dispatches remain untouched. The full spec is in `tasks/X-12-settings-prototype-parity.md`.
 - PR #149 (`d537ee3`) merged the X-12 claim update; post-merge CI run `43690659241` passed.
-- M0-12 connection diagnosis is PR #150 on `fix/m0-demo-connection-diagnostics`. The change adds a local allowlisted JSONL diagnostic log (HTTP status, safe category, fixed endpoint, role, sanitized model ID), an authenticated per-role `/v1/models` check using keys from the encrypted vault, and BOM/whitespace/quote/Windows-line-ending handling in the approved demo parser. No key file or key value was accessed.
-- Local lint, typecheck, build, Secretlint, and all 244 fake-based tests pass on this branch. Initial PR CI found markdown formatting in the updated audit/handoff documents; formatting is corrected locally and the PR check must be rerun. The authorized real-key demo has not been rerun; rerun only after the fix is merged and main CI is green.
+- M0-12 connection diagnosis merged as PR #150 (`8849c00`); PR quality and post-merge Windows CI run `43694379605` passed. It adds a local allowlisted JSONL diagnostic log, authenticated per-role `/v1/models` checks via the encrypted vault, and BOM/whitespace/quote/Windows-line-ending handling in the approved demo parser.
+- The real-key demo rerun is blocked because `DEMO_ENV_FILE` is unset. Recorded “Demo blocked: keys not available”; the runner was not launched and no file or key was accessed. Retry when the variable is available.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
 
-| Agent                             | Branch/worktree                      | Task                                    | State                                                                                                                                           |
-| --------------------------------- | ------------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`       | X-12 Settings and shared frame          | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main                     |
-| Copilot (Lead)                    | `fix/m0-demo-connection-diagnostics` | M0-12 connection diagnosis and demo fix | PR #150 open; local checks pass. Initial CI formatting failure corrected locally; PR checks must rerun before merge. Real-key demo awaits merge |
-| Unassigned                        | —                                    | X-11 Windows installer packaging        | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                                      |
-| Security-review agent (read-only) | repository                           | X-09 M0 exposure audit                  | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                               |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                | M1-05a submit/score implementation      | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                         |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                    | M1-05b score-result UI                  | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                         |
+| Agent                             | Branch/worktree                    | Task                               | State                                                                                                                       |
+| --------------------------------- | ---------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`     | X-12 Settings and shared frame     | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main |
+| Copilot (Lead)                    | `docs/m0-demo-diagnostics-handoff` | M0-12 authorized demo rerun        | Blocked: `DEMO_ENV_FILE` unset. Do not search for or access the env file; retry when the variable is available              |
+| Unassigned                        | —                                  | X-11 Windows installer packaging   | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                  |
+| Security-review agent (read-only) | repository                         | X-09 M0 exposure audit             | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                           |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`              | M1-05a submit/score implementation | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                     |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                  | M1-05b score-result UI             | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                     |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -69,11 +69,11 @@ The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuit
 
 ## Next five tasks, priority order
 
-1. **Submit and merge M0-12 connection diagnostics.** Review the small fix, run required checks, and wait for green PR CI; do not merge any M1 work.
-2. **Rerun the authorized demo from merged main.** Use only the approved local runner; capture allowlisted diagnostics and the exposure-audit result, never keys or provider bodies.
-3. **Resolve demo findings and clear M0.** Handle status/model outcomes according to the runbook, fix fake-tested issues in small changes, then complete the gate checklist.
-4. **Complete X-12 Settings and shared-frame parity.** OpenCode2 owns the task; keep it independent and unmerged only as permitted by the gate rules.
-5. **Implement X-11 Windows installer packaging.** Select/configure a supported solution and verify clean-checkout installer creation, installation, and launch; X-04 confirmed no packaging setup exists.
+1. **Rerun the authorized M0 demo when `DEMO_ENV_FILE` is available.** Use only the approved local runner; capture allowlisted diagnostics and exposure-audit result, never keys or provider bodies.
+2. **Resolve demo findings and clear M0.** Handle status/model outcomes according to the runbook, fix fake-tested issues in small changes, then complete the gate checklist.
+3. **Complete X-12 Settings and shared-frame parity.** OpenCode2 owns the task; keep it independent and do not merge M1 work before the gate passes.
+4. **Implement X-11 Windows installer packaging.** Select/configure a supported solution and verify clean-checkout installer creation, installation, and launch; X-04 confirmed no packaging setup exists.
+5. **Continue ready hardening tasks** X-05 through X-08 and X-10 without changing product scope.
 
 Six independent hardening tasks remain Ready: X-05 through X-08, X-10, and X-11. X-04 is complete. X-12 is In Progress and claimed by OpenCode2; X-13–X-15 are Backlog, each as a separate screen PR after X-12. Existing Cline and OpenCode dispatches were not reassigned.
 
@@ -81,7 +81,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `d537ee3` from PR #149; post-merge main CI run `43690659241` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `8849c00` from PR #150; post-merge main CI run `43694379605` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
@@ -89,7 +89,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0-11 export/import and log-path service and Settings paths are all merged. X-03 is merged and X-09 source review is complete; the real-key demo ran but did not clear the connection and exposure checks.
 - M0-07b Settings models, usage, and caps merged as #119; all required checks and post-merge Windows CI passed. M0-08a safe-state coverage merged as #121; post-merge Windows CI passed.
-- M0-12 runner foundation PR #123, scenario PR #125, and runtime audit PR #140 are merged. Local lint, typecheck, build, Secretlint, 237 tests, PR CI, and post-merge main CI pass. The authorized run accepted both credentials through the app path, but connection and exposure checks failed; see the report.
+- M0-12 runner foundation PR #123, scenario PR #125, runtime audit PR #140, and connection diagnostics/model-list verification PR #150 are merged. PR #150 local and Windows CI passed. The approved demo rerun is blocked because `DEMO_ENV_FILE` is unset; no file or key access occurred. See `docs/audits/m0-real-key-demo.md`.
 - The approved Electron demo entry alone read the environment file and parsed the two values; the wrapper passed only the opt-in flag and path, filtered child output, and never received key material. Do not manually inspect or request the file. The exposure audit is fail-closed and its failed result is inconclusive; diagnose without printing values or provider response bodies before another run.
 - `.gitignore` excludes `.env*`; the pre-commit hook preserves Secretlint and now rejects recognizable long `nvapi-` tokens from staged index blobs. It rejects staged `.env*` paths without reading their content; short documentation placeholders remain allowed. X-03 has merged.
 - M0-00c's strict backup-file format v1 is merged and independent of IPC v2. M0-11a typed all-table DB backup merged in #134; M0-11b named IPC, safe local file handling, 50 MiB cap, secret scanning, and log path merged in #135; M0-11c Settings UI merged in #136.
@@ -161,12 +161,14 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - 2026-11-15 — Treat the absent visual-comparison guide as a documentation gap, not permission to invent reference values; the X-12 worker must derive comparisons from the checked-in prototype and production UI.
 - 2026-11-15 — Add an allowlisted local JSONL diagnostic record and authenticated model-list verification before retrying the failed demo; this distinguishes rejected keys, request/model errors, rate limits, and network failures without exposing provider bodies or credentials.
 - 2026-11-15 — Keep the existing shared model defaults unchanged until authenticated `/v1/models` results establish whether they are accepted; public catalog references alone do not prove the configured key can access a model.
+- 2026-11-15 — Do not override an unset `DEMO_ENV_FILE` or search for the env file; report “Demo blocked: keys not available” and retry only when the approved runner environment supplies the variable.
 
 ## Pending Owner
 
-1. **Review the failed exposure audit.** See `docs/audits/m0-real-key-demo.md`; decide whether to revoke/rotate the demo keys before another run if exposure cannot be ruled out. Expected result: any potentially exposed keys are no longer active.
-2. **After a successful real-key demo:** revoke or rotate both demo keys. Expected result: no demo key remains active.
-3. **Light palette:** review the proposed palette in `docs/design/visual-comparison.md` when visual comparison begins; it is not a gate for the current M0 tasks.
+1. **Make the approved demo env path available to the demo process.** Set `DEMO_ENV_FILE` in the local runner environment to the path already provided by the Owner; expected result: the opt-in runner can read it internally and print only allowlisted masked status. Do not print or open the file manually.
+2. **Review the failed exposure audit.** See `docs/audits/m0-real-key-demo.md`; decide whether to revoke/rotate the demo keys before another run if exposure cannot be ruled out. Expected result: any potentially exposed keys are no longer active.
+3. **After a successful real-key demo:** revoke or rotate both demo keys. Expected result: no demo key remains active.
+4. **Light palette:** review the proposed palette in `docs/design/visual-comparison.md` when visual comparison begins; it is not a gate for the current M0 tasks.
 
 ## Definition of Done
 
@@ -184,9 +186,9 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 
 ## RETURN REPORT
 
-1. **Main and installer:** `origin/main` at `d537ee3`; post-merge main CI run `43690659241` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
-2. **Merged/open/blocked:** PR #149 merged the X-12 claim update; X-12 remains owned by OpenCode2. M0-12 connection diagnosis is in progress on `fix/m0-demo-connection-diagnostics`, unmerged. Local lint, typecheck, build, Secretlint, and 244 tests pass. The approved demo report is in `docs/audits/m0-real-key-demo.md`: key saves, wrong-key safe failure, usage accounting, and lowered-cap checks passed; both provider connections and the exposure audit failed. The diagnostics fix has not yet been run against the keys, and no new real-key result is claimed. M0 gate remains blocked. X-05–X-08, X-10, and X-11 are Ready. PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. M1-05a/05b remain reassigned post-gate; dirty branches are preserved and unmerged.
+1. **Main and installer:** `origin/main` at `8849c00`; post-merge main CI run `43694379605` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
+2. **Merged/open/blocked:** PR #150 merged the M0-12 diagnostics and model-list verification; X-12 remains owned by OpenCode2. The approved demo report is in `docs/audits/m0-real-key-demo.md`: the prior demo's key saves, wrong-key safe failure, usage accounting, and lowered-cap checks passed; both provider connections and the exposure audit failed. The diagnostics fix is merged, but the rerun is blocked because `DEMO_ENV_FILE` is unset; no file or key was accessed. M0 gate remains blocked. X-05–X-08, X-10, and X-11 are Ready. PRs #55–#75 remain open pending branch updates, with #60/61 needing lesson corrections. M1-05a/05b remain reassigned post-gate; dirty branches are preserved and unmerged.
 3. **Pending Owner:** review the failed exposure audit and rotate/revoke keys if exposure cannot be ruled out; after a successful demo, rotate/revoke both keys. Review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement; for X-12 use the checked-in prototype as design authority, keep the cap edit autosave/no-Save-button behavior, and avoid disturbing existing helper dispatches.
-5. **Known risks:** Both provider connection tests and the fail-closed exposure audit failed; the reason is not yet known, so neither model acceptance nor a clean leak check is established. The diagnostic change is unmerged and the demo has not been retried. Installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. Stale dirty branches need safe preservation/rebase; PRs #55–#75 require updates/rebase; #60/61 need lesson corrections. X-12 parity work and Windows screenshot/DOM checks have not started.
+5. **Known risks:** Both provider connection tests and the fail-closed exposure audit failed in the prior demo; neither model acceptance nor a clean leak check is established. The diagnostic change is merged, but no rerun occurred because `DEMO_ENV_FILE` was unset. Installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. Stale dirty branches need safe preservation/rebase; PRs #55–#75 require updates/rebase; #60/61 need lesson corrections. X-12 parity work and Windows screenshot/DOM checks have not started.
 6. **Run/test/package:** from a clean checkout, use the repository's verified `corepack pnpm` commands (`dev`, `lint`, `typecheck`, `test`, `build`, `secret:scan`). The gate checklist is `docs/gates/m0-foundations.md`. X-04 evidence is `docs/audits/windows-installer.md`; no installer command exists yet. X-11 tracks configuration and installation verification. Real demo is local opt-in only and must never run in CI.
