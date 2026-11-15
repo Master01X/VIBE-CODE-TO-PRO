@@ -76,6 +76,7 @@ describe('app frame presentation', () => {
     expect(markup).toContain('aria-label="Hide Tutor pane"');
     expect(markup).toContain('Tutor Not checked');
     expect(markup).toContain('Scorer Not checked');
+    expect(markup).toContain('All data stays on this PC');
     expect(markup).toContain('aria-label="Search screens and tools"');
     expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain('Ctrl K');

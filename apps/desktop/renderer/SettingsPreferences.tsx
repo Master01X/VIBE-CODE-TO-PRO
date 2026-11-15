@@ -527,9 +527,6 @@ export const SettingsPreferences = ({
                         <option key={model.id} value={model.id} label={model.label} />
                       ))}
                     </datalist>
-                    <p className="mu sm">
-                      Choose a listed model or enter another model ID supported by NVIDIA.
-                    </p>
                     {role === 'tutor' && keyHelpOpen && (
                       <p className="mu sm" role="status">
                         Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
@@ -548,6 +545,9 @@ export const SettingsPreferences = ({
                     )}
                   </form>
                 ))}
+                <p className="mu sm">
+                  Coaching and scoring can run on different models and budgets.
+                </p>
               </div>
             </section>
             <section className="pn" id="settings-usage">
@@ -555,10 +555,8 @@ export const SettingsPreferences = ({
                 <span>Usage and limits</span>
               </div>
               <div className="pb">
-                {settingsRoles.map((role) => {
-                  const roleUsage = usage.byRole[role];
-                  const roleLimits = settings.usageLimits[role];
-                  return (
+                <div className="settings-usage-roles">
+                  {settingsRoles.map((role) => (
                     <form
                       className="settings-preferences-form"
                       key={role}
@@ -574,31 +572,6 @@ export const SettingsPreferences = ({
                           </span>
                         )}
                       </div>
-                      <dl
-                        className="settings-usage-metrics"
-                        aria-label={`${roleLabels[role]} usage`}
-                      >
-                        <div>
-                          <dt>Requests today</dt>
-                          <dd>{roleUsage.requests}</dd>
-                        </div>
-                        <div>
-                          <dt>Tokens today</dt>
-                          <dd>
-                            {(roleUsage.inputTokens + roleUsage.outputTokens).toLocaleString()}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Requests this minute</dt>
-                          <dd>
-                            {roleUsage.requestsThisMinute} / {roleLimits.perMinuteRequestLimit}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p className="mu sm">
-                        Token counts are{' '}
-                        {roleUsage.tokenCountsEstimated ? 'estimated' : 'reported by the provider'}.
-                      </p>
                       <div className="settings-limit-fields">
                         <label htmlFor={`${role}-daily-request-cap`}>Daily request cap</label>
                         <input
@@ -648,31 +621,24 @@ export const SettingsPreferences = ({
                           {drafts[role].validationError}
                         </p>
                       )}
-                      {role === 'tutor' && (
-                        <div className="r" aria-disabled="true">
-                          <button
-                            className="tg lock"
-                            type="button"
-                            disabled
-                            aria-label="Warn before unusually large requests: Coming later"
-                          />
-                          <span className="sp">Warn before unusually large requests</span>
-                          <span className="tag lock">Coming later</span>
-                        </div>
-                      )}
                     </form>
-                  );
-                })}
+                  ))}
+                </div>
+                <div className="r settings-large-request-warning" aria-disabled="true">
+                  <button
+                    className="tg lock"
+                    type="button"
+                    disabled
+                    aria-label="Warn before unusually large requests: Coming later"
+                  />
+                  <span className="sp">Warn before unusually large requests</span>
+                  <span className="tag lock">Coming later</span>
+                </div>
               </div>
             </section>
           </>
         )}
       </div>
-      {usage !== null && (
-        <p className="mu sm" role="status">
-          Usage for {usage.date}
-        </p>
-      )}
     </>
   );
 };

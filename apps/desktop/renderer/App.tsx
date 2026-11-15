@@ -626,7 +626,7 @@ const AppFrame = ({
       <footer className="sbar" aria-label="Application status" inert={state.commandPaletteOpen}>
         <span className="r">
           <span className="dot ok" aria-hidden="true" />
-          Local desktop
+          All data stays on this PC
         </span>
         <span className="sp" />
         {version.status === 'ready' ? (
