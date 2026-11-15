@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 12:12 +08 (M0-11c implementation and local checks complete; preparing PR)
+**Updated:** 2026-11-15 12:14 +08 (M0-11c PR #136 opened; CI pending)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -37,12 +37,12 @@
 
 ## In progress
 
-| Agent                     | Branch/worktree                   | Task                               | State                                                                                                       |
-| ------------------------- | --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)            | `M0-11c-settings-backup-controls` | M0-11c Settings backup/import UI   | 228 tests, typecheck, lint, build, and Secretlint pass; using existing prototype components; PR preparation |
-| Copilot (Lead)            | `fix/X-03-nvidia-secret-scan`     | X-03 NVIDIA-token secret scan      | OpenCode claim stale by commit/PR evidence; reassigned to Lead after M0-11. Existing worktree preserved     |
-| Copilot (Lead, post-gate) | `M1-05a-submit-score`             | M1-05a submit/score implementation | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR       |
-| Copilot (Lead, post-gate) | `M1-05b-score-ui`                 | M1-05b score-result UI             | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR       |
+| Agent                     | Branch/worktree                   | Task                               | State                                                                                                   |
+| ------------------------- | --------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)            | `M0-11c-settings-backup-controls` | M0-11c Settings backup/import UI   | PR #136 open; 228 tests, typecheck, lint, build, and Secretlint pass locally; quality CI pending        |
+| Copilot (Lead)            | `fix/X-03-nvidia-secret-scan`     | X-03 NVIDIA-token secret scan      | OpenCode claim stale by commit/PR evidence; reassigned to Lead after M0-11. Existing worktree preserved |
+| Copilot (Lead, post-gate) | `M1-05a-submit-score`             | M1-05a submit/score implementation | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR   |
+| Copilot (Lead, post-gate) | `M1-05b-score-ui`                 | M1-05b score-result UI             | Stale claim released and task reassigned post-gate; existing dirty worktree preserved; no matching PR   |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -64,7 +64,7 @@ M0-08a is complete. M0-12's synthetic scenario work merged as PR #125 (`c942bf5`
 
 - Remote `main` is `0be2d2a`; post-merge Windows CI run `43675291569` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11b merged as PR #135 after its PR quality check and post-merge main CI passed; M0-11c Settings controls are now active.
-- M0-11c adds two named backup actions and fixed safe status text using the existing extracted Settings visual system; local typecheck, lint, build, Secretlint, and all 228 tests pass. No PR is open yet.
+- M0-11c PR #136 adds two named backup actions and fixed safe status text using the existing extracted Settings visual system; local typecheck, lint, build, Secretlint, and all 228 tests pass. Quality CI run `43675847663` is pending.
 - PRs #55–#75 remain open and require branch updates/rebases before review; #60/61 also need lesson corrections. No lesson review is presently unblocked.
 - Week 8–12 lesson content PRs remain open; track them individually before the all-weeks gate.
 - M0-07 Settings, Tutor, Scorer, keyless, and safe-error UI flows are merged. M0-11 export/log service path is merged; M0-11c UI is implemented locally but not merged. X-03 scanner and exposure audit remain before the real-key demo, which has not run.
