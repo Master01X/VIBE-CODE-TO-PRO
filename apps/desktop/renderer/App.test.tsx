@@ -141,9 +141,12 @@ describe('app frame presentation', () => {
   it('renders the command palette with screen and workspace actions', () => {
     const markup = renderFrame({ ...initialFrameState, commandPaletteOpen: true });
 
-    expect(markup).toContain('aria-label="Command palette"');
-    expect(markup).toContain('role="listbox" aria-label="Screens and actions"');
+    expect(markup).toContain('role="dialog" aria-modal="true" aria-label="Command palette"');
+    expect(markup).toContain('role="listbox"');
     expect(markup).toContain('Workspace');
     expect(markup).toContain('Toggle Brief pane');
+    expect(markup).toContain('First-run setup');
+    expect(markup).toContain('aria-disabled="true"');
+    expect(markup).toContain('Coming later');
   });
 });

@@ -101,8 +101,33 @@ interface PaletteEntry {
   group: 'Screens' | 'Actions';
   label: string;
   shortcut?: string;
-  run: () => void;
+  disabled?: boolean;
+  run?: () => void;
 }
+
+const comingSoonScreens = [
+  'First-run setup',
+  'Home',
+  'Curriculum map',
+  'Lesson workspace',
+  'Scorer result',
+  'Phase 1 · Mindset',
+  'Phase 2 · Web and terminal',
+  'Phase 2 · Git, debug, data',
+  'Phase 3 · Pipeline, stories, MVP',
+  'Phase 3 · Data and wireframes',
+  'Phase 3 · Stack explorer',
+  'Phase 3 · Interview and Spec Pack',
+  'Phase 4 · Prompting',
+  'Phase 5 · Workflow',
+  'Phase 6 · Full-stack',
+  'Phase 7 · Security',
+  'Phase 8 · Tangles',
+  'Phase 9 · Hosting and shipping',
+  'Phase 10 · Capstone',
+  'Cross-cutting tools',
+  'Command palette and shortcuts',
+];
 
 const CommandPalette = ({
   activeNavigation,
@@ -123,6 +148,11 @@ const CommandPalette = ({
       group: 'Screens' as const,
       label: entry.label,
       run: () => onSelectNavigation(entry.item),
+    })),
+    ...comingSoonScreens.map((label) => ({
+      group: 'Screens' as const,
+      label,
+      disabled: true,
     })),
     ...(activeNavigation === 'workspace'
       ? [
@@ -146,6 +176,29 @@ const CommandPalette = ({
           },
         ]
       : []),
+    {
+      group: 'Actions',
+      label: 'Save checkpoint',
+      shortcut: 'Ctrl S',
+      disabled: true,
+    },
+    {
+      group: 'Actions',
+      label: 'Submit for scoring',
+      shortcut: 'Ctrl Enter',
+      disabled: true,
+    },
+    {
+      group: 'Actions',
+      label: 'Toggle focus mode',
+      disabled: true,
+    },
+    {
+      group: 'Actions',
+      label: 'Show all shortcuts',
+      shortcut: 'Ctrl /',
+      disabled: true,
+    },
   ];
   const filteredEntries = entries.filter((entry) =>
     entry.label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -159,8 +212,8 @@ const CommandPalette = ({
 
   const runSelected = (): void => {
     const entry = filteredEntries[selectedIndex];
-    if (entry) {
-      entry.run();
+    if (entry && !entry.disabled) {
+      entry.run?.();
       if (entry.group === 'Screens') onDismiss();
     }
   };
@@ -172,19 +225,23 @@ const CommandPalette = ({
     <div
       id="pal"
       className="on"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onDismiss();
       }}
     >
-      <div className="palbox" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div className="palbox">
         <input
           ref={inputRef}
           id="palIn"
           className="in"
           type="search"
           value={query}
-          placeholder="Search screens and tools"
-          aria-label="Search screens and tools"
+          placeholder="Search screens, tools and actions…"
+          aria-label="Search"
+          autoComplete="off"
           aria-controls="palList"
           onChange={(event) => setQuery(event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -206,7 +263,7 @@ const CommandPalette = ({
             }
           }}
         />
-        <div id="palList" role="listbox" aria-label="Screens and actions">
+        <div id="palList" role="listbox">
           {groups.length === 0 ? (
             <p className="mu sm" role="status">
               No matching screens or actions.
@@ -222,26 +279,32 @@ const CommandPalette = ({
                     const index = visibleIndex;
                     const selected = index === selectedIndex;
                     return (
-                      <button
+                      <div
                         key={`${entry.group}-${entry.label}`}
-                        type="button"
-                        className={`pi${selected ? ' sel' : ''}`}
+                        className={`pi${selected ? ' sel' : ''}${entry.disabled ? ' lock' : ''}`}
                         role="option"
                         aria-selected={selected}
+                        aria-disabled={entry.disabled || undefined}
                         onMouseEnter={() => setSelectedIndex(index)}
                         onClick={() => {
-                          entry.run();
+                          if (entry.disabled) return;
+                          entry.run?.();
                           if (entry.group === 'Screens') onDismiss();
                         }}
                       >
                         <span className="sp">{entry.label}</span>
+                        {entry.disabled && <span className="tag lock">Coming later</span>}
                         {entry.shortcut && <span className="kb">{entry.shortcut}</span>}
-                      </button>
+                      </div>
                     );
                   })}
               </div>
             ))
           )}
+        </div>
+        <div className="ft">
+          <span>↑↓ move · Enter open · Esc close</span>
+          <span className="kb">Ctrl K</span>
         </div>
       </div>
     </div>
