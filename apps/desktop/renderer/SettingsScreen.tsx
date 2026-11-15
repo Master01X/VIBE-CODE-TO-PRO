@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState, type FormEvent } from 'react';
-import type { AiRole } from '@learn-to-vibe-code/shared';
+import type { AiRole, UsageMeter } from '@learn-to-vibe-code/shared';
 import {
   initialKeyRoleState,
   isKeyOperationBusy,
@@ -26,19 +26,16 @@ import {
 const roles: {
   readonly role: AiRole;
   readonly label: string;
-  readonly description: string;
   readonly tone: 'tu' | 'ac';
 }[] = [
   {
     role: 'tutor',
     label: 'Tutor',
-    description: 'Uses its key to answer learning questions.',
     tone: 'tu',
   },
   {
     role: 'scorer',
     label: 'Scorer',
-    description: 'Uses its key to evaluate submitted work.',
     tone: 'ac',
   },
 ];
@@ -47,15 +44,15 @@ const RoleKeySettings = ({
   api,
   role,
   label,
-  description,
   tone,
+  usage,
   onStatusChange,
 }: {
   readonly api: KeySettingsApi;
   readonly role: AiRole;
   readonly label: string;
-  readonly description: string;
   readonly tone: 'tu' | 'ac';
+  readonly usage: UsageMeter | null;
   readonly onStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
 }) => {
   const [state, dispatch] = useReducer(keyRoleReducer, initialKeyRoleState);
@@ -125,16 +122,14 @@ const RoleKeySettings = ({
       </div>
 
       <form className="pb" onSubmit={(event) => void saveKey(event)}>
-        <p className="mu sm">{description}</p>
-        <label className="lbl" htmlFor={`${role}-api-key`}>
-          {label} API key
-        </label>
         <input
           id={`${role}-api-key`}
-          className="in"
+          className="in mono"
           type="password"
           autoComplete="new-password"
           spellCheck={false}
+          aria-label={`${label} API key`}
+          placeholder="Paste key here"
           value={state.draft}
           disabled={busy}
           onChange={(event) =>
@@ -143,7 +138,9 @@ const RoleKeySettings = ({
           aria-describedby={`${role}-key-help`}
         />
         <p id={`${role}-key-help`} className="mu sm">
-          Stored with Windows protection. Shown masked. Never in logs, exports or backups.
+          {role === 'tutor'
+            ? 'Stored with Windows protection. Shown masked. Never in logs, exports or backups.'
+            : 'Calls come from the local background process, not the interface layer.'}
         </p>
         <div className="r wr">
           <button
@@ -175,14 +172,26 @@ const RoleKeySettings = ({
             This key does not use the expected NVIDIA prefix and may be rejected.
           </p>
         )}
-        <p
-          className={`sm${feedbackIsError ? ' er' : ' mu'}`}
-          role={feedbackIsError ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          {keyStatusMessage(state.status, state.diagnosticCode)}
-        </p>
+        {state.status !== 'unchecked' && (
+          <p
+            className={`sm${feedbackIsError ? ' er' : ' mu'}`}
+            role={feedbackIsError ? 'alert' : 'status'}
+            aria-live="polite"
+          >
+            {keyStatusMessage(state.status, state.diagnosticCode)}
+          </p>
+        )}
       </form>
+      {usage !== null && (
+        <div className="ft">
+          <span>{label} usage today</span>
+          <span className="mono">
+            {usage.byRole[role].requests} requests ·{' '}
+            {(usage.byRole[role].inputTokens + usage.byRole[role].outputTokens).toLocaleString()}{' '}
+            tokens
+          </span>
+        </div>
+      )}
     </section>
   );
 };
@@ -262,6 +271,7 @@ export const SettingsScreen = ({
   readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
 }) => {
   const [activeSection, setActiveSection] = useState<string>('settings-keys');
+  const [usage, setUsage] = useState<UsageMeter | null>(null);
 
   const goToSection = (id: string): void => {
     setActiveSection(id);
@@ -272,11 +282,11 @@ export const SettingsScreen = ({
     <div className="bd">
       <aside className="inline-width-240px-flex-none-border-rig-e3878f369a" aria-label="Settings">
         <h1 className="h1 inline-padding-0-10px-12px-bd51689fe4">Settings</h1>
-        <nav aria-label="Settings sections">
+        <nav className="settings-sections" aria-label="Settings sections">
           {sections.map(([id, label]) => (
             <button
               key={id}
-              className={`ni sl${activeSection === id ? ' on' : ''}`}
+              className={`ni${activeSection === id ? ' on' : ''}`}
               type="button"
               aria-current={activeSection === id ? 'location' : undefined}
               onClick={() => goToSection(id)}
@@ -287,18 +297,18 @@ export const SettingsScreen = ({
         </nav>
       </aside>
       <main className="inline-flex-1-min-width-0-padding-24px--91492cb3e6">
-        <p className="mu sm">Connection tests count toward your usage limits.</p>
         <div className="g2" id="settings-keys">
           {roles.map((entry) => (
             <RoleKeySettings
               key={entry.role}
               api={api}
               {...entry}
+              usage={usage}
               onStatusChange={onKeyStatusChange}
             />
           ))}
         </div>
-        <SettingsPreferences api={api} />
+        <SettingsPreferences api={api} onUsageLoaded={setUsage} />
         <div className="g2" id="settings-workspace">
           <section className="pn">
             <div className="ph">

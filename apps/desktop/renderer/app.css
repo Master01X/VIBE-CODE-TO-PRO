@@ -845,6 +845,22 @@ input[type='checkbox'] {
   align-items: flex-start;
   gap: 8px;
 }
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-sections .ni {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.settings-sections .ni.on {
+  box-shadow: inset 3px 0 0 var(--ac);
+}
 .settings-preferences-form > label,
 .settings-limit-fields > label {
   font-weight: 600;
@@ -1115,6 +1131,16 @@ input[type='checkbox'] {
   .icon-button {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-width: 1100px) {
+  .settings-sections {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow-x: auto;
+  }
+  .settings-sections .ni {
+    width: auto;
   }
 }
 @container (max-width:1000px) {
