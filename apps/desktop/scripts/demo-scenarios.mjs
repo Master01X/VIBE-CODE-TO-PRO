@@ -60,7 +60,7 @@ export const validateDemoScoreResponse = (response, request) => {
   const result = response?.payload;
   const score = result?.score;
   if (
-    response?.schemaVersion !== 2 ||
+    response?.schemaVersion !== 3 ||
     result?.status !== 'scored' ||
     result.requestId !== request.requestId ||
     !score ||

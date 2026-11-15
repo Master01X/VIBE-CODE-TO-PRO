@@ -28,7 +28,7 @@ Evidence must be an exact substring of the submitted learner text, not a model p
 
 ## IPC
 
-Every request, response, and event uses the versioned envelope `{ schemaVersion: 2, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric. Version 2 adds an explicit daily-usage-limit result to `keys:test`; clients and main handlers must use the same schema version.
+Every request, response, and event uses the versioned envelope `{ schemaVersion: 3, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric. Version 2 added an explicit daily-usage-limit result to `keys:test`; version 3 adds an optional diagnostic code selected from a fixed allowlist to key-test failures. Provider text is never included.
 
 | Channel           | Direction             | Payload                                                                                  |
 | ----------------- | --------------------- | ---------------------------------------------------------------------------------------- |
@@ -50,7 +50,7 @@ Every request, response, and event uses the versioned envelope `{ schemaVersion:
 
 ## Backup format v1
 
-`BackupDocumentSchema` defines the local export/import file format independently of the IPC envelope. A document has the fixed format identifier `learn-to-vibe-code-backup`, `formatVersion: 1`, the export time and app version, and a strict allowlist of persisted domain records. Its version is independent of `IPC_SCHEMA_VERSION`; adding backup support does not require changing IPC v2.
+`BackupDocumentSchema` defines the local export/import file format independently of the IPC envelope. A document has the fixed format identifier `learn-to-vibe-code-backup`, `formatVersion: 1`, the export time and app version, and a strict allowlist of persisted domain records. Its version is independent of `IPC_SCHEMA_VERSION`; adding backup support does not require changing the IPC envelope.
 
 The allowlist covers users, courses, phases, lessons, tool sessions, checkpoints, submissions, scores, Tutor messages, spec packs, and achievements. Unknown fields on the document and typed records are rejected; learner-owned JSON fields preserve arbitrary finite JSON values with a 64-level nesting limit. Each record collection is bounded. The format deliberately excludes the separate key vault, app settings, application logs, and SQLite migration metadata. Import files are capped at 50 MiB; the main process checks their size before reading or parsing, then validates the complete document and scans it for configured keys and recognizable NVIDIA tokens before asking for confirmation. Replacement is atomic, so invalid input or failure leaves the existing database unchanged. Export recursively redacts configured keys and recognizable NVIDIA tokens, validates and scans the final serialized file, and fails closed if any secret remains.
 
@@ -72,10 +72,10 @@ import {
 type SettingsRequest = IpcRequest<'settings:get'>;
 type SettingsResponse = IpcResponse<'settings:get'>;
 
-const request: SettingsRequest = { schemaVersion: 2, payload: {} };
+const request: SettingsRequest = { schemaVersion: 3, payload: {} };
 const parsedRequest = validateIpcRequest('settings:get', request);
 const result: SettingsResponse = validateIpcResponse('settings:get', parsedRequest, {
-  schemaVersion: 2,
+  schemaVersion: 3,
   payload: {
     models: { tutor: 'configured-tutor-model', scorer: 'configured-scorer-model' },
     usageLimits: {

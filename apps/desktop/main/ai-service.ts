@@ -2,6 +2,7 @@ import {
   createSafeAiError,
   SAFE_KEY_INPUT_ERROR_MESSAGE,
   type AiRole,
+  type KeyTestDiagnosticCode,
   type KeyTestResponse,
   type SafeAiErrorCode,
   type ScorerSubmitRequest,
@@ -90,10 +91,15 @@ interface PendingScoreEntry {
 
 type KeyTestFailureCode = SafeAiErrorCode;
 
-const keyTestFailure = (role: AiRole, code: KeyTestFailureCode): KeyTestResponse => ({
+const keyTestFailure = (
+  role: AiRole,
+  code: KeyTestFailureCode,
+  diagnosticCode?: KeyTestDiagnosticCode,
+): KeyTestResponse => ({
   status: code,
   role,
   error: createSafeAiError(code),
+  ...(diagnosticCode === undefined ? {} : { diagnosticCode }),
 });
 
 export class NvidiaAiService implements AiServicePort {
@@ -224,12 +230,12 @@ export class NvidiaAiService implements AiServicePort {
         // The persisted reservation continues to protect the cap.
       }
       if (error instanceof NvidiaFatalFailure && error.code === 'invalid_key') {
-        return keyTestFailure(input.role, 'invalid_key');
+        return keyTestFailure(input.role, 'invalid_key', diagnosticCode);
       }
       if (error instanceof NvidiaTransientFailure) {
-        return keyTestFailure(input.role, error.code);
+        return keyTestFailure(input.role, error.code, diagnosticCode);
       }
-      return keyTestFailure(input.role, 'provider_error');
+      return keyTestFailure(input.role, 'provider_error', diagnosticCode);
     }
   }
 

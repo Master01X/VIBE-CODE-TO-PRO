@@ -22,7 +22,7 @@ import {
   UsageMeterSchema,
 } from './usage.js';
 
-export const IPC_SCHEMA_VERSION = 2 as const;
+export const IPC_SCHEMA_VERSION = 3 as const;
 export const API_KEY_EXPECTED_PREFIX = 'nvapi-' as const;
 export const MAX_API_KEY_LENGTH = 4_096;
 export const MAX_SCORER_SUBMISSION_CHARS = 320_000;
@@ -130,6 +130,21 @@ export const KeyRemoveRequestSchema = z
 
 export const KeyTestRequestSchema = KeyRemoveRequestSchema;
 
+export const KeyTestDiagnosticCodeSchema = z.enum([
+  'invalid_key',
+  'rate_limited',
+  'offline',
+  'provider_error',
+  'http_error',
+  'timeout',
+  'network_error',
+  'invalid_output',
+  'invalid_json',
+  'missing_choices',
+  'missing_message',
+  'missing_content',
+]);
+
 export const KeyTestResponseSchema = z
   .discriminatedUnion('status', [
     z
@@ -150,6 +165,7 @@ export const KeyTestResponseSchema = z
         ]),
         role: AiRoleSchema,
         error: SafeAiErrorSchema,
+        diagnosticCode: KeyTestDiagnosticCodeSchema.optional(),
       })
       .strict(),
   ])
@@ -394,6 +410,7 @@ export type MaskedKey = z.infer<typeof MaskedKeySchema>;
 export type KeyRemoveRequest = z.infer<typeof KeyRemoveRequestSchema>;
 export type KeyTestRequest = z.infer<typeof KeyTestRequestSchema>;
 export type KeyTestResponse = z.infer<typeof KeyTestResponseSchema>;
+export type KeyTestDiagnosticCode = z.infer<typeof KeyTestDiagnosticCodeSchema>;
 export type ScorerEvidence = z.infer<typeof ScorerEvidenceSchema>;
 export type ScorerSubmitRequest = z.infer<typeof ScorerSubmitRequestSchema>;
 export type ScorerSubmitResponseForRubric = z.output<

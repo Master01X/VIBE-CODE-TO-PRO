@@ -61,9 +61,9 @@ describe('preload API boundary', () => {
       schemaVersion: 1,
       payload: {},
     });
-    await api?.exportBackup?.({ schemaVersion: 2, payload: {} });
+    await api?.exportBackup?.({ schemaVersion: 3, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {
-      schemaVersion: 2,
+      schemaVersion: 3,
       payload: {},
     });
 

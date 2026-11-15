@@ -10,7 +10,9 @@ import { SettingsScreen } from './SettingsScreen.js';
 import {
   initialKeyRoleState,
   keyRoleReducer,
+  keyStatusLabel,
   keyStatusMessage,
+  keyStatusTone,
   removeRoleKey,
   saveRoleKey,
   testRoleKey,
@@ -105,7 +107,10 @@ describe('SettingsScreen', () => {
       payload: { role: 'scorer', removed: true },
     });
 
-    await expect(testRoleKey(api, 'tutor')).resolves.toBe('missing_key');
+    await expect(testRoleKey(api, 'tutor')).resolves.toEqual({
+      status: 'missing_key',
+      diagnosticCode: null,
+    });
     await expect(removeRoleKey(api, 'scorer')).resolves.toBe(true);
 
     expect(api.testKey).toHaveBeenCalledExactlyOnceWith({
@@ -125,5 +130,16 @@ describe('SettingsScreen', () => {
     expect(keyStatusMessage('offline')).toContain('Check your connection');
     expect(keyStatusMessage('provider_error')).toBe('Connection test failed. Try again later.');
     expect(keyStatusMessage('provider_error')).not.toContain('provider');
+  });
+
+  it('shows fixed diagnostic codes and distinguishes saved keys from connection failures', () => {
+    expect(keyStatusMessage('provider_error', 'missing_content')).toBe(
+      'Connection test failed (missing_content). See the local AI diagnostic log for details.',
+    );
+    expect(keyStatusMessage('provider_error', 'missing_content')).not.toContain('provider detail');
+    expect(keyStatusLabel('saved', true)).toBe('Key saved');
+    expect(keyStatusTone('saved')).toBe('ok');
+    expect(keyStatusLabel('provider_error', true)).toBe('Connection failed');
+    expect(keyStatusTone('provider_error')).toBe('er');
   });
 });
