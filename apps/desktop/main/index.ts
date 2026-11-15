@@ -15,6 +15,7 @@ import {
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
+import { createAiDiagnosticWriter } from './ai-diagnostics.js';
 import { AiStateStore } from './ai-state.js';
 import { createBackupIpcHandlers } from './backup-ipc.js';
 import { writeBackupAtomically } from './backup-files.js';
@@ -77,6 +78,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       fetch: globalThis.fetch.bind(globalThis),
       now: () => Date.now(),
       sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      writeAiDiagnostic: createAiDiagnosticWriter(app.getPath('logs')),
     });
     aiService = service;
     const expectedRendererUrl = pathToFileURL(rendererPath).href;

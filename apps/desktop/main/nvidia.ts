@@ -10,6 +10,7 @@
 export const NVIDIA_API_HOST = 'integrate.api.nvidia.com' as const;
 export const NVIDIA_CHAT_COMPLETIONS_URL =
   `https://${NVIDIA_API_HOST}/v1/chat/completions` as const;
+export const NVIDIA_MODELS_URL = `https://${NVIDIA_API_HOST}/v1/models` as const;
 
 /** Request IDs accepted by the NVIDIA OpenAI-compatible inference API. */
 export {
@@ -90,24 +91,49 @@ export interface NvidiaChatRequest {
 }
 
 export type NvidiaFailureCode = 'invalid_key' | 'rate_limited' | 'offline' | 'provider_error';
+export type NvidiaDiagnosticCode =
+  | 'invalid_key'
+  | 'rate_limited'
+  | 'offline'
+  | 'provider_error'
+  | 'http_error'
+  | 'timeout'
+  | 'network_error'
+  | 'invalid_output';
 
 export class NvidiaTransientFailure extends Error {
   readonly code: NvidiaFailureCode;
+  readonly httpStatus: number | undefined;
+  readonly diagnosticCode: NvidiaDiagnosticCode;
 
-  constructor(code: NvidiaFailureCode) {
+  constructor(
+    code: NvidiaFailureCode,
+    httpStatus?: number,
+    diagnosticCode: NvidiaDiagnosticCode = code,
+  ) {
     super('Transient NVIDIA request failure.');
     this.name = 'NvidiaTransientFailure';
     this.code = code;
+    this.httpStatus = httpStatus;
+    this.diagnosticCode = diagnosticCode;
   }
 }
 
 export class NvidiaFatalFailure extends Error {
   readonly code: NvidiaFailureCode;
+  readonly httpStatus: number | undefined;
+  readonly diagnosticCode: NvidiaDiagnosticCode;
 
-  constructor(code: NvidiaFailureCode) {
+  constructor(
+    code: NvidiaFailureCode,
+    httpStatus?: number,
+    diagnosticCode: NvidiaDiagnosticCode = code,
+  ) {
     super('Fatal NVIDIA request failure.');
     this.name = 'NvidiaFatalFailure';
     this.code = code;
+    this.httpStatus = httpStatus;
+    this.diagnosticCode = diagnosticCode;
   }
 }
 
@@ -135,18 +161,24 @@ const isAbortError = (error: unknown): boolean =>
   (error as { name?: unknown }).name === 'AbortError';
 
 const statusFailure = (status: number): NvidiaTransientFailure | NvidiaFatalFailure | undefined => {
-  if (status === 401 || status === 403) return new NvidiaFatalFailure('invalid_key');
-  if (status === 429) return new NvidiaTransientFailure('rate_limited');
-  if (status === 408) return new NvidiaTransientFailure('provider_error');
-  if (status >= 500 && status <= 599) return new NvidiaTransientFailure('provider_error');
-  if (status >= 400 && status <= 499) return new NvidiaFatalFailure('provider_error');
+  if (status === 401 || status === 403) {
+    return new NvidiaFatalFailure('invalid_key', status, 'invalid_key');
+  }
+  if (status === 429) return new NvidiaTransientFailure('rate_limited', status, 'rate_limited');
+  if (status === 408) return new NvidiaTransientFailure('provider_error', status, 'http_error');
+  if (status >= 500 && status <= 599) {
+    return new NvidiaTransientFailure('provider_error', status, 'http_error');
+  }
+  if (status >= 400 && status <= 499) {
+    return new NvidiaFatalFailure('provider_error', status, 'http_error');
+  }
   return undefined;
 };
 
 export const classifyFetchError = (error: unknown): NvidiaTransientFailure => {
   if (error instanceof NvidiaTransientFailure) return error;
   // `fetch` reports DNS/TCP/TLS failures as TypeError. Never include the message.
-  return new NvidiaTransientFailure('offline');
+  return new NvidiaTransientFailure('offline', undefined, 'network_error');
 };
 
 export const retryDelayMs = (attempt: number): number =>
@@ -156,6 +188,7 @@ export interface NvidiaRequestOptions {
   readonly fetch: FetchLike;
   readonly apiKey: string;
   readonly timeoutMs: number;
+  readonly onHttpStatus?: (status: number) => void;
   /** Caller cancellation (Tutor cancel). */
   readonly signal?: AbortSignal;
 }
@@ -212,13 +245,14 @@ const performFetch = async (
     if (isAbortError(error)) throw new NvidiaCancelledFailure();
     throw classifyFetchError(error);
   }
+  options.onHttpStatus?.(response.status);
 
   // The provider may accept an invocation asynchronously (202). This client
   // does not implement the NVCF polling flow, so fail safely instead of
   // treating an empty pending body as a successful completion.
   if (response.status === 202) {
     void response.body?.cancel().catch(() => undefined);
-    throw new NvidiaFatalFailure('provider_error');
+    throw new NvidiaFatalFailure('provider_error', response.status, 'http_error');
   }
 
   if (!response.ok) {
@@ -532,6 +566,7 @@ export interface TextRequestOptions {
   readonly apiKey: string;
   readonly maxResponseChars: number;
   readonly timeoutMs: number;
+  readonly onHttpStatus?: (status: number) => void;
   readonly signal?: AbortSignal;
 }
 
@@ -548,6 +583,7 @@ export const requestNvidiaText = async (
         fetch: options.fetch,
         apiKey: options.apiKey,
         timeoutMs: options.timeoutMs,
+        ...(options.onHttpStatus === undefined ? {} : { onHttpStatus: options.onHttpStatus }),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       },
       request,
@@ -557,7 +593,9 @@ export const requestNvidiaText = async (
     return await parseNvidiaTextResponse(response, options.maxResponseChars, attempt.signal);
   } catch (error) {
     if (options.signal?.aborted) throw new NvidiaCancelledFailure();
-    if (attempt.timedOut()) throw new NvidiaTransientFailure('provider_error');
+    if (attempt.timedOut()) {
+      throw new NvidiaTransientFailure('provider_error', undefined, 'timeout');
+    }
     if (
       error instanceof NvidiaInvalidOutputFailure ||
       error instanceof NvidiaTransientFailure ||
@@ -567,6 +605,79 @@ export const requestNvidiaText = async (
       throw error;
     }
     if (isAbortError(error)) throw new NvidiaCancelledFailure();
+    throw classifyFetchError(error);
+  } finally {
+    attempt.dispose();
+  }
+};
+
+export interface NvidiaModelListOptions {
+  readonly fetch: FetchLike;
+  readonly apiKey: string;
+  readonly timeoutMs: number;
+  readonly onHttpStatus?: (status: number) => void;
+}
+
+export interface NvidiaModelListResult {
+  readonly httpStatus: number;
+  readonly modelIds: readonly string[];
+}
+
+export const requestNvidiaModelList = async (
+  options: NvidiaModelListOptions,
+): Promise<NvidiaModelListResult> => {
+  const attempt = createAttemptSignal(options.timeoutMs, undefined);
+  try {
+    let response: Response;
+    try {
+      response = await options.fetch(NVIDIA_MODELS_URL, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${options.apiKey}`,
+        },
+        signal: attempt.signal,
+        redirect: 'error',
+      });
+    } catch (error) {
+      throw classifyFetchError(error);
+    }
+
+    options.onHttpStatus?.(response.status);
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      throw statusFailure(response.status) ?? new NvidiaFatalFailure('provider_error');
+    }
+
+    const text = await readBoundedResponseText(response, 1_000_000, attempt.signal);
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new NvidiaInvalidOutputFailure();
+    }
+    if (!isRecord(payload) || !Array.isArray(payload.data)) {
+      throw new NvidiaInvalidOutputFailure();
+    }
+
+    const modelIds = payload.data.flatMap((entry) => {
+      if (!isRecord(entry) || typeof entry.id !== 'string') return [];
+      return /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/.test(entry.id) && !/nvapi-/i.test(entry.id)
+        ? [entry.id]
+        : [];
+    });
+    return { httpStatus: response.status, modelIds };
+  } catch (error) {
+    if (attempt.timedOut()) {
+      throw new NvidiaTransientFailure('provider_error', undefined, 'timeout');
+    }
+    if (
+      error instanceof NvidiaInvalidOutputFailure ||
+      error instanceof NvidiaTransientFailure ||
+      error instanceof NvidiaFatalFailure
+    ) {
+      throw error;
+    }
     throw classifyFetchError(error);
   } finally {
     attempt.dispose();

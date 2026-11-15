@@ -75,12 +75,14 @@ describe('Scorer service', () => {
     const call = harness.mock.calls[0];
     expect(call?.url).toBe(NVIDIA_CHAT_COMPLETIONS_URL);
     expect(call?.headers.Authorization).toBe(`Bearer ${SCORER_KEY}`);
+    expect(call?.headers['Content-Type']).toBe('application/json');
     expect(call?.headers.Authorization).not.toContain(TUTOR_KEY);
     expect(call?.body).toMatchObject({
       model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
       stream: false,
       temperature: 0.2,
     });
+    expect(call?.body.response_format).toBeUndefined();
 
     const messages = messagesFrom(call!.body);
     expect(messages).toHaveLength(2);

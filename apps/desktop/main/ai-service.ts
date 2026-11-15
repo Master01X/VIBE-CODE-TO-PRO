@@ -9,14 +9,17 @@ import {
   type TutorSendRequest,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
+import type { AiDiagnosticEvent, AiDiagnosticWriter } from './ai-diagnostics.js';
 import type { KeyVaultPort } from './key-vault.js';
 import type { AiStatePort, TokenReservation } from './ai-state.js';
 import {
   KEY_TEST_TIMEOUT_MS,
   MAX_KEY_TEST_OUTPUT_TOKENS,
   MAX_KEY_TEST_RESPONSE_CHARS,
+  NVIDIA_API_HOST,
   TOP_P,
   NvidiaFatalFailure,
+  NvidiaInvalidOutputFailure,
   NvidiaTransientFailure,
   requestNvidiaText,
   type FetchLike,
@@ -55,6 +58,7 @@ export interface AiServiceDependencies {
   readonly fetch: FetchLike;
   readonly now: () => number;
   readonly sleep: (milliseconds: number) => Promise<void>;
+  readonly writeAiDiagnostic?: AiDiagnosticWriter;
   requestTimeoutMs?: number;
 }
 
@@ -141,13 +145,19 @@ export class NvidiaAiService implements AiServicePort {
       return keyTestFailure(input.role, 'usage_limit_reached');
     }
 
+    let responseStatus: number | null = null;
+    let requestSucceeded = false;
     try {
       const result = await requestNvidiaText(request, {
         fetch: this.fetch,
         apiKey: input.key,
         maxResponseChars: MAX_KEY_TEST_RESPONSE_CHARS,
         timeoutMs: KEY_TEST_TIMEOUT_MS,
+        onHttpStatus: (status) => {
+          responseStatus = status;
+        },
       });
+      requestSucceeded = true;
       await recordUsage(
         this.dependencies.state,
         input.role,
@@ -156,8 +166,35 @@ export class NvidiaAiService implements AiServicePort {
         result.content,
         reservation,
       );
+      await this.writeDiagnostic({
+        role: input.role,
+        httpStatus: responseStatus,
+        code: 'ok',
+        host: NVIDIA_API_HOST,
+        path: '/v1/chat/completions',
+        model,
+      });
       return { status: 'valid', role: input.role };
     } catch (error) {
+      const diagnosticStatus =
+        error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
+          ? (error.httpStatus ?? responseStatus)
+          : responseStatus;
+      const diagnosticCode = requestSucceeded
+        ? 'provider_error'
+        : error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
+          ? error.diagnosticCode
+          : error instanceof NvidiaInvalidOutputFailure
+            ? 'invalid_output'
+            : 'provider_error';
+      await this.writeDiagnostic({
+        role: input.role,
+        httpStatus: diagnosticStatus,
+        code: diagnosticCode,
+        host: NVIDIA_API_HOST,
+        path: '/v1/chat/completions',
+        model,
+      });
       try {
         if (error instanceof NvidiaFatalFailure) {
           await recordUsage(
@@ -181,6 +218,14 @@ export class NvidiaAiService implements AiServicePort {
         return keyTestFailure(input.role, error.code);
       }
       return keyTestFailure(input.role, 'provider_error');
+    }
+  }
+
+  private async writeDiagnostic(event: AiDiagnosticEvent): Promise<void> {
+    try {
+      await this.dependencies.writeAiDiagnostic?.(event);
+    } catch {
+      console.error('AI diagnostic log write failed.');
     }
   }
 

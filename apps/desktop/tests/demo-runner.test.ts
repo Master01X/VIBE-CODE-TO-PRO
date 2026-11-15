@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseDemoCredentials, runLocalDemo } from '../scripts/demo-runner.mjs';
+import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 
 const tutorKey = 'fake-tutor-key-1234';
 const scorerKey = 'fake-scorer-key-5678';
@@ -59,15 +60,32 @@ const createPort = () => {
     tutor: 'synthetic-tutor-model',
     scorer: 'synthetic-scorer-model',
   }));
+  const listModels = vi.fn(async () => ({
+    status: 'valid',
+    modelIds: ['synthetic-tutor-model', 'synthetic-scorer-model'],
+  }));
+  const diagnostics: AiDiagnosticEvent[] = [];
+  const getDiagnostics = vi.fn(() => diagnostics);
   const close = vi.fn(async () => undefined);
   const runScenarios = vi.fn(async () => passedScenarios);
   const auditExposure = vi.fn(async () => true);
   return {
-    port: { setKey, testKey, getModelIds, runScenarios, auditExposure, close },
+    port: {
+      setKey,
+      testKey,
+      getModelIds,
+      listModels,
+      getDiagnostics,
+      runScenarios,
+      auditExposure,
+      close,
+    },
     saved,
     setKey,
     testKey,
     getModelIds,
+    listModels,
+    diagnostics,
     runScenarios,
     auditExposure,
     close,
@@ -169,9 +187,25 @@ describe('local opt-in demo runner', () => {
     ).toBe(undefined);
   });
 
+  it('strips a BOM, handles all Windows line endings, and preserves role mapping', () => {
+    expect(
+      parseDemoCredentials(
+        `\uFEFF  NVIDIA_TUTOR_API_KEY = "${tutorKey}"\rNVIDIA_SCORER_API_KEY='${scorerKey}'\r`,
+      ),
+    ).toEqual({ tutorKey, scorerKey });
+  });
+
   it('keeps roles separate, returns only masked suffixes, and restores after the wrong-key check', async () => {
     const harness = createPort();
     const output: string[] = [];
+    harness.diagnostics.push({
+      role: 'tutor',
+      httpStatus: 200,
+      code: 'ok',
+      host: 'integrate.api.nvidia.com',
+      path: '/v1/chat/completions',
+      model: 'synthetic-tutor-model',
+    });
 
     await expect(
       runLocalDemo({
@@ -195,6 +229,11 @@ describe('local opt-in demo runner', () => {
     expect(output).toContain('scorer key saved; last four 5678');
     expect(output).toContain('wrong-key safe failure: passed');
     expect(output).toContain('Model IDs: passed');
+    expect(output).toContain(
+      'Diagnostic: tutor http=200 code=ok host=integrate.api.nvidia.com path=/v1/chat/completions model=synthetic-tutor-model',
+    );
+    expect(output).toContain('Tutor model catalog: matched');
+    expect(output).toContain('Scorer model catalog: matched');
     expect(output).toContain('Tutor streaming: passed');
     expect(output).toContain('Prompt injection: passed');
     expect(output).toContain('Usage limit: passed');
@@ -205,11 +244,35 @@ describe('local opt-in demo runner', () => {
     );
     expect(harness.runScenarios).toHaveBeenCalledOnce();
     expect(harness.getModelIds).toHaveBeenCalledOnce();
+    expect(harness.listModels.mock.calls).toEqual([['tutor'], ['scorer']]);
     expect(output.join('\n')).not.toContain(tutorKey);
     expect(output.join('\n')).not.toContain(scorerKey);
     expect(output.join('\n')).not.toContain('demo-invalid-key');
     expect(output.join('\n')).not.toContain(providerText);
     expect(harness.close).toHaveBeenCalledOnce();
+  });
+
+  it('reports a configured model absent from the authenticated model list', async () => {
+    const harness = createPort();
+    harness.listModels.mockResolvedValue({
+      status: 'valid',
+      modelIds: ['other-model', 'synthetic-scorer-model'],
+    });
+    const output: string[] = [];
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        readEnvFile: async () => envText,
+        createPort: async () => harness.port,
+        output: (line) => output.push(line),
+        prerequisitesReady: true,
+      }),
+    ).resolves.toEqual({ status: 'failed' });
+
+    expect(output).toContain('Tutor model catalog: not matched');
+    expect(output).toContain('Scorer model catalog: matched');
+    expect(output).toContain('Model IDs: failed');
   });
 
   it('reports scenario failures with fixed output and keeps blocked checks distinct', async () => {

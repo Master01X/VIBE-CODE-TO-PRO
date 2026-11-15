@@ -5,6 +5,7 @@ import type { TutorStreamEvent } from '@learn-to-vibe-code/shared';
 import { KeyVault } from '../../main/key-vault.js';
 import { AiStateStore } from '../../main/ai-state.js';
 import { NvidiaAiService } from '../../main/ai-service.js';
+import type { AiDiagnosticWriter } from '../../main/ai-diagnostics.js';
 import type { FetchLike } from '../../main/nvidia.js';
 import { createFakeSafeStorage } from './fake-safe-storage.js';
 
@@ -211,6 +212,7 @@ export interface HarnessOptions {
   readonly tutorKey?: string | undefined;
   readonly scorerKey?: string | undefined;
   readonly requestTimeoutMs?: number;
+  readonly writeAiDiagnostic?: AiDiagnosticWriter;
 }
 
 export const createAiHarness = async (options: HarnessOptions = {}): Promise<AiHarness> => {
@@ -235,6 +237,9 @@ export const createAiHarness = async (options: HarnessOptions = {}): Promise<AiH
     ...(options.requestTimeoutMs === undefined
       ? {}
       : { requestTimeoutMs: options.requestTimeoutMs }),
+    ...(options.writeAiDiagnostic === undefined
+      ? {}
+      : { writeAiDiagnostic: options.writeAiDiagnostic }),
   });
 
   return {
