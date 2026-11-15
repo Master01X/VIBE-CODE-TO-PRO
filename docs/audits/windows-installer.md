@@ -1,7 +1,7 @@
 # Windows installer verification
 
-**Date:** 2026-11-15  
-**Base:** `main` at `56e9623` (post-merge CI run `43687067130` passed)  
+**Date:** 2026-11-15
+**Base:** `main` at `56e9623` (post-merge CI run `43687067130` passed)
 **Result:** Installer packaging is not configured in the current repository; install and packaged-app launch are unverified.
 
 ## Clean-checkout steps
