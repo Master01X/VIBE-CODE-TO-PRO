@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-15  
 **Base:** `main` at `875a8a3`; clean frozen install and development build passed  
-**Result:** **Failed; M0 gate remains blocked**
+**Result:** **Formal demo failed; M0 gate remains blocked. The Owner later passed the Tutor key-save, connection, and response steps manually; see the follow-up below.**
 
 The Owner-provided demo path was passed only to the approved local demo runner.
 The runner loaded both required values and the app's key-setting path returned
@@ -23,25 +23,19 @@ bodies are recorded here.
 | Usage accounting and lowered-cap behavior          | Pass                | Both checks passed.                                                                                                                                                                    |
 | Runtime exposure audit                             | Fail / inconclusive | The fail-closed audit did not pass. Its public result does not identify a location or confirm that a credential was found; do not treat this as a clean leak check.                    |
 
-The demo exited with failure. No M0 gate clearance is claimed. A follow-up fix is
-in progress on `fix/m0-demo-connection-diagnostics`: it records only HTTP status,
-an allowlisted diagnostic category, fixed endpoint host/path, role, and sanitized
-model ID to the local app log; verifies each role's configured model against an
-authenticated `/v1/models` response using the key retrieved from the encrypted
-vault; and hardens the local parser for BOMs, whitespace, quotes, and Windows
-line endings. The fix has passed fake-based tests, lint, typecheck, build, and
-Secretlint locally. It merged as PR #150 (`8849c00`); PR quality and
-post-merge Windows CI passed (run `43694379605`).
+The demo exited with failure. No M0 gate clearance is claimed. PR #150
+(`8849c00`) added local allowlisted HTTP/category/endpoint/model diagnostics,
+authenticated per-role `/v1/models` checks, and robust parsing of BOMs,
+whitespace, quotes, and Windows line endings. Its fake-based checks, PR quality,
+and post-merge Windows CI (run `43694379605`) passed.
 
-The demo rerun is currently blocked because `DEMO_ENV_FILE` is unset. Per the
-demo safety rules, record **“Demo blocked: keys not available”** and do not
-search for, read, or otherwise access the env file. No rerun was attempted and
-no key material was accessed.
+An earlier rerun attempt was blocked because `DEMO_ENV_FILE` was unset; the
+runner did not launch and no key material was accessed. The later authorized
+attempt is documented below.
 
-Preserve the fail-closed behavior. Retry the approved local demo once
-`DEMO_ENV_FILE` is available. Record only the resulting statuses, categories,
-model-list match outcomes, and exposure-audit pass/fail; never read or log
-credential values or provider response bodies.
+The approved local runner must remain fail-closed. Record only statuses,
+categories, model-list match outcomes, and exposure-audit pass/fail; never read
+or log credential values or provider response bodies.
 
 ## Latest authorized demo attempt
 
@@ -56,18 +50,19 @@ Usage accounting and lowered-cap behavior passed. The exposure audit did not
 provide an actionable safe category, so its result remains inconclusive: no
 credential leak is established, and the audit is not considered clean.
 
-The follow-up on `fix/m0-demo-audit-and-output-diagnostics` adds sanitized
-response-shape codes, Tutor/Scorer failure diagnostics, and allowlisted
-exposure-audit categories including registered worktrees. It has not been
-merged or rerun against real keys. The runner now rejects environment files
-inside registered worktrees before invoking its reader; its regression test
-uses only a synthetic path. Secretlint, typecheck, lint, and the focused path
-test pass. Full tests/build and another real-key demo remain pending.
+PR #152 (`7d6b1ff`) merged sanitized response-shape categories, Tutor/Scorer
+failure diagnostics, allowlisted exposure-audit categories, and a guard that
+rejects environment files inside registered worktrees before the runner reads
+them. The regression test uses a synthetic path. No post-PR #153 real-key demo
+has been run.
 
-The previously mentioned `.env.demo` path was checked by existence only and
-was not found at the integration worktree root. It was not opened, read, copied,
-or modified. The supplied external key file remains the only approved input to
-the opt-in demo runner; its path and contents are intentionally omitted here.
+An earlier existence check did not find a repository-local `.env.demo` at the
+integration worktree root. A later Git/tool warning surfaced a repository-local
+env-file path in a separate worktree. That file was not opened, read, copied, or
+modified. Keep the real-key demo and exposure audit paused until the local
+env-file safety condition is resolved without examining the file. The approved
+external key file remains the only permitted demo input; its path and contents
+are intentionally omitted here.
 
 ## Invalid-output follow-up
 
@@ -75,7 +70,15 @@ PR #152 (`7d6b1ff`) merged safe malformed-response diagnostics, exposure-audit
 categories, and the runner guard against env files inside registered worktrees.
 Post-merge main CI run `43699021269` passed.
 
-The current fix branch, `fix/m0-response-shape-and-scorer-repair`, captures
+PR #153 (`0deb657`) merged the response-shape and invalid-output repairs:
+opt-in response shapes, reasoning disabled with the documented request
+parameter, a bounded 1,024-token key-test limit, tolerant Scorer JSON
+extraction followed by strict validation and one repair retry, evidence
+whitespace/quote normalization that preserves exact excerpts, and split-tag
+Tutor think filtering. The PR's 257 tests, typecheck, lint, build, Secretlint,
+and post-merge Windows CI passed.
+
+The merged implementation captures
 response JSON field names/types, finish reason, content length/empty state, and
 up to 200 characters of final content only in the opt-in local diagnostic log.
 The normal production diagnostic writer does not include response shapes. Tutor
@@ -87,12 +90,20 @@ Evidence remains an exact excerpt, with whitespace and quote variants
 normalized only for comparison. Tutor stream filtering handles think tags split
 across chunks, empty deltas, and the final `[DONE]` marker.
 
-Fake-only targeted validation currently passes: 90 focused tests, workspace
-typecheck, lint/format, and Secretlint. The full suite/build, PR checks, and
-post-merge authorized real-key demo are pending. The M0 gate is not cleared.
+Fake-only validation passed: 257 tests, workspace typecheck, lint/format,
+build, Secretlint, PR checks, and post-merge Windows CI. No post-fix real-key
+demo has been run. The M0 gate is not cleared.
 
-The Owner subsequently tested the Tutor key in the separate green-main test
-app. Its local diagnostic recorded HTTP 200, code `missing_content`, and model
+The Owner's earlier Tutor test in the `7d6b1ff` app had a local diagnostic
+recording HTTP 200, code `missing_content`, and model
 `nvidia/nemotron-3.5-super-vl-120b-a12b`. The diagnostic did not include a
-response shape because the running build predates opt-in shape capture. No key,
-header, or provider response body was copied into this report.
+response shape because that build predated opt-in shape capture.
+
+## Owner manual Tutor retest
+
+After PRs #153 and #154 merged, the Owner manually tested Tutor in the running
+app built from `4e61625`. The Owner reported that the Tutor key saved, the
+connection succeeded, and Tutor responded. Mark these three manual steps as
+**passed**; no agent-run result contradicts them. This is not a full demo pass
+and does not clear the M0 gate. No key values, headers, or provider response
+bodies were recorded.
