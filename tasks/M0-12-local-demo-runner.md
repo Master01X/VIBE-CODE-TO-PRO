@@ -2,7 +2,7 @@
 
 **Milestone:** M0 · **Lane:** Service · **Owner:** GitHub Copilot (Lead) · **Size:** M
 
-**Depends on:** M0-02, M0-05, M0-06 · **Branch:** `feat/M0-12-demo-ai-scenarios-lead`
+**Depends on:** M0-02, M0-04, M0-05, M0-06, M0-11, X-03 · **Branch:** `m0-12-runtime-exposure-audit`
 
 ## Goal
 
@@ -32,13 +32,16 @@ Implement a local-only, explicitly opt-in runner for the Owner-authorized M0 dem
 3. If the environment variable or required values are absent, print exactly `Demo blocked: keys not available`; do not display the path or search for alternatives.
 4. Use only synthetic prompts/submissions. Never run from CI, tests, or default build scripts.
 5. Add tests with fake file-reader, IPC, and provider adapters. Tests must prove output contains neither fake key values nor provider text.
-6. Do not execute the real demo in this task. It remains blocked until all M0 gate UI/export/log prerequisites are implemented and merged and the environment variable is available.
+6. The Owner authorized the real-key demo. Run it only after this implementation is merged and main CI is green; until then do not load the designated file.
 7. Fail closed before reading the designated file or starting Electron while the UI, versioned export/log path, NVIDIA token scan, or exposure-audit prerequisites are incomplete.
 8. Through the existing preload API, support synthetic Tutor streaming/refusal/cancellation, Scorer calibration and injection comparison, usage accounting, cap-reached, and simulated offline/rate-limit pending-score recovery scenarios. Report fixed statuses only.
+9. After the prerequisites are merged, run a key-to-file comparison for app data, logs, the actual backup export, Git history, and the working tree. Never read the designated environment file during the comparison; report only pass/fail.
+10. Launch the Electron main process from the opt-in Node wrapper; pass only the demo opt-in and file path to the child, and allowlist child output so diagnostics cannot leak key or provider data.
 
 ## Acceptance criteria
 
 - Opt-in guard, missing-variable behavior, role separation, masking, and no-log/no-export rules are covered by fake-based tests.
 - No test or CI path can make a real provider request.
+- The runtime exposure comparison is tested with synthetic values and fails closed on audit errors.
 - The script does not use or alter the M0 gate result; it only records a report after an explicitly run, fully passing demo.
 - When prerequisites are incomplete, the real-key CLI path returns a fixed blocked status without reading the file or starting the app.

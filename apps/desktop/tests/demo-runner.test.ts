@@ -14,8 +14,7 @@ type DemoScenarioResults = Record<
   | 'promptInjection'
   | 'failureRecovery'
   | 'usageAccounting'
-  | 'usageLimit'
-  | 'exposureAudit',
+  | 'usageLimit',
   DemoScenarioStatus
 >;
 const passedScenarios: DemoScenarioResults = {
@@ -27,7 +26,6 @@ const passedScenarios: DemoScenarioResults = {
   failureRecovery: 'passed',
   usageAccounting: 'passed',
   usageLimit: 'passed',
-  exposureAudit: 'passed',
 };
 
 const createPort = () => {
@@ -57,14 +55,21 @@ const createPort = () => {
       },
     };
   });
+  const getModelIds = vi.fn(async () => ({
+    tutor: 'synthetic-tutor-model',
+    scorer: 'synthetic-scorer-model',
+  }));
   const close = vi.fn(async () => undefined);
   const runScenarios = vi.fn(async () => passedScenarios);
+  const auditExposure = vi.fn(async () => true);
   return {
-    port: { setKey, testKey, runScenarios, close },
+    port: { setKey, testKey, getModelIds, runScenarios, auditExposure, close },
     saved,
     setKey,
     testKey,
+    getModelIds,
     runScenarios,
+    auditExposure,
     close,
   };
 };
@@ -143,6 +148,7 @@ describe('local opt-in demo runner', () => {
         readEnvFile,
         createPort: createApp,
         output,
+        prerequisitesReady: false,
       }),
     ).resolves.toEqual({ status: 'blocked' });
 
@@ -188,10 +194,17 @@ describe('local opt-in demo runner', () => {
     expect(output).toContain('tutor key saved; last four 1234');
     expect(output).toContain('scorer key saved; last four 5678');
     expect(output).toContain('wrong-key safe failure: passed');
+    expect(output).toContain('Model IDs: passed');
     expect(output).toContain('Tutor streaming: passed');
     expect(output).toContain('Prompt injection: passed');
     expect(output).toContain('Usage limit: passed');
+    expect(output).toContain('Exposure audit: passed');
+    expect(harness.auditExposure).toHaveBeenCalledWith(
+      { tutor: tutorKey, scorer: scorerKey },
+      'fake-demo-env',
+    );
     expect(harness.runScenarios).toHaveBeenCalledOnce();
+    expect(harness.getModelIds).toHaveBeenCalledOnce();
     expect(output.join('\n')).not.toContain(tutorKey);
     expect(output.join('\n')).not.toContain(scorerKey);
     expect(output.join('\n')).not.toContain('demo-invalid-key');
@@ -204,7 +217,6 @@ describe('local opt-in demo runner', () => {
     harness.runScenarios.mockResolvedValue({
       ...passedScenarios,
       promptInjection: 'failed',
-      exposureAudit: 'blocked',
     });
     const output: string[] = [];
 
@@ -219,22 +231,25 @@ describe('local opt-in demo runner', () => {
     ).resolves.toEqual({ status: 'failed' });
 
     expect(output).toContain('Prompt injection: failed');
-    expect(output).toContain('Exposure audit: blocked');
+    expect(output).toContain('Exposure audit: passed');
     expect(output.join('\n')).not.toContain(providerText);
   });
 
-  it('does not report a passed demo while an exposure prerequisite is blocked', async () => {
+  it('fails the demo if the exposure audit cannot complete', async () => {
     const harness = createPort();
-    harness.runScenarios.mockResolvedValue({ ...passedScenarios, exposureAudit: 'blocked' });
+    harness.auditExposure.mockResolvedValue(false);
+    const output: string[] = [];
 
     await expect(
       runLocalDemo({
         env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
+        output: (line) => output.push(line),
         prerequisitesReady: true,
       }),
-    ).resolves.toEqual({ status: 'blocked' });
+    ).resolves.toEqual({ status: 'failed' });
+    expect(output).toContain('Exposure audit: failed');
   });
 
   it('hides provider errors and closes the app when an adapter throws', async () => {

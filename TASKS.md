@@ -42,8 +42,8 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-11a | Atomic database backup/restore | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11a-key-free-backup-service | #134 | M0-00c, M0-04 | Merged as `04daefb`; local checks, PR quality, and post-merge main CI passed |
 | M0-11b | Versioned backup IPC, file operations, and log path | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11b-backup-ipc-log-path | #135 | M0-11a, M0-05 | Merged as `0be2d2a`; PR and post-merge Windows CI passed |
 | M0-11c | Settings backup/import controls | UI | GitHub Copilot (Lead) | Done | Master01X/M0-11c-settings-backup-controls | #136 | M0-11b, M0-07a | Merged as `502e33b`; 228 tests and local gates passed; PR quality and post-merge Windows CI passed |
-| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | feat/M0-12-demo-exposure-audit-lead | #123, #125 | M0-02, M0-05, M0-06 | Synthetic scenarios are merged; export/log and X-03 are complete; static audit found no vulnerabilities. Real-key path remains fail-closed until the exposure-audit scenario and prerequisite flags are safely enabled and green |
-| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; waiting on exposure audit and the authorized real-key demo; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
+| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | m0-12-runtime-exposure-audit | #123, #125, #140 | M0-02, M0-04, M0-05, M0-06, M0-11, X-03 | PR #140 open; local checks pass and CI is pending. Do not run the real-key demo until merged and main is green |
+| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Checklist prepared, not run; waiting on the M0-12 PR merge, authorized real-key demo, and remaining gate checks; see `docs/handoff/LEAD.md` and `docs/gates/m0-foundations.md` |
 
 ## Cross-cutting hardening
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |

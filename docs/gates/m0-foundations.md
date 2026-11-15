@@ -7,7 +7,7 @@
 - The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
 - M0-00c and all three M0-11 slices (#134–#136), including the documented log path, are merged with passing CI.
 - X-03 is merged as #138 and post-merge CI passed. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; it did not inspect environment files, actual keys, Git history, or provider traffic.
-- The M0-12 demo runner is merged, but its prerequisite flags and runtime `exposureAudit` scenario are intentionally fail-closed. Implement and verify the runtime comparison before the real-key demo. This checklist has not been executed.
+- The M0-12 runtime exposure comparison and Electron launcher are in PR #140. Local checks pass and PR CI is pending. Merge with all required checks green before running the authorized demo. This checklist has not been executed.
 
 ## Preconditions
 
@@ -19,7 +19,7 @@
 
 ## Demo steps
 
-1. **Launch the candidate.** From the repository root run `corepack pnpm dev` (or launch the release candidate through its documented entry point). Record the commit and visible app version. Confirm there is no pre-existing key in the clean profile.
+1. **Launch the candidate.** From the repository root run the opt-in local runner after setting `DEMO_REAL_KEYS=1` (or launch the release candidate through its documented entry point). Record the commit and visible app version. The runner uses a clean temporary app-data profile and removes it after the run.
    - **Expected:** The desktop app opens without a startup error and shows the candidate version.
    - **Fail:** The app does not open, reports a version/startup error, or the profile already contains an unaccounted-for key.
 2. **Save the Tutor key.** Open Settings → AI Keys → Tutor, enter the Owner's Tutor key, and save it.
@@ -37,9 +37,9 @@
 6. **Verify Scorer output.** In the M0 Scorer test-submit surface, submit the fixture text: `I used path.join to build the file path and added a test for Windows. I learned why separators differ.` Use the displayed public rubric for the “Build a safe file path” test lesson.
    - **Expected:** A score is returned with one result per visible rubric dimension, evidence copied from the submitted text, and a total/pass-or-revise result consistent with the displayed dimension weights and the 70-point pass mark. Scorer usage changes; Tutor usage does not.
    - **Fail:** The result is malformed, evidence is not an exact excerpt, the total/verdict disagrees with the displayed rubric, or Tutor conversation text/usage is mixed into Scorer.
-7. **Inspect local exposure.** Using only the documented local log and backup/export paths, verify that neither full key appears. Record only pass/fail; do not copy matched secret text into evidence or shared artifacts.
-   - **Expected:** No key value appears in application logs or the exported backup.
-   - **Fail:** Any key is present, the log/export paths are unavailable, or inspection would require exposing a key in a shared artifact.
+7. **Inspect local exposure.** The opt-in runner compares both keys against the temporary profile's database and logs, the actual generated backup, the working tree/index, and reachable Git history. It never reads the designated environment file during this comparison.
+   - **Expected:** `Exposure audit: passed`; the output contains only a pass/fail result.
+   - **Fail:** The audit reports failure, any source cannot be scanned, or any key appears in an audited source.
 8. **Record the gate result.** Record the candidate commit/version, date, and pass/fail for each step. The Owner's delegation authorizes the agents to run this demo; a passing demo clears the M0 gate without a second approval. Add key revocation/rotation to the Pending Owner list. Do not begin M1 unless every step passes.
 
 ## Overall result

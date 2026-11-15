@@ -29,9 +29,19 @@ let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
 let aiService: AiServicePort | undefined;
 
-const hasSingleInstanceLock = acquireSingleInstance(app, () => mainWindow);
+const hasSingleInstanceLock =
+  process.env.LVC_DEMO_RUNNER === '1' ? false : acquireSingleInstance(app, () => mainWindow);
 
-if (hasSingleInstanceLock) {
+if (process.env.LVC_DEMO_RUNNER === '1') {
+  const demoUserDataDirectory = process.env.LVC_DEMO_USER_DATA_DIRECTORY;
+  if (demoUserDataDirectory) app.setPath('userData', demoUserDataDirectory);
+  void import(
+    pathToFileURL(join(currentDirectory, '..', '..', 'scripts', 'demo-electron-entry.mjs')).href
+  ).catch(() => {
+    process.exitCode = 1;
+    app.quit();
+  });
+} else if (hasSingleInstanceLock) {
   ipcMain.handle('app:get-version', (event, request: unknown) => {
     if (event.senderFrame?.url !== pathToFileURL(rendererPath).href) {
       throw new Error('Unauthorized IPC sender.');
