@@ -46,13 +46,13 @@
 
 ## In progress
 
-| Agent                             | Branch/worktree                           | Task                                      | State                                                                                                     |
-| --------------------------------- | ----------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)                    | `m0-12-runtime-exposure-audit`            | M0-12 local demo execution                | Runtime audit merged; approved demo blocked because keys are unavailable to the script; retry later      |
-| Unassigned                        | —                                         | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task |
-| Security-review agent (read-only) | repository                                | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed         |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                     | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                   |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                         | M1-05b score-result UI                    | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                   |
+| Agent                             | Branch/worktree                | Task                               | State                                                                                                      |
+| --------------------------------- | ------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Copilot (Lead)                    | `m0-12-runtime-exposure-audit` | M0-12 local demo execution         | Runtime audit merged; approved demo blocked because keys are unavailable to the script; retry later        |
+| Unassigned                        | —                              | X-11 Windows installer packaging   | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task |
+| Security-review agent (read-only) | repository                     | X-09 M0 exposure audit             | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed          |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`          | M1-05a submit/score implementation | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                    |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`              | M1-05b score-result UI             | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                    |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
