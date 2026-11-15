@@ -1,13 +1,13 @@
 # M0 Foundations Owner Gate
 
-**Status:** Prepared, not run. M0-11 and X-03 are merged and green; the source exposure review found no vulnerabilities. The gate remains blocked until the runtime leak comparison and authorized demo pass.
+**Status:** Prepared, not run. M0-11, X-03, and M0-12 are merged and green; the source exposure review found no vulnerabilities. The runtime demo attempt was blocked because keys were unavailable to the script. The gate remains blocked until the authorized demo passes.
 
 ## Current blockers
 
 - The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
 - M0-00c and all three M0-11 slices (#134–#136), including the documented log path, are merged with passing CI.
 - X-03 is merged as #138 and post-merge CI passed. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; it did not inspect environment files, actual keys, Git history, or provider traffic.
-- The M0-12 runtime exposure comparison and Electron launcher are in PR #140. Local checks pass and PR CI is pending. Merge with all required checks green before running the authorized demo. This checklist has not been executed.
+- M0-12 runtime exposure comparison and Electron launcher merged as PR #140; PR CI and post-merge main CI passed. The authorized demo returned `Demo blocked: keys not available`; the environment file was not accessed. Retry when the configured path is available. This checklist has not been executed.
 
 ## Preconditions
 

@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated:** 2026-11-15 (PR #140 opened; CI pending)
+- **Updated:** 2026-11-15 (PR #140 merged; demo blocked: keys unavailable)
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** `main` is green at `4df79a3` (PR #139; CI run `43677976440`). M0-11 export/import and X-03 staged-token scanning are complete. M0-12 is in PR #140 (`4b88e6f`); local checks pass and PR CI is pending. The real-key demo and M0 gate remain unrun. Installer and all-12-week end-to-end lesson playback remain unverified. M1-05a/M1-05b stay isolated until M0 clears.
+- **Overall:** `main` is green at `007afb9` (PR #140; CI run `43680146205`). M0-11 export/import, X-03 staged-token scanning, and M0-12 runtime exposure audit are merged. The authorized demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. The M0 gate remains blocked. Installer and all-12-week end-to-end lesson playback remain unverified. M1-05a/M1-05b stay isolated until M0 clears.
 
 ## M0 replacement stack
 
@@ -40,7 +40,7 @@ The base for each PR is `main` after the preceding merge shown below. Changed-li
 
 ## M0 gate status
 
-The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. M0-11's contract, database, IPC/file/log path, and Settings UI are merged as #133–#136; X-03 is merged as #138. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code, but did not inspect environment files, actual keys, Git history, or provider traffic. The M0-12 runtime comparison is in PR #140 and must pass PR/main checks before the approved demo can run. No agent has accessed the demo environment file or its contents.
+The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. M0-11's contract, database, IPC/file/log path, and Settings UI are merged as #133–#136; X-03 is merged as #138. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code, but did not inspect environment files, actual keys, Git history, or provider traffic. The M0-12 runtime comparison merged as PR #140 and passed PR/main checks. The demo script reported keys unavailable; no agent accessed the demo environment file or its contents. Retry when the configured path becomes available.
 
 The latest main CI run after PR #139 is green at `4df79a3` (run `43677976440`). PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, clean Windows installer, and final gate remain unverified. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
 
