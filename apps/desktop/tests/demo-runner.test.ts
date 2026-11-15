@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
 import { parseDemoCredentials, runLocalDemo } from '../scripts/demo-runner.mjs';
+import type { ExposureAuditResult } from '../scripts/demo-runner.mjs';
 import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 
 const tutorKey = 'fake-tutor-key-1234';
 const scorerKey = 'fake-scorer-key-5678';
 const providerText = 'private provider response that must not be shown';
 const envText = `NVIDIA_TUTOR_API_KEY=${tutorKey}\nNVIDIA_SCORER_API_KEY=${scorerKey}\n`;
+const syntheticEnvFile = resolve(tmpdir(), 'synthetic-demo.env');
 type DemoScenarioStatus = 'passed' | 'failed' | 'blocked';
 type DemoScenarioResults = Record<
   | 'tutorStreaming'
@@ -68,7 +72,7 @@ const createPort = () => {
   const getDiagnostics = vi.fn(() => diagnostics);
   const close = vi.fn(async () => undefined);
   const runScenarios = vi.fn(async () => passedScenarios);
-  const auditExposure = vi.fn(async () => true);
+  const auditExposure = vi.fn(async (): Promise<boolean | ExposureAuditResult> => true);
   return {
     port: {
       setKey,
@@ -131,7 +135,7 @@ describe('local opt-in demo runner', () => {
     const createMissingFilePort = vi.fn(async () => createPort().port);
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: vi.fn().mockRejectedValue(new Error('fake read failure')),
         createPort: createMissingFilePort,
         output,
@@ -144,7 +148,7 @@ describe('local opt-in demo runner', () => {
     output.mockClear();
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: vi.fn().mockResolvedValue('NVIDIA_TUTOR_API_KEY=\n'),
         createPort: createMissingFilePort,
         output,
@@ -162,7 +166,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile,
         createPort: createApp,
         output,
@@ -173,6 +177,26 @@ describe('local opt-in demo runner', () => {
     expect(readEnvFile).not.toHaveBeenCalled();
     expect(createApp).not.toHaveBeenCalled();
     expect(output.mock.calls).toEqual([['Demo blocked: product prerequisites incomplete']]);
+  });
+
+  it('never reads an environment file located inside a registered worktree', async () => {
+    const repository = resolve(process.cwd());
+    const localEnvironmentFile = resolve(repository, '.env.synthetic');
+    const readEnvFile = vi.fn(async () => envText);
+    const output: string[] = [];
+
+    await expect(
+      runLocalDemo({
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: localEnvironmentFile },
+        readEnvFile,
+        createPort: async () => createPort().port,
+        output: (line) => output.push(line),
+        worktreeDirectories: [repository],
+      }),
+    ).resolves.toEqual({ status: 'blocked' });
+
+    expect(readEnvFile).not.toHaveBeenCalled();
+    expect(output).toEqual(['Demo blocked: env file must be outside repository worktrees']);
   });
 
   it('parses only the two required values without evaluating shell syntax', () => {
@@ -209,7 +233,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
@@ -240,7 +264,7 @@ describe('local opt-in demo runner', () => {
     expect(output).toContain('Exposure audit: passed');
     expect(harness.auditExposure).toHaveBeenCalledWith(
       { tutor: tutorKey, scorer: scorerKey },
-      'fake-demo-env',
+      syntheticEnvFile,
     );
     expect(harness.runScenarios).toHaveBeenCalledOnce();
     expect(harness.getModelIds).toHaveBeenCalledOnce();
@@ -250,6 +274,25 @@ describe('local opt-in demo runner', () => {
     expect(output.join('\n')).not.toContain('demo-invalid-key');
     expect(output.join('\n')).not.toContain(providerText);
     expect(harness.close).toHaveBeenCalledOnce();
+  });
+
+  it('reports only an allowlisted exposure audit category', async () => {
+    const harness = createPort();
+    harness.auditExposure.mockResolvedValue({ passed: false, category: 'git_history' });
+    const output: string[] = [];
+
+    await runLocalDemo({
+      env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
+      readEnvFile: vi.fn(
+        async () => `NVIDIA_TUTOR_API_KEY=${tutorKey}\nNVIDIA_SCORER_API_KEY=${scorerKey}`,
+      ),
+      createPort: async () => harness.port,
+      output: (line) => output.push(line),
+    });
+
+    expect(output).toContain('Exposure audit: failed category=git_history');
+    expect(output.join('\n')).not.toContain(tutorKey);
+    expect(output.join('\n')).not.toContain(scorerKey);
   });
 
   it('reports a configured model absent from the authenticated model list', async () => {
@@ -262,7 +305,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
@@ -285,7 +328,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
@@ -305,7 +348,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),
@@ -324,7 +367,7 @@ describe('local opt-in demo runner', () => {
 
     await expect(
       runLocalDemo({
-        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: 'fake-demo-env' },
+        env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
         readEnvFile: async () => envText,
         createPort: async () => harness.port,
         output: (line) => output.push(line),

@@ -5,6 +5,7 @@ import { basename, relative, resolve, sep } from 'node:path';
 
 const GIT_BUFFER_LIMIT = 128 * 1024 * 1024;
 const GIT_OBJECT_BATCH_SIZE = 16;
+const SKIPPED_DIRECTORY_NAMES = new Set(['.git', 'node_modules']);
 
 const containsSecret = (contents, secrets) =>
   secrets.some((secret) => contents.includes(Buffer.from(secret, 'utf8')));
@@ -52,6 +53,7 @@ const scanDirectory = async (directory, secrets, excludedEnvironmentFile) => {
     if (containsSecret(Buffer.from(entry.name, 'utf8'), secrets)) return true;
     if (isEnvironmentFile(entryPath, excludedEnvironmentFile)) continue;
     if (entry.isDirectory()) {
+      if (SKIPPED_DIRECTORY_NAMES.has(entry.name)) continue;
       if (await scanDirectory(entryPath, secrets, excludedEnvironmentFile)) return true;
     } else if (entry.isFile() && (await scanFile(entryPath, secrets, excludedEnvironmentFile))) {
       return true;
@@ -161,9 +163,10 @@ const gitObjectsContainSecret = (repositoryRoot, secrets, excludedEnvironmentFil
   return false;
 };
 
-export const auditSecretExposure = async ({
+export const auditSecretExposureDetailed = async ({
   secrets,
   directories,
+  worktreeDirectories = [],
   exportPath,
   repository,
   excludedEnvironmentFile,
@@ -173,25 +176,41 @@ export const auditSecretExposure = async ({
     secrets.length === 0 ||
     secrets.some((secret) => typeof secret !== 'string' || secret.length < 8) ||
     !Array.isArray(directories) ||
+    !Array.isArray(worktreeDirectories) ||
     typeof exportPath !== 'string' ||
     typeof repository !== 'string'
   ) {
-    return false;
+    return { passed: false, category: 'invalid_input' };
   }
 
   try {
-    if (await scanFile(exportPath, secrets, excludedEnvironmentFile)) return false;
+    if (await scanFile(exportPath, secrets, excludedEnvironmentFile)) {
+      return { passed: false, category: 'export' };
+    }
     for (const directory of directories) {
-      if (await scanDirectory(directory, secrets, excludedEnvironmentFile)) return false;
+      if (await scanDirectory(directory, secrets, excludedEnvironmentFile)) {
+        return { passed: false, category: 'app_data_or_logs' };
+      }
+    }
+    for (const directory of worktreeDirectories) {
+      if (await scanDirectory(directory, secrets, excludedEnvironmentFile)) {
+        return { passed: false, category: 'other_worktree' };
+      }
     }
     const repositoryRoot = runGit(repository, ['rev-parse', '--show-toplevel'])
       .toString('utf8')
       .trim();
     if (await repositoryFilesContainSecret(repositoryRoot, secrets, excludedEnvironmentFile)) {
-      return false;
+      return { passed: false, category: 'working_tree' };
     }
-    return !gitObjectsContainSecret(repositoryRoot, secrets, excludedEnvironmentFile);
+    if (gitObjectsContainSecret(repositoryRoot, secrets, excludedEnvironmentFile)) {
+      return { passed: false, category: 'git_history' };
+    }
+    return { passed: true, category: 'clean' };
   } catch {
-    return false;
+    return { passed: false, category: 'audit_error' };
   }
 };
+
+export const auditSecretExposure = async (input) =>
+  (await auditSecretExposureDetailed(input)).passed;

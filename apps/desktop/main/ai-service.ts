@@ -9,7 +9,11 @@ import {
   type TutorSendRequest,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
-import type { AiDiagnosticEvent, AiDiagnosticWriter } from './ai-diagnostics.js';
+import {
+  writeAiDiagnosticSafely,
+  type AiDiagnosticEvent,
+  type AiDiagnosticWriter,
+} from './ai-diagnostics.js';
 import type { KeyVaultPort } from './key-vault.js';
 import type { AiStatePort, TokenReservation } from './ai-state.js';
 import {
@@ -185,7 +189,7 @@ export class NvidiaAiService implements AiServicePort {
         : error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
           ? error.diagnosticCode
           : error instanceof NvidiaInvalidOutputFailure
-            ? 'invalid_output'
+            ? error.diagnosticCode
             : 'provider_error';
       await this.writeDiagnostic({
         role: input.role,
@@ -222,11 +226,7 @@ export class NvidiaAiService implements AiServicePort {
   }
 
   private async writeDiagnostic(event: AiDiagnosticEvent): Promise<void> {
-    try {
-      await this.dependencies.writeAiDiagnostic?.(event);
-    } catch {
-      console.error('AI diagnostic log write failed.');
-    }
+    await writeAiDiagnosticSafely(this.dependencies.writeAiDiagnostic, event);
   }
 
   streamTutor(

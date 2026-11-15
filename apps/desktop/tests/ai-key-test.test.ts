@@ -133,6 +133,29 @@ describe('NVIDIA key test', () => {
     expect(JSON.stringify(diagnostics)).not.toContain(SCORER_KEY);
   });
 
+  it('records a safe category for an HTTP 200 response with no completion choices', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      responses: [jsonResponse({ choices: [] })],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+
+    expect(diagnostics).toEqual([
+      {
+        role: 'tutor',
+        httpStatus: 200,
+        code: 'missing_choices',
+        host: 'integrate.api.nvidia.com',
+        path: '/v1/chat/completions',
+        model: DEFAULT_TUTOR_MODEL,
+      },
+    ]);
+  });
+
   it('maps provider statuses to fixed safe key-test results', async () => {
     const invalidKey = await createHarness({ responses: [httpError(401)] });
     expect(await invalidKey.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({

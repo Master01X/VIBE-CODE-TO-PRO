@@ -1,12 +1,13 @@
+import { spawnSync } from 'node:child_process';
 import { error as consoleError } from 'node:console';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
 import { setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase } from '@learn-to-vibe-code/db';
-import { auditSecretExposure } from './exposure-audit.mjs';
+import { auditSecretExposureDetailed } from './exposure-audit.mjs';
 import {
   DEMO_SUBMISSIONS,
   createDemoScorerRequest,
@@ -20,6 +21,22 @@ import {
 } from './demo-scenarios.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
+
+const listGitWorktrees = (repository) => {
+  const result = spawnSync('git', ['worktree', 'list', '--porcelain'], {
+    cwd: repository,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+    windowsHide: true,
+  });
+  if (result.error || result.status !== 0 || typeof result.stdout !== 'string') {
+    throw new Error('Unable to enumerate Git worktrees.');
+  }
+  return result.stdout
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => resolve(line.slice('worktree '.length)));
+};
 
 export const createElectronDemoPort = async () => {
   const electron = await import('electron');
@@ -442,16 +459,22 @@ export const createElectronDemoPort = async () => {
         exportDirectory = await mkdtemp(join(tmpdir(), 'lvc-demo-export-'));
         requestedExportPath = join(exportDirectory, 'demo-backup.json');
         const exportResponse = await invoke('exportBackup', {});
-        if (exportResponse?.payload?.status !== 'exported') return false;
-        return await auditSecretExposure({
+        if (exportResponse?.payload?.status !== 'exported') {
+          return { passed: false, category: 'export_generation_failed' };
+        }
+        const worktreeDirectories = listGitWorktrees(process.cwd()).filter(
+          (path) => path.toLowerCase() !== resolve(process.cwd()).toLowerCase(),
+        );
+        return await auditSecretExposureDetailed({
           secrets: [keys.tutor, keys.scorer],
           directories: [userDataDirectory, app.getPath('logs')],
+          worktreeDirectories,
           exportPath: requestedExportPath,
           repository: process.cwd(),
           excludedEnvironmentFile: environmentFilePath,
         });
       } catch {
-        return false;
+        return { passed: false, category: 'audit_error' };
       } finally {
         requestedExportPath = undefined;
         if (exportDirectory !== undefined) {

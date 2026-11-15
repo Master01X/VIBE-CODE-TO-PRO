@@ -3,6 +3,20 @@ export interface DemoEnvironment {
   DEMO_ENV_FILE?: string;
 }
 
+export interface ExposureAuditResult {
+  passed: boolean;
+  category:
+    | 'clean'
+    | 'export'
+    | 'app_data_or_logs'
+    | 'other_worktree'
+    | 'working_tree'
+    | 'git_history'
+    | 'audit_error'
+    | 'invalid_input'
+    | 'export_generation_failed';
+}
+
 export interface DemoPort {
   setKey(role: 'tutor' | 'scorer', key: string): Promise<unknown>;
   testKey(role: 'tutor' | 'scorer'): Promise<unknown>;
@@ -23,7 +37,7 @@ export interface DemoPort {
   auditExposure(
     keys: { tutor: string; scorer: string },
     environmentFilePath: string | undefined,
-  ): Promise<boolean>;
+  ): Promise<boolean | ExposureAuditResult>;
   close(): Promise<void>;
 }
 
@@ -41,4 +55,5 @@ export function runLocalDemo(options: {
   createPort(): Promise<DemoPort>;
   output?: (line: string) => void;
   prerequisitesReady?: boolean;
+  worktreeDirectories?: string[];
 }): Promise<DemoResult>;
