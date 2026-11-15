@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated:** 2026-11-15 (PR #144 merged; X-04 verification complete, packaging implementation queued)
+- **Updated:** 2026-11-15 (real-key demo attempted; result failed; M0 gate remains blocked)
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** `main` is green at `94b4baf` (PR #144; CI run `43687585754`). M0-11 export/import, X-03 staged-token scanning, and M0-12 runtime exposure audit are merged. The authorized demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. X-04 verified a clean frozen install and development build but found no Windows installer configuration, dependency, or script; installer creation, installation, and installed-app launch remain unverified. X-11 is queued to implement and verify packaging. The M0 gate remains blocked. All-12-week lesson playback remains unverified. M1-05a/M1-05b stay isolated until M0 clears.
+- **Overall:** `main` is green at `875a8a3` (PR #145; CI run `43688152861`). M0-11 export/import, X-03 staged-token scanning, and M0-12 runtime exposure audit are merged. The authorized demo runner loaded both keys through the app setting path, but both connection checks and the fail-closed exposure audit failed; usage checks passed. No credential values or provider response bodies were recorded. The M0 gate remains blocked; see [`docs/audits/m0-real-key-demo.md`](audits/m0-real-key-demo.md). X-04 verified a clean frozen install and development build but found no Windows installer configuration, dependency, or script; installer creation, installation, and installed-app launch remain unverified. X-11 is queued to implement and verify packaging. All-12-week lesson playback remains unverified. M1-05a/M1-05b stay isolated until M0 clears.
 
 ## M0 replacement stack
 
@@ -40,13 +40,13 @@ The base for each PR is `main` after the preceding merge shown below. Changed-li
 
 ## M0 gate status
 
-The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. M0-11's contract, database, IPC/file/log path, and Settings UI are merged as #133–#136; X-03 is merged as #138. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code, but did not inspect environment files, actual keys, Git history, or provider traffic. The M0-12 runtime comparison merged as PR #140 and passed PR/main checks. The demo script reported keys unavailable; no agent accessed the demo environment file or its contents. Retry when the configured path becomes available.
+The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **run but failed**. M0-11's contract, database, IPC/file/log path, and Settings UI are merged as #133–#136; X-03 is merged as #138. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code, but did not inspect environment files, actual keys, Git history, or provider traffic. The M0-12 runtime comparison merged as PR #140 and passed PR/main checks. The approved runner accepted both keys through the app setting path, but both connections and the exposure audit failed. Exact per-check results are in [`docs/audits/m0-real-key-demo.md`](audits/m0-real-key-demo.md); no credential values or provider response bodies were recorded. Diagnose these failures before another demo attempt.
 
-PR #144 merged the X-04 verification report as `94b4baf`; post-merge main CI run `43687585754` passed. PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, Windows installer creation/installation/launch, and final gate remain unverified. X-11 tracks installer implementation. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
+PR #145 merged the X-04 handoff update as `875a8a3`; post-merge main CI run `43688152861` passed. The authorized demo ran but failed both connection checks and the fail-closed exposure audit; see the report above. PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, Windows installer creation/installation/launch, and final gate remain unverified. X-11 tracks installer implementation. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
 
 ## Project decisions and boundaries
 
 - Local-first Windows desktop application; Electron main process owns privileged services and API access.
 - Tutor and Scorer use separate user-supplied NVIDIA keys. Keys are stored through the existing Windows secure-storage boundary and are never placed in AI usage state.
 - Tutor and Scorer have role-specific daily request/token caps and rolling per-minute limits. Token estimates conservatively use UTF-8 bytes; image inputs are rejected while the daily token cap is finite because no safe provider-side upper bound is documented.
-- Do not integrate or merge M1 work, or run the real-key demo, until the blockers above are addressed and the Owner-delegated demo passes.
+- Do not integrate or merge M1 work until the M0 gate passes. Real-key demo reruns remain local, opt-in, and subject to the gate checklist and failure diagnosis.
