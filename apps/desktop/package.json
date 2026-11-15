@@ -20,7 +20,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc --noEmit -p tsconfig.renderer.json && vite build --config renderer/vite.config.ts",
-    "dev": "electron-rebuild --force --module-dir=. && electron dist/main/index.js",
+    "dev": "electron-rebuild --force --module-dir=. && electron .",
     "rebuild:native": "electron-rebuild --force --module-dir=.",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.renderer.json"
   }
