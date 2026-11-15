@@ -35,7 +35,11 @@ export const initialFrameState: FrameState = {
 export const transitionFrame = (state: FrameState, action: FrameAction): FrameState => {
   switch (action.type) {
     case 'select-navigation':
-      return { ...state, activeNavigation: action.item };
+      return {
+        ...state,
+        activeNavigation: action.item,
+        openPane: null,
+      };
     case 'toggle-pane':
       if (state.narrow) {
         return {

@@ -51,4 +51,14 @@ describe('app frame interactions', () => {
     expect(shortcutAction({ ...shortcut('b'), targetIsEditable: true })).toBeNull();
     expect(shortcutAction({ ...shortcut('j'), altKey: true })).toBeNull();
   });
+
+  it('dismisses an open pane when navigating to another route', () => {
+    const paneOpen = { ...initialFrameState, openPane: 'brief' as const };
+    const selected = transitionFrame(paneOpen, {
+      type: 'select-navigation',
+      item: 'settings',
+    });
+    expect(selected.activeNavigation).toBe('settings');
+    expect(selected.openPane).toBeNull();
+  });
 });

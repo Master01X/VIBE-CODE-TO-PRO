@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
+import { initialKeyStatuses } from './key-status.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
@@ -57,6 +58,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
       settingsApi={unusedSettingsApi}
       scorerApi={unusedScorerApi}
       tutorApi={unusedTutorApi}
+      keyStatuses={initialKeyStatuses}
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
       onDismissOverlay={vi.fn()}
@@ -64,20 +66,26 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   );
 
 describe('app frame presentation', () => {
-  it('renders labeled navigation, pane controls, status, and a real app version', () => {
+  it('renders the prototype frame, real service states, workspace controls, and app version', () => {
     const markup = renderFrame(initialFrameState);
-    expect(markup).toContain('aria-label="Workspace navigation"');
+    expect(markup).toContain('id="shell"');
+    expect(markup).toContain('aria-label="Side menu"');
     expect(markup).toContain('aria-label="Hide Brief pane"');
     expect(markup).toContain('aria-label="Hide Tutor pane"');
+    expect(markup).toContain('Tutor Not checked');
+    expect(markup).toContain('Scorer Not checked');
+    expect(markup).toContain('aria-label="Search screens and tools"');
+    expect(markup).toContain('Coming later');
+    expect(markup).toContain('Ctrl K');
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('Version 0.1.0');
   });
 
-  it('keeps the production frame in rail, Brief, Workspace, Tutor order', () => {
+  it('keeps lesson panes around the workspace in prototype order', () => {
     const markup = renderFrame(initialFrameState);
-    const railIndex = markup.indexOf('<nav');
+    const railIndex = markup.indexOf('id="rail"');
     const briefIndex = markup.indexOf('id="brief-panel"');
-    const workspaceIndex = markup.indexOf('<main class="workspace"');
+    const workspaceIndex = markup.indexOf('<main aria-label="Workspace"');
     const tutorIndex = markup.indexOf('id="tutor-panel"');
 
     expect(railIndex).toBeLessThan(briefIndex);
@@ -98,6 +106,15 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Test lesson: Build a safe file path');
     expect(markup).toContain('Public rubric');
     expect(markup).toContain('Prompt injection');
+  });
+
+  it('keeps lesson-only panes and shortcuts off non-lesson routes', () => {
+    const markup = renderFrame({ ...initialFrameState, activeNavigation: 'settings' });
+    expect(markup).toContain('id="v-settings"');
+    expect(markup).not.toContain('id="brief-panel"');
+    expect(markup).not.toContain('id="tutor-panel"');
+    expect(markup).not.toContain('aria-label="Hide Brief pane"');
+    expect(markup).not.toContain('aria-label="Hide Tutor pane"');
   });
 
   it('connects the Tutor pane to the lesson-scoped coach panel', () => {

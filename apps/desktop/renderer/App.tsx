@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import type { AiRole } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -10,6 +11,7 @@ import {
 } from './frame-state.js';
 import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
+import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
@@ -24,18 +26,44 @@ interface AppFrameProps {
   settingsApi: SettingsScreenApi;
   scorerApi: ScorerTestApi;
   tutorApi: TutorTestApi;
+  keyStatuses: Record<AiRole, KeyStatusSummary>;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
   rootRef?: RefObject<HTMLDivElement | null>;
 }
 
-const navigation: { item: NavigationItem; label: string; icon: string }[] = [
-  { item: 'workspace', label: 'Workspace', icon: '⌂' },
-  { item: 'curriculum', label: 'Curriculum', icon: '▤' },
-  { item: 'tools', label: 'Tools', icon: '⌘' },
-  { item: 'settings', label: 'Settings', icon: '⚙' },
+const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[] = [
+  { item: 'workspace', label: 'Workspace', icon: 'workspace' },
+  { item: 'curriculum', label: 'Course', icon: 'curriculum' },
+  { item: 'tools', label: 'Tools', icon: 'tools' },
+  { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
+
+const NavigationIcon = ({ item }: { item: NavigationItem }) => {
+  const paths: Record<NavigationItem, string> = {
+    workspace: 'M3 11l9-8 9 8M5 10v10h14V10',
+    curriculum: 'M4 6h16M4 12h16M4 18h10',
+    tools: 'M6 3h9l4 4v14H6zM14 3v5h5',
+    settings: 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  };
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {item === 'settings' && <circle cx="12" cy="12" r="3" />}
+      <path d={paths[item]} />
+    </svg>
+  );
+};
 
 const PaneToggle = ({
   pane,
@@ -48,7 +76,7 @@ const PaneToggle = ({
 }) => (
   <button
     type="button"
-    className="bt pane-control"
+    className="bt"
     aria-label={`${expanded ? 'Hide' : 'Show'} ${pane === 'brief' ? 'Brief' : 'Tutor'} pane`}
     aria-expanded={expanded}
     aria-controls={`${pane}-panel`}
@@ -61,190 +89,404 @@ const PaneToggle = ({
   </button>
 );
 
+const StatusChip = ({ role, status }: { role: 'Tutor' | 'Scorer'; status: KeyStatusSummary }) => (
+  <span className={`tag topchip${status.tone ? ` ${status.tone}` : ''}`}>
+    <span className={`dot${status.tone ? ` ${status.tone}` : ''}`} aria-hidden="true" />
+    {role} {status.label}
+  </span>
+);
+
 const AppFrame = ({
   state,
   version,
   settingsApi,
   scorerApi,
   tutorApi,
+  keyStatuses,
   onSelectNavigation,
   onTogglePane,
   onDismissOverlay,
   rootRef,
 }: AppFrameProps) => {
-  const modalPane = state.narrow ? state.openPane : null;
-  const title =
-    navigation.find((entry) => entry.item === state.activeNavigation)?.label ?? 'Workspace';
+  const [sideWide, setSideWide] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
+  const title = selectedNavigation?.label ?? 'Workspace';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
   const selectedIsSettings = state.activeNavigation === 'settings';
   const selectedIsTools = state.activeNavigation === 'tools';
-  const briefVisible = state.narrow ? state.openPane === 'brief' : state.briefVisible;
-  const tutorVisible = state.narrow ? state.openPane === 'tutor' : state.tutorVisible;
+  const modalPane = selectedIsWorkspace && state.narrow ? state.openPane : null;
+  const briefVisible =
+    selectedIsWorkspace && (state.narrow ? state.openPane === 'brief' : state.briefVisible);
+  const tutorVisible =
+    selectedIsWorkspace && (state.narrow ? state.openPane === 'tutor' : state.tutorVisible);
+  const lessonPane = state.narrow ? (state.openPane ?? 'work') : 'work';
+
+  useEffect(() => {
+    document.body.classList.toggle('wide', sideWide);
+    document.body.classList.toggle('menu', menuOpen);
+    return () => {
+      document.body.classList.remove('wide', 'menu');
+    };
+  }, [menuOpen, sideWide]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [menuOpen]);
+
+  const selectNavigation = (item: NavigationItem): void => {
+    setMenuOpen(false);
+    onSelectNavigation(item);
+  };
 
   return (
-    <div className="app" id="app" ref={rootRef}>
-      <header className="tb" inert={modalPane !== null}>
-        <div className="toolbar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            V
-          </span>
-          <span className="toolbar-name">Learn to Vibe Code</span>
-        </div>
-        <div className="toolbar-spacer" />
-        <div className="pane-controls">
-          <PaneToggle pane="brief" expanded={briefVisible} onToggle={onTogglePane} />
-          <PaneToggle pane="tutor" expanded={tutorVisible} onToggle={onTogglePane} />
-        </div>
+    <div className="app" id="shell" ref={rootRef}>
+      <header className="top" inert={modalPane !== null}>
+        <button
+          className="ri menubtn"
+          id="menuBtn"
+          type="button"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-controls="side"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <b className="ac" aria-hidden="true">
+          ▌
+        </b>
+        <b>Learn to Vibe Code</b>
+        <span className="bc">
+          <span>/</span>
+          <span>{title}</span>
+        </span>
+        <span className="sp" />
+        <StatusChip role="Tutor" status={keyStatuses.tutor} />
+        <StatusChip role="Scorer" status={keyStatuses.scorer} />
+        <button
+          className="bt"
+          id="palBtn"
+          type="button"
+          disabled
+          aria-label="Search screens and tools"
+        >
+          Search <span className="lg">screens and tools</span> <span className="kb">Ctrl K</span>
+        </button>
+        <span className="tag lock">Coming later</span>
+        {selectedIsWorkspace && (
+          <div className="r">
+            <PaneToggle pane="brief" expanded={briefVisible} onToggle={onTogglePane} />
+            <PaneToggle pane="tutor" expanded={tutorVisible} onToggle={onTogglePane} />
+          </div>
+        )}
       </header>
 
-      <div className="bd">
-        <nav className="rail" aria-label="Workspace navigation" inert={modalPane !== null}>
-          {navigation.map((entry) => (
-            <button
-              key={entry.item}
-              type="button"
-              className={`ri${entry.item === state.activeNavigation ? ' on' : ''}`}
-              aria-label={entry.label}
-              aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
-              title={entry.label}
-              onClick={() => onSelectNavigation(entry.item)}
-            >
-              <span aria-hidden="true">{entry.icon}</span>
-            </button>
-          ))}
-        </nav>
-
-        <aside
-          id="brief-panel"
-          className={`side nf${briefVisible ? '' : ' off'}${state.openPane === 'brief' ? ' open' : ''}`}
-          role={modalPane === 'brief' ? 'dialog' : 'complementary'}
-          aria-label="Brief"
-          aria-modal={modalPane === 'brief' ? true : undefined}
-          aria-hidden={!briefVisible}
-        >
-          <div className="pane-heading">
-            <h2 className="lbl" id="brief-heading">
-              Brief
-            </h2>
-            <span className="kb">Ctrl B</span>
-            {modalPane === 'brief' && (
+      <div className="mid">
+        <aside id="side" aria-label="Side menu" inert={modalPane !== null}>
+          <nav id="rail" aria-label="Main sections">
+            {navigation.map((entry) => (
               <button
+                key={entry.item}
+                className={`rb${entry.item === state.activeNavigation ? ' on' : ''}`}
                 type="button"
-                className="icon-button"
-                aria-label="Close Brief pane"
-                onClick={onDismissOverlay}
+                data-go={entry.item}
+                aria-label={entry.label}
+                aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
+                title={entry.label}
+                onClick={() => selectNavigation(entry.item)}
               >
-                ×
+                <NavigationIcon item={entry.icon} />
               </button>
-            )}
-          </div>
-          <div className="empty-panel">
-            <span className="empty-mark" aria-hidden="true">
-              B
-            </span>
-            <h3>No lesson selected</h3>
-            <p className="mu">
-              A lesson brief will show its goals, key ideas, and checkpoints here.
-            </p>
-          </div>
-        </aside>
-
-        <main className="workspace" aria-label="Workspace" inert={modalPane !== null}>
-          <div className="workspace-heading">
-            <div className="workspace-title">
-              <span className="lbl">Learn at your pace</span>
-              <h1 className="h1">{title}</h1>
-            </div>
-            <div className="workspace-pane-controls">
-              <PaneToggle pane="brief" expanded={briefVisible} onToggle={onTogglePane} />
-              <PaneToggle pane="tutor" expanded={tutorVisible} onToggle={onTogglePane} />
-            </div>
-          </div>
-          <section
-            className={`workspace-canvas${selectedIsSettings ? ' settings-canvas' : ''}${selectedIsTools ? ' scorer-canvas' : ''}`}
-            aria-label={`${title} area`}
-          >
-            {selectedIsWorkspace ? (
-              <>
-                <h2 className="h1">Your workspace is ready</h2>
-                <p className="mu">
-                  Select a lesson to see its brief, work through it here, and ask the Tutor for
-                  guidance.
-                </p>
-                <p className="workspace-note">
-                  Lesson content and learning services will appear in a later milestone.
-                </p>
-              </>
-            ) : selectedIsSettings ? (
-              <SettingsScreen api={settingsApi} />
-            ) : selectedIsTools ? (
-              <ScorerScreen api={scorerApi} />
-            ) : (
-              <>
-                <h2 className="h1">{title}</h2>
-                <p className="mu">This area will be available in a later milestone.</p>
-              </>
-            )}
-          </section>
-        </main>
-
-        <aside
-          id="tutor-panel"
-          className={`side nf${tutorVisible ? '' : ' off'}${state.openPane === 'tutor' ? ' open' : ''}`}
-          role={modalPane === 'tutor' ? 'dialog' : 'complementary'}
-          aria-label="Tutor"
-          aria-modal={modalPane === 'tutor' ? true : undefined}
-          aria-hidden={!tutorVisible}
-        >
-          <div className="pane-heading">
-            <span className="tutor-indicator" aria-hidden="true" />
-            <h2 className="pane-title" id="tutor-heading">
-              Tutor
-            </h2>
+            ))}
             <span className="sp" />
-            <span className="tag tu">Coach</span>
-            {modalPane === 'tutor' && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Close Tutor pane"
-                onClick={onDismissOverlay}
+            <button
+              className="rb"
+              id="railExpand"
+              type="button"
+              aria-label="Show all screens"
+              title="Show all screens"
+              aria-expanded={sideWide}
+              aria-controls="sideNav"
+              onClick={() => setSideWide(true)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
-                ×
-              </button>
-            )}
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </button>
+            <button
+              className={`rb${selectedIsSettings ? ' on' : ''}`}
+              type="button"
+              data-go="settings"
+              aria-label="Settings"
+              aria-current={selectedIsSettings ? 'page' : undefined}
+              title="Settings"
+              onClick={() => selectNavigation('settings')}
+            >
+              <NavigationIcon item="settings" />
+            </button>
+          </nav>
+          <div className="sh">
+            <button
+              className="bt btcollapse"
+              type="button"
+              aria-label="Collapse menu to icons"
+              onClick={() => setSideWide(false)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+              <span className="mu">Collapse to icons</span>
+            </button>
+            <button className="bt" type="button" id="sideSearch" disabled>
+              <span className="mu">Jump to…</span>
+              <span className="kb">Ctrl K</span>
+            </button>
+            <span className="tag lock">Coming later</span>
           </div>
-          <TutorPanel api={tutorApi} />
+          <nav id="sideNav" aria-label="All screens">
+            <div className="sg">Main</div>
+            {navigation.map((entry) => (
+              <button
+                key={entry.item}
+                className={`sl${entry.item === state.activeNavigation ? ' on' : ''}`}
+                type="button"
+                data-go={entry.item}
+                aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
+                onClick={() => selectNavigation(entry.item)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </nav>
+          <div className="sf">
+            <button
+              className="sl"
+              type="button"
+              data-go="settings"
+              onClick={() => selectNavigation('settings')}
+            >
+              <NavigationIcon item="settings" />
+              Settings
+            </button>
+          </div>
         </aside>
-
-        {modalPane !== null && (
-          <button
-            type="button"
-            className="pane-backdrop"
-            aria-label={`Close ${modalPane === 'brief' ? 'Brief' : 'Tutor'} pane`}
-            onClick={onDismissOverlay}
-          />
-        )}
+        <div id="scrim" aria-hidden="true" onClick={() => setMenuOpen(false)} />
+        <main id="stage" aria-label={`${title} screen`} inert={modalPane !== null}>
+          {selectedIsWorkspace ? (
+            <section className="view" id="v-home" aria-label="Workspace">
+              <div className={`lesson bd${briefVisible ? '' : ' nobrief'}`} data-pane={lessonPane}>
+                <aside
+                  id="brief-panel"
+                  className={`side nf${briefVisible ? '' : ' off'}${modalPane === 'brief' ? ' open' : ''}`}
+                  role={modalPane === 'brief' ? 'dialog' : 'complementary'}
+                  aria-label="Brief"
+                  aria-modal={modalPane === 'brief' ? true : undefined}
+                  aria-hidden={!briefVisible}
+                >
+                  <div className="ph">
+                    <span>Brief</span>
+                    <span className="kb">Ctrl B</span>
+                    {modalPane === 'brief' && (
+                      <button
+                        className="bt sm"
+                        type="button"
+                        aria-label="Close Brief pane"
+                        onClick={onDismissOverlay}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <div className="pb">
+                    <h2 className="h2">No lesson selected</h2>
+                    <p className="mu">
+                      A lesson brief will show its goals, key ideas, and checkpoints here.
+                    </p>
+                  </div>
+                </aside>
+                <main aria-label="Workspace" inert={modalPane !== null}>
+                  <div className="hd">
+                    <span className="lbl">Learn at your pace</span>
+                    <h1 className="h1">Workspace</h1>
+                  </div>
+                  <div className="panesw" role="tablist" aria-label="Workspace panes">
+                    <button
+                      className="bt"
+                      type="button"
+                      role="tab"
+                      aria-selected={lessonPane === 'work'}
+                      onClick={onDismissOverlay}
+                    >
+                      Work
+                    </button>
+                    <button
+                      className="bt"
+                      type="button"
+                      role="tab"
+                      aria-selected={lessonPane === 'brief'}
+                      onClick={(event) => onTogglePane('brief', event.currentTarget)}
+                    >
+                      Brief
+                    </button>
+                    <button
+                      className="bt"
+                      type="button"
+                      role="tab"
+                      aria-selected={lessonPane === 'tutor'}
+                      onClick={(event) => onTogglePane('tutor', event.currentTarget)}
+                    >
+                      Tutor
+                    </button>
+                  </div>
+                  <section className="pn">
+                    <div className="ph">
+                      <span>Your workspace is ready</span>
+                    </div>
+                    <div className="pb">
+                      <p className="mu">
+                        Select a lesson to see its brief, work through it here, and ask the Tutor
+                        for guidance.
+                      </p>
+                      <p className="mu sm">
+                        Lesson content and learning services will appear in a later milestone.
+                      </p>
+                    </div>
+                  </section>
+                </main>
+                <aside
+                  id="tutor-panel"
+                  className={`side nf${tutorVisible ? '' : ' off'}${modalPane === 'tutor' ? ' open' : ''}`}
+                  role={modalPane === 'tutor' ? 'dialog' : 'complementary'}
+                  aria-label="Tutor"
+                  aria-modal={modalPane === 'tutor' ? true : undefined}
+                  aria-hidden={!tutorVisible}
+                >
+                  <div className="ph">
+                    <span className="r">
+                      <span className="dot tu" aria-hidden="true" />
+                      <span>Tutor</span>
+                    </span>
+                    <span className="sp" />
+                    <span className="tag tu">Coach</span>
+                    {modalPane === 'tutor' && (
+                      <button
+                        className="bt sm"
+                        type="button"
+                        aria-label="Close Tutor pane"
+                        onClick={onDismissOverlay}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <TutorPanel api={tutorApi} />
+                </aside>
+                {modalPane !== null && (
+                  <button
+                    className="pane-backdrop"
+                    type="button"
+                    aria-label={`Close ${modalPane === 'brief' ? 'Brief' : 'Tutor'} pane`}
+                    onClick={onDismissOverlay}
+                  />
+                )}
+              </div>
+            </section>
+          ) : selectedIsSettings ? (
+            <section className="view" id="v-settings" aria-label="Settings">
+              <SettingsScreen api={settingsApi} />
+            </section>
+          ) : selectedIsTools ? (
+            <section className="view" id="v-tools" aria-label="Tools">
+              <ScorerScreen api={scorerApi} />
+            </section>
+          ) : (
+            <section className="view" id="v-curriculum" aria-label="Course">
+              <div className="hd">
+                <h1 className="h1">Course</h1>
+              </div>
+              <section className="pn">
+                <div className="ph">
+                  <span>Course</span>
+                </div>
+                <div className="pb">
+                  <p className="mu">This area will be available in a later milestone.</p>
+                </div>
+              </section>
+            </section>
+          )}
+        </main>
       </div>
 
       <footer className="sbar" aria-label="Application status">
-        <span className="status-product">
-          <span className="status-dot" aria-hidden="true" />
+        <span className="r">
+          <span className="dot ok" aria-hidden="true" />
           Local desktop
         </span>
-        <span className="status-spacer" />
+        <span className="sp" />
         {version.status === 'ready' ? (
-          <span className="version-text">Version {version.version}</span>
+          <span>Version {version.version}</span>
         ) : version.status === 'error' ? (
-          <span className="version-error" role="alert">
-            App version unavailable
-          </span>
+          <span role="alert">App version unavailable</span>
         ) : (
-          <span className="version-text" role="status" aria-live="polite">
+          <span role="status" aria-live="polite">
             Checking app version…
           </span>
         )}
       </footer>
+
+      <nav id="bnav" aria-label="Quick navigation">
+        {navigation.map((entry) => (
+          <button
+            key={entry.item}
+            className={entry.item === state.activeNavigation ? 'on' : ''}
+            type="button"
+            data-go={entry.item}
+            aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
+            onClick={() => selectNavigation(entry.item)}
+          >
+            <NavigationIcon item={entry.icon} />
+            {entry.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 };
@@ -252,6 +494,7 @@ const AppFrame = ({
 export const App = () => {
   const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
+  const keyStatuses = initialKeyStatuses;
   const rootRef = useRef<HTMLDivElement>(null);
   const focusTrigger = useRef<HTMLElement | null>(null);
 
@@ -277,7 +520,7 @@ export const App = () => {
     if (!root) return;
 
     const updateWidth = (): void => {
-      dispatch({ type: 'set-narrow', narrow: root.clientWidth <= 1000 });
+      dispatch({ type: 'set-narrow', narrow: root.clientWidth <= 1100 });
     };
     const observer = new ResizeObserver(updateWidth);
     observer.observe(root);
@@ -292,7 +535,7 @@ export const App = () => {
     const panel = rootRef.current?.querySelector<HTMLElement>(
       frameState.openPane === 'brief' ? '#brief-panel' : '#tutor-panel',
     );
-    panel?.querySelector<HTMLElement>('.icon-button')?.focus();
+    panel?.querySelector<HTMLElement>('.bt')?.focus();
   }, [frameState.narrow, frameState.openPane]);
 
   const dismissOverlay = (): void => {
@@ -318,11 +561,15 @@ export const App = () => {
         return;
       }
 
-      if (event.key === 'Tab' && frameState.narrow && frameState.openPane !== null) {
-        const panel = rootRef.current?.querySelector<HTMLElement>(
-          frameState.openPane === 'brief' ? '#brief-panel' : '#tutor-panel',
-        );
-        const focusable = panel?.querySelectorAll<HTMLElement>(
+      const dialogSelector =
+        frameState.narrow && frameState.openPane !== null
+          ? frameState.openPane === 'brief'
+            ? '#brief-panel'
+            : '#tutor-panel'
+          : null;
+      if (event.key === 'Tab' && dialogSelector !== null) {
+        const dialog = rootRef.current?.querySelector<HTMLElement>(dialogSelector);
+        const focusable = dialog?.querySelectorAll<HTMLElement>(
           'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
         if (!focusable?.length) return;
@@ -349,26 +596,28 @@ export const App = () => {
           (event.target.isContentEditable ||
             ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)),
       });
-      if (action) {
-        event.preventDefault();
-        if (frameState.narrow && action.type === 'toggle-pane') {
-          const selector = `[aria-controls="${action.pane}-panel"]`;
-          const currentTrigger =
-            event.target instanceof HTMLElement
-              ? event.target.closest<HTMLElement>(selector)
-              : null;
-          focusTrigger.current =
-            currentTrigger ??
-            rootRef.current?.querySelector<HTMLElement>(`.workspace-pane-controls ${selector}`) ??
-            null;
-        }
-        dispatch(action);
+      if (!action) return;
+      if (action.type === 'toggle-pane' && frameState.activeNavigation !== 'workspace') {
+        return;
       }
+
+      event.preventDefault();
+      if (frameState.narrow && action.type === 'toggle-pane') {
+        const selector = `[aria-controls="${action.pane}-panel"]`;
+        const currentTrigger =
+          event.target instanceof HTMLElement ? event.target.closest<HTMLElement>(selector) : null;
+        focusTrigger.current =
+          currentTrigger ??
+          rootRef.current?.querySelector<HTMLElement>(`.panesw ${selector}`) ??
+          rootRef.current?.querySelector<HTMLElement>(`.top ${selector}`) ??
+          null;
+      }
+      dispatch(action);
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [frameState.narrow, frameState.openPane]);
+  }, [frameState.activeNavigation, frameState.narrow, frameState.openPane]);
 
   return (
     <AppFrame
@@ -377,6 +626,7 @@ export const App = () => {
       settingsApi={window.learnToVibeCode}
       scorerApi={window.learnToVibeCode}
       tutorApi={window.learnToVibeCode}
+      keyStatuses={keyStatuses}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}
       onDismissOverlay={dismissOverlay}
