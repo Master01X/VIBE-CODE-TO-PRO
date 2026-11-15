@@ -48,20 +48,20 @@
 - X-12 Settings/shared-frame brief and X-13–X-15 screen queue merged as PR #147 (`86843c1`); PR quality passed and post-merge main CI is running as `43690260491`.
 - X-12 is claimed by OpenCode2 at 2026-11-15 15:31 +08. Dispatch will start from a separate worktree after this claim update is merged; existing Cline/OpenCode gate-chain dispatches remain untouched. The full spec is in `tasks/X-12-settings-prototype-parity.md`.
 - PR #149 (`d537ee3`) merged the X-12 claim update; post-merge CI run `43690659241` passed.
-- M0-12 connection diagnosis is being implemented on `fix/m0-demo-connection-diagnostics`. The change adds a local allowlisted JSONL diagnostic log (HTTP status, safe category, fixed endpoint, role, sanitized model ID), an authenticated per-role `/v1/models` check using keys from the encrypted vault, and BOM/whitespace/quote/Windows-line-ending handling in the approved demo parser. No key file or key value was accessed.
-- Local lint, typecheck, build, Secretlint, and all 244 fake-based tests pass on this branch. The authorized real-key demo has not been rerun; rerun only after the fix is merged and main CI is green.
+- M0-12 connection diagnosis is PR #150 on `fix/m0-demo-connection-diagnostics`. The change adds a local allowlisted JSONL diagnostic log (HTTP status, safe category, fixed endpoint, role, sanitized model ID), an authenticated per-role `/v1/models` check using keys from the encrypted vault, and BOM/whitespace/quote/Windows-line-ending handling in the approved demo parser. No key file or key value was accessed.
+- Local lint, typecheck, build, Secretlint, and all 244 fake-based tests pass on this branch. Initial PR CI found markdown formatting in the updated audit/handoff documents; formatting is corrected locally and the PR check must be rerun. The authorized real-key demo has not been rerun; rerun only after the fix is merged and main CI is green.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
 
-| Agent                             | Branch/worktree                | Task                               | State                                                                                                                           |
-| --------------------------------- | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2` | X-12 Settings and shared frame     | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main     |
-| Copilot (Lead)                    | `fix/m0-demo-connection-diagnostics` | M0-12 connection diagnosis and demo fix | Unmerged; adds safe diagnostics, per-key model-list verification, and parser hardening. Local checks pass; real-key demo awaits merge |
-| Unassigned                        | —                              | X-11 Windows installer packaging   | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                      |
-| Security-review agent (read-only) | repository                     | X-09 M0 exposure audit             | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                               |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`          | M1-05a submit/score implementation | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                         |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`              | M1-05b score-result UI             | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                         |
+| Agent                             | Branch/worktree                      | Task                                    | State                                                                                                                                           |
+| --------------------------------- | ------------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`       | X-12 Settings and shared frame          | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main                     |
+| Copilot (Lead)                    | `fix/m0-demo-connection-diagnostics` | M0-12 connection diagnosis and demo fix | PR #150 open; local checks pass. Initial CI formatting failure corrected locally; PR checks must rerun before merge. Real-key demo awaits merge |
+| Unassigned                        | —                                    | X-11 Windows installer packaging        | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                                      |
+| Security-review agent (read-only) | repository                           | X-09 M0 exposure audit                  | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                               |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`                | M1-05a submit/score implementation      | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                         |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`                    | M1-05b score-result UI                  | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                         |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -81,7 +81,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `86843c1` from PR #147; post-merge main CI run `43690260491` is in progress. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `d537ee3` from PR #149; post-merge main CI run `43690659241` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
