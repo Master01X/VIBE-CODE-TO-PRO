@@ -49,7 +49,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
 |---|---|---|---|---|---|---|---|---|
 | X-02 | Team handoff and helper brief | Lead | GitHub Copilot | Done | docs/X-02-team-handoff | #111 | none | `docs/HELPER_BRIEF.md`, `docs/handoff/LEAD.md`, queue and handoff |
-| X-03 | NVIDIA token secret scan | CI/Service | GitHub Copilot (Lead) | In Progress | fix/X-03-nvidia-secret-scan | | M0-01 | Reassigned to Lead 2026-11-15 12:16 +08 after stale commit/PR evidence; preserve the prior dirty worktree and implement from clean main |
+| X-03 | NVIDIA token secret scan | CI/Service | GitHub Copilot (Lead) | In Progress | fix/X-03-nvidia-secret-scan-lead | | M0-01 | Claimed by Lead 2026-11-15 12:16 +08 after stale commit/PR evidence; prior dirty worktree preserved; staged-index scanner and no-read `.env*` rejection implemented; local gates pass |
 | M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority, and preserved export/log, X-03, and exposure-audit blockers |
 | X-04 | Verify clean Windows installer packaging | CI/Service | Unassigned | Ready | | | none | Brief: `tasks/X-04-windows-installer-verification.md`; record exact clean-checkout build/install/start evidence; no keys or real network |
 | X-05 | Document run, test, build, and package steps | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-05-run-test-build-guide.md`; document verified commands and explicitly label unverified packaging steps |
