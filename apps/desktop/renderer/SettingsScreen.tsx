@@ -4,6 +4,7 @@ import {
   initialKeyRoleState,
   isKeyOperationBusy,
   keyRoleReducer,
+  keyStatusLabel,
   keyStatusMessage,
   keyStatusTone,
   removeRoleKey,
@@ -75,8 +76,8 @@ const RoleKeySettings = ({
 
     dispatch({ type: 'operation-started', operation: 'test' });
     try {
-      const status = await testRoleKey(api, role);
-      dispatch({ type: 'test-finished', status });
+      const result = await testRoleKey(api, role);
+      dispatch({ type: 'test-finished', ...result });
     } catch {
       dispatch({ type: 'test-failed' });
     }
@@ -104,13 +105,7 @@ const RoleKeySettings = ({
         <span
           className={`tag${keyStatusTone(state.status) ? ` ${keyStatusTone(state.status)}` : ''}`}
         >
-          {state.status === 'valid'
-            ? 'Connected'
-            : state.maskedKey
-              ? 'Key saved'
-              : state.status === 'missing_key'
-                ? 'No key'
-                : 'Not checked'}
+          {keyStatusLabel(state.status, state.maskedKey !== null)}
         </span>
       </header>
 
@@ -166,7 +161,7 @@ const RoleKeySettings = ({
         role={feedbackIsError ? 'alert' : 'status'}
         aria-live="polite"
       >
-        {keyStatusMessage(state.status)}
+        {keyStatusMessage(state.status, state.diagnosticCode)}
       </p>
     </section>
   );

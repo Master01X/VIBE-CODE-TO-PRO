@@ -145,8 +145,14 @@ describe('NVIDIA key test', () => {
       },
     });
 
-    await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
+    const result = await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY });
 
+    expect(result).toEqual({
+      status: 'provider_error',
+      role: 'tutor',
+      error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+      diagnosticCode: 'missing_choices',
+    });
     expect(diagnostics).toEqual([
       {
         role: 'tutor',
@@ -165,6 +171,7 @@ describe('NVIDIA key test', () => {
       status: 'invalid_key',
       role: 'tutor',
       error: { code: 'invalid_key', message: SAFE_AI_ERROR_MESSAGES.invalid_key },
+      diagnosticCode: 'invalid_key',
     });
 
     const rateLimited = await createHarness({ responses: [httpError(429)] });
@@ -172,6 +179,7 @@ describe('NVIDIA key test', () => {
       status: 'rate_limited',
       role: 'tutor',
       error: { code: 'rate_limited', message: SAFE_AI_ERROR_MESSAGES.rate_limited },
+      diagnosticCode: 'rate_limited',
     });
 
     const providerError = await createHarness({ responses: [httpError(503)] });
@@ -179,6 +187,7 @@ describe('NVIDIA key test', () => {
       status: 'provider_error',
       role: 'tutor',
       error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+      diagnosticCode: 'http_error',
     });
   });
 
@@ -194,6 +203,7 @@ describe('NVIDIA key test', () => {
       status: 'offline',
       role: 'tutor',
       error: { code: 'offline', message: SAFE_AI_ERROR_MESSAGES.offline },
+      diagnosticCode: 'network_error',
     });
   });
 
@@ -208,6 +218,7 @@ describe('NVIDIA key test', () => {
       status: 'provider_error',
       role: 'tutor',
       error: { code: 'provider_error', message: SAFE_AI_ERROR_MESSAGES.provider_error },
+      diagnosticCode: 'invalid_output',
     });
     expect(JSON.stringify(result)).not.toContain(TUTOR_KEY);
   });

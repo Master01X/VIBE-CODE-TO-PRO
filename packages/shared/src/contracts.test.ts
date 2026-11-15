@@ -565,6 +565,21 @@ describe('shared contracts', () => {
     expect(
       validateIpcResponse('keys:test', keyTestRequest, usageLimitedKeyTest).payload.status,
     ).toBe('usage_limit_reached');
+    const diagnosedKeyTest = envelope({
+      status: 'provider_error',
+      role: 'tutor',
+      error: createSafeAiError('provider_error'),
+      diagnosticCode: 'missing_content',
+    });
+    expect(
+      validateIpcResponse('keys:test', keyTestRequest, diagnosedKeyTest).payload,
+    ).toMatchObject({ status: 'provider_error', diagnosticCode: 'missing_content' });
+    expect(
+      IpcContracts['keys:test'].response().safeParse({
+        ...diagnosedKeyTest,
+        payload: { ...diagnosedKeyTest.payload, diagnosticCode: 'provider said secret' },
+      }).success,
+    ).toBe(false);
     expect(
       IpcContracts['keys:test'].request.safeParse({
         schemaVersion: 1,
