@@ -14,7 +14,7 @@ bodies are recorded here.
 | -------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clean dependency install and app build             | Pass                | `corepack pnpm install --frozen-lockfile` and `corepack pnpm build` passed.                                                                                                        |
 | Save Tutor and Scorer keys through app path        | Pass                | Both saves were accepted; the runner showed only masked suffixes.                                                                                                                  |
-| Tutor and Scorer connection tests                  | Fail                | Both reported connection failure. The runner does not expose a safe failure category, so invalid credentials, model rejection, and provider/network failure are not distinguished. |
+| Tutor and Scorer connection tests                  | Fail                | Both reported connection failure. The runner did not expose a safe HTTP status/category, so invalid credentials, model rejection, and provider/network failure were not distinguished. |
 | Model IDs                                          | Fail / unverified   | Runner reported failure because the connection prerequisite failed; model acceptance was not established.                                                                          |
 | Deliberately wrong key and safe failure            | Pass                | The wrong-key check returned the expected safe failure.                                                                                                                            |
 | Tutor streaming, deliverable refusal, cancellation | Fail                | No scenario passed in this run.                                                                                                                                                    |
@@ -23,6 +23,16 @@ bodies are recorded here.
 | Usage accounting and lowered-cap behavior          | Pass                | Both checks passed.                                                                                                                                                                |
 | Runtime exposure audit                             | Fail / inconclusive | The fail-closed audit did not pass. Its public result does not identify a location or confirm that a credential was found; do not treat this as a clean leak check.                |
 
-The demo exited with failure. No M0 gate clearance is claimed. Preserve the
-fail-closed behavior; diagnose the connection status and exposure-audit failure
-without reading or logging credential values before another real-key run.
+The demo exited with failure. No M0 gate clearance is claimed. A follow-up fix is
+in progress on `fix/m0-demo-connection-diagnostics`: it records only HTTP status,
+an allowlisted diagnostic category, fixed endpoint host/path, role, and sanitized
+model ID to the local app log; verifies each role's configured model against an
+authenticated `/v1/models` response using the key retrieved from the encrypted
+vault; and hardens the local parser for BOMs, whitespace, quotes, and Windows
+line endings. The fix has passed fake-based tests, lint, typecheck, build, and
+Secretlint locally but is not merged and has not been run with the demo keys.
+
+Preserve the fail-closed behavior. Rerun the approved local demo only after this
+fix is merged and main CI is green. Record only the resulting statuses,
+categories, model-list match outcomes, and exposure-audit pass/fail; never read
+or log credential values or provider response bodies.

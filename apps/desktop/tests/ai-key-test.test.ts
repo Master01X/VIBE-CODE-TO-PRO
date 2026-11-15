@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import { AI_STATE_FILE_NAME } from '../main/ai-state.js';
+import { DEFAULT_SCORER_MODEL, DEFAULT_TUTOR_MODEL } from '../main/nvidia.js';
+import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 import {
   KEY_TEST_TIMEOUT_MS,
   MAX_KEY_TEST_OUTPUT_TOKENS,
@@ -46,12 +48,14 @@ describe('NVIDIA key test', () => {
     const call = harness.mock.calls[0];
     expect(call?.url).toBe(NVIDIA_CHAT_COMPLETIONS_URL);
     expect(call?.headers.Authorization).toBe(`Bearer ${TUTOR_KEY}`);
+    expect(call?.headers['Content-Type']).toBe('application/json');
     expect(call?.body).toMatchObject({
-      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      model: DEFAULT_TUTOR_MODEL,
       max_tokens: MAX_KEY_TEST_OUTPUT_TOKENS,
       stream: false,
       temperature: 0.1,
     });
+    expect(call?.body.response_format).toBeUndefined();
     expect(KEY_TEST_TIMEOUT_MS).toBeGreaterThan(0);
     expect(MAX_KEY_TEST_RESPONSE_CHARS).toBeGreaterThan(0);
 
@@ -71,7 +75,62 @@ describe('NVIDIA key test', () => {
 
     expect(result).toEqual({ status: 'valid', role: 'scorer' });
     expect(harness.mock.calls[0]?.headers.Authorization).toBe(`Bearer ${SCORER_KEY}`);
-    expect(harness.mock.calls[0]?.body.model).toBe('nvidia/nemotron-3.5-lightning-30b-a3b');
+    expect(harness.mock.calls[0]?.body.model).toBe(DEFAULT_SCORER_MODEL);
+    expect(harness.mock.calls[0]?.body.response_format).toBeUndefined();
+  });
+
+  it('records safe diagnostics with HTTP status, endpoint, role, and model only', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      responses: [httpError(401)],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    await expect(harness.service.testKey({ role: 'tutor', key: TUTOR_KEY })).resolves.toMatchObject(
+      {
+        status: 'invalid_key',
+      },
+    );
+
+    expect(diagnostics).toEqual([
+      {
+        role: 'tutor',
+        httpStatus: 401,
+        code: 'invalid_key',
+        host: 'integrate.api.nvidia.com',
+        path: '/v1/chat/completions',
+        model: DEFAULT_TUTOR_MODEL,
+      },
+    ]);
+    expect(JSON.stringify(diagnostics)).not.toContain(TUTOR_KEY);
+    expect(JSON.stringify(diagnostics)).not.toContain('provider detail');
+  });
+
+  it('records successful connection status without exposing the key', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse('OK')],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    await harness.service.testKey({ role: 'scorer', key: SCORER_KEY });
+
+    expect(diagnostics).toEqual([
+      {
+        role: 'scorer',
+        httpStatus: 200,
+        code: 'ok',
+        host: 'integrate.api.nvidia.com',
+        path: '/v1/chat/completions',
+        model: DEFAULT_SCORER_MODEL,
+      },
+    ]);
+    expect(JSON.stringify(diagnostics)).not.toContain(SCORER_KEY);
   });
 
   it('maps provider statuses to fixed safe key-test results', async () => {

@@ -10,6 +10,19 @@ const REQUIRED_KEYS = ['NVIDIA_TUTOR_API_KEY', 'NVIDIA_SCORER_API_KEY'];
 const BLOCKED_MESSAGE = 'Demo blocked: keys not available';
 const PREREQUISITES_BLOCKED_MESSAGE = 'Demo blocked: product prerequisites incomplete';
 const INVALID_DEMO_KEY = 'demo-invalid-key';
+const SAFE_DIAGNOSTIC_CODES = new Set([
+  'ok',
+  'invalid_key',
+  'rate_limited',
+  'offline',
+  'provider_error',
+  'http_error',
+  'timeout',
+  'network_error',
+  'invalid_output',
+]);
+const SAFE_MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/;
+const KEY_LIKE_MODEL_ID = /nvapi-/i;
 const directory = dirname(fileURLToPath(import.meta.url));
 const DEMO_PREREQUISITES = {
   userFlowsOnMain: true,
@@ -33,7 +46,7 @@ export const parseDemoCredentials = (contents) => {
   if (typeof contents !== 'string') return undefined;
 
   const values = new Map();
-  for (const sourceLine of contents.split(/\r?\n/)) {
+  for (const sourceLine of contents.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
     const line = sourceLine.trim();
     if (line.length === 0 || line.startsWith('#')) continue;
 
@@ -96,12 +109,44 @@ const isSafeOutputLine = (line) =>
     /^Demo blocked: product prerequisites incomplete$/,
     /^(?:tutor|scorer) key saved; last four .{4}$/,
     /^(?:tutor|scorer) connection: (?:passed|failed)$/,
+    /^(?:Tutor|Scorer) model catalog: (?:matched|not matched|check failed)$/,
+    /^Diagnostic: (?:tutor|scorer) http=(?:none|[1-5]\d\d) code=(?:ok|invalid_key|rate_limited|offline|provider_error|http_error|timeout|network_error|invalid_output) host=integrate\.api\.nvidia\.com path=\/v1\/(?:chat\/completions|models) model=(?:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}|\[invalid-model-id\])$/,
     /^Model IDs: (?:passed|failed)$/,
     /^wrong-key safe failure: (?:passed|failed|not run)$/,
     /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit|Exposure audit): (?:passed|failed|blocked)$/,
     /^Demo failed: (?:app initialization failed|runner error)$/,
     /^Demo cleanup: failed$/,
   ].some((pattern) => pattern.test(line));
+
+const writeDiagnostics = (port, output) => {
+  const diagnostics = port.getDiagnostics?.();
+  if (!Array.isArray(diagnostics)) return;
+
+  for (const event of diagnostics) {
+    if (
+      (event?.role !== 'tutor' && event?.role !== 'scorer') ||
+      typeof event?.model !== 'string' ||
+      !SAFE_DIAGNOSTIC_CODES.has(event?.code) ||
+      (event?.httpStatus !== null &&
+        (!Number.isInteger(event?.httpStatus) ||
+          event.httpStatus < 100 ||
+          event.httpStatus > 599)) ||
+      !['/v1/chat/completions', '/v1/models'].includes(event?.path)
+    ) {
+      continue;
+    }
+
+    const model =
+      SAFE_MODEL_ID.test(event.model) && !KEY_LIKE_MODEL_ID.test(event.model)
+        ? event.model
+        : '[invalid-model-id]';
+    const status = event.httpStatus === null ? 'none' : String(event.httpStatus);
+    writeLine(
+      output,
+      `Diagnostic: ${event.role} http=${status} code=${event.code} host=integrate.api.nvidia.com path=${event.path} model=${model}`,
+    );
+  }
+};
 
 export const runLocalDemo = async ({
   env,
@@ -185,18 +230,45 @@ export const runLocalDemo = async ({
     }
 
     let modelIdsPassed = false;
+    let models;
     try {
-      const models = await port.getModelIds();
-      modelIdsPassed =
-        connected.tutor &&
-        connected.scorer &&
-        typeof models?.tutor === 'string' &&
-        models.tutor.trim().length > 0 &&
-        typeof models?.scorer === 'string' &&
-        models.scorer.trim().length > 0;
+      models = await port.getModelIds();
     } catch {
-      modelIdsPassed = false;
+      models = undefined;
     }
+
+    const modelCatalogMatched = { tutor: false, scorer: false };
+    for (const role of ['tutor', 'scorer']) {
+      let catalog;
+      try {
+        catalog = await port.listModels(role);
+      } catch {
+        catalog = undefined;
+      }
+
+      const configuredModel = models?.[role];
+      modelCatalogMatched[role] =
+        catalog?.status === 'valid' &&
+        Array.isArray(catalog.modelIds) &&
+        typeof configuredModel === 'string' &&
+        catalog.modelIds.includes(configuredModel);
+      writeLine(
+        output,
+        `${role === 'tutor' ? 'Tutor' : 'Scorer'} model catalog: ${
+          catalog?.status === 'valid'
+            ? modelCatalogMatched[role]
+              ? 'matched'
+              : 'not matched'
+            : 'check failed'
+        }`,
+      );
+    }
+
+    modelIdsPassed =
+      connected.tutor &&
+      connected.scorer &&
+      modelCatalogMatched.tutor &&
+      modelCatalogMatched.scorer;
     writeLine(output, `Model IDs: ${modelIdsPassed ? 'passed' : 'failed'}`);
     if (!modelIdsPassed) passed = false;
 
@@ -258,6 +330,7 @@ export const runLocalDemo = async ({
     writeLine(output, `Exposure audit: ${exposureAuditPassed ? 'passed' : 'failed'}`);
     if (!exposureAuditPassed) passed = false;
 
+    writeDiagnostics(port, output);
     result = { status: blocked && passed ? 'blocked' : passed ? 'passed' : 'failed' };
     return result;
   } catch {

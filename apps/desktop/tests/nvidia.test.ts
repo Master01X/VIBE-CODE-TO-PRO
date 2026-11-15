@@ -3,7 +3,9 @@ import {
   DEFAULT_TUTOR_MODEL,
   MAX_TUTOR_RESPONSE_CHARS,
   NVIDIA_CHAT_COMPLETIONS_URL,
+  NVIDIA_MODELS_URL,
   NvidiaInvalidOutputFailure,
+  requestNvidiaModelList,
   requestNvidiaText,
   streamNvidiaText,
   type FetchLike,
@@ -109,6 +111,56 @@ describe('NVIDIA transport', () => {
       }),
     ).rejects.toMatchObject({
       code: 'rate_limited',
+      httpStatus: 429,
+    });
+  });
+
+  it('uses the authenticated OpenAI-compatible model-list endpoint and extracts IDs only', async () => {
+    const fetch = vi.fn<FetchLike>(async (url, init) => {
+      expect(url).toBe(NVIDIA_MODELS_URL);
+      expect(init.method).toBe('GET');
+      expect(init.body).toBeUndefined();
+      expect(init.redirect).toBe('error');
+      expect(new Headers(init.headers).get('Authorization')).toBe('Bearer nvapi-TEST-key');
+      return new Response(
+        JSON.stringify({
+          data: [
+            { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b' },
+            { id: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
+            { name: 'no-id' },
+            { id: 'invalid model id' },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const statuses: number[] = [];
+
+    await expect(
+      requestNvidiaModelList({
+        fetch,
+        apiKey: 'nvapi-TEST-key',
+        timeoutMs: 1_000,
+        onHttpStatus: (status) => statuses.push(status),
+      }),
+    ).resolves.toEqual({
+      httpStatus: 200,
+      modelIds: ['nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3.5-lightning-30b-a3b'],
+    });
+    expect(statuses).toEqual([200]);
+  });
+
+  it('retains the HTTP status but not provider text for model-list failures', async () => {
+    await expect(
+      requestNvidiaModelList({
+        fetch: async () => new Response('private provider response', { status: 404 }),
+        apiKey: 'nvapi-TEST-key',
+        timeoutMs: 1_000,
+      }),
+    ).rejects.toMatchObject({
+      code: 'provider_error',
+      httpStatus: 404,
+      diagnosticCode: 'http_error',
     });
   });
 });

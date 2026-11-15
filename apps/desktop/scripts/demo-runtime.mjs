@@ -1,3 +1,4 @@
+import { error as consoleError } from 'node:console';
 import { dirname, join } from 'node:path';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -42,7 +43,8 @@ export const createElectronDemoPort = async () => {
       { createKeyIpcHandlers },
       { createAiIpcHandlers },
       { createNvidiaAiService },
-      { MAX_TRANSIENT_RETRIES },
+      { MAX_TRANSIENT_RETRIES, NVIDIA_API_HOST, requestNvidiaModelList },
+      { createAiDiagnosticWriter },
       { AiStateStore },
       { KeyVault },
       { createBackupIpcHandlers },
@@ -54,6 +56,7 @@ export const createElectronDemoPort = async () => {
       import('../dist/main/ai-ipc.js'),
       import('../dist/main/ai-service.js'),
       import('../dist/main/nvidia.js'),
+      import('../dist/main/ai-diagnostics.js'),
       import('../dist/main/ai-state.js'),
       import('../dist/main/key-vault.js'),
       import('../dist/main/backup-ipc.js'),
@@ -69,6 +72,16 @@ export const createElectronDemoPort = async () => {
     const vault = new KeyVault({ directory: userDataDirectory, safeStorage });
     const state = new AiStateStore({ directory: userDataDirectory, now: Date.now });
     const providerFetch = globalThis.fetch.bind(globalThis);
+    const diagnosticEvents = [];
+    const diagnosticWriter = createAiDiagnosticWriter(app.getPath('logs'));
+    const writeAiDiagnostic = async (event) => {
+      diagnosticEvents.push(event);
+      try {
+        await diagnosticWriter(event);
+      } catch {
+        consoleError('AI diagnostic log write failed.');
+      }
+    };
     service = createNvidiaAiService({
       vault,
       state,
@@ -85,6 +98,7 @@ export const createElectronDemoPort = async () => {
       },
       now: Date.now,
       sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      writeAiDiagnostic,
     });
 
     const keyHandlers = createKeyIpcHandlers({
@@ -140,6 +154,56 @@ export const createElectronDemoPort = async () => {
     const invoke = async (method, payload) => {
       const request = JSON.stringify({ schemaVersion: IPC_SCHEMA_VERSION, payload });
       return window.webContents.executeJavaScript(`window.learnToVibeCode.${method}(${request})`);
+    };
+
+    const listModels = async (role) => {
+      const settings = await state.getSettings();
+      const model = settings.models[role];
+      let httpStatus = null;
+      try {
+        const apiKey = await vault.getKey(role);
+        if (apiKey === undefined) return { status: 'failed', modelIds: [] };
+        const result = await requestNvidiaModelList({
+          fetch: providerFetch,
+          apiKey,
+          timeoutMs: 10_000,
+          onHttpStatus: (status) => {
+            httpStatus = status;
+          },
+        });
+        await writeAiDiagnostic({
+          role,
+          httpStatus: result.httpStatus,
+          code: 'ok',
+          host: NVIDIA_API_HOST,
+          path: '/v1/models',
+          model,
+        });
+        return { status: 'valid', modelIds: result.modelIds };
+      } catch (error) {
+        const diagnosticCode = [
+          'invalid_key',
+          'rate_limited',
+          'offline',
+          'provider_error',
+          'http_error',
+          'timeout',
+          'network_error',
+          'invalid_output',
+        ].includes(error?.diagnosticCode)
+          ? error.diagnosticCode
+          : 'provider_error';
+        const errorStatus = Number.isInteger(error?.httpStatus) ? error.httpStatus : httpStatus;
+        await writeAiDiagnostic({
+          role,
+          httpStatus: errorStatus,
+          code: diagnosticCode,
+          host: NVIDIA_API_HOST,
+          path: '/v1/models',
+          model,
+        });
+        return { status: 'failed', modelIds: [] };
+      }
     };
 
     const initialUsage = (await invoke('getUsage', {})).payload;
@@ -400,6 +464,8 @@ export const createElectronDemoPort = async () => {
       setKey: (role, key) => invoke('setKey', { role, key }),
       testKey: (role) => invoke('testKey', { role }),
       getModelIds: async () => (await invoke('getSettings', {})).payload.models,
+      listModels,
+      getDiagnostics: () => diagnosticEvents,
       runScenarios,
       auditExposure,
       async close() {
