@@ -1,6 +1,6 @@
 # X-12: Settings and shared frame prototype parity
 
-**Assigned:** OpenCode2 (Orca helper); dispatch after this brief is merged to main  
+**Assigned:** Copilot (Lead), after UI-06 and UI-07 merge
 **Branch:** To be created by Orca in a separate worktree
 
 ## Goal
@@ -14,14 +14,13 @@ line limit.
 
 - Selected prototype: `reference/learn-to-vibe-code-prototype.html`, especially
   its inline `CSSTXT` stylesheet and `#v-settings` markup.
-- The production renderer currently has `apps/desktop/renderer/app.css`; verify
-  its selectors against the selected prototype and reuse the extracted base CSS
-  and class mappings rather than inventing selectors or styling.
+- UI-06 and UI-07 provide the reproducible extracted base CSS and class
+  mappings. Verify selectors against the selected prototype; do not invent
+  selectors or styling.
 - `prototype/desktop-ui-skeleton.css` is explicitly labeled preparatory, not
   production; it is not a substitute for the selected prototype.
-- `docs/design/visual-comparison.md` was not present on `main` at assignment
-  time. Create it from the real comparison evidence if it remains absent; do
-  not invent a baseline.
+- `docs/design/visual-comparison.md` is created and maintained by UI-06 from
+  the real comparison evidence; do not invent a baseline.
 
 ## Scope and constraints
 

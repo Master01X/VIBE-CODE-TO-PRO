@@ -1,8 +1,8 @@
 # M0-12: Local Opt-In Real-Key Demo Runner
 
-**Milestone:** M0 · **Lane:** Service · **Owner:** GitHub Copilot (Lead) · **Size:** M
+**Milestone:** M0 · **Lane:** Service · **Owner:** OpenCode (Orca helper) · **Size:** M
 
-**Depends on:** M0-02, M0-04, M0-05, M0-06, M0-11, X-03 · **Branch:** `m0-12-runtime-exposure-audit`
+**Depends on:** M0-02, M0-04, M0-05, M0-06, M0-11, X-03 · **Branch:** `m0-12-demo-follow-up-opencode`
 
 ## Goal
 
@@ -37,6 +37,13 @@ Implement a local-only, explicitly opt-in runner for the Owner-authorized M0 dem
 8. Through the existing preload API, support synthetic Tutor streaming/refusal/cancellation, Scorer calibration and injection comparison, usage accounting, cap-reached, and simulated offline/rate-limit pending-score recovery scenarios. Report fixed statuses only.
 9. After the prerequisites are merged, run a key-to-file comparison for app data, logs, the actual backup export, Git history, and the working tree. Never read the designated environment file during the comparison; report only pass/fail.
 10. Launch the Electron main process from the opt-in Node wrapper; pass only the demo opt-in and file path to the child, and allowlist child output so diagnostics cannot leak key or provider data.
+11. Include the already-registered Cline UI worktree's `err.txt` and `out.txt`
+    paths in the read-only exposure audit. Do not open, print, copy, modify, or
+    summarize those files; report only the audit's fixed pass/fail result.
+12. This assignment is for the authorized local demo and exposure-audit run.
+    Do not make application-code changes in this run-only follow-up. If the
+    runner blocks or any scenario fails, record the fixed status and leave M0
+    blocked for a separate, narrowly scoped fix task.
 
 ## Acceptance criteria
 

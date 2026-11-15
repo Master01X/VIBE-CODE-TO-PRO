@@ -2,6 +2,16 @@
 
 You are a helper agent on the Learn to Vibe Code Windows desktop app. Work continuously while the coordinator is available, and never leave the task board without ready work. OpenCode is the acting Lead if Copilot's handoff is stale; see the succession rule below.
 
+## Current UI takeover (2026-11-15)
+
+Copilot owns the complete 22-view prototype UI, including the shared frame and
+X-12 Settings. The Owner superseded Cline's prior UI claims; do not duplicate
+or edit prototype UI, renderer, or CSS files. Cline and OpenCode are assigned
+non-UI work through the task board: X-11 installer packaging and the M0-12
+demo/exposure chain. Cline's existing `err.txt` and `out.txt` must remain
+untouched and be included in the next read-only exposure audit. Never open,
+edit, print, or copy their contents.
+
 ## Resume protocol
 
 At session start and after every context reset, read this file first, then `docs/handoff/LEAD.md`, `AGENTS.md`, `BUILD_PLAN.md`, `TASK_MANAGEMENT.md`, `TASKS.md`, your task brief, recent Git history, open PRs, and main CI. The project is local-first and Windows-only. `BUILD_PLAN.md` defines product scope; `AGENTS.md` defines lanes and security boundaries.
@@ -32,7 +42,7 @@ The demo must prove masked key responses, fixed safe connection errors, current 
 - Keep Tutor and Scorer key, usage, and context boundaries separate. Treat learner input as untrusted data.
 - Keep the renderer isolated and sanitized; do not add remote content, telemetry, or new dependencies without approval.
 - Do not change shared contracts for convenience. A necessary contract change must be the smallest versioned change, documented, tested, and logged.
-- Do not start new M1 work or merge any M1 work until the M0 gate passes. Existing M1-05a/M1-05b branches are isolated, stale claims have been released, and their dirty worktrees must be preserved; do not rebase them until their uncommitted changes are safely committed or otherwise preserved. Record the Owner's delegation as the gate authority only after the full required demo passes.
+- Helpers must not start M1 UI work. Copilot may implement the Owner-assigned prototype UI in isolated branches, but no M1 changes may merge until the M0 gate passes. Existing M1-05a/M1-05b branches are isolated, and their dirty worktrees must be preserved; do not rebase them until their uncommitted changes are safely committed or otherwise preserved. Record the Owner's delegation as the gate authority only after the full required demo passes.
 - If work is blocked, log it and continue with another unblocked task. Never ask the Owner; make the safest in-scope choice and log it.
 
 ## Definition of Done

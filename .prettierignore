@@ -4,6 +4,7 @@ out/
 coverage/
 reference/
 prototype/
+apps/desktop/renderer/prototype.css
 packages/content/lessons/
 pnpm-lock.yaml
 .github/copilot-instructions.md
