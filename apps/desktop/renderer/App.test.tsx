@@ -138,15 +138,34 @@ describe('app frame presentation', () => {
     expect(markup.match(/aria-label="Close Brief pane"/g)).toHaveLength(2);
   });
 
-  it('renders the command palette with screen and workspace actions', () => {
+  it('renders prototype screen names and disables unbuilt screens and actions', () => {
     const markup = renderFrame({ ...initialFrameState, commandPaletteOpen: true });
 
     expect(markup).toContain('role="dialog" aria-modal="true" aria-label="Command palette"');
     expect(markup).toContain('role="listbox"');
-    expect(markup).toContain('Workspace');
-    expect(markup).toContain('Toggle Brief pane');
+    expect(markup).toContain('Lesson workspace');
+    expect(markup).toContain('Cross-cutting tools');
     expect(markup).toContain('First-run setup');
+    expect(markup).toContain('Toggle Brief');
+    expect(markup).toContain('Focus the Tutor');
+    expect(markup).toContain('Toggle focus mode');
+    expect(markup).toContain('Show all shortcuts');
     expect(markup).toContain('aria-disabled="true"');
     expect(markup).toContain('Coming later');
+  });
+
+  it('keeps global pane actions available from Settings', () => {
+    const markup = renderFrame({
+      ...initialFrameState,
+      activeNavigation: 'settings',
+      commandPaletteOpen: true,
+    });
+
+    expect(markup).toMatch(
+      /class="pi" role="option" aria-selected="false"><span class="sp">Toggle Brief<\/span><span class="kb">Ctrl B<\/span>/,
+    );
+    expect(markup).toMatch(
+      /class="pi" role="option" aria-selected="false"><span class="sp">Focus the Tutor<\/span><span class="kb">Ctrl J<\/span>/,
+    );
   });
 });

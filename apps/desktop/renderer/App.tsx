@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { AiRole } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -105,37 +105,36 @@ interface PaletteEntry {
   run?: () => void;
 }
 
-const comingSoonScreens = [
-  'First-run setup',
-  'Home',
-  'Curriculum map',
-  'Lesson workspace',
-  'Scorer result',
-  'Phase 1 · Mindset',
-  'Phase 2 · Web and terminal',
-  'Phase 2 · Git, debug, data',
-  'Phase 3 · Pipeline, stories, MVP',
-  'Phase 3 · Data and wireframes',
-  'Phase 3 · Stack explorer',
-  'Phase 3 · Interview and Spec Pack',
-  'Phase 4 · Prompting',
-  'Phase 5 · Workflow',
-  'Phase 6 · Full-stack',
-  'Phase 7 · Security',
-  'Phase 8 · Tangles',
-  'Phase 9 · Hosting and shipping',
-  'Phase 10 · Capstone',
-  'Cross-cutting tools',
-  'Command palette and shortcuts',
+const paletteScreens: { label: string; item?: NavigationItem; disabled: boolean }[] = [
+  { label: 'First-run setup', disabled: true },
+  { label: 'Home', disabled: true },
+  { label: 'Curriculum map', item: 'curriculum', disabled: true },
+  { label: 'Lesson workspace', item: 'workspace', disabled: false },
+  { label: 'Scorer result', disabled: true },
+  { label: 'Phase 1 · Mindset', disabled: true },
+  { label: 'Phase 2 · Web and terminal', disabled: true },
+  { label: 'Phase 2 · Git, debug, data', disabled: true },
+  { label: 'Phase 3 · Pipeline, stories, MVP', disabled: true },
+  { label: 'Phase 3 · Data and wireframes', disabled: true },
+  { label: 'Phase 3 · Stack explorer', disabled: true },
+  { label: 'Phase 3 · Interview and Spec Pack', disabled: true },
+  { label: 'Phase 4 · Prompting', disabled: true },
+  { label: 'Phase 5 · Workflow', disabled: true },
+  { label: 'Phase 6 · Full-stack', disabled: true },
+  { label: 'Phase 7 · Security', disabled: true },
+  { label: 'Phase 8 · Tangles', disabled: true },
+  { label: 'Phase 9 · Hosting and shipping', disabled: true },
+  { label: 'Phase 10 · Capstone', disabled: true },
+  { label: 'Cross-cutting tools', item: 'tools', disabled: true },
+  { label: 'Settings', item: 'settings', disabled: false },
+  { label: 'Command palette and shortcuts', disabled: true },
 ];
 
 const CommandPalette = ({
-  activeNavigation,
   onSelectNavigation,
   onTogglePane,
   onDismiss,
 }: {
-  activeNavigation: NavigationItem;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismiss: () => void;
@@ -144,38 +143,15 @@ const CommandPalette = ({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const entries: PaletteEntry[] = [
-    ...navigation.map((entry) => ({
-      group: 'Screens' as const,
-      label: entry.label,
-      run: () => onSelectNavigation(entry.item),
-    })),
-    ...comingSoonScreens.map((label) => ({
-      group: 'Screens' as const,
-      label,
-      disabled: true,
-    })),
-    ...(activeNavigation === 'workspace'
-      ? [
-          {
-            group: 'Actions' as const,
-            label: 'Toggle Brief pane',
-            shortcut: 'Ctrl B',
-            run: () => {
-              const trigger = document.getElementById('palBtn');
-              if (trigger) onTogglePane('brief', trigger);
-            },
-          },
-          {
-            group: 'Actions' as const,
-            label: 'Toggle Tutor pane',
-            shortcut: 'Ctrl J',
-            run: () => {
-              const trigger = document.getElementById('palBtn');
-              if (trigger) onTogglePane('tutor', trigger);
-            },
-          },
-        ]
-      : []),
+    ...paletteScreens.map((entry) => {
+      const item = entry.item;
+      return {
+        group: 'Screens' as const,
+        label: entry.label,
+        disabled: entry.disabled,
+        ...(item && !entry.disabled ? { run: () => onSelectNavigation(item) } : {}),
+      };
+    }),
     {
       group: 'Actions',
       label: 'Save checkpoint',
@@ -184,8 +160,39 @@ const CommandPalette = ({
     },
     {
       group: 'Actions',
+      label: 'Toggle Brief',
+      shortcut: 'Ctrl B',
+      run: () => {
+        onSelectNavigation('workspace');
+        const trigger = document.getElementById('palBtn');
+        if (trigger) onTogglePane('brief', trigger);
+      },
+    },
+    {
+      group: 'Actions',
+      label: 'Focus the Tutor',
+      shortcut: 'Ctrl J',
+      run: () => {
+        onSelectNavigation('workspace');
+        const trigger = document.getElementById('palBtn');
+        if (trigger) onTogglePane('tutor', trigger);
+      },
+    },
+    {
+      group: 'Actions',
       label: 'Submit for scoring',
       shortcut: 'Ctrl Enter',
+      disabled: true,
+    },
+    {
+      group: 'Actions',
+      label: 'Toggle focus mode',
+      disabled: true,
+    },
+    {
+      group: 'Actions',
+      label: 'Show all shortcuts',
+      shortcut: 'Ctrl /',
       disabled: true,
     },
     {
@@ -213,13 +220,10 @@ const CommandPalette = ({
   const runSelected = (): void => {
     const entry = filteredEntries[selectedIndex];
     if (entry && !entry.disabled) {
+      onDismiss();
       entry.run?.();
-      if (entry.group === 'Screens') onDismiss();
     }
   };
-
-  const groups = Array.from(new Set(filteredEntries.map((entry) => entry.group)));
-  let visibleIndex = -1;
 
   return (
     <div
@@ -264,42 +268,36 @@ const CommandPalette = ({
           }}
         />
         <div id="palList" role="listbox">
-          {groups.length === 0 ? (
-            <p className="mu sm" role="status">
-              No matching screens or actions.
-            </p>
+          {filteredEntries.length === 0 ? (
+            <div className="pg" role="status">
+              No matches
+            </div>
           ) : (
-            groups.map((group) => (
-              <div key={group}>
-                <div className="pg">{group}</div>
-                {filteredEntries
-                  .filter((entry) => entry.group === group)
-                  .map((entry) => {
-                    visibleIndex += 1;
-                    const index = visibleIndex;
-                    const selected = index === selectedIndex;
-                    return (
-                      <div
-                        key={`${entry.group}-${entry.label}`}
-                        className={`pi${selected ? ' sel' : ''}${entry.disabled ? ' lock' : ''}`}
-                        role="option"
-                        aria-selected={selected}
-                        aria-disabled={entry.disabled || undefined}
-                        onMouseEnter={() => setSelectedIndex(index)}
-                        onClick={() => {
-                          if (entry.disabled) return;
-                          entry.run?.();
-                          if (entry.group === 'Screens') onDismiss();
-                        }}
-                      >
-                        <span className="sp">{entry.label}</span>
-                        {entry.disabled && <span className="tag lock">Coming later</span>}
-                        {entry.shortcut && <span className="kb">{entry.shortcut}</span>}
-                      </div>
-                    );
-                  })}
-              </div>
-            ))
+            filteredEntries.map((entry, index) => {
+              const selected = index === selectedIndex;
+              const showGroup = index === 0 || filteredEntries[index - 1]?.group !== entry.group;
+              return (
+                <Fragment key={`${entry.group}-${entry.label}`}>
+                  {showGroup && <div className="pg">{entry.group}</div>}
+                  <div
+                    className={`pi${selected ? ' sel' : ''}${entry.disabled ? ' lock' : ''}`}
+                    role="option"
+                    aria-selected={selected}
+                    aria-disabled={entry.disabled || undefined}
+                    onMouseEnter={() => setSelectedIndex(index)}
+                    onClick={() => {
+                      if (entry.disabled) return;
+                      onDismiss();
+                      entry.run?.();
+                    }}
+                  >
+                    <span className="sp">{entry.label}</span>
+                    {entry.disabled && <span className="tag lock">Coming later</span>}
+                    {entry.shortcut && <span className="kb">{entry.shortcut}</span>}
+                  </div>
+                </Fragment>
+              );
+            })
           )}
         </div>
         <div className="ft">
@@ -718,7 +716,6 @@ const AppFrame = ({
       </nav>
       {state.commandPaletteOpen && (
         <CommandPalette
-          activeNavigation={state.activeNavigation}
           onSelectNavigation={selectNavigation}
           onTogglePane={onTogglePane}
           onDismiss={onDismissOverlay}
