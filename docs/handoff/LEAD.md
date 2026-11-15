@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 23:25 +08 (UI-05 PR #158 quality check pending; Owner manually passed Tutor)
+**Updated:** 2026-11-15 23:29 +08 (UI-05 merged; post-merge main CI passed; Owner manually passed Tutor)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -61,13 +61,13 @@
 - The Owner then manually confirmed in that app that the Tutor key saved, the connection succeeded, and Tutor responded. Treat all three manual Tutor steps as passed; no agent-run result contradicts the report. The Scorer test and full M0 demo remain pending.
 - PR #155 (`81cfbd6`) recorded the post-merge app restart; its Git warning was later traced to a synthetic test fixture and is clarified here. Post-merge main CI run `43704856638` passed.
 - PR #156 (`49e4a16`) recorded the Owner's manual Tutor retest; post-merge main CI run `43705340679` passed.
+- UI-05 prototype extractor and route map merged as PR #158 (`13159c3`); PR quality run `43729844998` and post-merge Windows CI run `43730109497` passed. Production renderer/CSS and M0/M1 behavior were unchanged.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
 
 | Agent                             | Branch/worktree                      | Task                                      | State                                                                                                                                                                                   |
 | --------------------------------- | ------------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)                    | `ui-prototype-extractor`             | UI-05 extractor                           | Implementation and focused checks pass; PR #158 quality check pending; Cline logs preserved unopened; no production renderer changes                                                    |
 | OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2`       | X-12 Settings and shared frame            | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main                                                             |
 | Copilot (Lead)                    | `docs/clarify-synthetic-env-warning` | M0-12 demo/gate follow-up                 | Owner manually passed Tutor save/connect/respond; Scorer results are pending; no post-fix real-key demo run                                                                             |
 | Owner app test                    | `test-app`                           | Exercise current green-main desktop build | Running commit `4e61625` with isolated profile `%LOCALAPPDATA%\LearnToVibeCode-owner-test-7d6b1ff`; no env file loaded; Owner manually entered Tutor key and passed connection/response |
@@ -182,7 +182,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 - 2026-11-15 — Disable Nemotron reasoning with the model-card-supported `chat_template_kwargs.enable_thinking=false`; raise the bounded key-test output limit to 1,024 tokens rather than sending an undocumented `reasoning_effort` parameter.
 - 2026-11-15 — Tolerate Scorer prose/fences only for JSON extraction, then apply the unchanged strict score schema and one repair attempt with specific validation feedback; normalize only whitespace and quote variants when checking evidence excerpts.
 - 2026-11-15 — Version the key-test response addition as IPC v3, expose only fixed diagnostic codes, and label saved keys separately from real connection failures; do not expose provider text or change key storage/request behavior.
-- 2026-11-15 — Take over UI-05 after the Owner's explicit authorization; preserve Cline's worktree and log files, fix the extractor/tests in place, and keep production renderer code untouched.
+- 2026-11-15 — Take over UI-05 after the Owner's authorization, preserve Cline's worktree/log files, and merge the scaffold-only extractor after PR and post-merge Windows checks passed.
 
 ## Pending Owner
 
@@ -207,7 +207,7 @@ The repository's M0 gate checklist and approval rule remain authoritative for te
 ## RETURN REPORT
 
 1. **Main and installer:** `origin/main` at `7d6b1ff`; post-merge main CI run `43699021269` passed. X-04 confirms frozen dependency install and development build pass, but no installer is configured; installer creation, installation, and launch are unverified, tracked by X-11.
-2. **Merged/open/blocked:** PR #152 merged safe diagnostics/exposure categories and the env-path guard. The authorized demo returned HTTP 200 / `invalid_output` for both role completion requests and matched both model catalogs. M0 remains blocked; X-12 remains owned by OpenCode2; M1-05a/05b remain isolated and unmerged. UI-05 implementation and focused checks pass on `Master01X/ui-prototype-view-extractor`; PR #158 awaits CI. Generated scaffolds and the map do not change production UI.
+2. **Merged/open/blocked:** PR #152 merged safe diagnostics/exposure categories and the env-path guard. The authorized demo returned HTTP 200 / `invalid_output` for both role completion requests and matched both model catalogs. M0 remains blocked; X-12 remains owned by OpenCode2; M1-05a/05b remain isolated and unmerged. UI-05 merged as PR #158 (`13159c3`); PR quality and post-merge Windows CI run `43730109497` passed. Generated scaffolds and the map do not change production UI.
 3. **Pending Owner:** review the failed exposure audit and rotate/revoke keys if exposure cannot be ruled out; after a successful demo, rotate/revoke both keys. Review the proposed Light palette later.
 4. **Decisions without Owner:** (highest likelihood of change) preserve dirty stale worktrees until their changes can be safely committed and rebased; keep M1 isolated until the M0 gate passes; use a clean remote-main worktree because local main is dirty/diverged; preserve the explicit NVIDIA token scanner requirement; capture response shapes only in opt-in local diagnostics; use supported reasoning-off and bounded key-test tokens; keep Scorer schema strict and evidence normalization limited to quote/whitespace variants.
 5. **Known risks:** The last authorized demo returned HTTP 200 / `invalid_output` for both roles; the exposure audit failed inconclusively. No actual leak is established, and no clean audit is established. The fixes have not been merged or rerun against the external keys. Installer and all-12-week E2E are unverified. X-09 reviewed source only and did not inspect actual keys or Git history. M1 branches remain isolated. X-12 parity work and Windows screenshot/DOM checks have not started.
