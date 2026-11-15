@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import './prototype.css';
 import './prototype-player.css';
+import './prototype-inline.css';
 import './app.css';
 
 const mount = document.getElementById('root');
