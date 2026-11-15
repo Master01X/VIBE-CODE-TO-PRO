@@ -26,6 +26,7 @@ export const IPC_SCHEMA_VERSION = 2 as const;
 export const API_KEY_EXPECTED_PREFIX = 'nvapi-' as const;
 export const MAX_API_KEY_LENGTH = 4_096;
 export const MAX_SCORER_SUBMISSION_CHARS = 320_000;
+export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
 export const SAFE_KEY_INPUT_ERROR_MESSAGE = 'The API key request is invalid.';
 
 const EmptyRequestSchema = z.object({}).strict();
@@ -224,6 +225,25 @@ const TutorSendEnvelopeSchema = VersionedRequestSchema(TutorSendRequestSchema);
 const TutorCancelEnvelopeSchema = VersionedRequestSchema(TutorCancelRequestSchema);
 const ScorerSubmitEnvelopeSchema = VersionedRequestSchema(ScorerSubmitRequestSchema);
 const UsageGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const BackupExportResponseSchema = VersionedRequestSchema(
+  z.object({ status: z.enum(['exported', 'cancelled', 'failed']) }).strict(),
+);
+const BackupImportResponseSchema = VersionedRequestSchema(
+  z
+    .object({
+      status: z.enum([
+        'imported',
+        'cancelled',
+        'too_large',
+        'unsupported_version',
+        'invalid_file',
+        'failed',
+      ]),
+    })
+    .strict(),
+);
 
 export const IpcContracts = {
   'app:get-version': {
@@ -239,6 +259,14 @@ export const IpcContracts = {
   'settings:update': {
     request: SettingsUpdateEnvelopeSchema,
     response: staticResponse(VersionedRequestSchema(AiSettingsSchema)),
+  },
+  'settings:export': {
+    request: BackupExportRequestSchema,
+    response: staticResponse(BackupExportResponseSchema),
+  },
+  'settings:import': {
+    request: BackupImportRequestSchema,
+    response: staticResponse(BackupImportResponseSchema),
   },
   'keys:set': {
     request: KeySetEnvelopeSchema,
@@ -347,6 +375,8 @@ export interface PreloadApi {
   getAppVersion(request: IpcRequest<'app:get-version'>): Promise<IpcResponse<'app:get-version'>>;
   getSettings(request: IpcRequest<'settings:get'>): Promise<IpcResponse<'settings:get'>>;
   updateSettings(request: IpcRequest<'settings:update'>): Promise<IpcResponse<'settings:update'>>;
+  exportBackup(request: IpcRequest<'settings:export'>): Promise<IpcResponse<'settings:export'>>;
+  importBackup(request: IpcRequest<'settings:import'>): Promise<IpcResponse<'settings:import'>>;
   setKey(request: IpcRequest<'keys:set'>): Promise<IpcResponse<'keys:set'>>;
   removeKey(request: IpcRequest<'keys:remove'>): Promise<IpcResponse<'keys:remove'>>;
   testKey(request: IpcRequest<'keys:test'>): Promise<IpcResponse<'keys:test'>>;

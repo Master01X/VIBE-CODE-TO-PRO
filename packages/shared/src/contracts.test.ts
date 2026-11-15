@@ -15,6 +15,7 @@ import {
   isUsageLimitReached,
   KeySetRequestSchema,
   LessonSchema,
+  MAX_BACKUP_FILE_BYTES,
   MAX_SCORER_SUBMISSION_CHARS,
   MAX_TUTOR_IMAGE_BYTES,
   MAX_TUTOR_IMAGES,
@@ -357,6 +358,26 @@ describe('shared contracts', () => {
         ...meter,
         total: { ...meter.total, requests: 2 },
       }).success,
+    ).toBe(false);
+  });
+
+  it('defines versioned backup IPC with fixed statuses and a 50 MiB import cap', () => {
+    expect(MAX_BACKUP_FILE_BYTES).toBe(50 * 1024 * 1024);
+    const exportRequest = validateIpcRequest('settings:export', envelope({}));
+    const importRequest = validateIpcRequest('settings:import', envelope({}));
+
+    expect(
+      validateIpcResponse('settings:export', exportRequest, envelope({ status: 'exported' }))
+        .payload.status,
+    ).toBe('exported');
+    expect(
+      validateIpcResponse('settings:import', importRequest, envelope({ status: 'too_large' }))
+        .payload.status,
+    ).toBe('too_large');
+    expect(
+      IpcContracts['settings:export']
+        .response()
+        .safeParse(envelope({ status: 'exported', path: 'C:\\private\\backup.json' })).success,
     ).toBe(false);
   });
 

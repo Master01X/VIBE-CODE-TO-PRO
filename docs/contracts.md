@@ -35,6 +35,8 @@ Every request, response, and event uses the versioned envelope `{ schemaVersion:
 | `app:get-version` | renderer → main       | Empty request; version result                                                            |
 | `settings:get`    | renderer → main       | Empty request; model IDs and per-role usage limits                                       |
 | `settings:update` | renderer → main       | Partial model IDs and/or per-role usage limits                                           |
+| `settings:export` | renderer → main       | Empty request; main-process save dialog and fixed export status                          |
+| `settings:import` | renderer → main       | Empty request; main-process open/confirmation dialogs and fixed import status            |
 | `keys:set`        | renderer → main       | AI role and key; response is masked metadata plus an optional prefix warning             |
 | `keys:remove`     | renderer → main       | AI role; removal result                                                                  |
 | `keys:test`       | renderer → main       | AI role; valid or fixed safe failure, including the selected role's daily usage limit    |
@@ -50,7 +52,11 @@ Every request, response, and event uses the versioned envelope `{ schemaVersion:
 
 `BackupDocumentSchema` defines the local export/import file format independently of the IPC envelope. A document has the fixed format identifier `learn-to-vibe-code-backup`, `formatVersion: 1`, the export time and app version, and a strict allowlist of persisted domain records. Its version is independent of `IPC_SCHEMA_VERSION`; adding backup support does not require changing IPC v2.
 
-The allowlist covers users, courses, phases, lessons, tool sessions, checkpoints, submissions, scores, Tutor messages, spec packs, and achievements. Unknown fields on the document and typed records are rejected; learner-owned JSON fields preserve arbitrary finite JSON values with a 64-level nesting limit. Each record collection is bounded. The format deliberately excludes the separate key vault, app settings, application logs, and SQLite migration metadata. The M0-11 implementation must validate the complete document before import, replace domain data atomically, and leave the existing database unchanged on invalid input or failure. Export must use the existing redaction/scanning boundary and must never serialize key-vault contents.
+The allowlist covers users, courses, phases, lessons, tool sessions, checkpoints, submissions, scores, Tutor messages, spec packs, and achievements. Unknown fields on the document and typed records are rejected; learner-owned JSON fields preserve arbitrary finite JSON values with a 64-level nesting limit. Each record collection is bounded. The format deliberately excludes the separate key vault, app settings, application logs, and SQLite migration metadata. Import files are capped at 50 MiB; the main process checks their size before reading or parsing, then validates the complete document and scans it for configured keys and recognizable NVIDIA tokens before asking for confirmation. Replacement is atomic, so invalid input or failure leaves the existing database unchanged. Export recursively redacts configured keys and recognizable NVIDIA tokens, validates and scans the final serialized file, and fails closed if any secret remains.
+
+## Local application logs
+
+The local application-log directory is returned by Electron 45's `app.getPath('logs')`. If no custom logs path was set first, this call creates the default directory inside the app's `userData` directory on Windows. Keep log paths and log contents in the main process. Do not expose paths to the renderer or include logs in backup files. The app adds no telemetry or remote logging.
 
 Example:
 

@@ -1,7 +1,7 @@
 # M0-11b: Versioned backup IPC, file operations, and log path
 
 **Owner:** GitHub Copilot (Lead)
-**State:** Blocked until M0-11a is merged
+**State:** In Progress
 **Depends on:** M0-11a, M0-05
 **Allowed paths:** `packages/shared/src/ipc.ts`, `packages/shared/src/contracts.test.ts`, `apps/desktop/main/**`, `apps/desktop/preload/**`, `docs/contracts.md`, `docs/gates/m0-foundations.md`, focused tests
 

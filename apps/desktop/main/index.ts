@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
@@ -15,6 +16,8 @@ import {
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
 import { AiStateStore } from './ai-state.js';
+import { createBackupIpcHandlers } from './backup-ipc.js';
+import { writeBackupAtomically } from './backup-files.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
 
@@ -73,6 +76,47 @@ if (hasSingleInstanceLock) {
       testConnection: (input) => service.testKey(input),
     });
     const aiHandlers = createAiIpcHandlers({ service, state, expectedRendererUrl });
+    const backupHandlers = createBackupIpcHandlers({
+      backup: database.backup,
+      vault,
+      expectedRendererUrl,
+      appVersion: app.getVersion(),
+      files: {
+        chooseExportPath: async () => {
+          if (!mainWindow) throw new Error('Backup dialog is unavailable.');
+          const result = await dialog.showSaveDialog(mainWindow, {
+            title: 'Export backup',
+            filters: [{ name: 'Learn to Vibe Code backup', extensions: ['json'] }],
+          });
+          return result.canceled ? undefined : result.filePath;
+        },
+        chooseImportPath: async () => {
+          if (!mainWindow) throw new Error('Backup dialog is unavailable.');
+          const result = await dialog.showOpenDialog(mainWindow, {
+            title: 'Import backup',
+            properties: ['openFile'],
+            filters: [{ name: 'Learn to Vibe Code backup', extensions: ['json'] }],
+          });
+          return result.canceled ? undefined : result.filePaths[0];
+        },
+        statFile: async (path) => ({ size: (await stat(path)).size }),
+        readFile,
+        writeAtomically: writeBackupAtomically,
+        confirmImport: async () => {
+          if (!mainWindow) throw new Error('Backup confirmation is unavailable.');
+          const result = await dialog.showMessageBox(mainWindow, {
+            type: 'warning',
+            title: 'Replace local data?',
+            message: 'Importing this backup replaces current saved data.',
+            detail: 'This action cannot be undone.',
+            buttons: ['Import backup', 'Cancel'],
+            defaultId: 1,
+            cancelId: 1,
+          });
+          return result.response === 0;
+        },
+      },
+    });
 
     ipcMain.handle('keys:set', (event, request: unknown) => keyHandlers.set(event, request));
     ipcMain.handle('keys:remove', (event, request: unknown) => keyHandlers.remove(event, request));
@@ -89,6 +133,12 @@ if (hasSingleInstanceLock) {
     );
     ipcMain.handle('settings:update', (event, request: unknown) =>
       aiHandlers.settingsUpdate(event, request),
+    );
+    ipcMain.handle('settings:export', (event, request: unknown) =>
+      backupHandlers.exportBackup(event, request),
+    );
+    ipcMain.handle('settings:import', (event, request: unknown) =>
+      backupHandlers.importBackup(event, request),
     );
     ipcMain.handle('usage:get', (event, request: unknown) => aiHandlers.usageGet(event, request));
     createWindow();

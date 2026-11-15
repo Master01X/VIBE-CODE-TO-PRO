@@ -40,9 +40,11 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'exportBackup',
       'getAppVersion',
       'getSettings',
       'getUsage',
+      'importBackup',
       'onTutorStream',
       'removeKey',
       'sendTutorMessage',
@@ -57,6 +59,11 @@ describe('preload API boundary', () => {
     await api?.getAppVersion?.({ schemaVersion: 1, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('app:get-version', {
       schemaVersion: 1,
+      payload: {},
+    });
+    await api?.exportBackup?.({ schemaVersion: 2, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {
+      schemaVersion: 2,
       payload: {},
     });
 
