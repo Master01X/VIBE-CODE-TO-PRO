@@ -56,13 +56,13 @@ rejects environment files inside registered worktrees before the runner reads
 them. The regression test uses a synthetic path. No post-PR #153 real-key demo
 has been run.
 
-An earlier existence check did not find a repository-local `.env.demo` at the
-integration worktree root. A later Git/tool warning surfaced a repository-local
-env-file path in a separate worktree. That file was not opened, read, copied, or
-modified. Keep the real-key demo and exposure audit paused until the local
-env-file safety condition is resolved without examining the file. The approved
-external key file remains the only permitted demo input; its path and contents
-are intentionally omitted here.
+The Git line-ending warning was traced to the synthetic `.env.demo` created by
+`apps/desktop/tests/exposure-audit.test.ts` inside its temporary fixture; the
+test's teardown removes that fixture. It was not a repository or worktree env
+file and did not indicate that a real credential file was present. No actual
+env file was opened, read, copied, or modified. The approved external key file
+remains the only permitted demo input; its path and contents are intentionally
+omitted here.
 
 ## Invalid-output follow-up
 
