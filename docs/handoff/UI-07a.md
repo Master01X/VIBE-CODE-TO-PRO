@@ -1,6 +1,7 @@
 # UI-07a handoff
 
 **Branch:** `feat/UI-07a-player-css`
+**Pull request:** #161
 **Scope:** Extract the prototype lesson-player `CSSTXT` into
 `apps/desktop/renderer/prototype-player.css`, scoped to `.lesson-player`.
 

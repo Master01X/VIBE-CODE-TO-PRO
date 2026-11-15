@@ -68,21 +68,21 @@
 ## Current takeover snapshot
 
 - **Main/merged:** `a9f476b`; Windows CI `43733328022` passed. UI-05 provides the 22-view map; UI-06 PR #160 adds the exact CSS base/checker.
-- **UI owner:** Copilot owns all prototype views. UI-07a is active on `feat/UI-07a-player-css`; UI-07b is queued after it. The previous combined diff was 836 changed lines, so the extraction was split before opening a PR. X-12 waits for both tasks.
+- **UI owner:** Copilot owns all prototype views. UI-07a PR #161 is open on `feat/UI-07a-player-css`; UI-07b is queued after it. The previous combined diff was 836 changed lines, so the extraction was split before opening a PR. X-12 waits for both tasks.
 - **Superseded Cline UI work:** `ui-skeleton-cline` and `Master01X/ui-skeleton-cline-finalize` are not active implementation sources. The standalone HTML skeleton is preparatory, not the chosen prototype or production renderer. Preserve those worktrees; do not duplicate or delete them.
 - **Helpers:** Cline's M1-05a review (`ctx_2188e4c10991`) and OpenCode's X-03 task (`ctx_af16b6701e2d`) are unsettled; liveness is unverifiable. Handoffs sent: X-11 to Cline, M0-12 to OpenCode after settlement. Preserve worktrees; no renderer/prototype edits.
 - **Exposure inputs:** Keep Cline's `err.txt` and `out.txt` untouched and include their registered worktree paths in the next read-only exposure audit. Do not open, print, copy, or modify their contents; report only the audit result.
-- **Blockers/workarounds:** UI-07a is being prepared as a separate PR; UI-07b and X-12 are queued behind it. M0 awaits the authorized demo and conclusive exposure audit; no M1 merges before M0 passes. UI-06 preserves the M0 `app.css` cascade; visual parity remains unmeasured.
+- **Blockers/workarounds:** UI-07a PR #161 awaits CI/review; UI-07b and X-12 are queued behind it. M0 awaits the authorized demo and conclusive exposure audit; no M1 merges before M0 passes. UI-06 preserves the M0 `app.css` cascade; visual parity remains unmeasured.
 - **Next five:** Complete UI-07a; complete UI-07b; OpenCode settles X-03 then runs M0-12; Cline settles M1-05a review then runs X-11; implement X-12.
 - **Pending Owner:** Review the inconclusive exposure result and rotate/revoke keys if exposure cannot be ruled out; revoke/rotate both keys after a fully passing demo; review the proposed Light palette when visual comparison begins. No Owner response is required to continue.
 - **Decision log:** Owner superseded Cline/OpenCode2 UI claims. Preserve dirty source worktrees; reuse only verified artifacts. Import exact prototype CSS before M0 `app.css`; do not claim parity before measurement. Split UI-07 into player CSS and inline styles because the combined diff exceeded 800 changed lines.
-- **Return report:** Main `a9f476b` is green; UI-06 #160 merged. UI-07a is active on a main-based branch; UI-07b is queued. Helper handoffs await existing dispatch settlement. X-12/M0 remain blocked; M1 worktrees stay isolated.
+- **Return report:** Main `a9f476b` is green; UI-06 #160 merged. UI-07a commit `9bf5456` is pushed and PR #161 is open; lint, typecheck, 264 tests, build, Secretlint, and the focused extractor check pass. UI-07b is queued. Helper handoffs await existing dispatch settlement. X-12/M0 remain blocked; M1 worktrees stay isolated.
 
 ## In progress
 
 | Agent                     | Branch/worktree            | Task                                      | State                                                                                                                  |
 | ------------------------- | -------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Copilot (Lead)            | `ui-takeover-coordination` | UI-07a lesson-player CSS extraction       | Active on `feat/UI-07a-player-css`; local validation in progress                                                       |
+| Copilot (Lead)            | `ui-takeover-coordination` | UI-07a lesson-player CSS extraction       | PR #161 open on `feat/UI-07a-player-css`; local gates pass, CI/review pending                                          |
 | OpenCode (Orca helper)    | `X-03-nvidia-secret-scan`  | X-03 token secret scan                    | Existing dispatch `ctx_af16b6701e2d` is unsettled with unverifiable liveness; handoff to M0-12 sent; preserve worktree |
 | Cline (Orca helper)       | `m1-05a-submit-score`      | M1-05a independent security review        | Existing dispatch `ctx_2188e4c10991` is unsettled with unverifiable liveness; handoff to X-11 sent; preserve worktree  |
 | Copilot (Lead, post-gate) | `m1-05b-score-ui`          | M1-05b score-result UI                    | Existing dirty worktree preserved, not rebased or merged; M0 gate blocks integration                                   |
