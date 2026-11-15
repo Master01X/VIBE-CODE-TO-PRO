@@ -30,9 +30,15 @@ model ID to the local app log; verifies each role's configured model against an
 authenticated `/v1/models` response using the key retrieved from the encrypted
 vault; and hardens the local parser for BOMs, whitespace, quotes, and Windows
 line endings. The fix has passed fake-based tests, lint, typecheck, build, and
-Secretlint locally but is not merged and has not been run with the demo keys.
+Secretlint locally. It merged as PR #150 (`8849c00`); PR quality and
+post-merge Windows CI passed (run `43694379605`).
 
-Preserve the fail-closed behavior. Rerun the approved local demo only after this
-fix is merged and main CI is green. Record only the resulting statuses,
-categories, model-list match outcomes, and exposure-audit pass/fail; never read
-or log credential values or provider response bodies.
+The demo rerun is currently blocked because `DEMO_ENV_FILE` is unset. Per the
+demo safety rules, record **“Demo blocked: keys not available”** and do not
+search for, read, or otherwise access the env file. No rerun was attempted and
+no key material was accessed.
+
+Preserve the fail-closed behavior. Retry the approved local demo once
+`DEMO_ENV_FILE` is available. Record only the resulting statuses, categories,
+model-list match outcomes, and exposure-audit pass/fail; never read or log
+credential values or provider response bodies.
