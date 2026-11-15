@@ -1,10 +1,10 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-15 (PR #154 merged; isolated Owner-test app restarted)
+**Updated:** 2026-11-15 (Owner manually passed Tutor save, connection, and response)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/handoff-after-154`, based on main `4e61625`
+**Coordinator worktree:** `docs/owner-tutor-manual-pass`, based on main `81cfbd6`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Merged work
@@ -52,25 +52,27 @@
 - PR #151 merged the handoff refresh as `381af1b`; post-merge Windows CI run `43694819586` passed.
 - The real-key demo rerun is blocked because `DEMO_ENV_FILE` is unset. Recorded “Demo blocked: keys not available”; the runner was not launched and no file or key was accessed. Retry when the variable is available.
 - The authorized demo subsequently ran from clean main at `381af1b`. Both real-role completion requests returned HTTP 200 / `invalid_output`; both authenticated model catalogs matched. The deliberate wrong-key check returned HTTP 401 / `invalid_key`. Tutor streaming and cancellation passed; deliverable refusal, Scorer calibration, prompt-injection resistance, offline/rate-limit recovery, and exposure audit did not pass. Usage accounting and lowered-cap checks passed. The exposure result is inconclusive, not evidence of a leak or a clean audit.
-- Owner's manual Tutor key test in the running `7d6b1ff` app returned HTTP 200 / `missing_content` using `nvidia/nemotron-3.5-super-vl-120b-a12b`; that build did not capture response shapes. The diagnostic is in the isolated test profile's `logs/ai-diagnostics.jsonl`, and the failure contains no key or provider body.
-- Follow-up work is in progress on `fix/m0-demo-audit-and-output-diagnostics`: diagnostic codes distinguish malformed response shapes; Tutor/Scorer failures get safe local diagnostics; exposure results are categorized and registered worktrees are included; the runner now rejects environment files inside registered worktrees before invoking its reader. Secretlint passes; typecheck and lint pass; the new path guard test passes. Full tests/build and the real-key demo remain to be rerun.
+- The Owner's earlier manual Tutor key test in the `7d6b1ff` app returned HTTP 200 / `missing_content` using `nvidia/nemotron-3.5-super-vl-120b-a12b`; that build did not capture response shapes. No key, header, or provider body was recorded.
+- The PR #152 path guard rejects repository/worktree env files before the demo reader accesses them; its regression test uses a synthetic path. The follow-up demo must still satisfy the local env-file safety condition.
 - PR #152 (`7d6b1ff`) merged the diagnostics/exposure/path-guard follow-up; PR quality and post-merge main CI run `43699021269` passed.
 - PR #153 (`0deb657`) merged the response-shape and invalid-output repairs; 257 tests, typecheck, lint, build, Secretlint, PR checks, and post-merge Windows CI run `43703009124` passed.
 - PR #154 (`4e61625`) merged the allowlisted key-test diagnostic code, safe Settings feedback, and corrected key-status badge; 258 tests and all local checks passed, and post-merge Windows CI run `43704131854` passed.
 - The Owner-test app was rebuilt from `4e61625` and restarted with the same isolated profile. No env file or keys were passed to this run.
+- The Owner then manually confirmed in that app that the Tutor key saved, the connection succeeded, and Tutor responded. Treat all three manual Tutor steps as passed; no agent-run result contradicts the report. The Scorer test and full M0 demo remain pending.
+- PR #155 (`81cfbd6`) recorded the post-merge app restart and demo safety blocker; post-merge main CI run `43704856638` passed.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## In progress
 
-| Agent                             | Branch/worktree                | Task                                      | State                                                                                                                                  |
-| --------------------------------- | ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2` | X-12 Settings and shared frame            | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main            |
-| Copilot (Lead)                    | `docs/handoff-after-154`       | M0-12 demo/gate follow-up                 | Output fixes merged; real-key rerun paused after a Git warning surfaced a repo-local env-file path; file not opened or modified        |
-| Owner app test                    | `test-app`                     | Exercise current green-main desktop build | Running commit `4e61625` with isolated profile `%LOCALAPPDATA%\LearnToVibeCode-owner-test-7d6b1ff`; no demo environment or keys loaded |
-| Unassigned                        | —                              | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                             |
-| Security-review agent (read-only) | repository                     | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                      |
-| Copilot (Lead, post-gate)         | `M1-05a-submit-score`          | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                |
-| Copilot (Lead, post-gate)         | `M1-05b-score-ui`              | M1-05b score-result UI                    | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                |
+| Agent                             | Branch/worktree                | Task                                      | State                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OpenCode2 (Orca helper)           | `x12-settings-frame-opencode2` | X-12 Settings and shared frame            | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker first reads the claim and brief on main                                                             |
+| Copilot (Lead)                    | `docs/owner-tutor-manual-pass` | M0-12 demo/gate follow-up                 | Owner manually passed Tutor save/connect/respond; full demo paused after a Git warning surfaced a repo-local env-file path                                                              |
+| Owner app test                    | `test-app`                     | Exercise current green-main desktop build | Running commit `4e61625` with isolated profile `%LOCALAPPDATA%\LearnToVibeCode-owner-test-7d6b1ff`; no env file loaded; Owner manually entered Tutor key and passed connection/response |
+| Unassigned                        | —                              | X-11 Windows installer packaging          | Ready; X-04 found no packaging configuration or installer command; implement and verify as a separate task                                                                              |
+| Security-review agent (read-only) | repository                     | X-09 M0 exposure audit                    | Complete: no vulnerabilities found in reviewed M0/X-03 source; no keys/env files/network accessed                                                                                       |
+| Copilot (Lead, post-gate)         | `M1-05a-submit-score`          | M1-05a submit/score implementation        | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                                                                 |
+| Copilot (Lead, post-gate)         | `M1-05b-score-ui`              | M1-05b score-result UI                    | Reassigned post-gate; existing dirty worktree preserved; no matching PR                                                                                                                 |
 
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
@@ -90,7 +92,7 @@ M0-08a and M0-11 are complete. M0-12 scenario coverage merged as PR #125 (`c942b
 
 ## Current state, blockers, and workarounds
 
-- Remote `main` is `4e61625`; PR #154's post-merge main CI run `43704131854` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
+- Remote `main` is `81cfbd6`; PR #155's post-merge main CI run `43704856638` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
 - X-03 merged as PR #138 after all local checks, PR quality CI run `43676885582`, and post-merge Windows CI run `43677050429` passed. The scanner reads staged index blobs only, rejects `.env*` by filename before reading any blob, and reports only paths and line numbers. No environment file was opened, read, copied, or scanned.
 - X-09 review found no vulnerabilities in reviewed M0/X-03 source. It did not inspect Git history, actual staged credentials, or environment files and made no provider calls. M0-12 PR #140 is merged and green. The later authorized demo run failed both provider connection checks and the fail-closed exposure audit; report is `docs/audits/m0-real-key-demo.md`.
