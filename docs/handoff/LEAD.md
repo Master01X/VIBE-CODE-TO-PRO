@@ -90,6 +90,18 @@
 | Copilot (Lead, post-gate) | `m1-05b-score-ui`          | M1-05b score-result UI                    | Existing dirty worktree preserved, not rebased or merged; M0 gate blocks integration                                   |
 | Owner app test            | `test-app`                 | Exercise current green-main desktop build | Closed at Owner's request; do not restart or modify the isolated test profile                                          |
 
+**Parity-harness handoff:** the X-12 slice C harness was reassigned to Copilot
+before any harness code was written. Branch `Master01X/x12-parity-harness` is
+based on `origin/main` `77eb85a`; commit `a0f4a2d` adds only
+`docs/handoff/X-12-parity-harness.md`, and this pointer is the only other
+change. No renderer, prototype, shared, IPC, or service files were touched, no
+dependencies were added, and the working tree is clean. Lint, typecheck, 264
+tests, build, and Secretlint pass. The handoff note records the verified
+reference routing and breakpoints, the dependency-free Electron capture route
+(Electron 45 lazily downloads its binary on first import), the local-font
+requirement for comparable screenshots, and a proposed C1/C2 split against the
+800-line cap.
+
 Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last commit `402990f` at 00:27 +08 (29 commits behind main, 6 uncommitted paths); M1-05a last commit `98bb44f` on Nov 13 (63 behind/21 ahead, 15 uncommitted paths); M1-05b last commit `def4f62` on Nov 13 (63 behind/45 ahead, 6 uncommitted paths). These dirty worktrees were not inspected, modified, rebased, or discarded. M1 branches remain isolated and cannot merge before M0 passes; safe rebasing is deferred until the uncommitted changes are preserved and the branches can be reconciled.
 
 The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuitable as an integration base because it is divergent and heavily dirty.
