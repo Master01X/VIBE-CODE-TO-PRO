@@ -42,3 +42,29 @@ Preserve the fail-closed behavior. Retry the approved local demo once
 `DEMO_ENV_FILE` is available. Record only the resulting statuses, categories,
 model-list match outcomes, and exposure-audit pass/fail; never read or log
 credential values or provider response bodies.
+
+## Latest authorized demo attempt
+
+The demo was subsequently run from clean main at `381af1b`, after PR #150 had
+merged. Both real-role completion requests returned HTTP 200 with category
+`invalid_output`; both authenticated model catalogs matched their configured
+models. The deliberate wrong-key check returned HTTP 401 with category
+`invalid_key` and its safe-failure assertion passed. Tutor streaming and
+cancellation passed; deliverable refusal, Scorer calibration, prompt-injection
+resistance, offline/rate-limit recovery, and exposure audit did not pass.
+Usage accounting and lowered-cap behavior passed. The exposure audit did not
+provide an actionable safe category, so its result remains inconclusive: no
+credential leak is established, and the audit is not considered clean.
+
+The follow-up on `fix/m0-demo-audit-and-output-diagnostics` adds sanitized
+response-shape codes, Tutor/Scorer failure diagnostics, and allowlisted
+exposure-audit categories including registered worktrees. It has not been
+merged or rerun against real keys. The runner now rejects environment files
+inside registered worktrees before invoking its reader; its regression test
+uses only a synthetic path. Secretlint, typecheck, lint, and the focused path
+test pass. Full tests/build and another real-key demo remain pending.
+
+The previously mentioned `.env.demo` path was checked by existence only and
+was not found at the integration worktree root. It was not opened, read, copied,
+or modified. The supplied external key file remains the only approved input to
+the opt-in demo runner; its path and contents are intentionally omitted here.

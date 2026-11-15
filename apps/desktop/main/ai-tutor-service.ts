@@ -7,6 +7,7 @@ import {
   type TutorSendRequest,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
+import { writeAiDiagnosticSafely } from './ai-diagnostics.js';
 import type { AiServiceDependencies } from './ai-service.js';
 import type { TokenReservation } from './ai-state.js';
 import {
@@ -14,11 +15,13 @@ import {
   MAX_TUTOR_OUTPUT_TOKENS,
   MAX_TUTOR_PROMPT_CHARS,
   MAX_TUTOR_RESPONSE_CHARS,
+  NVIDIA_API_HOST,
   REQUEST_TIMEOUT_MS,
   TOP_P,
   TUTOR_TEMPERATURE,
   NvidiaCancelledFailure,
   NvidiaFatalFailure,
+  NvidiaInvalidOutputFailure,
   NvidiaTransientFailure,
   retryDelayMs,
   streamNvidiaText,
@@ -189,6 +192,7 @@ export const streamTutor = async (
       return;
     }
 
+    let responseStatus: number | null = null;
     try {
       const result = await streamNvidiaText(chatRequest, {
         fetch: dependencies.fetch,
@@ -196,7 +200,19 @@ export const streamTutor = async (
         maxResponseChars: MAX_TUTOR_RESPONSE_CHARS,
         timeoutMs: requestTimeoutMs,
         signal,
+        onHttpStatus: (status) => {
+          responseStatus = status;
+        },
         onChunk: emitContent,
+      });
+
+      await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
+        role: 'tutor',
+        httpStatus: responseStatus,
+        code: 'ok',
+        host: NVIDIA_API_HOST,
+        path: '/v1/chat/completions',
+        model: chatRequest.model,
       });
 
       try {
@@ -234,6 +250,24 @@ export const streamTutor = async (
         }
         return;
       }
+
+      const diagnosticCode =
+        error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
+          ? error.diagnosticCode
+          : error instanceof NvidiaInvalidOutputFailure
+            ? error.diagnosticCode
+            : 'provider_error';
+      await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
+        role: 'tutor',
+        httpStatus:
+          error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
+            ? (error.httpStatus ?? responseStatus)
+            : responseStatus,
+        code: diagnosticCode,
+        host: NVIDIA_API_HOST,
+        path: '/v1/chat/completions',
+        model: chatRequest.model,
+      });
 
       if (error instanceof NvidiaTransientFailure) {
         try {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 import {
   MAX_TUTOR_RESPONSE_CHARS,
   NVIDIA_CHAT_COMPLETIONS_URL,
@@ -46,6 +47,31 @@ const messagesFrom = (body: Record<string, unknown>) =>
   body.messages as Array<{ role: string; content: unknown }>;
 
 describe('Tutor streaming service', () => {
+  it('records safe diagnostics for a Tutor completion', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse()],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    await collectTutorEvents(harness, tutorRequest('req-diagnostic-tutor'));
+
+    expect(diagnostics).toEqual([
+      {
+        role: 'tutor',
+        httpStatus: 200,
+        code: 'ok',
+        host: 'integrate.api.nvidia.com',
+        path: '/v1/chat/completions',
+        model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      },
+    ]);
+    expect(JSON.stringify(diagnostics)).not.toContain(TUTOR_KEY);
+  });
+
   it('parses SSE across arbitrary chunk boundaries and emits ordered, request-scoped events', async () => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,

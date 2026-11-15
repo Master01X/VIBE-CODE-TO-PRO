@@ -7,6 +7,7 @@ import {
   type ScorerSubmitRequest,
   type ScorerSubmitResponse,
 } from '@learn-to-vibe-code/shared';
+import { writeAiDiagnosticSafely } from './ai-diagnostics.js';
 import type { AiServiceDependencies } from './ai-service.js';
 import type { TokenReservation } from './ai-state.js';
 import {
@@ -14,6 +15,7 @@ import {
   MAX_SCORER_PROMPT_CHARS,
   MAX_SCORER_RESPONSE_CHARS,
   MAX_TRANSIENT_RETRIES,
+  NVIDIA_API_HOST,
   REQUEST_TIMEOUT_MS,
   SCORER_TEMPERATURE,
   TOP_P,
@@ -138,7 +140,7 @@ const callScorer = async (
   request: NvidiaChatRequest,
   key: string,
   estimatedPromptTokens: number,
-): Promise<{ content: string }> => {
+): Promise<{ content: string; httpStatus: number | null }> => {
   let lastCode: SafeAiErrorCode = 'provider_error';
   const timeoutMs = dependencies.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
 
@@ -157,12 +159,16 @@ const callScorer = async (
       throw new SafeAiFailure('usage_limit_reached');
     }
 
+    let responseStatus: number | null = null;
     try {
       const result = await requestNvidiaText(request, {
         fetch: dependencies.fetch,
         apiKey: key,
         maxResponseChars: MAX_SCORER_RESPONSE_CHARS,
         timeoutMs,
+        onHttpStatus: (status) => {
+          responseStatus = status;
+        },
       });
 
       try {
@@ -177,8 +183,26 @@ const callScorer = async (
       } catch {
         // A completed score is still returned; the next request fails loudly.
       }
-      return { content: result.content };
+      return { content: result.content, httpStatus: responseStatus };
     } catch (error) {
+      if (
+        error instanceof NvidiaInvalidOutputFailure ||
+        error instanceof NvidiaFatalFailure ||
+        error instanceof NvidiaTransientFailure
+      ) {
+        await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
+          role: 'scorer',
+          httpStatus:
+            error instanceof NvidiaFatalFailure || error instanceof NvidiaTransientFailure
+              ? (error.httpStatus ?? responseStatus)
+              : responseStatus,
+          code: error.diagnosticCode,
+          host: NVIDIA_API_HOST,
+          path: '/v1/chat/completions',
+          model: request.model,
+        });
+      }
+
       if (error instanceof NvidiaInvalidOutputFailure) {
         try {
           await recordReservedUsage(dependencies.state, 'scorer', reservation);
@@ -276,6 +300,14 @@ export const submitScore = async (
     const first = await callScorer(dependencies, firstRequest, key, estimatedPromptTokens);
     firstContent = first.content;
     const output = parseScoreModelOutput(request, first.content);
+    await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
+      role: 'scorer',
+      httpStatus: first.httpStatus,
+      code: output === undefined ? 'invalid_output' : 'ok',
+      host: NVIDIA_API_HOST,
+      path: '/v1/chat/completions',
+      model,
+    });
     if (output !== undefined) return toScorerResponse(request, output);
   } catch (error) {
     if (error instanceof SafeAiFailure) {
@@ -302,6 +334,14 @@ export const submitScore = async (
       estimateMessageTokens(repairMessages),
     );
     const output = parseScoreModelOutput(request, repaired.content);
+    await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
+      role: 'scorer',
+      httpStatus: repaired.httpStatus,
+      code: output === undefined ? 'invalid_output' : 'ok',
+      host: NVIDIA_API_HOST,
+      path: '/v1/chat/completions',
+      model,
+    });
     if (output === undefined) throw new Error(SCORER_INVALID_OUTPUT_MESSAGE);
     return toScorerResponse(request, output);
   } catch (error) {

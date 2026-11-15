@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { auditSecretExposure } from '../scripts/exposure-audit.mjs';
+import { auditSecretExposure, auditSecretExposureDetailed } from '../scripts/exposure-audit.mjs';
 
 const activeSecret = 'synthetic-active-secret-123456789';
 const anotherSecret = 'synthetic-second-secret-987654321';
@@ -53,6 +53,25 @@ afterEach(async () => {
 });
 
 describe('demo exposure audit', () => {
+  it('returns only a safe category when a secret is found in another worktree', async () => {
+    const fixture = await createAuditFixture();
+    const otherWorktree = join(fixture.root, 'other-worktree');
+    await mkdir(otherWorktree);
+    await writeFile(join(otherWorktree, 'state.json'), activeSecret);
+
+    const result = await auditSecretExposureDetailed({
+      secrets: [activeSecret, anotherSecret],
+      directories: fixture.directories,
+      worktreeDirectories: [otherWorktree],
+      exportPath: fixture.exportPath,
+      repository: fixture.repository,
+      excludedEnvironmentFile: join(fixture.root, '.env.demo'),
+    });
+
+    expect(result).toEqual({ passed: false, category: 'other_worktree' });
+    expect(JSON.stringify(result)).not.toContain(activeSecret);
+  });
+
   it('passes when synthetic secrets are absent and does not read environment files', async () => {
     const fixture = await createAuditFixture();
     await writeFile(join(fixture.root, '.env.demo'), `${activeSecret}\n`);

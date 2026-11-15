@@ -1,15 +1,17 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { log } from 'node:console';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REQUIRED_KEYS = ['NVIDIA_TUTOR_API_KEY', 'NVIDIA_SCORER_API_KEY'];
 const BLOCKED_MESSAGE = 'Demo blocked: keys not available';
 const PREREQUISITES_BLOCKED_MESSAGE = 'Demo blocked: product prerequisites incomplete';
 const INVALID_DEMO_KEY = 'demo-invalid-key';
+const ENV_FILE_LOCATION_BLOCKED_MESSAGE =
+  'Demo blocked: env file must be outside repository worktrees';
 const SAFE_DIAGNOSTIC_CODES = new Set([
   'ok',
   'invalid_key',
@@ -20,6 +22,21 @@ const SAFE_DIAGNOSTIC_CODES = new Set([
   'timeout',
   'network_error',
   'invalid_output',
+  'invalid_json',
+  'missing_choices',
+  'missing_message',
+  'missing_content',
+]);
+const SAFE_AUDIT_CATEGORIES = new Set([
+  'clean',
+  'export',
+  'app_data_or_logs',
+  'other_worktree',
+  'working_tree',
+  'git_history',
+  'audit_error',
+  'invalid_input',
+  'export_generation_failed',
 ]);
 const SAFE_MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/;
 const KEY_LIKE_MODEL_ID = /nvapi-/i;
@@ -103,17 +120,52 @@ const testStatus = (response, role) => {
 
 const writeLine = (output, line) => output(line);
 
+const listGitWorktreeDirectories = (cwd) => {
+  const result = spawnSync('git', ['worktree', 'list', '--porcelain'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+    windowsHide: true,
+  });
+  if (result.error || result.status !== 0 || typeof result.stdout !== 'string') return undefined;
+  return result.stdout
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => resolve(line.slice('worktree '.length)));
+};
+
+const isInsideDirectory = (filePath, directoryPath) => {
+  const pathFromDirectory = relative(resolve(directoryPath), resolve(filePath));
+  return (
+    pathFromDirectory === '' ||
+    (pathFromDirectory !== '..' &&
+      !pathFromDirectory.startsWith(`..${sep}`) &&
+      !isAbsolute(pathFromDirectory))
+  );
+};
+
+const isEnvironmentPathOutsideWorktrees = (filePath, worktreeDirectories) =>
+  isAbsolute(filePath) &&
+  Array.isArray(worktreeDirectories) &&
+  worktreeDirectories.length > 0 &&
+  worktreeDirectories.every(
+    (directoryPath) =>
+      typeof directoryPath === 'string' && !isInsideDirectory(filePath, directoryPath),
+  );
+
 const isSafeOutputLine = (line) =>
   [
     /^Demo blocked: keys not available$/,
     /^Demo blocked: product prerequisites incomplete$/,
+    /^Demo blocked: env file must be outside repository worktrees$/,
     /^(?:tutor|scorer) key saved; last four .{4}$/,
     /^(?:tutor|scorer) connection: (?:passed|failed)$/,
     /^(?:Tutor|Scorer) model catalog: (?:matched|not matched|check failed)$/,
-    /^Diagnostic: (?:tutor|scorer) http=(?:none|[1-5]\d\d) code=(?:ok|invalid_key|rate_limited|offline|provider_error|http_error|timeout|network_error|invalid_output) host=integrate\.api\.nvidia\.com path=\/v1\/(?:chat\/completions|models) model=(?:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}|\[invalid-model-id\])$/,
+    /^Diagnostic: (?:tutor|scorer) http=(?:none|[1-5]\d\d) code=(?:ok|invalid_key|rate_limited|offline|provider_error|http_error|timeout|network_error|invalid_output|invalid_json|missing_choices|missing_message|missing_content) host=integrate\.api\.nvidia\.com path=\/v1\/(?:chat\/completions|models) model=(?:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}|\[invalid-model-id\])$/,
     /^Model IDs: (?:passed|failed)$/,
     /^wrong-key safe failure: (?:passed|failed|not run)$/,
-    /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit|Exposure audit): (?:passed|failed|blocked)$/,
+    /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit): (?:passed|failed|blocked)$/,
+    /^Exposure audit: (?:passed|failed|blocked)(?: category=(?:clean|export|app_data_or_logs|other_worktree|working_tree|git_history|audit_error|invalid_input|export_generation_failed))?$/,
     /^Demo failed: (?:app initialization failed|runner error)$/,
     /^Demo cleanup: failed$/,
   ].some((pattern) => pattern.test(line));
@@ -154,10 +206,17 @@ export const runLocalDemo = async ({
   createPort,
   output = () => undefined,
   prerequisitesReady = DEMO_PREREQUISITES_READY,
+  worktreeDirectories,
 }) => {
   if (env.DEMO_REAL_KEYS !== '1') return { status: 'skipped' };
   if (typeof env.DEMO_ENV_FILE !== 'string' || env.DEMO_ENV_FILE.trim().length === 0) {
     writeLine(output, BLOCKED_MESSAGE);
+    return { status: 'blocked' };
+  }
+  const environmentFilePath = resolve(env.DEMO_ENV_FILE);
+  const knownWorktreeDirectories = worktreeDirectories ?? listGitWorktreeDirectories(process.cwd());
+  if (!isEnvironmentPathOutsideWorktrees(environmentFilePath, knownWorktreeDirectories)) {
+    writeLine(output, ENV_FILE_LOCATION_BLOCKED_MESSAGE);
     return { status: 'blocked' };
   }
   if (!prerequisitesReady) {
@@ -171,7 +230,7 @@ export const runLocalDemo = async ({
   try {
     let contents;
     try {
-      contents = await readEnvFile(env.DEMO_ENV_FILE);
+      contents = await readEnvFile(environmentFilePath);
     } catch {
       writeLine(output, BLOCKED_MESSAGE);
       return { status: 'blocked' };
@@ -322,12 +381,28 @@ export const runLocalDemo = async ({
     }
 
     let exposureAuditPassed = false;
+    let exposureAuditCategory;
     try {
-      exposureAuditPassed = await port.auditExposure(keys, env.DEMO_ENV_FILE);
+      const audit = await port.auditExposure(keys, environmentFilePath);
+      exposureAuditPassed =
+        typeof audit === 'boolean' ? audit : audit?.passed === true && audit?.category === 'clean';
+      if (
+        typeof audit === 'object' &&
+        audit !== null &&
+        SAFE_AUDIT_CATEGORIES.has(audit.category)
+      ) {
+        exposureAuditCategory = audit.category;
+      }
     } catch {
       exposureAuditPassed = false;
+      exposureAuditCategory = 'audit_error';
     }
-    writeLine(output, `Exposure audit: ${exposureAuditPassed ? 'passed' : 'failed'}`);
+    writeLine(
+      output,
+      `Exposure audit: ${exposureAuditPassed ? 'passed' : 'failed'}${
+        exposureAuditCategory === undefined ? '' : ` category=${exposureAuditCategory}`
+      }`,
+    );
     if (!exposureAuditPassed) passed = false;
 
     writeDiagnostics(port, output);

@@ -145,9 +145,20 @@ export class NvidiaCancelledFailure extends Error {
 }
 
 export class NvidiaInvalidOutputFailure extends Error {
-  constructor() {
+  readonly diagnosticCode:
+    'invalid_output' | 'invalid_json' | 'missing_choices' | 'missing_message' | 'missing_content';
+
+  constructor(
+    diagnosticCode:
+      | 'invalid_output'
+      | 'invalid_json'
+      | 'missing_choices'
+      | 'missing_message'
+      | 'missing_content' = 'invalid_output',
+  ) {
     super('NVIDIA response was not valid output.');
     this.name = 'NvidiaInvalidOutputFailure';
+    this.diagnosticCode = diagnosticCode;
   }
 }
 
@@ -350,17 +361,19 @@ export const parseNvidiaTextResponse = async (
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new NvidiaInvalidOutputFailure();
+    throw new NvidiaInvalidOutputFailure('invalid_json');
   }
 
   if (!isRecord(parsed) || !Array.isArray(parsed.choices) || parsed.choices.length === 0) {
-    throw new NvidiaInvalidOutputFailure();
+    throw new NvidiaInvalidOutputFailure('missing_choices');
   }
 
   const first = parsed.choices[0];
-  if (!isRecord(first) || !isRecord(first.message)) throw new NvidiaInvalidOutputFailure();
+  if (!isRecord(first) || !isRecord(first.message)) {
+    throw new NvidiaInvalidOutputFailure('missing_message');
+  }
   const content = contentText(first.message.content);
-  if (content === undefined) throw new NvidiaInvalidOutputFailure();
+  if (content === undefined) throw new NvidiaInvalidOutputFailure('missing_content');
 
   const usage = parseUsage(parsed.usage);
   return usage === undefined ? { content } : { content, usage };
@@ -486,6 +499,7 @@ export interface StreamTextOptions {
   readonly apiKey: string;
   readonly maxResponseChars: number;
   readonly timeoutMs: number;
+  readonly onHttpStatus?: (status: number) => void;
   readonly signal?: AbortSignal;
   /** Called for each content delta. May be called after validation. */
   readonly onChunk: StreamChunkSink;
@@ -509,6 +523,7 @@ export const streamNvidiaText = async (
         fetch: options.fetch,
         apiKey: options.apiKey,
         timeoutMs: options.timeoutMs,
+        ...(options.onHttpStatus === undefined ? {} : { onHttpStatus: options.onHttpStatus }),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       },
       request,

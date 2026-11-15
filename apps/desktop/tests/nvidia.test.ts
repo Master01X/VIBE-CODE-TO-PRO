@@ -61,6 +61,38 @@ describe('NVIDIA transport', () => {
     ).rejects.toBeInstanceOf(NvidiaInvalidOutputFailure);
   });
 
+  it('classifies malformed completion structure without retaining response content', async () => {
+    await expect(
+      requestNvidiaText(request, {
+        fetch: async () => new Response('not json', { status: 200 }),
+        apiKey: 'nvapi-TEST-key',
+        maxResponseChars: 100,
+        timeoutMs: 1_000,
+      }),
+    ).rejects.toMatchObject({ diagnosticCode: 'invalid_json' });
+
+    await expect(
+      requestNvidiaText(request, {
+        fetch: async () => new Response(JSON.stringify({ choices: [] }), { status: 200 }),
+        apiKey: 'nvapi-TEST-key',
+        maxResponseChars: 100,
+        timeoutMs: 1_000,
+      }),
+    ).rejects.toMatchObject({ diagnosticCode: 'missing_choices' });
+
+    await expect(
+      requestNvidiaText(request, {
+        fetch: async () =>
+          new Response(JSON.stringify({ choices: [{ message: { content: null } }] }), {
+            status: 200,
+          }),
+        apiKey: 'nvapi-TEST-key',
+        maxResponseChars: 100,
+        timeoutMs: 1_000,
+      }),
+    ).rejects.toMatchObject({ diagnosticCode: 'missing_content' });
+  });
+
   it('parses SSE across arbitrary chunk boundaries and requires the done marker', async () => {
     const events = [
       'data: {"choices":[{"delta":{"content":"Hel"},"finish_reason":null}]}\r\n\r\n',

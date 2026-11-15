@@ -12,7 +12,11 @@ export type AiDiagnosticCode =
   | 'http_error'
   | 'timeout'
   | 'network_error'
-  | 'invalid_output';
+  | 'invalid_output'
+  | 'invalid_json'
+  | 'missing_choices'
+  | 'missing_message'
+  | 'missing_content';
 
 export interface AiDiagnosticEvent {
   readonly role: 'tutor' | 'scorer';
@@ -37,6 +41,10 @@ const SAFE_CODES = new Set<AiDiagnosticCode>([
   'timeout',
   'network_error',
   'invalid_output',
+  'invalid_json',
+  'missing_choices',
+  'missing_message',
+  'missing_content',
 ]);
 
 export const AI_DIAGNOSTIC_LOG_FILE_NAME = 'ai-diagnostics.jsonl';
@@ -68,4 +76,15 @@ export const createAiDiagnosticWriter = (directory: string): AiDiagnosticWriter 
       mode: 0o600,
     });
   };
+};
+
+export const writeAiDiagnosticSafely = async (
+  writer: AiDiagnosticWriter | undefined,
+  event: AiDiagnosticEvent,
+): Promise<void> => {
+  try {
+    await writer?.(event);
+  } catch {
+    console.error('AI diagnostic log write failed.');
+  }
 };

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 import {
   MAX_SCORER_OUTPUT_TOKENS,
   MAX_SCORER_RESPONSE_CHARS,
@@ -48,6 +49,31 @@ const messagesFrom = (body: Record<string, unknown>) =>
   body.messages as Array<{ role: string; content: string }>;
 
 describe('Scorer service', () => {
+  it('records safe diagnostics for valid and schema-invalid model output', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse('{"not":"a score"}'),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-diagnostic-score'));
+
+    expect(response.status).toBe('scored');
+    expect(
+      diagnostics.map(({ role, httpStatus, code, path }) => [role, httpStatus, code, path]),
+    ).toEqual([
+      ['scorer', 200, 'invalid_output', '/v1/chat/completions'],
+      ['scorer', 200, 'ok', '/v1/chat/completions'],
+    ]);
+    expect(JSON.stringify(diagnostics)).not.toContain(SCORER_KEY);
+  });
+
   it('returns a computed, validated score from valid model JSON', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
