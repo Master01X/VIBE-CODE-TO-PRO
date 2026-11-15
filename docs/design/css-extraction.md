@@ -13,6 +13,9 @@ therefore override prototype rules until their screens are brought into parity.
 Do not add look-alike replacements or edit the extracted file directly.
 
 UI-07a extracts the lesson-player `CSSTXT` under `.lesson-player` without
-changing declarations. UI-07b separately maps prototype inline styles.
+changing declarations. UI-07b maps prototype inline styles to generated classes
+and records their source locations in `inline-style-map.json`. Dynamic progress
+widths and score-result states remain data-driven.
+
 Visual parity has not yet been measured; these steps only establish and verify
 the source styles.
