@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated:** 2026-11-15
+- **Updated:** 2026-11-15 12:34 +08
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** M0 service and gate UI work is merged; `main` is green at `7dacd98` (PR #131). The build is incomplete and M0 gate is blocked. The real-key demo has not run. Isolated M1-05a/M1-05b work exists but cannot be integrated before the M0 gate passes.
+- **Overall:** `main` is green at `dd69334` (PR #138). M0-11 export/import and X-03 staged-token scanning are complete. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; the M0-12 runtime exposure check remains incomplete, so the real-key demo and M0 gate have not run. Installer and all-12-week end-to-end lesson playback remain unverified. M1-05a/M1-05b stay isolated until M0 clears.
 
 ## M0 replacement stack
 
@@ -34,15 +34,15 @@ The base for each PR is `main` after the preceding merge shown below. Changed-li
 
 ### Original PR dispositions
 
-- #79 was replaced by #90; #80 by #91–#94. The Settings UI work from #80 remains on the parked `Master01X/M0-07-settings` branch and is not in `main`.
+- #79 was replaced by #90; #80 by #91–#94. Its Settings work was superseded by the merged M0-07 Settings tasks; M0-07a–e and M0-08a are on `main`.
 - #81 was replaced by #95–#97. #82 was deferred as M1-02 with no replacement, per the stop-at-M0 instruction. #83 was replaced by #98–#99.
 - #84 was replaced by M0-06 #100–#106 and #108, plus separate M0-08b #107. Original #87 is not in `main`; #107 is its replacement. #79–#84 are closed with disposition comments. PRs #85–#88 were merged into feature branches, not `main`; M0-07 and M0-08a remain incomplete on `main`.
 
 ## M0 gate status
 
-The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. The M0 Settings, Tutor test, Scorer test-submit, keyless, and safe-error surfaces are merged; the M0-12 synthetic scenarios are merged and CI is green. The gate remains **blocked** on the versioned key-free export/log path (M0-00c/M0-11), the NVIDIA-token secret scan (X-03), and the exposure audit. No agent has accessed the demo environment file or its contents. Do not run the real-key demo until the prerequisites are merged and green.
+The Owner-delegated real-key demo checklist is in [`docs/gates/m0-foundations.md`](gates/m0-foundations.md). It is **prepared, not run**. M0-11's contract, database, IPC/file/log path, and Settings UI are merged as #133–#136; X-03 is merged as #138. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code, but did not inspect environment files, actual keys, Git history, or provider traffic. The M0-12 real-key preflight remains fail-closed because its runtime exposure comparison is not yet implemented and its prerequisite flags remain false. No agent has accessed the demo environment file or its contents. Do not run the real-key demo until the runner's runtime check and required CI pass.
 
-The latest main CI run after PR #130 is green at `845bf34` (run `43631129969`). Open lesson PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, clean Windows installer, and final gate remain unverified. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
+The latest main CI run after PR #138 is green at `dd69334` (run `43677050429`). PRs #55–#75 still need branch updates/rebases; #60 and #61 also have targeted content follow-ups. The all-12-week lesson-player check, clean Windows installer, and final gate remain unverified. M1-05a/M1-05b work is isolated and must not be integrated before the M0 gate passes.
 
 ## Project decisions and boundaries
 
