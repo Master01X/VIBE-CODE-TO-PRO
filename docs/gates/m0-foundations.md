@@ -7,7 +7,7 @@
 - The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
 - M0-00c and all three M0-11 slices (#134–#136), including the documented log path, are merged with passing CI.
 - X-03 is merged as #138 and post-merge CI passed. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; it did not inspect environment files, actual keys, Git history, or provider traffic.
-- The M0-12 runtime exposure comparison and Electron launcher are implemented on an unmerged branch and pass local checks. Merge them with all required CI green before running the authorized demo. This checklist has not been executed.
+- The M0-12 runtime exposure comparison and Electron launcher are in PR #140. Local checks pass and PR CI is pending. Merge with all required checks green before running the authorized demo. This checklist has not been executed.
 
 ## Preconditions
 
