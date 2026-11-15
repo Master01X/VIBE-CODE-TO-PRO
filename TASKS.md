@@ -42,7 +42,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-11a | Atomic database backup/restore | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11a-key-free-backup-service | #134 | M0-00c, M0-04 | Merged as `04daefb`; local checks, PR quality, and post-merge main CI passed |
 | M0-11b | Versioned backup IPC, file operations, and log path | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11b-backup-ipc-log-path | #135 | M0-11a, M0-05 | Merged as `0be2d2a`; PR and post-merge Windows CI passed |
 | M0-11c | Settings backup/import controls | UI | GitHub Copilot (Lead) | Done | Master01X/M0-11c-settings-backup-controls | #136 | M0-11b, M0-07a | Merged as `502e33b`; 228 tests and local gates passed; PR quality and post-merge Windows CI passed |
-| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | | #123, #125, #140, #150, #152, #153 | M0-02, M0-04, M0-05, M0-06, M0-11, X-03 | PR #153 merged as `0deb657`; post-merge main CI `43703009124` passed. The Owner's manual Tutor key-save, connection, and response steps now pass; the full demo and exposure audit remain pending, so M0 is not cleared. |
+| M0-12 | Local opt-in real-key demo runner | Service | OpenCode (Orca helper; assigned) | In Progress | m0-12-demo-follow-up-opencode | #123, #125, #140, #150, #152, #153 | M0-02, M0-04, M0-05, M0-06, M0-11, X-03 | After this board update merges, rerun only through the approved local demo script. Include Cline's registered `err.txt` and `out.txt` paths in the read-only exposure audit; do not open, print, copy, or modify their contents. Record status only; M0 remains blocked until all checks pass. |
 | M0-12b | Safe key-test diagnostics in Settings | Shared + UI | GitHub Copilot (Lead) | Done | fix/m0-key-diagnostic-ui | #154 | M0-06, M0-07a | Merged as `4e61625`; 258 tests and all local checks passed; PR quality and post-merge Windows CI run `43704131854` passed. |
 | M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Formal demo failed and exposure audit remains inconclusive. Owner manually passed Tutor key save, connection, and response; Scorer and full-demo checks remain pending. See `docs/audits/m0-real-key-demo.md`, `docs/handoff/LEAD.md`, and `docs/gates/m0-foundations.md`. |
 
@@ -54,9 +54,11 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | X-09 | M0 secret exposure audit | Security | GitHub Copilot (Lead) | Done | | | M0-11a, M0-11b, M0-11c, M0-12, X-03 | Read-only source review found no vulnerabilities in reviewed M0/X-03 changes; no env files, real keys, or network calls accessed; runtime leak check remains part of M0-12 demo |
 | M0-GATE-DOCS | Refresh M0 gate checklist | Docs | GitHub Copilot (Lead) | Done | docs/m0-gate-checklist-current | #126 | M0-07, M0-12 | Merged as `f8e871a`; refreshed stale UI status, recorded Owner-delegated demo authority; current gate waits on M0-12 real-key demo |
 | X-04 | Verify clean Windows installer packaging | CI/Service | GitHub Copilot (Lead) | Done | x04-windows-installer-verification-lead | #144 | none | Merged as `94b4baf`; clean frozen install and development build passed. No installer configuration/dependency/script exists, so install/package launch remain unverified; see `docs/audits/windows-installer.md` |
-| X-11 | Configure and verify Windows installer packaging | CI/Service | Unassigned | Ready | | | X-04 | Brief: `tasks/X-11-windows-installer-packaging.md`; select/configure a supported Windows packaging solution, then verify clean-checkout installer build, installation, and launch. Do not mark the packaging DoD complete until all pass |
+| X-11 | Configure and verify Windows installer packaging | CI/Service | Cline (assigned) | Ready | | | X-04 | Brief: `tasks/X-11-windows-installer-packaging.md`; dispatch after this board update merges. First read `docs/HELPER_BRIEF.md`; claim before work. Select/configure a supported Windows packaging solution, then verify clean-checkout installer build, installation, and launch. |
 | UI-05 | Extract prototype view scaffolds and route map | UI/Docs | Copilot (Lead) | Done | Master01X/ui-prototype-view-extractor | #158 | none | Merged as `13159c3`; PR quality and post-merge Windows CI passed. Brief: `tasks/UI-05-prototype-view-extractor.md` |
-| X-12 | Settings and shared frame prototype parity | UI | OpenCode2 (Orca helper) | In Progress | x12-settings-frame-opencode2 | | none | Claimed 2026-11-15 15:31 +08; Orca dispatch follows this board update so the worker reads the claim and brief from main first. Existing Cline/OpenCode gate-chain dispatches remain untouched. Brief: `tasks/X-12-settings-prototype-parity.md`; one PR for Settings + shared route frame, exact prototype styles/classes, real data/behavior, Windows DOM/style/screenshot parity; keep within 800 changed lines |
+| UI-06 | Extract and verify prototype base CSS | UI/Docs | Copilot (Lead) | In Review | feat/UI-06-prototype-css-extraction | #160 | UI-05 | Exact stylesheet, deterministic checker, renderer import, and comparison docs implemented; local checks pass. PR #160 is open; preserve M0 styles and stay under 800 changed lines. |
+| UI-07 | Extract inline styles and player CSS mappings | UI/Docs | Copilot (Lead) | Backlog | | | UI-06 | Preserve exact source values and dynamic fields; produce a compact checked mapping within the 800-line limit. Do not invent styles or edit prototype/reference files. |
+| X-12 | Settings and shared frame prototype parity | UI | Copilot (Lead; OpenCode2 claim superseded) | Blocked | | | UI-06, UI-07 | Owner reassigned the complete prototype UI to Copilot. Blocked until exact CSS/style mappings are on main. Keep the existing behavior, use real state, and add Windows DOM/style/screenshot parity within 800 changed lines. |
 | X-13 | Workspace screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Workspace/Home route after X-12; reuse the shared frame and compare against the selected prototype |
 | X-14 | Curriculum screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Curriculum route after X-12; reuse the shared frame and compare against the selected prototype |
 | X-15 | Tools/Scorer screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Tools/Scorer route after X-12; preserve scorer behavior and compare against the selected prototype |
@@ -71,16 +73,16 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 |---|---|---|---|---|---|
 | M1-00 | Lesson/rubric/submission contracts | Shared | Lead | Backlog | M0 gate |
 | M1-01 | Content pipeline + Week 1 importer | Service | OpenCode | Backlog | M1-00 |
-| M1-02 | Markdown renderer + sanitizer | UI | Cline | Backlog | M0-03 |
-| M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Cline | Backlog | M1-00, M1-02 |
+| M1-02 | Markdown renderer + sanitizer | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M0-03 |
+| M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-00, M1-02 |
 | M1-04a | Tutor service | Service | OpenCode | Backlog | M0-06 |
-| M1-04b | Tutor panel UI | UI | Cline | Backlog | M1-04a |
+| M1-04b | Tutor panel UI | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-04a |
 | M1-05a | Submit + score service | Service | GitHub Copilot (Lead, post-gate) | Blocked | M1-00, M0-06 |
 | M1-05b | Score UI | UI | GitHub Copilot (Lead, post-gate) | Blocked | M1-05a |
 | M1-06 | Checkpoints, undo/redo, /diff | Service + UI | split | Backlog | M0-04 |
-| M1-07 | Command palette + shortcuts | UI | Cline | Backlog | M1-03 |
+| M1-07 | Command palette + shortcuts | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-03 |
 | M1-08 | XP, streaks, levels, unlock gates | Service + UI | split | Backlog | M1-05a |
-| M1-09 | Week 1 end-to-end test + a11y pass | UI | Cline | Backlog | all M1 |
+| M1-09 | Week 1 end-to-end test + a11y pass | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, all M1 |
 | M1-GATE | Gate + tag `m1-lesson-engine` | Lead | Lead + Owner | Backlog | all M1 |
 
 M1-05a and M1-05b claims were stale at 2026-11-15 07:26 +08: their latest commits were 2026-11-13 16:05 +08 (`98bb44f`) and 2026-11-13 22:05 +08 (`def4f62`), with no matching open PRs. Their dirty worktrees are preserved and not overwritten. Both tasks are reassigned to the Lead for post-gate integration; their branches must be safely rebased before any PR, and no M1 work may be integrated or merged before the M0 gate passes.
