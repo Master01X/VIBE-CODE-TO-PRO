@@ -1,8 +1,8 @@
 # Project status
 
-- **Updated:** 2026-11-15 (PR #140 merged; demo blocked: keys unavailable)
+- **Updated:** 2026-11-15 (PR #141 merged; OpenCode claimed X-04)
 - **Repository:** `Master01X/VIBE-CODE-TO-PRO` (private)
-- **Overall:** `main` is green at `007afb9` (PR #140; CI run `43680146205`). M0-11 export/import, X-03 staged-token scanning, and M0-12 runtime exposure audit are merged. The authorized demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. The M0 gate remains blocked. Installer and all-12-week end-to-end lesson playback remain unverified. M1-05a/M1-05b stay isolated until M0 clears.
+- **Overall:** `main` is green at `47ed37b` (PR #141; CI run `43680661675`). M0-11 export/import, X-03 staged-token scanning, and M0-12 runtime exposure audit are merged. The authorized demo attempt returned `Demo blocked: keys not available`; no env file or key was accessed. OpenCode is verifying installer packaging (X-04); the M0 gate remains blocked. All-12-week lesson playback remains unverified. M1-05a/M1-05b stay isolated until M0 clears.
 
 ## M0 replacement stack
 
