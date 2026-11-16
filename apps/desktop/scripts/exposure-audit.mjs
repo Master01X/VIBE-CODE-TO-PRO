@@ -1,14 +1,28 @@
 import { spawnSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import { lstat, readFile, readdir } from 'node:fs/promises';
-import { basename, relative, resolve, sep } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
+import process from 'node:process';
 
 const GIT_BUFFER_LIMIT = 128 * 1024 * 1024;
 const GIT_OBJECT_BATCH_SIZE = 16;
-const SKIPPED_DIRECTORY_NAMES = new Set(['.git', 'node_modules']);
+const SKIPPED_DIRECTORY_NAMES = new Set(['.git']);
+const NVIDIA_TOKEN = /\bnvapi-[A-Za-z0-9][A-Za-z0-9._-]{31,}/;
 
-const containsSecret = (contents, secrets) =>
-  secrets.some((secret) => contents.includes(Buffer.from(secret, 'utf8')));
+const toSecretBuffers = (secrets) => secrets.map((secret) => Buffer.from(secret, 'utf8'));
+
+const containsSecret = (contents, secretBuffers) =>
+  secretBuffers.some((secret) => contents.includes(secret)) ||
+  NVIDIA_TOKEN.test(contents.toString('utf8'));
+
+const normalizeForComparison = (filePath) => {
+  const resolvedPath = resolve(filePath);
+  return process.platform === 'win32' ? resolvedPath.toLowerCase() : resolvedPath;
+};
+
+const isExcludedEnvironmentFile = (filePath, excludedEnvironmentFile) =>
+  excludedEnvironmentFile !== undefined &&
+  normalizeForComparison(filePath) === normalizeForComparison(excludedEnvironmentFile);
 
 const runGit = (repository, args, input) => {
   const result = spawnSync('git', args, {
@@ -24,22 +38,13 @@ const runGit = (repository, args, input) => {
   return result.stdout;
 };
 
-const isEnvironmentFile = (filePath, excludedEnvironmentFile) => {
-  const resolvedPath = resolve(filePath);
-  return (
-    basename(resolvedPath).startsWith('.env') ||
-    (excludedEnvironmentFile !== undefined &&
-      resolvedPath.toLowerCase() === resolve(excludedEnvironmentFile).toLowerCase())
-  );
-};
-
-const scanFile = async (filePath, secrets, excludedEnvironmentFile) => {
-  if (isEnvironmentFile(filePath, excludedEnvironmentFile)) return false;
+const scanFile = async (filePath, secretBuffers, excludedEnvironmentFile) => {
+  if (isExcludedEnvironmentFile(filePath, excludedEnvironmentFile)) return false;
   const contents = await readFile(filePath);
-  return containsSecret(contents, secrets);
+  return containsSecret(contents, secretBuffers);
 };
 
-const scanDirectory = async (directory, secrets, excludedEnvironmentFile) => {
+const scanDirectory = async (directory, secretBuffers, excludedEnvironmentFile) => {
   let entries;
   try {
     entries = await readdir(directory, { withFileTypes: true });
@@ -50,44 +55,54 @@ const scanDirectory = async (directory, secrets, excludedEnvironmentFile) => {
 
   for (const entry of entries) {
     const entryPath = resolve(directory, entry.name);
-    if (containsSecret(Buffer.from(entry.name, 'utf8'), secrets)) return true;
-    if (isEnvironmentFile(entryPath, excludedEnvironmentFile)) continue;
+    if (containsSecret(Buffer.from(entry.name, 'utf8'), secretBuffers)) return true;
+    if (isExcludedEnvironmentFile(entryPath, excludedEnvironmentFile)) continue;
     if (entry.isDirectory()) {
       if (SKIPPED_DIRECTORY_NAMES.has(entry.name)) continue;
-      if (await scanDirectory(entryPath, secrets, excludedEnvironmentFile)) return true;
-    } else if (entry.isFile() && (await scanFile(entryPath, secrets, excludedEnvironmentFile))) {
+      if (await scanDirectory(entryPath, secretBuffers, excludedEnvironmentFile)) return true;
+    } else if (
+      entry.isFile() &&
+      (await scanFile(entryPath, secretBuffers, excludedEnvironmentFile))
+    ) {
       return true;
     }
   }
   return false;
 };
 
-const repositoryFilesContainSecret = async (repositoryRoot, secrets, excludedEnvironmentFile) => {
-  const files = runGit(repositoryRoot, [
-    'ls-files',
-    '--cached',
-    '--others',
-    '--exclude-standard',
-    '-z',
-  ])
-    .toString('utf8')
-    .split('\0')
-    .filter(Boolean);
+const listRepositoryFiles = (repositoryRoot) => {
+  const files = new Set();
+  const listings = [
+    ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+    ['ls-files', '--others', '--ignored', '--exclude-standard', '-z'],
+  ];
+  for (const args of listings) {
+    for (const file of runGit(repositoryRoot, args).toString('utf8').split('\0')) {
+      if (file.length > 0) files.add(file);
+    }
+  }
+  return [...files];
+};
 
-  for (const file of files) {
-    if (containsSecret(Buffer.from(file, 'utf8'), secrets)) return true;
+const repositoryFilesContainSecret = async (
+  repositoryRoot,
+  secretBuffers,
+  excludedEnvironmentFile,
+) => {
+  for (const file of listRepositoryFiles(repositoryRoot)) {
+    if (containsSecret(Buffer.from(file, 'utf8'), secretBuffers)) return true;
     const filePath = resolve(repositoryRoot, file);
     const pathFromRepository = relative(repositoryRoot, filePath);
     if (
       pathFromRepository === '..' ||
       pathFromRepository.startsWith(`..${sep}`) ||
-      isEnvironmentFile(filePath, excludedEnvironmentFile)
+      isExcludedEnvironmentFile(filePath, excludedEnvironmentFile)
     ) {
       continue;
     }
     try {
       const metadata = await lstat(filePath);
-      if (metadata.isFile() && (await scanFile(filePath, secrets, excludedEnvironmentFile))) {
+      if (metadata.isFile() && (await scanFile(filePath, secretBuffers, excludedEnvironmentFile))) {
         return true;
       }
     } catch (error) {
@@ -97,29 +112,19 @@ const repositoryFilesContainSecret = async (repositoryRoot, secrets, excludedEnv
   return false;
 };
 
-const gitObjectsContainSecret = (repositoryRoot, secrets, excludedEnvironmentFile) => {
+const gitObjectsContainSecret = (repositoryRoot, secretBuffers) => {
   const objects = runGit(repositoryRoot, ['rev-list', '--objects', '--all'])
     .toString('utf8')
     .split(/\r?\n/)
     .filter(Boolean);
 
-  if (objects.some((object) => containsSecret(Buffer.from(object, 'utf8'), secrets))) {
+  if (objects.some((object) => containsSecret(Buffer.from(object, 'utf8'), secretBuffers))) {
     return true;
   }
 
   const objectIds = new Set();
-  const environmentObjectIds = new Set();
   for (const object of objects) {
-    const [objectId, ...pathParts] = object.split(' ');
-    const objectPath = pathParts.join(' ');
-    if (
-      objectPath.length > 0 &&
-      isEnvironmentFile(resolve(repositoryRoot, objectPath), excludedEnvironmentFile)
-    ) {
-      environmentObjectIds.add(objectId);
-      continue;
-    }
-    objectIds.add(objectId);
+    objectIds.add(object.split(' ')[0]);
   }
 
   const indexEntries = runGit(repositoryRoot, ['ls-files', '--stage', '-z'])
@@ -127,18 +132,11 @@ const gitObjectsContainSecret = (repositoryRoot, secrets, excludedEnvironmentFil
     .split('\0')
     .filter(Boolean);
   for (const entry of indexEntries) {
-    const separator = entry.indexOf('\t');
-    const metadata = entry.slice(0, separator);
-    const path = entry.slice(separator + 1);
+    const metadata = entry.slice(0, entry.indexOf('\t'));
     const match = metadata.match(/^\d+ ([a-f\d]{40,64}) \d+$/);
-    if (isEnvironmentFile(resolve(repositoryRoot, path), excludedEnvironmentFile)) {
-      if (match) environmentObjectIds.add(match[1]);
-      continue;
-    }
     if (match) objectIds.add(match[1]);
   }
 
-  for (const objectId of environmentObjectIds) objectIds.delete(objectId);
   const objectList = [...objectIds];
   const checkedObjects = runGit(
     repositoryRoot,
@@ -158,7 +156,7 @@ const gitObjectsContainSecret = (repositoryRoot, secrets, excludedEnvironmentFil
   for (let index = 0; index < objectList.length; index += GIT_OBJECT_BATCH_SIZE) {
     const batch = objectList.slice(index, index + GIT_OBJECT_BATCH_SIZE);
     const contents = runGit(repositoryRoot, ['cat-file', '--batch'], `${batch.join('\n')}\n`);
-    if (containsSecret(contents, secrets)) return true;
+    if (containsSecret(contents, secretBuffers)) return true;
   }
   return false;
 };
@@ -183,27 +181,31 @@ export const auditSecretExposureDetailed = async ({
     return { passed: false, category: 'invalid_input' };
   }
 
+  const secretBuffers = toSecretBuffers(secrets);
+
   try {
-    if (await scanFile(exportPath, secrets, excludedEnvironmentFile)) {
+    if (await scanFile(exportPath, secretBuffers, excludedEnvironmentFile)) {
       return { passed: false, category: 'export' };
     }
     for (const directory of directories) {
-      if (await scanDirectory(directory, secrets, excludedEnvironmentFile)) {
+      if (await scanDirectory(directory, secretBuffers, excludedEnvironmentFile)) {
         return { passed: false, category: 'app_data_or_logs' };
       }
     }
     for (const directory of worktreeDirectories) {
-      if (await scanDirectory(directory, secrets, excludedEnvironmentFile)) {
+      if (await scanDirectory(directory, secretBuffers, excludedEnvironmentFile)) {
         return { passed: false, category: 'other_worktree' };
       }
     }
     const repositoryRoot = runGit(repository, ['rev-parse', '--show-toplevel'])
       .toString('utf8')
       .trim();
-    if (await repositoryFilesContainSecret(repositoryRoot, secrets, excludedEnvironmentFile)) {
+    if (
+      await repositoryFilesContainSecret(repositoryRoot, secretBuffers, excludedEnvironmentFile)
+    ) {
       return { passed: false, category: 'working_tree' };
     }
-    if (gitObjectsContainSecret(repositoryRoot, secrets, excludedEnvironmentFile)) {
+    if (gitObjectsContainSecret(repositoryRoot, secretBuffers)) {
       return { passed: false, category: 'git_history' };
     }
     return { passed: true, category: 'clean' };

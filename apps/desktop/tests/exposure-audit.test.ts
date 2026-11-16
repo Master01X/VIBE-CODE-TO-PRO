@@ -7,6 +7,8 @@ import { auditSecretExposure, auditSecretExposureDetailed } from '../scripts/exp
 
 const activeSecret = 'synthetic-active-secret-123456789';
 const anotherSecret = 'synthetic-second-secret-987654321';
+const syntheticNvidiaToken = `nvapi-${'A'.repeat(48)}`;
+const documentedPlaceholder = ['nvapi', 'TEST', '000'].join('-');
 const temporaryDirectories: string[] = [];
 
 const createAuditFixture = async () => {
@@ -20,7 +22,8 @@ const createAuditFixture = async () => {
   execFileSync('git', ['config', 'user.email', 'demo@example.invalid'], { cwd: repository });
   execFileSync('git', ['config', 'user.name', 'Synthetic Demo'], { cwd: repository });
   await writeFile(join(repository, 'source.txt'), 'synthetic source');
-  execFileSync('git', ['add', 'source.txt'], { cwd: repository });
+  await writeFile(join(repository, '.gitignore'), 'node_modules/\n.env*\ncoverage/\n');
+  execFileSync('git', ['add', 'source.txt', '.gitignore'], { cwd: repository });
   execFileSync('git', ['commit', '--quiet', '-m', 'synthetic fixture'], { cwd: repository });
   const exportPath = join(root, 'backup.json');
   await writeFile(exportPath, '{"data":"synthetic backup"}');
@@ -35,13 +38,32 @@ const createAuditFixture = async () => {
   };
 };
 
-const audit = (fixture: Awaited<ReturnType<typeof createAuditFixture>>) =>
+type AuditOverrides = { excludedEnvironmentFile?: string };
+
+const audit = (
+  fixture: Awaited<ReturnType<typeof createAuditFixture>>,
+  overrides: AuditOverrides = {},
+) =>
   auditSecretExposure({
     secrets: [activeSecret, anotherSecret],
     directories: fixture.directories,
     exportPath: fixture.exportPath,
     repository: fixture.repository,
     excludedEnvironmentFile: join(fixture.root, '.env.demo'),
+    ...overrides,
+  });
+
+const auditDetailed = (
+  fixture: Awaited<ReturnType<typeof createAuditFixture>>,
+  overrides: AuditOverrides = {},
+) =>
+  auditSecretExposureDetailed({
+    secrets: [activeSecret, anotherSecret],
+    directories: fixture.directories,
+    exportPath: fixture.exportPath,
+    repository: fixture.repository,
+    excludedEnvironmentFile: join(fixture.root, '.env.demo'),
+    ...overrides,
   });
 
 afterEach(async () => {
@@ -72,18 +94,6 @@ describe('demo exposure audit', () => {
     expect(JSON.stringify(result)).not.toContain(activeSecret);
   });
 
-  it('passes when synthetic secrets are absent and does not read environment files', async () => {
-    const fixture = await createAuditFixture();
-    await writeFile(join(fixture.root, '.env.demo'), `${activeSecret}\n`);
-    await writeFile(join(fixture.repository, '.env.demo'), `${anotherSecret}\n`);
-    execFileSync('git', ['add', '.env.demo'], { cwd: fixture.repository });
-    execFileSync('git', ['commit', '--quiet', '-m', 'synthetic environment fixture'], {
-      cwd: fixture.repository,
-    });
-
-    await expect(audit(fixture)).resolves.toBe(true);
-  });
-
   it('fails when a secret is present in app data, logs, or the generated export', async () => {
     const dataFixture = await createAuditFixture();
     const logFixture = await createAuditFixture();
@@ -92,31 +102,112 @@ describe('demo exposure audit', () => {
     await writeFile(join(logFixture.logs, 'app.log'), anotherSecret);
     await writeFile(exportFixture.exportPath, JSON.stringify({ key: activeSecret }));
 
-    await expect(Promise.all([dataFixture, logFixture, exportFixture].map(audit))).resolves.toEqual(
-      [false, false, false],
-    );
+    await expect(
+      Promise.all([dataFixture, logFixture, exportFixture].map((fixture) => audit(fixture))),
+    ).resolves.toEqual([false, false, false]);
   });
 
-  it('fails when a secret is present in the working tree or reachable Git history', async () => {
+  it('fails when a secret is present in the working tree or staged index', async () => {
     const workingTreeFixture = await createAuditFixture();
     await writeFile(join(workingTreeFixture.repository, 'draft.txt'), activeSecret);
 
+    const indexFixture = await createAuditFixture();
+    await writeFile(join(indexFixture.repository, 'source.txt'), activeSecret);
+    execFileSync('git', ['add', 'source.txt'], { cwd: indexFixture.repository });
+    await writeFile(join(indexFixture.repository, 'source.txt'), 'synthetic unstaged content');
+
+    await expect(audit(workingTreeFixture)).resolves.toBe(false);
+    await expect(audit(indexFixture)).resolves.toBe(false);
+    await expect(auditDetailed(indexFixture)).resolves.toEqual({
+      passed: false,
+      category: 'git_history',
+    });
+  }, 15_000);
+
+  it('fails when a secret remains only in reachable Git history', async () => {
     const historyFixture = await createAuditFixture();
     await writeFile(join(historyFixture.repository, 'source.txt'), anotherSecret);
     execFileSync('git', ['add', 'source.txt'], { cwd: historyFixture.repository });
     execFileSync('git', ['commit', '--quiet', '-m', 'synthetic secret fixture'], {
       cwd: historyFixture.repository,
     });
+    await writeFile(join(historyFixture.repository, 'source.txt'), 'synthetic clean content');
+    execFileSync('git', ['add', 'source.txt'], { cwd: historyFixture.repository });
+    execFileSync('git', ['commit', '--quiet', '-m', 'synthetic clean fixture'], {
+      cwd: historyFixture.repository,
+    });
 
-    await expect(audit(workingTreeFixture)).resolves.toBe(false);
     await expect(audit(historyFixture)).resolves.toBe(false);
-
-    const indexFixture = await createAuditFixture();
-    await writeFile(join(indexFixture.repository, 'source.txt'), activeSecret);
-    execFileSync('git', ['add', 'source.txt'], { cwd: indexFixture.repository });
-    await writeFile(join(indexFixture.repository, 'source.txt'), 'synthetic unstaged content');
-    await expect(audit(indexFixture)).resolves.toBe(false);
+    await expect(auditDetailed(historyFixture)).resolves.toEqual({
+      passed: false,
+      category: 'git_history',
+    });
   }, 15_000);
+
+  it('fails when a secret is present in an ignored nested environment file', async () => {
+    const fixture = await createAuditFixture();
+    await mkdir(join(fixture.repository, 'config'));
+    await writeFile(join(fixture.repository, 'config', '.env.local'), `${activeSecret}\n`);
+
+    const result = await auditDetailed(fixture);
+
+    expect(result).toEqual({ passed: false, category: 'working_tree' });
+    expect(JSON.stringify(result)).not.toContain(activeSecret);
+  });
+
+  it('fails when a secret is present in ignored nested node_modules files', async () => {
+    const fixture = await createAuditFixture();
+    const dependencyDirectory = join(fixture.repository, 'packages', 'demo', 'node_modules', 'pkg');
+    await mkdir(dependencyDirectory, { recursive: true });
+    await writeFile(
+      join(dependencyDirectory, 'index.js'),
+      `module.exports = '${anotherSecret}';\n`,
+    );
+
+    const result = await auditDetailed(fixture);
+
+    expect(result).toEqual({ passed: false, category: 'working_tree' });
+    expect(JSON.stringify(result)).not.toContain(anotherSecret);
+  }, 15_000);
+
+  it('skips only the designated environment file while scanning other environment files', async () => {
+    const fixture = await createAuditFixture();
+    const excludedEnvironmentFile = join(fixture.repository, '.env.demo');
+    await writeFile(excludedEnvironmentFile, `${activeSecret}\n`);
+
+    await expect(audit(fixture, { excludedEnvironmentFile })).resolves.toBe(true);
+
+    await mkdir(join(fixture.repository, 'config'));
+    await writeFile(join(fixture.repository, 'config', '.env.local'), `${anotherSecret}\n`);
+
+    const result = await auditDetailed(fixture, { excludedEnvironmentFile });
+
+    expect(result).toEqual({ passed: false, category: 'working_tree' });
+    expect(JSON.stringify(result)).not.toContain(anotherSecret);
+  });
+
+  it('detects the long NVIDIA token shape without returning the token', async () => {
+    const fixture = await createAuditFixture();
+    await writeFile(
+      join(fixture.repository, 'token.txt'),
+      `const token = '${syntheticNvidiaToken}';\n`,
+    );
+
+    const result = await auditDetailed(fixture);
+
+    expect(result).toEqual({ passed: false, category: 'working_tree' });
+    expect(JSON.stringify(result)).not.toContain(syntheticNvidiaToken);
+  });
+
+  it('does not flag short documented NVIDIA placeholders', async () => {
+    const fixture = await createAuditFixture();
+    await writeFile(
+      join(fixture.repository, 'placeholder.txt'),
+      `Use ${documentedPlaceholder} only.\n`,
+    );
+
+    await expect(audit(fixture)).resolves.toBe(true);
+  });
 
   it('fails closed when the Git audit cannot run', async () => {
     const fixture = await createAuditFixture();

@@ -107,3 +107,20 @@ connection succeeded, and Tutor responded. Mark these three manual steps as
 **passed**; no agent-run result contradicts them. This is not a full demo pass
 and does not clear the M0 gate. No key values, headers, or provider response
 bodies were recorded.
+
+## Exposure-audit coverage follow-up (M0-12c)
+
+The M0-12 runtime audit skipped every `.env*` file and every `node_modules`
+directory, so it could not prove those sources clean. M0-12c changes the
+scanner to inspect tracked, untracked, ignored, and nested working-tree files
+(including environment files and `node_modules`), staged-index blobs, and
+reachable Git-history object content. It also detects the repository's long
+NVIDIA token shape.
+
+The audit still skips only the explicitly designated Owner environment file and
+Git metadata, keeps failures fail-closed, and returns only a pass/fail result
+with a fixed category, never matched content, secret values, or paths. Synthetic
+tests cover exact-value detection, environment files, `node_modules`,
+staged-index content, reachable history, and the NVIDIA token shape. This change
+does not run the demo, does not read the designated Owner key file or Cline's
+logs, and does not change the M0 gate result.
