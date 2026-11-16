@@ -47,6 +47,7 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('AI Keys and Models');
     expect(markup).toContain('class="ni on"');
     expect(markup).toContain('aria-current="location"');
+    expect(markup).toContain('class="g2 settings-model-grid"');
     expect(markup).toContain('Models');
     expect(markup).toContain('Appearance and accessibility');
     expect(markup).toContain('Data');
