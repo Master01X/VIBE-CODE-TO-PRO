@@ -25,7 +25,7 @@ import {
   UsageMeterSchema,
 } from './usage.js';
 
-export const IPC_SCHEMA_VERSION = 3 as const;
+export const IPC_SCHEMA_VERSION = 4 as const;
 export const API_KEY_EXPECTED_PREFIX = 'nvapi-' as const;
 export const MAX_API_KEY_LENGTH = 4_096;
 export const MAX_SCORER_SUBMISSION_CHARS = 320_000;

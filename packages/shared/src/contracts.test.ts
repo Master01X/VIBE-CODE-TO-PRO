@@ -121,6 +121,16 @@ const usageTotals = (
 });
 
 describe('shared contracts', () => {
+  it('rejects stale version-3 IPC requests after the contract bump', () => {
+    expect(() => validateIpcRequest('settings:get', { schemaVersion: 3, payload: {} })).toThrow();
+    expect(() =>
+      validateIpcRequest('lesson-state:get', {
+        schemaVersion: 3,
+        payload: { lessonId: 'week-1-day-1' },
+      }),
+    ).toThrow();
+  });
+
   it('computes a rubric-weighted score and applies the 70-point pass threshold', () => {
     const pass = computeScore(makeModelOutput([70, 70, 70, 70]), rubric, submission);
     expect(pass.overallScore).toBe(70);

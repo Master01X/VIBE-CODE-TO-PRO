@@ -15,7 +15,7 @@ const scoreResponse = (
   dimensionScores: number[],
   verdict: 'pass' | 'revise',
 ) => ({
-  schemaVersion: 3,
+  schemaVersion: 4,
   payload: {
     status: 'scored',
     requestId,

@@ -57,32 +57,38 @@ award rules; progression policy remains in the M1 progression task.
 
 ## IPC
 
-Every request, response, and event uses the versioned envelope `{ schemaVersion: 3, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric. Version 2 added an explicit daily-usage-limit result to `keys:test`; version 3 adds an optional diagnostic code selected from a fixed allowlist to key-test failures. Provider text is never included.
+Every request, response, and event uses the versioned envelope `{ schemaVersion: 4, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric. Version 2 added an explicit daily-usage-limit result to `keys:test`; version 3 added an optional diagnostic code selected from a fixed allowlist to key-test failures. Version 4 adds lesson-player state/checkpoint and Spec Pack channels. Provider text is never included.
 
-| Channel           | Direction             | Payload                                                                                  |
-| ----------------- | --------------------- | ---------------------------------------------------------------------------------------- |
-| `app:get-version` | renderer → main       | Empty request; version result                                                            |
-| `settings:get`    | renderer → main       | Empty request; model IDs and per-role usage limits                                       |
-| `settings:update` | renderer → main       | Partial model IDs and/or per-role usage limits                                           |
-| `settings:export` | renderer → main       | Empty request; main-process save dialog and fixed export status                          |
-| `settings:import` | renderer → main       | Empty request; main-process open/confirmation dialogs and fixed import status            |
-| `keys:set`        | renderer → main       | AI role and key; response is masked metadata plus an optional prefix warning             |
-| `keys:remove`     | renderer → main       | AI role; removal result                                                                  |
-| `keys:test`       | renderer → main       | AI role; valid or fixed safe failure, including the selected role's daily usage limit    |
-| `tutor:send`      | renderer → main       | Request ID, allowlisted lesson context, mode, message/history, optional draft and images |
-| `tutor:cancel`    | renderer → main       | Request ID                                                                               |
-| `scorer:submit`   | renderer → main       | Request ID, lesson ID, learner submission, public rubric, non-chat evidence              |
-| `usage:get`       | renderer → main       | Empty request; per-role meter and limits                                                 |
-| `lessons:list`    | renderer → main       | Empty request; bounded Markdown lesson catalog                                           |
-| `lessons:get`     | renderer → main       | Slug lesson ID; source-backed lesson or `null`                                           |
-| `tutor:stream`    | main → renderer event | Versioned `chunk`, `done`, `error`, or `cancel`, each tied to a request ID               |
+| Channel                    | Direction             | Payload                                                                                  |
+| -------------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| `app:get-version`          | renderer → main       | Empty request; version result                                                            |
+| `settings:get`             | renderer → main       | Empty request; model IDs and per-role usage limits                                       |
+| `settings:update`          | renderer → main       | Partial model IDs and/or per-role usage limits                                           |
+| `settings:export`          | renderer → main       | Empty request; main-process save dialog and fixed export status                          |
+| `settings:import`          | renderer → main       | Empty request; main-process open/confirmation dialogs and fixed import status            |
+| `keys:set`                 | renderer → main       | AI role and key; response is masked metadata plus an optional prefix warning             |
+| `keys:remove`              | renderer → main       | AI role; removal result                                                                  |
+| `keys:test`                | renderer → main       | AI role; valid or fixed safe failure, including the selected role's daily usage limit    |
+| `tutor:send`               | renderer → main       | Request ID, allowlisted lesson context, mode, message/history, optional draft and images |
+| `tutor:cancel`             | renderer → main       | Request ID                                                                               |
+| `scorer:submit`            | renderer → main       | Request ID, lesson ID, learner submission, public rubric, non-chat evidence              |
+| `usage:get`                | renderer → main       | Empty request; per-role meter and limits                                                 |
+| `lessons:list`             | renderer → main       | Empty request; bounded Markdown lesson catalog                                           |
+| `lessons:get`              | renderer → main       | Slug lesson ID; source-backed lesson or `null`                                           |
+| `lesson-state:get`         | renderer → main       | Lesson ID; saved player state, checkpoint count, and update time                         |
+| `lesson-state:save`        | renderer → main       | Lesson ID and validated player state; updated time                                       |
+| `lesson-checkpoint:create` | renderer → main       | Lesson ID and validated player state; immutable checkpoint metadata                      |
+| `spec-pack:get`            | renderer → main       | Empty request; saved Spec Pack or `null`                                                 |
+| `spec-pack:save`           | renderer → main       | Validated Spec Pack content; saved record                                                |
+| `spec-pack:export`         | renderer → main       | Validated Spec Pack content; local export status                                         |
+| `tutor:stream`             | main → renderer event | Versioned `chunk`, `done`, `error`, or `cancel`, each tied to a request ID               |
 
-The lesson catalog channels are additive and continue to use the version-3
-envelope; they do not alter any existing request or response shape. `PreloadApi`
-declares named methods for implemented operations and a named Tutor-stream
-subscription; it does not expose a generic `invoke(channel)` method. The
-Electron preload and main-process handlers for lesson loading are implemented
-in M1-01 and must call the validators above.
+The lesson catalog channels are additive and do not alter existing request or
+response shapes. Lesson-state/checkpoint and Spec Pack channels are versioned
+additions in version 4. `PreloadApi` declares named methods for implemented
+operations and a named Tutor-stream subscription; it does not expose a generic
+`invoke(channel)` method. All main-process handlers must call the validators
+above.
 
 ## Backup format v1
 
@@ -108,10 +114,10 @@ import {
 type SettingsRequest = IpcRequest<'settings:get'>;
 type SettingsResponse = IpcResponse<'settings:get'>;
 
-const request: SettingsRequest = { schemaVersion: 3, payload: {} };
+const request: SettingsRequest = { schemaVersion: 4, payload: {} };
 const parsedRequest = validateIpcRequest('settings:get', request);
 const result: SettingsResponse = validateIpcResponse('settings:get', parsedRequest, {
-  schemaVersion: 3,
+  schemaVersion: 4,
   payload: {
     models: { tutor: 'configured-tutor-model', scorer: 'configured-scorer-model' },
     usageLimits: {

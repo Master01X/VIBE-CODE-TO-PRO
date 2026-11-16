@@ -34,7 +34,7 @@ const makeDocument = (data: BackupData = emptyData) => ({
   data,
 });
 
-const request = { schemaVersion: 3, payload: {} };
+const request = { schemaVersion: 4, payload: {} };
 const authorizedEvent = { senderFrame: { url: 'file:///app/index.html' } };
 
 const createHarness = (options?: {
