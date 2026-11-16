@@ -1068,7 +1068,7 @@ input[type='checkbox'] {
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
-  color: color-mix(in srgb, var(--mu) 65%, transparent);
+  color: #d6d6d6;
   font: inherit;
   font-size: 9px;
   font-weight: 500;
