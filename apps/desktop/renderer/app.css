@@ -1059,18 +1059,18 @@ input[type='checkbox'] {
 .tutor-command-list {
   display: flex;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 3px;
 }
 .tutor-command {
   display: inline-flex;
   align-items: center;
-  padding: 1px 5px;
+  padding: 0 4px;
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
   color: var(--mu);
   font: inherit;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
