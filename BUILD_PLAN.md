@@ -127,7 +127,7 @@ For each milestone **M0 to M8**: Lead does milestone planning (`TASK_MANAGEMENT.
 | ID | Task | Lane | Depends | Acceptance (summary) |
 |---|---|---|---|---|
 | M1-00 | Contracts: lesson content schema (steps, tabs, quiz, rubric), submission and evidence packet, progress and XP events | Shared | M0 gate | Schemas merged; Week 1 validates against them |
-| M1-01 | **Content pipeline:** loader + validator for `packages/content`; **import script** converting `week-1/*.md` into content JSON (port the prototype's `build.py` logic); quiz parsing fails loudly on count mismatch | Service | M1-00 | All 7 Week 1 days load; invalid content gives a clear error |
+| M1-01 | **Content pipeline:** loader + validator for `packages/content`; **import script** converting `week-1/*.md` into content JSON (port the prototype's `build.py` logic); quiz parsing fails loudly on count mismatch | Service | M1-00 | All 8 Week 1 days load; invalid content gives a clear error |
 | M1-02 | Markdown renderer using a maintained library plus sanitizer (replace the prototype's hand-written parser) | UI | M0-03 | Tables, code, quotes, details render; script injection test passes |
 | M1-03 | **Lesson player UI:** Brief pane (learn bullets, key idea, done-when checklist, visible rubric, micro-challenge); tabs Lesson (step-by-step with one progress bar, Back/Next) / Practice / Quiz / Notes; hash routing `#day-n`; saved position | UI | M1-00, M1-02 | Matches prototype behavior; progress survives restart |
 | M1-04a | Tutor service: modes, system prompt, scope guard (stays inside lesson, never writes the deliverable, never reveals rubric), slash commands logic | Service | M0-06 | Prompt-injection and "give me the answer" tests pass |
@@ -137,7 +137,7 @@ For each milestone **M0 to M8**: Lead does milestone planning (`TASK_MANAGEMENT.
 | M1-06 | Checkpoints, undo/redo, `/diff`, autosave | Service + UI (split) | M0-04 | Restore any checkpoint; diff is correct |
 | M1-07 | Command palette (Ctrl K), global shortcuts, focus mode, shortcut help (Ctrl /) | UI | M1-03 | Full shortcut table from plan §24 works; no conflicts |
 | M1-08 | Progression: XP, streaks, levels, unlock gates, Spec Pack skeleton | Service + UI (split) | M1-05a | Day 2 locked until Day 1 ≥ 70 |
-| M1-09 | **Week 1 end-to-end test** (Playwright): all 7 days playable; accessibility pass on the player | UI | all M1 | Test green on Windows CI |
+| M1-09 | **Week 1 end-to-end test** (Playwright): all 8 days playable; accessibility pass on the player | UI | all M1 | Test green on Windows CI |
 
 **Gate M1:** Owner plays Week 1 Day 1 start to finish with real keys; a keyboard-only run also passes.
 

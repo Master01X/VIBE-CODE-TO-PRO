@@ -62,14 +62,15 @@ By the end of this course, a complete beginner can take an idea, structure it, d
 - **Hallucinations:** invented functions, fake packages, outdated APIs, confident wrong answers. How to spot them.
 - **The Director Mindset:** you are the product owner, architect and reviewer. The AI is the typist with encyclopedic knowledge.
 - **Learning mindset:** be curious, ask "why" constantly, treat every error as a free lesson. Use the AI as a tutor, not just a vending machine.
+- **The Reality of Building Software:** distinguish a demo from a product, estimate the real work honestly, and understand what AI does and does not make faster.
 
-### Exercise
+### Exercises
 
-Take the baseline app and list ten things the AI *assumed* without asking. That list is your first lesson in why context matters.
+Take the baseline app and list ten things the AI *assumed* without asking. That list is your first lesson in why context matters. Also list your learning project's features and make a human-time estimate for each, including testing and security.
 
 ### Milestone
 
-Write a one-page "How I'll work with AI" personal manifesto.
+Write a one-page "How I'll work with AI" personal manifesto and save an honest estimate of your learning project's features.
 
 ## 7. Phase 2 (Weeks 2 to 3): Developer Literacy (What Every Developer Should Know)
 

@@ -94,7 +94,7 @@ M2 to M8 are decomposed by the Lead at each milestone start (see `BUILD_PLAN.md`
 ## Content track
 | ID | Title | State |
 |---|---|---|
-| C1-* | Week 1 (7 days): **done**, import in M1-01 | Done |
+| C1-* | Week 1 (8 days): **done**, import in M1-01 | Done |
 | C2-* to C12-* | Weeks 2 to 12, one task per day, Week 1 format | Backlog |
 
 ## Ready content reviews

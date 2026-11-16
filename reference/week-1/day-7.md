@@ -142,8 +142,9 @@ Any "Not yet"? Reopen the matching day and reread that section before Week 2.
 - [ ] Hallucination Log started
 - [ ] Quiz completed and scored
 - [ ] Manifesto written and saved
+- [ ] Honest project feature estimate saved
 - [ ] All notes in one folder
 
 ---
 
-**Next week (Week 2): The Web and the Tools.** How the internet works, frontend vs. backend vs. database, HTML/CSS/JavaScript, the terminal, project structure, and reading code.
+**Next:** [Day 8: The Reality of Building Software](day-8.md), a final reality check before Week 2.
