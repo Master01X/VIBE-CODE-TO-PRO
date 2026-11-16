@@ -6,6 +6,7 @@ import {
   type AiSettings,
   type TutorSendRequest,
   type TutorStreamEvent,
+  type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { writeAiDiagnosticSafely } from './ai-diagnostics.js';
 import type { AiServiceDependencies } from './ai-service.js';
@@ -47,31 +48,111 @@ const TUTOR_SYSTEM_PROMPT = [
   'Stay focused on the current lesson and answer only with tutoring guidance.',
 ].join(' ');
 
+const TUTOR_MODE_GUIDANCE: Record<TutorMode, string> = {
+  coach:
+    'Coach with one guiding question at a time and reveal concepts through small, incremental hints.',
+  interviewer:
+    'Interview the learner by asking one focused question at a time; let the learner do the explaining.',
+  interviewee:
+    'Role-play a learner practicing this lesson by answering the current question briefly, without producing the learner deliverable.',
+  'builder-under-test':
+    'Help the learner examine how a prompt or tool behaves, but never build or complete the learner deliverable.',
+  critic:
+    'Give constructive, lesson-scoped feedback on the learner draft; identify a strength and a specific improvement without rewriting it.',
+};
+
+const TUTOR_COMMAND_GUIDANCE = {
+  hint: 'Give exactly one small, incremental hint, then ask what the learner would try next.',
+  ask: 'Answer the learner question about the current lesson step in at most three concise sentences; if no question was supplied, ask what is unclear.',
+  review:
+    'Review the provided work in progress with one strength and one concrete next improvement; do not rewrite it.',
+  example:
+    'Give a short example of a similar but different problem, at most five lines, and explain the principle it illustrates. Do not use the learner deliverable as the example.',
+  diff: 'Compare only the current work in progress and a prior draft explicitly present in learner-provided conversation history. If no prior draft is available, say you cannot see checkpoint history and ask the learner to provide the earlier version. Never claim access to checkpoints.',
+} as const;
+
+type TutorProviderCommand = keyof typeof TUTOR_COMMAND_GUIDANCE;
+type TutorCommand = TutorProviderCommand | 'reset' | 'submit';
+
+interface ParsedTutorCommand {
+  readonly name: TutorCommand;
+  readonly argument: string;
+}
+
 const MAX_STREAM_CHUNK_CHARS = 20_000;
 
 const escapeUntrustedText = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const buildTutorMessages = (request: TutorSendRequest): NvidiaMessage[] => {
+const isTutorCommand = (value: string): value is TutorCommand => {
+  switch (value) {
+    case 'hint':
+    case 'ask':
+    case 'review':
+    case 'example':
+    case 'diff':
+    case 'reset':
+    case 'submit':
+      return true;
+    default:
+      return false;
+  }
+};
+
+const parseTutorCommand = (message: string): ParsedTutorCommand | undefined => {
+  const match = /^\/(hint|ask|review|example|diff|reset|submit)(?:\s+([\s\S]*))?$/i.exec(
+    message.trim(),
+  );
+  if (match === null) return undefined;
+  const name = match[1]?.toLowerCase();
+  if (name === undefined || !isTutorCommand(name)) return undefined;
+  return { name, argument: match[2] ?? '' };
+};
+
+const isLocalTutorCommand = (command: ParsedTutorCommand | undefined): boolean =>
+  command?.name === 'reset' || command?.name === 'submit';
+
+const isProviderTutorCommand = (
+  command: ParsedTutorCommand | undefined,
+): command is ParsedTutorCommand & { readonly name: TutorProviderCommand } =>
+  command !== undefined && command.name !== 'reset' && command.name !== 'submit';
+
+const buildTutorMessages = (
+  request: TutorSendRequest,
+  command: ParsedTutorCommand | undefined,
+): NvidiaMessage[] => {
   const lessonContext = buildTutorLessonContext(request.lesson);
+  const modeGuidance = `Tutor mode: ${request.mode}. ${TUTOR_MODE_GUIDANCE[request.mode]}`;
+  const commandGuidance = !isProviderTutorCommand(command)
+    ? undefined
+    : `Tutor command /${command.name}: ${TUTOR_COMMAND_GUIDANCE[command.name]}`;
   const messages: NvidiaMessage[] = [
     { role: 'system', content: TUTOR_SYSTEM_PROMPT },
     {
       role: 'user',
       content: `<lesson_context>${escapeUntrustedText(JSON.stringify(lessonContext))}</lesson_context>`,
     },
-    { role: 'system', content: `Tutor mode: ${request.mode}` },
+    {
+      role: 'system',
+      content: [modeGuidance, commandGuidance]
+        .filter((guidance) => guidance !== undefined)
+        .join('\n'),
+    },
   ];
 
   for (const message of request.history) {
+    if (message.role === 'user' && isLocalTutorCommand(parseTutorCommand(message.content))) {
+      continue;
+    }
     messages.push({
       role: message.role,
       content: `<conversation_history role="${message.role}">${escapeUntrustedText(message.content)}</conversation_history>`,
     });
   }
 
+  const learnerMessage = command === undefined ? request.message : command.argument;
   const textParts = [
-    `<learner_message>${escapeUntrustedText(request.message)}</learner_message>`,
+    `<learner_message>${escapeUntrustedText(learnerMessage)}</learner_message>`,
     ...(request.workInProgress === undefined
       ? []
       : [`<work_in_progress>${escapeUntrustedText(request.workInProgress)}</work_in_progress>`]),
@@ -110,6 +191,9 @@ export const streamTutor = async (
     emit({ type: 'error', requestId: request.requestId, error: createSafeAiError(code) });
   };
 
+  const command = parseTutorCommand(request.message);
+  if (isLocalTutorCommand(command)) return;
+
   let key: string | undefined;
   try {
     key = await readKey(dependencies.vault, 'tutor');
@@ -140,7 +224,7 @@ export const streamTutor = async (
     return;
   }
 
-  const messages = buildTutorMessages(request);
+  const messages = buildTutorMessages(request, command);
   const promptChars = JSON.stringify(messages).length;
   if (promptChars > MAX_TUTOR_PROMPT_CHARS) {
     fail('provider_error');
