@@ -249,6 +249,8 @@ const sections = [
   ['settings-updates', 'Updates'],
 ] as const;
 
+type SettingsSectionId = (typeof sections)[number][0];
+
 const ComingLater = ({ label }: { readonly label: string }) => (
   <div className="r" aria-disabled="true">
     <button className="tg lock" type="button" disabled aria-label={`${label}: Coming later`} />
@@ -264,13 +266,12 @@ export const SettingsScreen = ({
   readonly api: SettingsScreenApi;
   readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
 }) => {
-  const [activeSection, setActiveSection] = useState<string>('settings-keys');
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>('settings-keys');
   const [usage, setUsage] = useState<UsageMeter | null>(null);
 
-  const goToSection = (id: string): void => {
-    setActiveSection(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  useEffect(() => {
+    document.getElementById(activeSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [activeSection]);
 
   return (
     <div className="bd">
@@ -282,40 +283,62 @@ export const SettingsScreen = ({
               key={id}
               className={`ni${activeSection === id ? ' on' : ''}`}
               type="button"
+              aria-controls={id}
               aria-current={activeSection === id ? 'location' : undefined}
-              onClick={() => goToSection(id)}
+              onClick={() => setActiveSection(id)}
             >
               {label}
             </button>
           ))}
         </nav>
       </aside>
-      <main className="inline-flex-1-min-width-0-padding-24px--91492cb3e6">
-        <div className="g2" id="settings-keys">
-          {roles.map((entry) => (
-            <RoleKeySettings
-              key={entry.role}
-              api={api}
-              {...entry}
-              usage={usage}
-              onStatusChange={onKeyStatusChange}
-            />
-          ))}
+      <main
+        className="inline-flex-1-min-width-0-padding-24px--91492cb3e6"
+        aria-label="Selected settings category"
+      >
+        <div
+          className="settings-category"
+          id="settings-keys"
+          hidden={activeSection !== 'settings-keys'}
+        >
+          <div className="g2">
+            {roles.map((entry) => (
+              <RoleKeySettings
+                key={entry.role}
+                api={api}
+                {...entry}
+                usage={usage}
+                onStatusChange={onKeyStatusChange}
+              />
+            ))}
+          </div>
         </div>
-        <SettingsPreferences api={api} onUsageLoaded={setUsage} />
-        <div className="g2" id="settings-workspace">
+        <SettingsPreferences api={api} activeSection={activeSection} onUsageLoaded={setUsage} />
+        <div
+          className="settings-category"
+          id="settings-workspace"
+          hidden={activeSection !== 'settings-workspace'}
+        >
+          <div className="g2">
+            <section className="pn">
+              <div className="ph">
+                <span>Workspace</span>
+                <span className="tag lock">Coming later</span>
+              </div>
+              <div className="pb">
+                <ComingLater label="Workspace folder" />
+                <ComingLater label="Confirm destructive commands" />
+                <ComingLater label="Block paths outside the workspace" />
+              </div>
+            </section>
+          </div>
+        </div>
+        <div
+          className="settings-category"
+          id="settings-shortcuts"
+          hidden={activeSection !== 'settings-shortcuts'}
+        >
           <section className="pn">
-            <div className="ph">
-              <span>Workspace</span>
-              <span className="tag lock">Coming later</span>
-            </div>
-            <div className="pb">
-              <ComingLater label="Workspace folder" />
-              <ComingLater label="Confirm destructive commands" />
-              <ComingLater label="Block paths outside the workspace" />
-            </div>
-          </section>
-          <section className="pn" id="settings-shortcuts">
             <div className="ph">
               <span>Shortcuts and input</span>
             </div>
@@ -337,7 +360,11 @@ export const SettingsScreen = ({
             </div>
           </section>
         </div>
-        <div className="g2" id="settings-appearance">
+        <div
+          className="settings-category"
+          id="settings-appearance"
+          hidden={activeSection !== 'settings-appearance'}
+        >
           <section className="pn">
             <div className="ph">
               <span>Appearance and accessibility</span>
@@ -349,7 +376,13 @@ export const SettingsScreen = ({
               <ComingLater label="Screen-reader preferences" />
             </div>
           </section>
-          <section className="pn" id="settings-data">
+        </div>
+        <div
+          className="settings-category"
+          id="settings-data"
+          hidden={activeSection !== 'settings-data'}
+        >
+          <section className="pn">
             <div className="ph">
               <span>Data</span>
               <span className="tag ok">Local only</span>
@@ -362,19 +395,25 @@ export const SettingsScreen = ({
             </div>
           </section>
         </div>
-        <section className="pn" id="settings-updates">
-          <div className="ph">
-            <span>Updates</span>
-            <span className="tag lock">Coming later</span>
-          </div>
-          <div className="pb">
-            <ComingLater label="Check for updates" />
-            <p className="mu sm">
-              The application version is shown in the status bar. Update controls are not available
-              in this build.
-            </p>
-          </div>
-        </section>
+        <div
+          className="settings-category"
+          id="settings-updates"
+          hidden={activeSection !== 'settings-updates'}
+        >
+          <section className="pn">
+            <div className="ph">
+              <span>Updates</span>
+              <span className="tag lock">Coming later</span>
+            </div>
+            <div className="pb">
+              <ComingLater label="Check for updates" />
+              <p className="mu sm">
+                The application version is shown in the status bar. Update controls are not
+                available in this build.
+              </p>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   );

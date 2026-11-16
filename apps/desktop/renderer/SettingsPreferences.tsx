@@ -286,9 +286,11 @@ export const SettingsRolePreferences = ({
 export const SettingsPreferences = ({
   api,
   onUsageLoaded,
+  activeSection,
 }: {
   readonly api: SettingsPreferencesApi;
   readonly onUsageLoaded: (usage: UsageMeter) => void;
+  readonly activeSection: string;
 }) => {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
@@ -448,45 +450,49 @@ export const SettingsPreferences = ({
 
   return (
     <>
-      <div className="g2" id="settings-models">
-        {loading && (
-          <section className="pn">
-            <div className="ph">
-              <span>Models</span>
-            </div>
-            <div className="pb">
-              <p className="mu" role="status" aria-live="polite">
-                Loading models and usage…
-              </p>
-            </div>
-          </section>
-        )}
-        {!loading && loadError && (
-          <section className="pn">
-            <div className="ph">
-              <span>Models</span>
-            </div>
-            <div className="pb">
-              <p className="er" role="alert">
-                Settings could not be loaded.
-              </p>
-              <button
-                type="button"
-                className="bt"
-                onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-              >
-                Retry
-              </button>
-            </div>
-          </section>
-        )}
-        {errorMessage !== null && (
-          <p className="er" role="alert">
-            {errorMessage}
-          </p>
-        )}
-        {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
-          <>
+      <div
+        className="settings-category"
+        id="settings-models"
+        hidden={activeSection !== 'settings-models'}
+      >
+        <div className="g2">
+          {loading && (
+            <section className="pn">
+              <div className="ph">
+                <span>Models</span>
+              </div>
+              <div className="pb">
+                <p className="mu" role="status" aria-live="polite">
+                  Loading models…
+                </p>
+              </div>
+            </section>
+          )}
+          {!loading && loadError && (
+            <section className="pn">
+              <div className="ph">
+                <span>Models</span>
+              </div>
+              <div className="pb">
+                <p className="er" role="alert">
+                  Settings could not be loaded.
+                </p>
+                <button
+                  type="button"
+                  className="bt"
+                  onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            </section>
+          )}
+          {errorMessage !== null && (
+            <p className="er" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
             <section className="pn">
               <div className="ph">
                 <span>Models</span>
@@ -550,7 +556,53 @@ export const SettingsPreferences = ({
                 </p>
               </div>
             </section>
-            <section className="pn" id="settings-usage">
+          )}
+        </div>
+      </div>
+      <div
+        className="settings-category"
+        id="settings-usage"
+        hidden={activeSection !== 'settings-usage'}
+      >
+        <div className="g2">
+          {loading && (
+            <section className="pn">
+              <div className="ph">
+                <span>Usage and limits</span>
+              </div>
+              <div className="pb">
+                <p className="mu" role="status" aria-live="polite">
+                  Loading usage and limits…
+                </p>
+              </div>
+            </section>
+          )}
+          {!loading && loadError && (
+            <section className="pn">
+              <div className="ph">
+                <span>Usage and limits</span>
+              </div>
+              <div className="pb">
+                <p className="er" role="alert">
+                  Settings could not be loaded.
+                </p>
+                <button
+                  type="button"
+                  className="bt"
+                  onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            </section>
+          )}
+          {errorMessage !== null && (
+            <p className="er" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
+            <section className="pn">
               <div className="ph">
                 <span>Usage and limits</span>
               </div>
@@ -645,8 +697,8 @@ export const SettingsPreferences = ({
                 </div>
               </div>
             </section>
-          </>
-        )}
+          )}
+        </div>
       </div>
     </>
   );

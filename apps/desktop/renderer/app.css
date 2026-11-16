@@ -857,6 +857,9 @@ input[type='checkbox'] {
   flex-direction: column;
   gap: 2px;
 }
+.settings-category[hidden] {
+  display: none;
+}
 .settings-sections .ni {
   width: 100%;
   border: 0;
