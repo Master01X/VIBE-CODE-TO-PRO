@@ -160,7 +160,7 @@ describe('app frame presentation', () => {
     const markup = renderFrame(initialFrameState);
     expect(markup).toContain('Test lesson:');
     expect(markup).toContain('Build a safe file path');
-    expect(markup).toContain('Ask about this lesson');
+    expect(markup).not.toContain('Ask about this lesson');
     expect(markup).not.toContain('Send question');
     expect(markup).toContain('Press Enter to send');
     expect(markup).not.toContain('PRIVATE_RUBRIC');
