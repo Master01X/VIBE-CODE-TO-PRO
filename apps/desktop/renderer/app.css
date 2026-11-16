@@ -1405,3 +1405,83 @@ input[type='number']::-webkit-outer-spin-button {
     transition-duration: 0.01ms !important;
   }
 }
+
+.lesson-workspace-controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ln);
+  background: var(--bg2);
+}
+.lesson-workspace-controls .lesson-select-field {
+  flex: none;
+}
+.lesson-workspace-controls .lesson-select-field select {
+  flex: 1;
+  width: 100%;
+}
+.lesson-workspace-control-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lesson-workspace-control-actions .lesson-save-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#stage.workspace-stage {
+  min-height: 0;
+  overflow: hidden;
+}
+#stage.workspace-stage > #v-home {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#v-home > .lesson.bd {
+  flex: 1 1 0;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+#v-home > .lesson.bd > aside.side {
+  min-height: 0;
+  overflow: hidden !important;
+}
+#v-home > .lesson.bd > aside.side > .pb {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+#v-home > .lesson.bd > main[aria-label='Workspace'] {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden !important;
+}
+#v-home > .lesson.bd > main[aria-label='Workspace'] > .pn {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+#v-home .lesson-player {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  #v-home > .lesson.bd {
+    flex: 1 1 0;
+  }
+  #v-home > .lesson.bd > aside.side,
+  #v-home > .lesson.bd > main[aria-label='Workspace'] {
+    flex: 1 1 0 !important;
+    width: 100%;
+    min-width: 0;
+  }
+}

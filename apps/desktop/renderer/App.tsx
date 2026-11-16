@@ -13,7 +13,7 @@ import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
 import './lesson-player.css';
-import { LessonBrief } from './LessonBrief.js';
+import { LessonBrief, LessonWorkspaceControls } from './LessonBrief.js';
 import { LessonPlayer } from './LessonPlayer.js';
 import { useLessonWorkspace } from './useLessonWorkspace.js';
 import { ScorerScreen } from './ScorerScreen.js';
@@ -577,6 +577,7 @@ const AppFrame = ({
         <div id="scrim" aria-hidden="true" onClick={() => setMenuOpen(false)} />
         <main
           id="stage"
+          className={selectedIsWorkspace ? 'workspace-stage' : undefined}
           aria-label={`${title} screen`}
           inert={modalPane !== null || state.commandPaletteOpen}
         >
@@ -608,12 +609,9 @@ const AppFrame = ({
                   <div className="pb">
                     <LessonBrief workspace={lessonWorkspace} />
                   </div>
+                  <LessonWorkspaceControls workspace={lessonWorkspace} />
                 </aside>
                 <main aria-label="Workspace" inert={modalPane !== null}>
-                  <div className="hd">
-                    <span className="lbl">Learn at your pace</span>
-                    <h1 className="h1">Workspace</h1>
-                  </div>
                   <div className="panesw" role="tablist" aria-label="Workspace panes">
                     <button
                       className="bt"

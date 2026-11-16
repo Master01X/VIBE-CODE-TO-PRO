@@ -1,6 +1,63 @@
 import type { LessonPlayerState } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 
+export const LessonWorkspaceControls = ({ workspace }: { workspace: LessonWorkspaceModel }) => (
+  <div className="lesson-workspace-controls">
+    <label className="lesson-select-field">
+      <span>Lesson</span>
+      <select
+        className="in"
+        value={workspace.selectedLessonId ?? ''}
+        aria-label="Choose a lesson"
+        disabled={workspace.catalog.length === 0}
+        onChange={(event) => void workspace.selectLesson(event.currentTarget.value)}
+      >
+        {workspace.catalog.length === 0 && <option value="">No lessons available</option>}
+        {workspace.catalog.map((entry) => (
+          <option key={entry.id} value={entry.id}>
+            Week {entry.week}, Day {entry.day}: {entry.title}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div className="lesson-workspace-control-actions">
+      <span className="lesson-save-status" role="status" aria-live="polite">
+        {workspace.saveStatus === 'saving'
+          ? 'Saving…'
+          : workspace.saveStatus === 'saved'
+            ? 'Saved'
+            : workspace.saveStatus === 'error'
+              ? 'Save failed'
+              : 'Saved on this device'}
+      </span>
+      <button
+        type="button"
+        className="bt sm"
+        disabled={workspace.saveStatus === 'saving'}
+        onClick={() => void workspace.createCheckpoint()}
+      >
+        Checkpoint ({workspace.checkpointCount})
+      </button>
+    </div>
+    {workspace.saveError && (
+      <div className="lesson-error" role="alert">
+        <span>{workspace.saveError}</span>
+        <button type="button" className="bt sm" onClick={() => void workspace.saveNow()}>
+          Retry save
+        </button>
+      </div>
+    )}
+    {workspace.checkpointError && (
+      <div className="lesson-error" role="alert">
+        <span>{workspace.checkpointError}</span>
+        <button type="button" className="bt sm" onClick={() => void workspace.createCheckpoint()}>
+          Retry checkpoint
+        </button>
+      </div>
+    )}
+  </div>
+);
+
 const currentState = (workspace: LessonWorkspaceModel): LessonPlayerState | null =>
   workspace.playerState?.activeLessonId === workspace.lesson?.id ? workspace.playerState : null;
 

@@ -346,56 +346,6 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
 
   return (
     <div className="lesson-player">
-      <header className="lesson-player-header">
-        <label className="lesson-select-field">
-          <span>Lesson</span>
-          <select
-            className="in"
-            value={workspace.selectedLessonId ?? ''}
-            aria-label="Choose a lesson"
-            onChange={(event) => void workspace.selectLesson(event.currentTarget.value)}
-          >
-            {workspace.catalog.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                Week {entry.week}, Day {entry.day}: {entry.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="lesson-save-status" role="status" aria-live="polite">
-          {workspace.saveStatus === 'saving'
-            ? 'Saving…'
-            : workspace.saveStatus === 'saved'
-              ? 'Saved'
-              : workspace.saveStatus === 'error'
-                ? 'Save failed'
-                : 'Saved on this device'}
-        </span>
-        <button
-          type="button"
-          className="bt sm"
-          disabled={workspace.saveStatus === 'saving'}
-          onClick={() => void workspace.createCheckpoint()}
-        >
-          Checkpoint ({workspace.checkpointCount})
-        </button>
-      </header>
-      {workspace.saveError && (
-        <div className="lesson-error" role="alert">
-          <span>{workspace.saveError}</span>
-          <button type="button" className="bt sm" onClick={() => void workspace.saveNow()}>
-            Retry save
-          </button>
-        </div>
-      )}
-      {workspace.checkpointError && (
-        <div className="lesson-error" role="alert">
-          <span>{workspace.checkpointError}</span>
-          <button type="button" className="bt sm" onClick={() => void workspace.createCheckpoint()}>
-            Retry checkpoint
-          </button>
-        </div>
-      )}
       <div className="lesson-player-title">
         <div>
           <p className="lbl">

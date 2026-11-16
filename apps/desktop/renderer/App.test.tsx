@@ -131,6 +131,9 @@ describe('app frame presentation', () => {
     const workspaceIndex = markup.indexOf('<main aria-label="Workspace"');
     const tutorIndex = markup.indexOf('id="tutor-panel"');
 
+    expect(markup).toContain('id="stage" class="workspace-stage"');
+    expect(markup.slice(briefIndex, workspaceIndex)).toContain('aria-label="Choose a lesson"');
+    expect(markup.slice(workspaceIndex, tutorIndex)).not.toContain('aria-label="Choose a lesson"');
     expect(railIndex).toBeLessThan(briefIndex);
     expect(briefIndex).toBeLessThan(workspaceIndex);
     expect(workspaceIndex).toBeLessThan(tutorIndex);
