@@ -84,7 +84,12 @@ describe('AI diagnostic logging', () => {
     };
 
     await createAiDiagnosticWriter(directory)(event);
-    await createAiDiagnosticWriter(directory, { includeResponseShape: true })(event);
+    const shapeWriter = createAiDiagnosticWriter(directory, { includeResponseShape: true });
+    await shapeWriter(event);
+    await shapeWriter({
+      ...event,
+      responseShape: { ...responseShape, finishReason: 'nvapi-secret-fragment' },
+    });
 
     const text = await readFile(join(directory, AI_DIAGNOSTIC_LOG_FILE_NAME), 'utf8');
     const records = text
@@ -106,5 +111,8 @@ describe('AI diagnostic logging', () => {
     expect(shape).not.toHaveProperty('contentPreview');
     expect(text).not.toContain('preview-secret-9f3a-provider-content');
     expect(text).not.toContain('integrate.api.nvidia.com');
+    const unsafeShape = records[2]?.responseShape as Record<string, unknown> | undefined;
+    expect(unsafeShape).toHaveProperty('finishReason', null);
+    expect(text).not.toContain('nvapi-secret-fragment');
   });
 });

@@ -1,28 +1,29 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M0-12c merged; M0 gate still blocked)
+**Updated:** 2026-11-16 (M0-12d diagnostics hardening; M0 gate still blocked)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `m0-handoff-after-12c`, based on main `f0d9ac1`
+**Coordinator worktree:** `m0-12d-safe-demo-diagnostics`, based on main `be55795`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Current status — 2026-11-16
 
-- **Main:** `f0d9ac1`; PR #171's quality and post-merge Windows CI run
-  `43810419729` passed. M0-12c merged as PR #172; its Windows quality check
-  passed, and post-merge main CI run `43827517450` passed. No M1 work
-  may merge before M0 passes.
+- **Main:** `be55795`; PR #171's quality and post-merge Windows CI run
+  `43810419729` passed. M0-12c merged as PR #172 and its post-merge main CI
+  run `43827517450` passed. Handoff PR #174 merged as `be55795`; its PR quality
+  passed and post-merge main CI run `43833925374` passed. No M1 work may merge
+  before M0 passes.
 - **M0-12c:** the exposure scanner and Windows short-path regression fix are
   merged. Git expanded an 8.3 path returned by `rev-parse` while Node retained
   the alias, causing the exact environment-file exclusion to fail closed. The
   scanner now canonicalizes source roots and the designated file before exact
   comparison. The full runtime exposure audit and real-key demo have not run.
 - **M0-12d:** output/diagnostic hardening is on
-  `Master01X/m0-12d-safe-demo-diagnostics` at `c8dea74`, based on the earlier
-  `71030d7` main. Local checks passed, but Lead review found provider-controlled
-  `finishReason` still needs a strict allowlist or removal and a regression
-  test. The follow-up is active; the branch is not pushed or merged.
+  `Master01X/m0-12d-safe-demo-diagnostics`, rebased onto `be55795` at `306281c`.
+  The Lead added a strict finish-reason allowlist, a synthetic provider-text
+  regression, and the M0-12d task-board row. Full tests, typecheck, lint,
+  build, and Secretlint pass locally; the PR is not open yet.
 - **Other work in progress:** Cline is assigned the fake-only, read-only X-08
   keyless-flow check in `x08-keyless-flow-verification`. Service/scripts work
   remains with OpenCode; UI/QA remains with Cline.
@@ -35,20 +36,22 @@
   Secretlint previously reported three `PostgreSQLConnection` findings in two
   untracked Week 9 lesson files; preserve them and resolve them on a separate
   task branch without printing their contents.
-- **Next five, in priority order:** (1) confirm post-merge main CI for #172 is
-  green; (2) finish, rebase, review, and merge M0-12d with all checks green;
-  (3) run the complete authorized real-key demo and exposure audit over the
-  required sources; (4) preserve, scan, resolve, and split remaining dirty
-  changes into task-sized PRs; (5) record M0 clearance and start M1-00 in board
-  order only after every gate step passes.
+- **Next five, in priority order:** (1) open, review, and merge M0-12d only
+  after all checks pass; (2) run the complete authorized real-key demo and
+  exposure audit over the required sources; (3) preserve, scan, and resolve
+  dirty-worktree findings without discarding changes; (4) update the demo report,
+  task board, and gate status with safe results; (5) start M1-00 in board order
+  only after every gate step passes.
 - **Pending Owner:** after a successful demo, revoke or rotate both demo keys.
   No Owner response is required to continue.
-- **Decision log:** use exact Orca worktree identities because selecting
+- **Decision log:** use exact worktree identities because selecting
   `current` initially resolved to the D folder workspace; the misrouted attempt
   stopped without code changes or access to the key file/Cline logs. Fix the
   Windows exclusion by canonicalizing paths after a synthetic short-path
-  regression reproduced the fail-closed `working_tree` result. Keep
-  service/scripts work with OpenCode and UI/QA work with Cline per `AGENTS.md`.
+  regression reproduced the fail-closed `working_tree` result. Restrict
+  provider-controlled finish reasons to a fixed allowlist in persisted
+  diagnostics. Keep service/scripts work in the lead lane and UI/QA work with
+  Cline per `AGENTS.md`.
 - **Return report:** M0 is not cleared; no post-fix real-key demo has run. The
   M0-12c code is merged and green; M0-12d remains under
   review, the runtime exposure audit is outstanding, and M1 remains blocked.
@@ -112,6 +115,7 @@
 - UI-07a lesson-player CSS extraction merged as PR #161 (`1d1edee`); PR checks and post-merge Windows CI run `43735728341` passed.
 - PR #171 Windows run/test/build guide merged as `71030d7`; quality and post-merge Windows CI run `43810419729` passed.
 - M0-12c exposure audit and Windows short-path fix merged as PR #172 (`f0d9ac1`); PR quality and post-merge main CI run `43827517450` passed.
+- Handoff refresh merged as PR #174 (`be55795`); PR quality and post-merge main CI run `43833925374` passed.
 - The latest M0 gate checklist is prepared but not passed.
 
 ## Superseded takeover snapshot (2026-11-15)

@@ -53,6 +53,13 @@ const SAFE_CODES = new Set<AiDiagnosticCode>([
 export const AI_DIAGNOSTIC_LOG_FILE_NAME = 'ai-diagnostics.jsonl';
 
 const SAFE_JSON_TYPES = new Set(['array', 'boolean', 'null', 'number', 'object', 'string']);
+const SAFE_FINISH_REASONS = new Set([
+  'content_filter',
+  'function_call',
+  'length',
+  'stop',
+  'tool_calls',
+]);
 
 const sanitizeFieldSummaries = (
   fields: NvidiaResponseShape['rootFields'],
@@ -77,7 +84,7 @@ const sanitizeResponseShape = (shape: NvidiaResponseShape): SanitizedAiResponseS
       ? shape.reasoningContentType
       : null,
   finishReason:
-    shape.finishReason !== null && /^[A-Za-z0-9_-]{1,32}$/.test(shape.finishReason)
+    shape.finishReason !== null && SAFE_FINISH_REASONS.has(shape.finishReason)
       ? shape.finishReason
       : null,
   contentLength:
