@@ -16,6 +16,7 @@ Give a developer a concise, accurate guide to install dependencies, run the app,
 ## Allowed paths
 
 - `tasks/X-05-run-test-build-guide.md`
+- `TASKS.md`
 - `docs/run-test-build.md`
 - `docs/handoff/X-05.md`
 
