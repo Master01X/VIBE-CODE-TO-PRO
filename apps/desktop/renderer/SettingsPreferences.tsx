@@ -547,52 +547,54 @@ export const SettingsPreferences = ({
                 </button>
               </div>
               <div className="pb">
-                {settingsRoles.map((role) => (
-                  <form
-                    className="settings-preferences-form"
-                    key={role}
-                    onSubmit={(event) => submit(role, event)}
-                    onBlur={(event) => saveOnBlur(role, event)}
-                  >
-                    <label className="lbl" htmlFor={`${role}-model`}>
-                      {roleLabels[role]} model
-                    </label>
-                    <input
-                      id={`${role}-model`}
-                      className="in"
-                      type="text"
-                      list={`${role}-supported-models`}
-                      maxLength={200}
-                      value={drafts[role].modelId}
-                      onChange={(event) =>
-                        updateDraft(role, { modelId: event.currentTarget.value })
-                      }
-                      disabled={saving}
-                      required
-                    />
-                    <datalist id={`${role}-supported-models`}>
-                      {AI_MODEL_OPTIONS[role].map((model) => (
-                        <option key={model.id} value={model.id} label={model.label} />
-                      ))}
-                    </datalist>
-                    {role === 'tutor' && keyHelpOpen && (
-                      <p className="mu sm" role="status">
-                        Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
-                        above. Keep the key private.
-                      </p>
-                    )}
-                    {drafts[role].validationError !== null && (
-                      <p className="er sm" role="alert">
-                        {drafts[role].validationError}
-                      </p>
-                    )}
-                    {drafts[role].saveMessage !== null && (
-                      <span className="tag ok" role="status" aria-live="polite">
-                        {drafts[role].saveMessage}
-                      </span>
-                    )}
-                  </form>
-                ))}
+                <div className="settings-model-roles">
+                  {settingsRoles.map((role) => (
+                    <form
+                      className="settings-preferences-form"
+                      key={role}
+                      onSubmit={(event) => submit(role, event)}
+                      onBlur={(event) => saveOnBlur(role, event)}
+                    >
+                      <label className="lbl" htmlFor={`${role}-model`}>
+                        {roleLabels[role]} model
+                      </label>
+                      <input
+                        id={`${role}-model`}
+                        className="in"
+                        type="text"
+                        list={`${role}-supported-models`}
+                        maxLength={200}
+                        value={drafts[role].modelId}
+                        onChange={(event) =>
+                          updateDraft(role, { modelId: event.currentTarget.value })
+                        }
+                        disabled={saving}
+                        required
+                      />
+                      <datalist id={`${role}-supported-models`}>
+                        {AI_MODEL_OPTIONS[role].map((model) => (
+                          <option key={model.id} value={model.id} label={model.label} />
+                        ))}
+                      </datalist>
+                      {role === 'tutor' && keyHelpOpen && (
+                        <p className="mu sm" role="status">
+                          Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
+                          above. Keep the key private.
+                        </p>
+                      )}
+                      {drafts[role].validationError !== null && (
+                        <p className="er sm" role="alert">
+                          {drafts[role].validationError}
+                        </p>
+                      )}
+                      {drafts[role].saveMessage !== null && (
+                        <span className="tag ok" role="status" aria-live="polite">
+                          {drafts[role].saveMessage}
+                        </span>
+                      )}
+                    </form>
+                  ))}
+                </div>
                 <p className="mu sm">
                   Coaching and scoring can run on different models and budgets.
                 </p>
@@ -606,7 +608,7 @@ export const SettingsPreferences = ({
         id="settings-usage"
         hidden={activeSection !== 'settings-usage'}
       >
-        <div className="g2">
+        <div className="g2 settings-usage-grid">
           {loading && (
             <section className="pn">
               <div className="ph">
