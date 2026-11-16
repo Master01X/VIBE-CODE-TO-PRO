@@ -13,6 +13,9 @@ import {
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
 
+export const shouldSubmitTutorQuestionOnEnter = (key: string, shiftKey: boolean): boolean =>
+  key === 'Enter' && !shiftKey;
+
 const statusMessage = (status: TutorTestState['status']): string => {
   switch (status) {
     case 'sending':
@@ -114,7 +117,7 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
   };
 
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    if (shouldSubmitTutorQuestionOnEnter(event.key, event.shiftKey)) {
       event.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -170,10 +173,11 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
           disabled={busy}
         />
         <p className="mu sm">
-          Ctrl+Enter to send. The Tutor gives guidance; it does not write your work.
+          Press Enter to send. Shift+Enter for a new line. The Tutor gives guidance; it does not
+          write your work.
         </p>
-        <div className="tutor-question-actions">
-          {busy ? (
+        {busy && (
+          <div className="tutor-question-actions">
             <button
               type="button"
               className="bt er"
@@ -182,12 +186,8 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
             >
               {state.status === 'cancelling' ? 'Cancelling…' : 'Cancel response'}
             </button>
-          ) : (
-            <button type="submit" className="bt pr" disabled={question.trim().length === 0}>
-              Send question
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </form>
     </div>
   );

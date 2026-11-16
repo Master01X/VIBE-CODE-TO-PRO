@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
@@ -68,6 +69,17 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   );
 
 describe('app frame presentation', () => {
+  it('lets the workspace column fill the lesson row', () => {
+    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const workspaceRule = appStyles.match(
+      /\.lesson\s*>\s*main\[aria-label=['"]Workspace['"]\]\s*\{([^}]*)\}/,
+    );
+
+    expect(workspaceRule).not.toBeNull();
+    expect(workspaceRule?.[1] ?? '').toMatch(/(?:^|;)\s*flex\s*:\s*1\s*;/);
+    expect(workspaceRule?.[1] ?? '').toMatch(/(?:^|;)\s*min-width\s*:\s*0\s*;/);
+  });
+
   it('renders the prototype frame, real service states, workspace controls, and app version', () => {
     const markup = renderFrame(initialFrameState);
     expect(markup).toContain('id="shell"');
@@ -124,7 +136,8 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Test lesson:');
     expect(markup).toContain('Build a safe file path');
     expect(markup).toContain('Ask about this lesson');
-    expect(markup).toContain('Send question');
+    expect(markup).not.toContain('Send question');
+    expect(markup).toContain('Press Enter to send');
     expect(markup).not.toContain('PRIVATE_RUBRIC');
   });
 

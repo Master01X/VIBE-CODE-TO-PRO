@@ -142,6 +142,10 @@ p {
   padding: 0;
   gap: 0;
 }
+.lesson > main[aria-label='Workspace'] {
+  flex: 1;
+  min-width: 0;
+}
 .off {
   display: none;
 }
