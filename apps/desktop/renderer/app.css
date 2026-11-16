@@ -1059,20 +1059,19 @@ input[type='checkbox'] {
 .tutor-command-list {
   display: flex;
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: 4px;
 }
 .tutor-command {
   display: inline-flex;
   align-items: center;
-  padding: 0 3px;
-  border: 1px solid var(--ln);
-  border-radius: 99px;
-  background: var(--p2);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
   color: #d6d6d6;
   font: inherit;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.1;
   white-space: nowrap;
 }
 .tutor-question-form textarea {
