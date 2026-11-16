@@ -44,7 +44,7 @@ describe('SettingsScreen', () => {
     );
 
     expect(markup).toContain('Settings sections');
-    expect(markup).toContain('AI keys');
+    expect(markup).toContain('AI Keys and Models');
     expect(markup).toContain('Models');
     expect(markup).toContain('Appearance and accessibility');
     expect(markup).toContain('Data');
@@ -85,9 +85,11 @@ describe('SettingsScreen', () => {
         new RegExp(`<div class="settings-category" id="${id}"[^>]*>`),
       )?.[0];
       expect(panel).toBeDefined();
-      expect(panel?.includes('hidden')).toBe(id !== 'settings-keys');
-      expect(markup).toContain(`aria-controls="${id}"`);
+      expect(panel?.includes('hidden')).toBe(id !== 'settings-keys' && id !== 'settings-models');
     }
+    expect(markup).toContain('aria-controls="settings-keys settings-models"');
+    expect(markup).not.toContain('aria-controls="settings-models"');
+    expect(markup.match(/aria-controls=/g)).toHaveLength(7);
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {
