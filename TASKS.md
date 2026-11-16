@@ -42,11 +42,11 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M0-11a | Atomic database backup/restore | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11a-key-free-backup-service | #134 | M0-00c, M0-04 | Merged as `04daefb`; local checks, PR quality, and post-merge main CI passed |
 | M0-11b | Versioned backup IPC, file operations, and log path | Service | GitHub Copilot (Lead) | Done | Master01X/M0-11b-backup-ipc-log-path | #135 | M0-11a, M0-05 | Merged as `0be2d2a`; PR and post-merge Windows CI passed |
 | M0-11c | Settings backup/import controls | UI | GitHub Copilot (Lead) | Done | Master01X/M0-11c-settings-backup-controls | #136 | M0-11b, M0-07a | Merged as `502e33b`; 228 tests and local gates passed; PR quality and post-merge Windows CI passed |
-| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | In Progress | Master01X/m0-12d-safe-demo-diagnostics | #123, #125, #140, #150, #152, #153 | M0-02, M0-04, M0-05, M0-06, M0-11, X-03 | M0-12c coverage merged as PR #172 (`f0d9ac1`) with Windows and post-merge CI green. Safe demo-output hardening and the post-fix real-key demo/audit remain pending; include Cline's registered `err.txt` and `out.txt` paths without opening, printing, copying, or modifying their contents. Record only safe statuses, categories, and response-shape metadata; M0 remains blocked until every check passes. |
+| M0-12 | Local opt-in real-key demo runner | Service | GitHub Copilot (Lead) | Done | fix/m0-real-demo-completion | #123, #125, #140, #150, #152, #153, #172, #175, #176 | M0-02, M0-04, M0-05, M0-06, M0-11, X-03 | Authorized real-key demo and exposure audit passed; final code merged as `2c7d0e0` with PR and post-merge main CI green. Report: `docs/audits/m0-real-key-demo.md`. |
 | M0-12b | Safe key-test diagnostics in Settings | Shared + UI | GitHub Copilot (Lead) | Done | fix/m0-key-diagnostic-ui | #154 | M0-06, M0-07a | Merged as `4e61625`; 258 tests and all local checks passed; PR quality and post-merge Windows CI run `43704131854` passed. |
 | M0-12c | Complete exposure-audit coverage | Service | GitHub Copilot (Lead) | Done | fix/m0-12c-exposure-audit | #172 | M0-12, X-03 | Merged as `f0d9ac1`; canonicalizes Windows paths to match Git's 8.3 expansion; synthetic scanner coverage, PR quality, and post-merge Windows CI passed. |
-| M0-12d | Safe real-demo output and diagnostics | Service | GitHub Copilot (Lead) | In Progress | Master01X/m0-12d-safe-demo-diagnostics | | M0-12, M0-12c | Remove key fragments, host/path/model, provider content previews, and untrusted provider fields from console output and persisted diagnostics; retain only fixed statuses/categories and sanitized response-shape metadata. |
-| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Blocked | | #110 | all M0 | Formal demo failed and exposure audit remains inconclusive. Owner manually passed Tutor key save, connection, and response; Scorer and full-demo checks remain pending. See `docs/audits/m0-real-key-demo.md`, `docs/handoff/LEAD.md`, and `docs/gates/m0-foundations.md`. |
+| M0-12d | Safe real-demo output and diagnostics | Service | GitHub Copilot (Lead) | Done | Master01X/m0-12d-safe-demo-diagnostics | #175, #176 | M0-12, M0-12c | Safe output/diagnostic hardening and final real-demo fixes merged; PR checks and post-merge main CI passed. |
+| M0-GATE | Milestone gate + tag `m0-foundations` | Lead | Lead + Owner | Done | | #176 | all M0 | M0 gate cleared by Owner's delegation, demo run by agents. Authorized demo and exposure audit passed; main CI run `43864984820` passed. Full safe results: `docs/audits/m0-real-key-demo.md`. |
 
 ## Cross-cutting hardening
 | ID | Title | Lane | Owner | State | Branch | PR | Depends | Notes |
@@ -65,7 +65,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | X-13 | Workspace screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Workspace/Home route after X-12; reuse the shared frame and compare against the selected prototype |
 | X-14 | Curriculum screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Curriculum route after X-12; reuse the shared frame and compare against the selected prototype |
 | X-15 | Tools/Scorer screen prototype parity | UI | Unassigned | Backlog | | | X-12 | One PR for the existing Tools/Scorer route after X-12; preserve scorer behavior and compare against the selected prototype |
-| X-05 | Document run, test, build, and package steps | Docs | GitHub Copilot (Lead) | In Review | Master01X/x05-run-test-build-guide | #171 | none | Claimed 2026-11-16 12:24 +08:00; commit `7472b90`; quality check pending. Brief: `tasks/X-05-run-test-build-guide.md` |
+| X-05 | Document run, test, build, and package steps | Docs | GitHub Copilot (Lead) | Done | Master01X/x05-run-test-build-guide | #171 | none | Merged as `71030d7`; PR quality and post-merge main CI run `43810419729` passed. Brief: `tasks/X-05-run-test-build-guide.md` |
 | X-06 | Inventory planned tool-screen states | Docs | Unassigned | Ready | | | none | Brief: `tasks/X-06-tool-screen-inventory.md`; compare the build plan with current routes and record real, locked, or missing states without adding scope |
 | X-07 | Audit keyboard and mouse accessibility | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-07-accessibility-audit.md`; inspect merged M0 surfaces and report evidence/follow-ups without overlapping active UI implementation |
 | X-08 | Verify first-run, Settings, and keyless flows | UI/QA | Unassigned | Ready | | | none | Brief: `tasks/X-08-keyless-flow-verification.md`; use existing fake-only paths and report reproducible results; no real keys or network |
@@ -74,7 +74,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 ## Milestone M1: Lesson Engine (Week 1 sample)
 | ID | Title | Lane | Owner | State | Depends |
 |---|---|---|---|---|---|
-| M1-00 | Lesson/rubric/submission contracts | Shared | Lead | Backlog | M0 gate |
+| M1-00 | Lesson/rubric/submission contracts | Shared | GitHub Copilot (Lead) | In Progress | M0 gate |
 | M1-01 | Content pipeline + Week 1 importer | Service | OpenCode | Backlog | M1-00 |
 | M1-02 | Markdown renderer + sanitizer | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M0-03 |
 | M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-00, M1-02 |

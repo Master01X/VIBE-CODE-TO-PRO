@@ -1,14 +1,15 @@
 # M0 Foundations Owner Gate
 
-**Status:** Prepared, not run. M0-11, X-03, and M0-12 are merged and green; the source exposure review found no vulnerabilities. The runtime demo attempt was blocked because keys were unavailable to the script. The gate remains blocked until the authorized demo passes.
+**Status:** **Cleared** — the authorized real-key demo and exposure audit passed on 2026-11-16. Final implementation PR #176 merged as `2c7d0e0`; PR checks and post-merge main CI run `43864984820` passed. Clearance authority: Owner's delegation.
 
-## Current blockers
+## Gate result
 
-- The M0-07 Settings, Tutor, Scorer, and keyless/error UI flows are merged to `main`; the former placeholder-UI blocker is cleared.
-- M0-00c and all three M0-11 slices (#134–#136), including the documented log path, are merged with passing CI.
-- X-03 is merged as #138 and post-merge CI passed. X-09's read-only source review found no vulnerabilities in reviewed M0/X-03 code; it did not inspect environment files, actual keys, Git history, or provider traffic.
-- M0-12 runtime exposure comparison and Electron launcher merged as PR #140; PR CI and post-merge main CI passed. The authorized demo returned `Demo blocked: keys not available`; the environment file was not accessed. Retry when the configured path is available. This checklist has not been executed.
-- M0-12c closes the audit coverage gap for environment files, `node_modules`, the staged index, and reachable history, and adds NVIDIA token-shape detection. Its synthetic checks pass; the authorized demo and this checklist remain pending.
+- All M0 prerequisites, including M0-00c, M0-11, X-03, and the M0-12 runner/audit, are merged with green checks.
+- Tutor and Scorer keys were saved and connected; model catalogs matched; Tutor streaming, refusal, and cancellation passed.
+- Poor, average, and excellent synthetic Scorer submissions produced ordered, contract-valid results with computed totals/verdicts. Prompt-injection content was treated as submission data.
+- Usage accounting, caps, `usage_limit_reached`, bad-key handling, rate-limit/offline recovery, and pending-score recovery passed.
+- The integrated exposure audit passed with category `clean`. It scanned the current worktree, registered worktrees (including Cline's log worktree), Git history, export, app databases/state/vault, and logs. Cline's log files were scanned without opening, printing, copying, or modifying their contents.
+- Safe final evidence is recorded in [`../audits/m0-real-key-demo.md`](../audits/m0-real-key-demo.md). No credential values or provider response bodies are recorded.
 
 ## Preconditions
 
@@ -45,7 +46,6 @@
 
 ## Overall result
 
-- **Pass:** Every precondition is met; all steps pass; keys remain masked and absent from logs/export; the agent-run result is recorded. The Owner's prior delegation supplies gate authority.
-- **Fail/blocked:** Any step fails, any prerequisite is missing, or any secret is exposed. Stop the demo, remove/revoke affected keys if appropriate, record only a safe failure summary, and keep M1 blocked.
+- **Pass:** Every precondition and demo step passed; keys remained masked and the exposure audit was clean. **M0 gate cleared by Owner's delegation, demo run by agents.** M1-00 is now in progress.
 
-This is a checklist only. No real key, provider request, or demo has been run by the build team.
+The demo used only the approved local runner. The key file was not opened, printed, copied, searched, or recorded by the build team.
