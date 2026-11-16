@@ -12,6 +12,7 @@ import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
   saveSettingsPreferences,
+  stepNumberInputValue,
   updateSettingsPreferences,
   type SettingsPreferencesApi,
 } from './settings-preferences.js';
@@ -63,6 +64,14 @@ const createApi = () =>
   }) satisfies SettingsPreferencesApi;
 
 describe('settings preferences', () => {
+  it('steps numeric values with bounds for mouse-wheel input', () => {
+    expect(stepNumberInputValue('10', 1, 0, null, 'increment')).toBe('11');
+    expect(stepNumberInputValue('10', 1, 0, null, 'decrement')).toBe('9');
+    expect(stepNumberInputValue('0', 1, 0, null, 'decrement')).toBeNull();
+    expect(stepNumberInputValue('', 1, 0, null, 'decrement')).toBeNull();
+    expect(stepNumberInputValue('99', 1, 0, 100, 'increment')).toBe('100');
+  });
+
   it('displays independent usage and configured unlimited caps for a role', () => {
     const unlimitedSettings: AiSettings = {
       ...settings,
