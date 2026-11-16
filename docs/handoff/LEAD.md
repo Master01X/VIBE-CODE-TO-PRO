@@ -26,19 +26,21 @@
 - **M1-00b:** additive source-backed lesson catalog schemas and
   `lessons:list`/`lessons:get` IPC contracts are implemented on
   `feat/M1-00b-lesson-catalog-contracts`. Local lint, typecheck, 282 tests,
-  build, and Secretlint passed. The version-3 IPC envelope is unchanged.
+  build, and Secretlint passed. PR #181 is open and CI is running; the
+  version-3 IPC envelope is unchanged.
 - **Open M1 PRs:** #178 (Tutor service) and #179 (Scorer service) are open with
   green CI checks. Independent review and the required Owner glance remain
   pending; neither was merged.
 - **Preserved changes:** no unrelated worktree or dirty files were modified;
   other existing worktrees remain untouched.
-- **In progress:** Copilot (Lead) is finishing M1-00b review preparation;
-  M1-01 implementation has not started.
-- **Next five, in priority order:** (1) open/review M1-00b contract PR;
-  (2) build the Week 1 content pipeline/importer (M1-01) on its contract;
-  (3) implement the Markdown renderer/sanitizer (M1-02); (4) build the lesson
-  player (M1-03); (5) complete review and integration of Tutor/Scorer PRs
-  #178/#179 without bypassing the independent-review and Owner-glance gates.
+- **In progress:** M1-00b is in review on PR #181; M1-01 implementation has
+  not started.
+- **Next five, in priority order:** (1) complete required review and checks for
+  M1-00b PR #181; (2) build the Week 1 content pipeline/importer (M1-01) on
+  its contract; (3) implement the Markdown renderer/sanitizer (M1-02);
+  (4) build the lesson player (M1-03); (5) complete review and integration of
+  Tutor/Scorer PRs #178/#179 without bypassing the independent-review and
+  Owner-glance gates.
 - **Pending Owner:** revoke or rotate both demo keys after the successful
   demonstration and provide the required glance/review for M1-04a/#178 and
   M1-05a/#179. No key material is included in this note.
@@ -47,7 +49,7 @@
   because existing Markdown omits fields required by the structured schema;
   the change is additive and keeps IPC schema version 3.
 - **Return report:** M0 is complete and main is green. M1-00b implementation
-  and local verification are complete; the contract PR is being prepared.
+  and local verification are complete; PR #181 is open with CI pending.
 
 ## Merged work
 
