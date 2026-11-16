@@ -4,6 +4,8 @@ import {
   LessonProgressEventSchema,
   LessonProgressSchema,
   LessonSubmissionSchema,
+  MarkdownLessonCatalogSchema,
+  MarkdownLessonContentSchema,
   PASS_MARK,
   SubmissionEvidencePacketSchema,
   XpAwardEventSchema,
@@ -73,6 +75,56 @@ const lesson: LessonContent = {
 };
 
 describe('M1 lesson and learning-record contracts', () => {
+  it('accepts source-backed lessons without fabricated metadata and rejects malformed content', () => {
+    const markdown = ['  indented code', 'line break  ', ''].join('\n');
+    const sourceLesson = {
+      id: 'week-1-day-1',
+      week: 1,
+      day: 1,
+      title: 'How AI coding tools work',
+      estimatedMinutes: 90,
+      learningObjectives: [],
+      sections: [
+        {
+          id: 'intro',
+          kind: 'lesson',
+          title: 'A practical model',
+          markdown,
+        },
+      ],
+    };
+
+    expect(MarkdownLessonContentSchema.parse(sourceLesson)).toEqual(sourceLesson);
+    expect(MarkdownLessonContentSchema.parse(sourceLesson).sections[0]?.markdown).toBe(markdown);
+    expect(
+      MarkdownLessonContentSchema.safeParse({
+        ...sourceLesson,
+        sections: [sourceLesson.sections[0], sourceLesson.sections[0]],
+      }).success,
+    ).toBe(false);
+    expect(
+      MarkdownLessonContentSchema.safeParse({ ...sourceLesson, unknownField: true }).success,
+    ).toBe(false);
+  });
+
+  it('requires unique lesson IDs and week/day positions in the Markdown catalog', () => {
+    const lesson = {
+      id: 'week-1-day-1',
+      week: 1,
+      day: 1,
+      title: 'How AI coding tools work',
+      estimatedMinutes: 90,
+      learningObjectives: [],
+    };
+
+    expect(MarkdownLessonCatalogSchema.safeParse([lesson]).success).toBe(true);
+    expect(MarkdownLessonCatalogSchema.safeParse([lesson, lesson]).success).toBe(false);
+    expect(
+      MarkdownLessonCatalogSchema.safeParse([lesson, { ...lesson, id: 'week-1-day-2', day: 1 }])
+        .success,
+    ).toBe(false);
+  });
+
   it('accepts a complete lesson and keeps the tab set aligned with its content', () => {
     expect(LessonContentSchema.parse(lesson)).toEqual(lesson);
     expect(

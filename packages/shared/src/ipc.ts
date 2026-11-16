@@ -7,6 +7,7 @@ import {
   SlugSchema,
 } from './common.js';
 import { PublicRubricSchema, type PublicRubric } from './lesson.js';
+import { MarkdownLessonCatalogSchema, MarkdownLessonContentSchema } from './lesson-content.js';
 import { createScoreSchemaForRubric } from './score.js';
 import {
   TutorCancelRequestSchema,
@@ -241,6 +242,8 @@ const TutorSendEnvelopeSchema = VersionedRequestSchema(TutorSendRequestSchema);
 const TutorCancelEnvelopeSchema = VersionedRequestSchema(TutorCancelRequestSchema);
 const ScorerSubmitEnvelopeSchema = VersionedRequestSchema(ScorerSubmitRequestSchema);
 const UsageGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonsListRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonGetRequestSchema = VersionedRequestSchema(z.object({ lessonId: SlugSchema }).strict());
 const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupExportResponseSchema = VersionedRequestSchema(
@@ -325,6 +328,18 @@ export const IpcContracts = {
   'usage:get': {
     request: UsageGetRequestSchema,
     response: staticResponse(VersionedRequestSchema(UsageMeterSchema)),
+  },
+  'lessons:list': {
+    request: LessonsListRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ lessons: MarkdownLessonCatalogSchema }).strict()),
+    ),
+  },
+  'lessons:get': {
+    request: LessonGetRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ lesson: MarkdownLessonContentSchema.nullable() }).strict()),
+    ),
   },
 } as const;
 

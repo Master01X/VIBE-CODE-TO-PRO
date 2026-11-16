@@ -1,17 +1,17 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M0 gate cleared; M1-00 started)
+**Updated:** 2026-11-16 (M1-00b contracts implemented and verified)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `docs/m0-gate-clearance-20261116`, based on main `2c7d0e0`
+**Coordinator worktree:** `feat/M1-00b-lesson-catalog-contracts`, based on main `7daa18b`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Current status — 2026-11-16
 
-- **Main:** `2c7d0e0` includes M0-12 PR #176. Its PR quality check and
-  post-merge main CI run `43864984820` passed. X-05 run/test/build guide PR #171
-  is merged as `71030d7`; its post-merge CI passed.
+- **Main:** `7daa18b` includes the M0 gate report PR #180; post-merge CI run
+  `43875246715` passed. X-05 run/test/build guide PR #171 is merged as
+  `71030d7`.
 - **M0 gate:** cleared by Owner's delegation, demo run by agents. Tutor and
   Scorer connections, all scoring/refusal/recovery/usage scenarios, and the
   integrated exposure audit passed. Safe results are in
@@ -22,23 +22,34 @@
   (including Cline's log worktree), Git history, export, app databases,
   state/vault files, and logs. Cline's logs were scanned without opening,
   printing, copying, or changing their contents.
-- **M1-00:** lesson/rubric/submission contracts are the first task in the
-  post-gate board order and are now in progress. No later M1 task is being
-  integrated ahead of M1-00.
+- **M1-00:** structured lesson/rubric/submission contracts are complete.
+- **M1-00b:** additive source-backed lesson catalog schemas and
+  `lessons:list`/`lessons:get` IPC contracts are implemented on
+  `feat/M1-00b-lesson-catalog-contracts`. Local lint, typecheck, 282 tests,
+  build, and Secretlint passed. PR #181 is open and CI is running; the
+  version-3 IPC envelope is unchanged.
+- **Open M1 PRs:** #178 (Tutor service) and #179 (Scorer service) are open with
+  green CI checks. Independent review and the required Owner glance remain
+  pending; neither was merged.
 - **Preserved changes:** no unrelated worktree or dirty files were modified;
   other existing worktrees remain untouched.
-- **Next five, in priority order:** (1) finish and validate M1-00 contracts;
-  (2) build the Week 1 content pipeline/importer (M1-01); (3) implement the
-  Markdown renderer/sanitizer (M1-02); (4) build the lesson player (M1-03);
-  (5) wire the Tutor service (M1-04a), following the task board dependencies.
+- **In progress:** M1-00b is in review on PR #181; M1-01 implementation has
+  not started.
+- **Next five, in priority order:** (1) complete required review and checks for
+  M1-00b PR #181; (2) build the Week 1 content pipeline/importer (M1-01) on
+  its contract; (3) implement the Markdown renderer/sanitizer (M1-02);
+  (4) build the lesson player (M1-03); (5) complete review and integration of
+  Tutor/Scorer PRs #178/#179 without bypassing the independent-review and
+  Owner-glance gates.
 - **Pending Owner:** revoke or rotate both demo keys after the successful
-  demonstration. No key material is included in this note.
-- **Decision log:** M0 gate cleared only after PR #176 merged and post-merge
-  CI passed. The successful authorized demo is recorded as
-  “M0 gate cleared by Owner's delegation, demo run by agents.” M1 work begins
-  with M1-00 as ordered on the task board; no product scope was added.
-- **Return report:** M0 is complete and main is green. The real-key demo and
-  exposure audit passed; M1-00 is the only active implementation task.
+  demonstration and provide the required glance/review for M1-04a/#178 and
+  M1-05a/#179. No key material is included in this note.
+- **Decision log:** M0 gate is cleared and documented after the authorized
+  demo and exposure audit passed. M1-00b uses separate source-backed schemas
+  because existing Markdown omits fields required by the structured schema;
+  the change is additive and keeps IPC schema version 3.
+- **Return report:** M0 is complete and main is green. M1-00b implementation
+  and local verification are complete; PR #181 is open with CI pending.
 
 ## Merged work
 

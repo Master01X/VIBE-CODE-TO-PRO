@@ -587,4 +587,32 @@ describe('shared contracts', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('exposes strict source-backed lesson catalog and lookup IPC contracts', () => {
+    const listRequest = validateIpcRequest('lessons:list', envelope({}));
+    expect(validateIpcResponse('lessons:list', listRequest, envelope({ lessons: [] }))).toEqual(
+      envelope({ lessons: [] }),
+    );
+    expect(() => validateIpcRequest('lessons:list', envelope({ unexpected: true }))).toThrow();
+    expect(() =>
+      validateIpcResponse('lessons:list', listRequest, envelope({ lessons: [], unexpected: true })),
+    ).toThrow();
+
+    const getRequest = validateIpcRequest('lessons:get', envelope({ lessonId: 'week-1-day-7' }));
+    expect(validateIpcResponse('lessons:get', getRequest, envelope({ lesson: null }))).toEqual(
+      envelope({ lesson: null }),
+    );
+    expect(() =>
+      validateIpcRequest('lessons:get', envelope({ lessonId: 'Week 1 Day 7' })),
+    ).toThrow();
+    expect(() =>
+      validateIpcResponse('lessons:list', listRequest, envelope({ lessons: [{ id: 'bad' }] })),
+    ).toThrow();
+    expect(() =>
+      validateIpcResponse('lessons:get', getRequest, envelope({ lesson: { id: 'bad' } })),
+    ).toThrow();
+    expect(() =>
+      validateIpcResponse('lessons:get', getRequest, envelope({ lesson: null, unexpected: true })),
+    ).toThrow();
+  });
 });

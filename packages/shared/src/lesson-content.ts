@@ -114,6 +114,110 @@ export const LessonContentSchema = LessonSchema.extend({
     }
   });
 
+const SourceMarkdownSchema = z.string().max(50_000);
+
+export const MarkdownLessonSectionSchema = z
+  .object({
+    id: SlugSchema,
+    kind: z.enum(['lesson', 'practice', 'quiz', 'notes']),
+    title: NonEmptyTextSchema,
+    markdown: SourceMarkdownSchema,
+  })
+  .strict();
+
+export const MarkdownLessonQuizQuestionSchema = z
+  .object({
+    id: SlugSchema,
+    prompt: NonEmptyTextSchema,
+    modelAnswer: NonEmptyTextSchema,
+  })
+  .strict();
+
+export const MarkdownLessonDoneWhenItemSchema = z
+  .object({
+    id: SlugSchema,
+    label: NonEmptyTextSchema,
+  })
+  .strict();
+
+export const MarkdownLessonContentSchema = z
+  .object({
+    id: SlugSchema,
+    week: z.number().int().positive(),
+    day: z.number().int().positive(),
+    title: NonEmptyTextSchema,
+    estimatedMinutes: z.number().int().positive(),
+    learningObjectives: z.array(NonEmptyTextSchema).max(20),
+    sections: z.array(MarkdownLessonSectionSchema).min(1).max(40),
+    introMarkdown: SourceMarkdownSchema.optional(),
+    nextLesson: NonEmptyTextSchema.optional(),
+    keyIdea: NonEmptyTextSchema.optional(),
+    doneWhen: z.array(MarkdownLessonDoneWhenItemSchema).length(4).optional(),
+    microChallenge: NonEmptyTextSchema.optional(),
+    hint: NonEmptyTextSchema.optional(),
+    quizQuestions: z.array(MarkdownLessonQuizQuestionSchema).min(1).max(30).optional(),
+  })
+  .strict()
+  .superRefine((lesson, context) => {
+    const sectionIds = lesson.sections.map((section) => section.id);
+    if (new Set(sectionIds).size !== sectionIds.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Lesson section IDs must be unique.',
+        path: ['sections'],
+      });
+    }
+
+    for (const [field, items] of [
+      ['doneWhen', lesson.doneWhen],
+      ['quizQuestions', lesson.quizQuestions],
+    ] as const) {
+      if (!items) continue;
+      const ids = items.map((item) => item.id);
+      if (new Set(ids).size !== ids.length) {
+        context.addIssue({
+          code: 'custom',
+          message: `${field} IDs must be unique.`,
+          path: [field],
+        });
+      }
+    }
+  });
+
+export const MarkdownLessonCatalogEntrySchema = z
+  .object({
+    id: SlugSchema,
+    week: z.number().int().positive(),
+    day: z.number().int().positive(),
+    title: NonEmptyTextSchema,
+    estimatedMinutes: z.number().int().positive(),
+    learningObjectives: z.array(NonEmptyTextSchema).max(20),
+  })
+  .strict();
+
+export const MarkdownLessonCatalogSchema = z
+  .array(MarkdownLessonCatalogEntrySchema)
+  .max(500)
+  .superRefine((lessons, context) => {
+    const ids = lessons.map((lesson) => lesson.id);
+    if (new Set(ids).size !== ids.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Lesson IDs must be unique in the catalog.',
+        path: [],
+      });
+    }
+
+    const positions = lessons.map((lesson) => `${lesson.week}:${lesson.day}`);
+    if (new Set(positions).size !== positions.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Week/day positions must be unique in the catalog.',
+        path: [],
+      });
+    }
+  });
+
 export type LessonTabId = z.infer<typeof LessonTabIdSchema>;
 export type LessonBrief = z.infer<typeof LessonBriefSchema>;
 export type LessonStep = z.infer<typeof LessonStepSchema>;
@@ -122,3 +226,9 @@ export type LessonQuizQuestion = z.infer<typeof LessonQuizQuestionSchema>;
 export type LessonQuiz = z.infer<typeof LessonQuizSchema>;
 export type LessonNotes = z.infer<typeof LessonNotesSchema>;
 export type LessonContent = z.infer<typeof LessonContentSchema>;
+export type MarkdownLessonSection = z.infer<typeof MarkdownLessonSectionSchema>;
+export type MarkdownLessonQuizQuestion = z.infer<typeof MarkdownLessonQuizQuestionSchema>;
+export type MarkdownLessonDoneWhenItem = z.infer<typeof MarkdownLessonDoneWhenItemSchema>;
+export type MarkdownLessonContent = z.infer<typeof MarkdownLessonContentSchema>;
+export type MarkdownLessonCatalogEntry = z.infer<typeof MarkdownLessonCatalogEntrySchema>;
+export type MarkdownLessonCatalog = z.infer<typeof MarkdownLessonCatalogSchema>;
