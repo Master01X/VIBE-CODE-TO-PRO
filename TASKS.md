@@ -78,7 +78,7 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M1-01 | Content pipeline + Week 1 importer | Service | OpenCode | Backlog | M1-00 |
 | M1-02 | Markdown renderer + sanitizer | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M0-03 |
 | M1-03 | Lesson player UI (steps, tabs, Brief) | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-00, M1-02 |
-| M1-04a | Tutor service | Service | GitHub Copilot (direct per user instruction) | In Progress | M0-06 |
+| M1-04a | Tutor service | Service | GitHub Copilot (direct per user instruction) | In Review | M0-06 |
 | M1-04b | Tutor panel UI | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-04a |
 | M1-05a | Submit + score service | Service | GitHub Copilot (Lead, post-gate) | Blocked | M1-00, M0-06 |
 | M1-05b | Score UI | UI | GitHub Copilot (Lead, post-gate) | Blocked | M1-05a |
