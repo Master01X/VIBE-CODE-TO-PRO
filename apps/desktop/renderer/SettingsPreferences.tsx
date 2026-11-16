@@ -19,7 +19,14 @@ import {
 const roleLabels: Record<AiRole, string> = { tutor: 'Tutor', scorer: 'Scorer' };
 const settingsRoles = ['tutor', 'scorer'] as const;
 
-const formatCap = (cap: number | null): string => (cap === null ? 'Unlimited' : String(cap));
+const formatCap = (cap: number | null): string =>
+  cap === null ? 'Unlimited' : cap.toLocaleString();
+
+export const getUsageProgressPercent = (current: number, limit: number | null): number => {
+  if (limit === null) return 0;
+  if (limit <= 0) return current > 0 ? 100 : 0;
+  return Math.min(100, Math.max(0, (current / limit) * 100));
+};
 
 const handleNumberInputWheel = (
   event: WheelEvent<HTMLInputElement>,
@@ -75,6 +82,75 @@ const RoleUsageMetrics = ({
     </p>
   </>
 );
+
+interface UsageLimitRowProps {
+  readonly role: AiRole;
+  readonly label: string;
+  readonly inputId: string;
+  readonly currentValue: number;
+  readonly limit: number | null;
+  readonly inputValue: string;
+  readonly min: number;
+  readonly step: number;
+  readonly disabled: boolean;
+  readonly onChange: (value: string) => void;
+}
+
+const UsageLimitRow = ({
+  role,
+  label,
+  inputId,
+  currentValue,
+  limit,
+  inputValue,
+  min,
+  step,
+  disabled,
+  onChange,
+}: UsageLimitRowProps) => {
+  const progress = getUsageProgressPercent(currentValue, limit);
+
+  return (
+    <div className="settings-usage-row">
+      <div className="settings-usage-row-data">
+        <div className="settings-usage-row-heading">
+          <span>{label}</span>
+          <span className="settings-usage-value">
+            {currentValue.toLocaleString()} / {formatCap(limit)}
+          </span>
+        </div>
+        <div
+          className="settings-usage-track"
+          role="progressbar"
+          aria-label={`${roleLabels[role]} ${label.toLowerCase()}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-valuetext={`${currentValue.toLocaleString()} of ${formatCap(limit)}`}
+        >
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+      <label className="settings-usage-limit" htmlFor={inputId}>
+        <span>Limit</span>
+        <input
+          id={inputId}
+          className="in"
+          aria-label={`${roleLabels[role]} ${label.toLowerCase()} limit`}
+          type="number"
+          min={min}
+          step={step}
+          value={inputValue}
+          placeholder={limit === null ? 'Unlimited' : undefined}
+          onChange={(event) => onChange(event.currentTarget.value)}
+          onWheel={(event) => handleNumberInputWheel(event, onChange)}
+          disabled={disabled}
+          required={min > 0}
+        />
+      </label>
+    </div>
+  );
+};
 
 interface RoleDraft {
   readonly modelId: string;
@@ -649,121 +725,106 @@ export const SettingsPreferences = ({
             <section className="pn">
               <div className="ph">
                 <span>Usage and limits</span>
-                <span className="tag">{usage.date}</span>
+                <span className="tag">Today, {usage.date}</span>
               </div>
               <div className="pb">
                 <div className="settings-usage-roles">
-                  {settingsRoles.map((role) => (
-                    <form
-                      className="settings-preferences-form"
-                      key={role}
-                      onSubmit={(event) => submit(role, event)}
-                      onBlur={(event) => saveOnBlur(role, event)}
-                    >
-                      <div className="r">
-                        <b>{roleLabels[role]}</b>
-                        <span className="sp" />
-                        {drafts[role].saveMessage !== null && (
-                          <span className="tag ok" role="status" aria-live="polite">
-                            {drafts[role].saveMessage}
+                  {settingsRoles.map((role) => {
+                    const roleUsage = usage.byRole[role];
+                    const roleLimits = settings.usageLimits[role];
+                    const roleDraft = drafts[role];
+                    return (
+                      <form
+                        className="settings-preferences-form settings-usage-role"
+                        key={role}
+                        onSubmit={(event) => submit(role, event)}
+                        onBlur={(event) => saveOnBlur(role, event)}
+                      >
+                        <div className="settings-usage-role-heading">
+                          <span className={`settings-usage-dot ${role}`} aria-hidden="true" />
+                          <b>{roleLabels[role]}</b>
+                          <span className="mu">
+                            {role === 'tutor' ? 'Coaching and questions' : 'Submission feedback'}
                           </span>
-                        )}
-                      </div>
-                      <RoleUsageMetrics
-                        role={role}
-                        usage={usage.byRole[role]}
-                        limits={settings.usageLimits[role]}
-                      />
-                      <div className="settings-limit-fields">
-                        <label htmlFor={`${role}-daily-request-cap`} title="Daily request cap">
-                          Reqs/day
-                        </label>
-                        <input
-                          id={`${role}-daily-request-cap`}
-                          className="in"
-                          aria-label="Daily request cap"
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={drafts[role].limits.dailyRequestCap}
-                          placeholder="Unlimited"
-                          onChange={(event) =>
-                            updateLimit(role, 'dailyRequestCap', event.currentTarget.value)
-                          }
-                          onWheel={(event) =>
-                            handleNumberInputWheel(event, (value) =>
-                              updateLimit(role, 'dailyRequestCap', value),
-                            )
-                          }
-                          disabled={saving}
-                        />
-                        <label htmlFor={`${role}-daily-token-cap`} title="Daily token cap">
-                          Tokens/day
-                        </label>
-                        <input
-                          id={`${role}-daily-token-cap`}
-                          className="in"
-                          aria-label="Daily token cap"
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={drafts[role].limits.dailyTokenCap}
-                          placeholder="Unlimited"
-                          onChange={(event) =>
-                            updateLimit(role, 'dailyTokenCap', event.currentTarget.value)
-                          }
-                          onWheel={(event) =>
-                            handleNumberInputWheel(event, (value) =>
-                              updateLimit(role, 'dailyTokenCap', value),
-                            )
-                          }
-                          disabled={saving}
-                        />
-                        <label htmlFor={`${role}-per-minute-limit`} title="Requests per minute">
-                          Reqs/min
-                        </label>
-                        <input
-                          id={`${role}-per-minute-limit`}
-                          className="in"
-                          aria-label="Requests per minute"
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={drafts[role].limits.perMinuteRequestLimit}
-                          onChange={(event) =>
-                            updateLimit(role, 'perMinuteRequestLimit', event.currentTarget.value)
-                          }
-                          onWheel={(event) =>
-                            handleNumberInputWheel(event, (value) =>
-                              updateLimit(role, 'perMinuteRequestLimit', value),
-                            )
-                          }
-                          disabled={saving}
-                          required
-                        />
-                      </div>
-                      {drafts[role].validationError !== null && (
-                        <p className="er sm" role="alert">
-                          {drafts[role].validationError}
+                          {roleDraft.saveMessage !== null && (
+                            <span className="tag ok" role="status" aria-live="polite">
+                              {roleDraft.saveMessage}
+                            </span>
+                          )}
+                        </div>
+                        <div className="settings-usage-rows">
+                          <UsageLimitRow
+                            role={role}
+                            label="Requests per day"
+                            inputId={`${role}-daily-request-cap`}
+                            currentValue={roleUsage.requests}
+                            limit={roleLimits.dailyRequestCap}
+                            inputValue={roleDraft.limits.dailyRequestCap}
+                            min={0}
+                            step={1}
+                            disabled={saving}
+                            onChange={(value) => updateLimit(role, 'dailyRequestCap', value)}
+                          />
+                          <UsageLimitRow
+                            role={role}
+                            label="Tokens per day"
+                            inputId={`${role}-daily-token-cap`}
+                            currentValue={roleUsage.inputTokens + roleUsage.outputTokens}
+                            limit={roleLimits.dailyTokenCap}
+                            inputValue={roleDraft.limits.dailyTokenCap}
+                            min={0}
+                            step={1000}
+                            disabled={saving}
+                            onChange={(value) => updateLimit(role, 'dailyTokenCap', value)}
+                          />
+                          <UsageLimitRow
+                            role={role}
+                            label="Requests per minute"
+                            inputId={`${role}-per-minute-limit`}
+                            currentValue={roleUsage.requestsThisMinute}
+                            limit={roleLimits.perMinuteRequestLimit}
+                            inputValue={roleDraft.limits.perMinuteRequestLimit}
+                            min={1}
+                            step={1}
+                            disabled={saving}
+                            onChange={(value) => updateLimit(role, 'perMinuteRequestLimit', value)}
+                          />
+                        </div>
+                        <p className="mu sm">
+                          Token counts are{' '}
+                          {roleUsage.tokenCountsEstimated
+                            ? 'estimated'
+                            : 'reported by the provider'}
+                          .
                         </p>
-                      )}
-                    </form>
-                  ))}
+                        {roleDraft.validationError !== null && (
+                          <p className="er sm" role="alert">
+                            {roleDraft.validationError}
+                          </p>
+                        )}
+                      </form>
+                    );
+                  })}
                 </div>
-                <div className="r settings-large-request-warning" aria-disabled="true">
-                  <button
-                    className="tg lock"
-                    type="button"
-                    disabled
-                    aria-label="Warn before unusually large requests: Coming later"
-                  />
-                  <span className="sp">Warn before unusually large requests</span>
-                  <span className="tag lock">Coming later</span>
-                </div>
+              </div>
+              <div className="r settings-large-request-warning" aria-disabled="true">
+                <button
+                  className="tg lock"
+                  type="button"
+                  disabled
+                  aria-label="Warn before unusually large requests: Coming later"
+                />
+                <span className="sp">Warn before unusually large requests</span>
+                <span className="tag lock">Coming later</span>
               </div>
             </section>
           )}
         </div>
+        {!loading && !loadError && settings !== null && usage !== null && (
+          <p className="settings-usage-note mu sm">
+            Scroll over a limit field to adjust it; token limits move in steps of 1,000.
+          </p>
+        )}
       </div>
     </>
   );

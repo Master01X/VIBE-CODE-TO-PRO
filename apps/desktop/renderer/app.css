@@ -536,8 +536,16 @@ input[type='checkbox'] {
   }
 }
 @container (max-width:600px) {
-  .settings-usage-roles {
+  .settings-category#settings-usage .settings-usage-roles {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-category#settings-usage .settings-usage-role:first-child {
+    padding: 4px 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ln);
+  }
+  .settings-category#settings-usage .settings-usage-role:last-child {
+    padding: 16px 0 4px;
   }
   .rail {
     display: none;
@@ -939,23 +947,110 @@ input[type='number']::-webkit-outer-spin-button {
 .settings-usage-roles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+.settings-usage-role {
+  align-items: stretch;
+  gap: 16px;
+}
+.settings-usage-role:first-child {
+  padding: 4px 18px 4px 0;
+  border-right: 1px solid var(--ln);
+}
+.settings-usage-role:last-child {
+  padding: 4px 0 4px 18px;
+}
+.settings-usage-role-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.settings-usage-role-heading .tag {
+  margin-left: auto;
+}
+.settings-usage-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+.settings-usage-dot.tutor {
+  background: #7db7ff;
+}
+.settings-usage-dot.scorer {
+  background: var(--ac);
+}
+.settings-usage-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-usage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: end;
   gap: 12px;
+}
+.settings-usage-row-data {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-usage-row-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--mu);
+  font-size: 12px;
+}
+.settings-usage-value {
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.settings-usage-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--p2);
+}
+.settings-usage-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok);
+}
+.settings-usage-limit {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--mu);
+  font-size: 11px;
+}
+.settings-usage-limit .in {
+  min-height: 32px;
+  width: 100%;
+  text-align: right;
+}
+.settings-usage-role > .mu {
+  margin: 0;
+}
+.settings-large-request-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--ln);
+}
+.settings-usage-note {
+  margin: 8px 0 0;
 }
 .settings-usage-roles .settings-preferences-form {
   min-width: 0;
-  gap: 6px;
-}
-.settings-usage-roles .settings-limit-fields {
-  grid-template-columns: minmax(0, 1fr) 84px;
-  gap: 4px 8px;
-  margin-top: 0;
-}
-.settings-usage-roles .settings-limit-fields > label {
-  font-size: 11px;
-  white-space: nowrap;
-}
-.settings-usage-roles .settings-limit-fields .in {
-  min-height: 32px;
 }
 .settings-usage-metrics {
   display: grid;
