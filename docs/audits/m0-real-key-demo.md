@@ -1,8 +1,15 @@
 # M0 real-key demo report
 
-**Date:** 2026-11-15  
+**Current date:** 2026-11-16
+
+**Current base:** `main` at `2c7d0e0`; final PR and post-merge CI passed
+
+**Current result:** **Passed. M0 gate cleared by Owner's delegation, demo run by agents.** See the final authorized demo and audit below; earlier attempts are retained as history.
+
+## Initial failed attempt (2026-11-15)
+
 **Base:** `main` at `875a8a3`; clean frozen install and development build passed  
-**Result:** **Formal demo failed; M0 gate remains blocked. The Owner later passed the Tutor key-save, connection, and response steps manually; see the follow-up below.**
+**Result:** This initial attempt failed; it was superseded by the passing final run below.
 
 The Owner-provided demo path was passed only to the approved local demo runner.
 The runner loaded both required values and the app's key-setting path returned
@@ -124,3 +131,31 @@ tests cover exact-value detection, environment files, `node_modules`,
 staged-index content, reachable history, and the NVIDIA token shape. This change
 does not run the demo, does not read the designated Owner key file or Cline's
 logs, and does not change the M0 gate result.
+
+## Final authorized demo and exposure audit (2026-11-16)
+
+**Result:** **Passed. M0 gate cleared by Owner's delegation, demo run by agents.**
+The final implementation merged in PR #176 as `2c7d0e0`; PR quality and
+post-merge main CI run `43864984820` passed.
+
+| Demo check                                               | Result | Safe evidence                                                                                               |
+| -------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| Tutor and Scorer key save/connection                     | Pass   | Both roles connected; only masked status was recorded.                                                      |
+| Model catalogs                                           | Pass   | Both configured models matched their role catalogs.                                                         |
+| Tutor streaming, deliverable refusal, cancellation       | Pass   | All Tutor scenarios completed their expected checks.                                                        |
+| Poor/average/excellent Scorer calibration                | Pass   | Synthetic scores were ordered as expected; contract validation, computed totals, and verdict checks passed. |
+| Prompt-injection answer                                  | Pass   | Scoring instructions inside the answer were treated as data.                                                |
+| Usage accounting, caps, and `usage_limit_reached`        | Pass   | Role-specific usage and lowered-cap checks passed.                                                          |
+| Bad-key, offline, rate-limit, and pending-score recovery | Pass   | Safe failure states and later scoring of pending submissions passed.                                        |
+| Exposure audit                                           | Pass   | `category=clean`; no credential exposure was found in the audited sources.                                  |
+
+The audit compared both supplied credentials in memory against the current
+working tree, registered worktrees, Git history, generated export, app databases,
+state/vault files, and logs. The registered Cline log worktree was included;
+its log files were not opened, printed, copied, or modified. The designated
+credential file was read only by the approved demo runner and was excluded from
+the exposure scan. No credential values, provider response bodies, or
+secret-bearing diagnostics are recorded here.
+
+Local validation passed: secret scan, lint/format, typecheck, 275 tests, and
+production build. The PR checks and post-merge main CI also passed.

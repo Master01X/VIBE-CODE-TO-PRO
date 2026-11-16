@@ -1,60 +1,44 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M0-12d diagnostics hardening; M0 gate still blocked)
+**Updated:** 2026-11-16 (M0 gate cleared; M1-00 started)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `m0-12d-safe-demo-diagnostics`, based on main `be55795`
+**Coordinator worktree:** `docs/m0-gate-clearance-20261116`, based on main `2c7d0e0`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Current status — 2026-11-16
 
-- **Main:** `be55795`; PR #171's quality and post-merge Windows CI run
-  `43810419729` passed. M0-12c merged as PR #172 and its post-merge main CI
-  run `43827517450` passed. Handoff PR #174 merged as `be55795`; its PR quality
-  passed and post-merge main CI run `43833925374` passed. No M1 work may merge
-  before M0 passes.
-- **M0-12c:** the exposure scanner and Windows short-path regression fix are
-  merged. Git expanded an 8.3 path returned by `rev-parse` while Node retained
-  the alias, causing the exact environment-file exclusion to fail closed. The
-  scanner now canonicalizes source roots and the designated file before exact
-  comparison. The full runtime exposure audit and real-key demo have not run.
-- **M0-12d:** output/diagnostic hardening is on
-  `Master01X/m0-12d-safe-demo-diagnostics`, rebased onto `be55795` at `306281c`.
-  The Lead added a strict finish-reason allowlist, a synthetic provider-text
-  regression, and the M0-12d task-board row. Full tests, typecheck, lint,
-  build, and Secretlint pass locally; the PR is not open yet.
-- **Other work in progress:** Cline is assigned the fake-only, read-only X-08
-  keyless-flow check in `x08-keyless-flow-verification`. Service/scripts work
-  remains with OpenCode; UI/QA remains with Cline.
-- **Exposure scope:** the runtime scanner now covers tracked, untracked,
-  ignored, nested, `.env*`, `node_modules`, staged-index, and reachable-history
-  sources, plus exact supplied values and the long NVIDIA-token shape. The
-  designated key file and Cline logs have not been opened; the live audit
-  remains pending.
-- **Preserved changes:** the dirty D checkout remains untouched by the Lead.
-  Secretlint previously reported three `PostgreSQLConnection` findings in two
-  untracked Week 9 lesson files; preserve them and resolve them on a separate
-  task branch without printing their contents.
-- **Next five, in priority order:** (1) open, review, and merge M0-12d only
-  after all checks pass; (2) run the complete authorized real-key demo and
-  exposure audit over the required sources; (3) preserve, scan, and resolve
-  dirty-worktree findings without discarding changes; (4) update the demo report,
-  task board, and gate status with safe results; (5) start M1-00 in board order
-  only after every gate step passes.
-- **Pending Owner:** after a successful demo, revoke or rotate both demo keys.
-  No Owner response is required to continue.
-- **Decision log:** use exact worktree identities because selecting
-  `current` initially resolved to the D folder workspace; the misrouted attempt
-  stopped without code changes or access to the key file/Cline logs. Fix the
-  Windows exclusion by canonicalizing paths after a synthetic short-path
-  regression reproduced the fail-closed `working_tree` result. Restrict
-  provider-controlled finish reasons to a fixed allowlist in persisted
-  diagnostics. Keep service/scripts work in the lead lane and UI/QA work with
-  Cline per `AGENTS.md`.
-- **Return report:** M0 is not cleared; no post-fix real-key demo has run. The
-  M0-12c code is merged and green; M0-12d remains under
-  review, the runtime exposure audit is outstanding, and M1 remains blocked.
+- **Main:** `2c7d0e0` includes M0-12 PR #176. Its PR quality check and
+  post-merge main CI run `43864984820` passed. X-05 run/test/build guide PR #171
+  is merged as `71030d7`; its post-merge CI passed.
+- **M0 gate:** cleared by Owner's delegation, demo run by agents. Tutor and
+  Scorer connections, all scoring/refusal/recovery/usage scenarios, and the
+  integrated exposure audit passed. Safe results are in
+  `docs/audits/m0-real-key-demo.md`; no key values or provider bodies are
+  recorded.
+- **Security/exposure:** Secretlint passed. The final audit passed
+  `category=clean` across the active working tree, registered worktrees
+  (including Cline's log worktree), Git history, export, app databases,
+  state/vault files, and logs. Cline's logs were scanned without opening,
+  printing, copying, or changing their contents.
+- **M1-00:** lesson/rubric/submission contracts are the first task in the
+  post-gate board order and are now in progress. No later M1 task is being
+  integrated ahead of M1-00.
+- **Preserved changes:** no unrelated worktree or dirty files were modified;
+  other existing worktrees remain untouched.
+- **Next five, in priority order:** (1) finish and validate M1-00 contracts;
+  (2) build the Week 1 content pipeline/importer (M1-01); (3) implement the
+  Markdown renderer/sanitizer (M1-02); (4) build the lesson player (M1-03);
+  (5) wire the Tutor service (M1-04a), following the task board dependencies.
+- **Pending Owner:** revoke or rotate both demo keys after the successful
+  demonstration. No key material is included in this note.
+- **Decision log:** M0 gate cleared only after PR #176 merged and post-merge
+  CI passed. The successful authorized demo is recorded as
+  “M0 gate cleared by Owner's delegation, demo run by agents.” M1 work begins
+  with M1-00 as ordered on the task board; no product scope was added.
+- **Return report:** M0 is complete and main is green. The real-key demo and
+  exposure audit passed; M1-00 is the only active implementation task.
 
 ## Merged work
 
