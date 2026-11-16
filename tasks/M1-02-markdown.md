@@ -1,7 +1,7 @@
 # M1-02: Safe Markdown renderer
 
 **Milestone:** M1 · **Lane:** UI · **Owner:** GitHub Copilot (Lead, direct implementation)
-**Size:** S · **Depends on:** M0-GATE, M0-03 · **Branch:** `Master01X/m1-02-markdown-renderer`
+**Size:** M (written waiver) · **Depends on:** M0-GATE, M0-03 · **Branch:** `Master01X/m1-02-markdown-renderer`
 
 ## Goal
 
@@ -41,7 +41,8 @@ content features while sanitizing embedded HTML and unsafe links.
    each version is available before implementation.
 3. Render GFM tables, fenced code, blockquotes, and lesson `<details>/<summary>`
    blocks. Extend the sanitizer narrowly for `details[open]` while retaining
-   every other safe default.
+   safe defaults except resource-loading `img` and `source` elements, which must
+   be removed to keep lesson rendering local and prevent automatic remote fetches.
 4. Do not use `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or an ad hoc
    Markdown parser. Sanitize raw HTML and unsafe URLs before React renders it.
 5. Reuse the existing `.doc` styles; add only the code-block adjustments needed
@@ -54,6 +55,8 @@ content features while sanitizing embedded HTML and unsafe links.
 - Tables, fenced code, blockquotes, and safe details/summary blocks render.
 - Dangerous HTML, event handlers, unsafe links, and active embedded content
   cannot execute.
+- Rendering untrusted lesson HTML does not automatically request remote images
+  or media.
 - No raw HTML injection API or ad hoc Markdown parser is used.
 - Lint, typecheck, tests, build, and Secretlint pass.
 
@@ -79,3 +82,8 @@ content features while sanitizing embedded HTML and unsafe links.
 - The package additions are Lead-approved, limited to the four required exact
   pins, and recorded here because project policy requires approval for new
   dependencies.
+- **Written size waiver:** the transitive records for the four required
+  renderer/sanitizer packages add about 1,000 lines to `pnpm-lock.yaml`, putting
+  the complete task over the 800-line PR guideline. The lockfile additions are
+  required to satisfy the maintained-library and sanitization requirements;
+  no unrelated dependency updates are included.
