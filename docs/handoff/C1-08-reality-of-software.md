@@ -1,6 +1,6 @@
 # C1-08 Handoff: The Reality of Building Software
 
-**Status:** Lesson authored on `feat/week1-reality-of-software`; not yet committed or pushed.
+**Status:** Committed as `fee5e28` on `feat/week1-reality-of-software`, pushed, and opened as PR #170.
 
 ## What changed
 
@@ -33,5 +33,5 @@
 
 ## Return report
 
-- Current worktree: clean base `origin/main` plus the six requested lesson/course-plan files and this handoff note; no runtime code was touched.
-- Next: commit and push the branch, then open a PR if the remote permits. The importer/player limitation is recorded above.
+- Current worktree contains the lesson/course updates and this handoff note; no runtime code was touched.
+- PR #170 is open. Next: review its checks and preserve the documented M1-01/M1-03 runtime validation gap until those tasks land.
