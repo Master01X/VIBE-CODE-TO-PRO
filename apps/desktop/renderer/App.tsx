@@ -17,8 +17,6 @@ import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 
-const appLogo = new URL('../assets/app-logo.png', import.meta.url).href;
-
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
 
@@ -401,7 +399,9 @@ const AppFrame = ({
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <img className="app-brand-icon" src={appLogo} alt="" aria-hidden="true" />
+        <b className="ac" aria-hidden="true">
+          ▌
+        </b>
         <b>Learn to Vibe Code</b>
         <span className="bc">
           <span>/</span>

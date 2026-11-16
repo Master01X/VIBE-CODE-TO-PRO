@@ -76,7 +76,7 @@ describe('app frame presentation', () => {
     expect(markup).toContain('aria-label="Hide Tutor pane"');
     expect(markup).toContain('Tutor Not checked');
     expect(markup).toContain('Scorer Not checked');
-    expect(markup).toContain('class="app-brand-icon"');
+    expect(markup).not.toContain('app-brand-icon');
     expect(markup).toContain('Learn to Vibe Code');
     expect(markup).toContain('All data stays on this PC');
     expect(markup).toContain('aria-label="Search screens and tools"');

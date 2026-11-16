@@ -75,12 +75,6 @@ p {
   height: 34px;
   border-bottom: 1px solid var(--ln);
 }
-.app-brand-icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  flex: none;
-}
 .sbar {
   height: 26px;
   flex: none;

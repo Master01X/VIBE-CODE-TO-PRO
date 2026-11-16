@@ -1,5 +1,4 @@
 import type { App, BrowserWindowConstructorOptions, WebContents } from 'electron';
-import { dirname, join } from 'node:path';
 
 export const createSecureWindowOptions = (
   preloadPath: string,
@@ -8,7 +7,6 @@ export const createSecureWindowOptions = (
   height: 800,
   minWidth: 960,
   minHeight: 640,
-  icon: join(dirname(preloadPath), '..', '..', 'assets', 'app-logo.png'),
   webPreferences: {
     preload: preloadPath,
     contextIsolation: true,
