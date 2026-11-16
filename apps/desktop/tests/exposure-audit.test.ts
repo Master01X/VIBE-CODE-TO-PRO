@@ -90,6 +90,25 @@ afterEach(async () => {
 });
 
 describe('demo exposure audit', () => {
+  it('scans explicitly enumerated local application data files', async () => {
+    const fixture = await createAuditFixture();
+    const databaseFile = join(fixture.root, 'application.sqlite3');
+    await writeFile(databaseFile, `synthetic database ${activeSecret}`);
+
+    const auditInput = {
+      secrets: [activeSecret],
+      directories: [],
+      files: [databaseFile],
+      exportPath: fixture.exportPath,
+      repository: fixture.repository,
+      excludedEnvironmentFile: join(fixture.root, '.env.demo'),
+    };
+    const result = await auditSecretExposureDetailed(auditInput);
+
+    expect(result).toEqual({ passed: false, category: 'app_data_or_logs' });
+    expect(JSON.stringify(result)).not.toContain(activeSecret);
+  });
+
   it('returns only a safe category when a secret is found in another worktree', async () => {
     const fixture = await createAuditFixture();
     const otherWorktree = join(fixture.root, 'other-worktree');
@@ -107,6 +126,21 @@ describe('demo exposure audit', () => {
 
     expect(result).toEqual({ passed: false, category: 'other_worktree' });
     expect(JSON.stringify(result)).not.toContain(activeSecret);
+  });
+
+  it('handles a registered worktree parent that contains the current repository', async () => {
+    const fixture = await createAuditFixture();
+
+    await expect(
+      auditSecretExposureDetailed({
+        secrets: [activeSecret, anotherSecret],
+        directories: fixture.directories,
+        worktreeDirectories: [fixture.root],
+        exportPath: fixture.exportPath,
+        repository: fixture.repository,
+        excludedEnvironmentFile: join(fixture.root, '.env.demo'),
+      }),
+    ).resolves.toEqual({ passed: true, category: 'clean' });
   });
 
   it('fails when a secret is present in app data, logs, or the generated export', async () => {
@@ -267,5 +301,14 @@ describe('demo exposure audit', () => {
         repository: fixture.root,
       }),
     ).resolves.toBe(false);
+
+    await expect(
+      auditDetailed(fixture, { repository: join(fixture.root, 'not-a-repository') }),
+    ).resolves.toEqual({
+      passed: false,
+      category: 'audit_error_working_tree',
+      errorCode: 'ENOENT',
+      errorTarget: 'other_file',
+    });
   });
 });

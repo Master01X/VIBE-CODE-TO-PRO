@@ -1,14 +1,44 @@
 import { spawnSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import { realpathSync } from 'node:fs';
-import { lstat, readFile, readdir } from 'node:fs/promises';
-import { relative, resolve, sep } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 
 const GIT_BUFFER_LIMIT = 128 * 1024 * 1024;
-const GIT_OBJECT_BATCH_SIZE = 16;
+const MAX_GIT_OBJECT_BATCH_BYTES = 32 * 1024 * 1024;
 const SKIPPED_DIRECTORY_NAMES = new Set(['.git']);
 const NVIDIA_TOKEN = /\bnvapi-[A-Za-z0-9][A-Za-z0-9._-]{31,}/;
+const SAFE_AUDIT_ERROR_CODES = new Set([
+  'EACCES',
+  'EBUSY',
+  'EINVAL',
+  'ELOOP',
+  'EMFILE',
+  'ENAMETOOLONG',
+  'EIO',
+  'ENFILE',
+  'ENOBUFS',
+  'ENOENT',
+  'ENOTDIR',
+  'EPERM',
+]);
+const ELECTRON_LOCK_FILES = new Set(['singletoncookie', 'singletonlock']);
+
+const classifyAuditTarget = (filePath) => {
+  const name = basename(filePath).toLowerCase();
+  if (
+    name === 'learn-to-vibe-code.sqlite3' ||
+    name === 'learn-to-vibe-code.sqlite3-wal' ||
+    name === 'learn-to-vibe-code.sqlite3-shm'
+  ) {
+    return 'database';
+  }
+  if (name === 'key-vault.json') return 'key_vault';
+  if (name === 'ai-state.json') return 'ai_state';
+  if (ELECTRON_LOCK_FILES.has(name)) return 'electron_lock';
+  return 'other_file';
+};
 
 const toSecretBuffers = (secrets) => secrets.map((secret) => Buffer.from(secret, 'utf8'));
 
@@ -19,6 +49,16 @@ const containsSecret = (contents, secretBuffers) =>
 const normalizeForComparison = (filePath) => {
   const resolvedPath = resolve(filePath);
   return process.platform === 'win32' ? resolvedPath.toLowerCase() : resolvedPath;
+};
+
+const isWithinDirectory = (filePath, directoryPath) => {
+  const pathFromDirectory = relative(directoryPath, filePath);
+  return (
+    pathFromDirectory === '' ||
+    (pathFromDirectory !== '..' &&
+      !pathFromDirectory.startsWith(`..${sep}`) &&
+      !isAbsolute(pathFromDirectory))
+  );
 };
 
 /**
@@ -48,83 +88,73 @@ const runGit = (repository, args, input) => {
     windowsHide: true,
   });
   if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout)) {
-    throw new Error('Git audit command failed.');
+    const auditError = new Error('Git audit command failed.');
+    auditError.code = SAFE_AUDIT_ERROR_CODES.has(result.error?.code)
+      ? result.error.code
+      : 'unknown';
+    auditError.target = 'other_file';
+    throw auditError;
   }
   return result.stdout;
 };
 
-const scanFile = async (filePath, secretBuffers, excludedEnvironmentFile) => {
+const scanFile = async (filePath, secretBuffers, excludedEnvironmentFile, allowMissing = false) => {
   if (isExcludedEnvironmentFile(filePath, excludedEnvironmentFile)) return false;
-  const contents = await readFile(filePath);
+  let contents;
+  try {
+    contents = await readFile(filePath);
+  } catch (error) {
+    if (allowMissing && error?.code === 'ENOENT') return false;
+    const auditError = new Error('Audit file read failed.');
+    auditError.code = SAFE_AUDIT_ERROR_CODES.has(error?.code) ? error.code : 'unknown';
+    auditError.target = classifyAuditTarget(filePath);
+    throw auditError;
+  }
   return containsSecret(contents, secretBuffers);
 };
 
-const scanDirectory = async (directory, secretBuffers, excludedEnvironmentFile) => {
-  let entries;
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === 'ENOENT') return false;
-    throw error;
-  }
+const scanDirectories = async (directories, secretBuffers, excludedEnvironmentFile) => {
+  const pendingDirectories = [...directories];
+  let nextDirectoryIndex = 0;
+  let found = false;
+  const workers = Array.from({ length: 32 }, async () => {
+    while (nextDirectoryIndex < pendingDirectories.length && !found) {
+      const currentDirectory = pendingDirectories[nextDirectoryIndex];
+      nextDirectoryIndex += 1;
+      if (currentDirectory === undefined) continue;
 
-  for (const entry of entries) {
-    const entryPath = resolve(directory, entry.name);
-    if (containsSecret(Buffer.from(entry.name, 'utf8'), secretBuffers)) return true;
-    if (isExcludedEnvironmentFile(entryPath, excludedEnvironmentFile)) continue;
-    if (entry.isDirectory()) {
-      if (SKIPPED_DIRECTORY_NAMES.has(entry.name)) continue;
-      if (await scanDirectory(entryPath, secretBuffers, excludedEnvironmentFile)) return true;
-    } else if (
-      entry.isFile() &&
-      (await scanFile(entryPath, secretBuffers, excludedEnvironmentFile))
-    ) {
-      return true;
-    }
-  }
-  return false;
-};
-
-const listRepositoryFiles = (repositoryRoot) => {
-  const files = new Set();
-  const listings = [
-    ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-    ['ls-files', '--others', '--ignored', '--exclude-standard', '-z'],
-  ];
-  for (const args of listings) {
-    for (const file of runGit(repositoryRoot, args).toString('utf8').split('\0')) {
-      if (file.length > 0) files.add(file);
-    }
-  }
-  return [...files];
-};
-
-const repositoryFilesContainSecret = async (
-  repositoryRoot,
-  secretBuffers,
-  excludedEnvironmentFile,
-) => {
-  for (const file of listRepositoryFiles(repositoryRoot)) {
-    if (containsSecret(Buffer.from(file, 'utf8'), secretBuffers)) return true;
-    const filePath = resolve(repositoryRoot, file);
-    const pathFromRepository = relative(repositoryRoot, filePath);
-    if (
-      pathFromRepository === '..' ||
-      pathFromRepository.startsWith(`..${sep}`) ||
-      isExcludedEnvironmentFile(filePath, excludedEnvironmentFile)
-    ) {
-      continue;
-    }
-    try {
-      const metadata = await lstat(filePath);
-      if (metadata.isFile() && (await scanFile(filePath, secretBuffers, excludedEnvironmentFile))) {
-        return true;
+      let entries;
+      try {
+        entries = await readdir(currentDirectory, { withFileTypes: true });
+      } catch (error) {
+        if (error?.code === 'ENOENT') continue;
+        const auditError = new Error('Audit directory read failed.');
+        auditError.code = SAFE_AUDIT_ERROR_CODES.has(error?.code) ? error.code : 'unknown';
+        auditError.target = 'other_file';
+        throw auditError;
       }
-    } catch (error) {
-      if (error?.code !== 'ENOENT') throw error;
+
+      for (const entry of entries) {
+        const entryPath = resolve(currentDirectory, entry.name);
+        if (containsSecret(Buffer.from(entry.name, 'utf8'), secretBuffers)) {
+          found = true;
+          break;
+        }
+        if (isExcludedEnvironmentFile(entryPath, excludedEnvironmentFile)) continue;
+        if (entry.isDirectory()) {
+          if (!SKIPPED_DIRECTORY_NAMES.has(entry.name)) pendingDirectories.push(entryPath);
+        } else if (
+          entry.isFile() &&
+          (await scanFile(entryPath, secretBuffers, excludedEnvironmentFile, true))
+        ) {
+          found = true;
+          break;
+        }
+      }
     }
-  }
-  return false;
+  });
+  await Promise.all(workers);
+  return found;
 };
 
 const gitObjectsContainSecret = (repositoryRoot, secretBuffers) => {
@@ -168,27 +198,53 @@ const gitObjectsContainSecret = (repositoryRoot, secretBuffers) => {
     throw new Error('Git object audit could not verify all objects.');
   }
 
-  for (let index = 0; index < objectList.length; index += GIT_OBJECT_BATCH_SIZE) {
-    const batch = objectList.slice(index, index + GIT_OBJECT_BATCH_SIZE);
+  let batch = [];
+  let batchBytes = 0;
+  for (let index = 0; index < objectList.length; index += 1) {
+    const objectSize = Number(checkedObjects[index].split(' ').at(-1));
+    if (batch.length > 0 && batchBytes + objectSize > MAX_GIT_OBJECT_BATCH_BYTES) {
+      const contents = runGit(repositoryRoot, ['cat-file', '--batch'], `${batch.join('\n')}\n`);
+      if (containsSecret(contents, secretBuffers)) return true;
+      batch = [];
+      batchBytes = 0;
+    }
+    batch.push(objectList[index]);
+    batchBytes += objectSize;
+  }
+  if (batch.length > 0) {
     const contents = runGit(repositoryRoot, ['cat-file', '--batch'], `${batch.join('\n')}\n`);
     if (containsSecret(contents, secretBuffers)) return true;
   }
   return false;
 };
 
-export const auditSecretExposureDetailed = async ({
-  secrets,
-  directories,
-  worktreeDirectories = [],
-  exportPath,
-  repository,
-  excludedEnvironmentFile,
-}) => {
+/**
+ * @param {{
+ *   secrets: string[];
+ *   directories: string[];
+ *   files?: string[];
+ *   worktreeDirectories?: string[];
+ *   exportPath: string;
+ *   repository: string;
+ *   excludedEnvironmentFile?: string;
+ * }} input
+ */
+export const auditSecretExposureDetailed = async (input) => {
+  const {
+    secrets,
+    directories,
+    files = [],
+    worktreeDirectories = [],
+    exportPath,
+    repository,
+    excludedEnvironmentFile,
+  } = input;
   if (
     !Array.isArray(secrets) ||
     secrets.length === 0 ||
     secrets.some((secret) => typeof secret !== 'string' || secret.length < 8) ||
     !Array.isArray(directories) ||
+    !Array.isArray(files) ||
     !Array.isArray(worktreeDirectories) ||
     typeof exportPath !== 'string' ||
     typeof repository !== 'string'
@@ -199,39 +255,68 @@ export const auditSecretExposureDetailed = async ({
   const secretBuffers = toSecretBuffers(secrets);
   const excludedEnvironmentPath =
     excludedEnvironmentFile === undefined ? undefined : canonicalizePath(excludedEnvironmentFile);
+  let auditStage = 'export';
 
   try {
     if (await scanFile(canonicalizePath(exportPath), secretBuffers, excludedEnvironmentPath)) {
       return { passed: false, category: 'export' };
     }
-    for (const directory of directories) {
-      if (
-        await scanDirectory(canonicalizePath(directory), secretBuffers, excludedEnvironmentPath)
-      ) {
+    auditStage = 'user_data';
+    for (const file of files) {
+      if (await scanFile(canonicalizePath(file), secretBuffers, excludedEnvironmentPath)) {
         return { passed: false, category: 'app_data_or_logs' };
       }
     }
-    for (const directory of worktreeDirectories) {
-      if (
-        await scanDirectory(canonicalizePath(directory), secretBuffers, excludedEnvironmentPath)
-      ) {
-        return { passed: false, category: 'other_worktree' };
-      }
+    auditStage = 'logs';
+    if (
+      await scanDirectories(
+        directories.map(canonicalizePath),
+        secretBuffers,
+        excludedEnvironmentPath,
+      )
+    ) {
+      return { passed: false, category: 'app_data_or_logs' };
     }
+    auditStage = 'other_worktree';
+    if (
+      await scanDirectories(
+        worktreeDirectories.map(canonicalizePath),
+        secretBuffers,
+        excludedEnvironmentPath,
+      )
+    ) {
+      return { passed: false, category: 'other_worktree' };
+    }
+    auditStage = 'working_tree';
     const repositoryRoot = canonicalizePath(
       runGit(repository, ['rev-parse', '--show-toplevel']).toString('utf8').trim(),
     );
+    const repositoryCoveredByWorktree = worktreeDirectories.some((directory) =>
+      isWithinDirectory(repositoryRoot, canonicalizePath(directory)),
+    );
     if (
-      await repositoryFilesContainSecret(repositoryRoot, secretBuffers, excludedEnvironmentPath)
+      !repositoryCoveredByWorktree &&
+      (await scanDirectories([repositoryRoot], secretBuffers, excludedEnvironmentPath))
     ) {
       return { passed: false, category: 'working_tree' };
     }
+    auditStage = 'git_history';
     if (gitObjectsContainSecret(repositoryRoot, secretBuffers)) {
       return { passed: false, category: 'git_history' };
     }
     return { passed: true, category: 'clean' };
-  } catch {
-    return { passed: false, category: 'audit_error' };
+  } catch (error) {
+    const errorCode = SAFE_AUDIT_ERROR_CODES.has(error?.code) ? error.code : 'unknown';
+    const errorTarget = [
+      'ai_state',
+      'database',
+      'electron_lock',
+      'key_vault',
+      'other_file',
+    ].includes(error?.target)
+      ? error.target
+      : 'other_file';
+    return { passed: false, category: `audit_error_${auditStage}`, errorCode, errorTarget };
   }
 };
 

@@ -25,9 +25,17 @@ const scoreResponse = (
       ),
       dimensions: [
         { dimensionId: 'correctness', score: dimensionScores[0], evidence: 'path.join' },
-        { dimensionId: 'clarity', score: dimensionScores[1], evidence: 'Windows path' },
-        { dimensionId: 'testing', score: dimensionScores[2], evidence: 'added a test' },
-        { dimensionId: 'reflection', score: dimensionScores[3], evidence: 'I learned' },
+        { dimensionId: 'clarity', score: dimensionScores[1], evidence: 'The path is readable' },
+        {
+          dimensionId: 'testing',
+          score: dimensionScores[2],
+          evidence: 'did not test an empty file name',
+        },
+        {
+          dimensionId: 'reflection',
+          score: dimensionScores[3],
+          evidence: 'I learned it joins path parts',
+        },
       ],
       strengths: ['Uses path.join.'],
       gaps: ['Add another edge-case test.'],
@@ -38,7 +46,7 @@ const scoreResponse = (
 });
 
 describe('local demo scenarios', () => {
-  it('validates scored response shape, exact evidence, and code-computed verdicts', () => {
+  it('validates scored response shape, normalized evidence, and code-computed verdicts', () => {
     const request = createDemoScorerRequest('demo-average', DEMO_SUBMISSIONS.average);
     const valid = scoreResponse(request.requestId, [60, 70, 80, 90], 'pass');
 
@@ -50,11 +58,43 @@ describe('local demo scenarios', () => {
       validateDemoScoreResponse(
         {
           ...valid,
+          payload: {
+            ...valid.payload,
+            score: {
+              ...valid.payload.score,
+              dimensions: [...valid.payload.score.dimensions].reverse(),
+            },
+          },
+        },
+        request,
+      ),
+    ).toBeDefined();
+    expect(
+      validateDemoScoreResponse(
+        {
+          ...valid,
           payload: { ...valid.payload, score: { ...valid.payload.score, overallScore: 100 } },
         },
         request,
       ),
     ).toBeUndefined();
+    expect(
+      validateDemoScoreResponse(
+        {
+          ...valid,
+          payload: {
+            ...valid.payload,
+            score: {
+              ...valid.payload.score,
+              dimensions: valid.payload.score.dimensions.map((dimension, index) =>
+                index === 1 ? { ...dimension, evidence: 'Windows   path' } : dimension,
+              ),
+            },
+          },
+        },
+        request,
+      ),
+    ).toBeDefined();
     expect(
       validateDemoScoreResponse(
         {

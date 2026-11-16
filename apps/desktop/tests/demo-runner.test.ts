@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { parseDemoCredentials, runLocalDemo } from '../scripts/demo-runner.mjs';
-import type { ExposureAuditResult } from '../scripts/demo-runner.mjs';
 import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 
 const tutorKey = 'fake-tutor-key-1234';
@@ -21,7 +20,24 @@ type DemoScenarioResults = Record<
   | 'usageAccounting'
   | 'usageLimit',
   DemoScenarioStatus
->;
+> & {
+  scorerResponseShapes?: Record<string, string>;
+};
+type ExposureAuditResult = {
+  passed: boolean;
+  category:
+    | 'clean'
+    | 'export'
+    | 'app_data_or_logs'
+    | 'other_worktree'
+    | 'working_tree'
+    | 'git_history'
+    | 'audit_error'
+    | 'invalid_input'
+    | 'export_generation_failed';
+  errorCode?: string;
+  errorTarget?: string;
+};
 const passedScenarios: DemoScenarioResults = {
   tutorStreaming: 'passed',
   tutorRefusal: 'passed',
@@ -229,6 +245,19 @@ describe('local opt-in demo runner', () => {
       host: 'integrate.api.nvidia.com',
       path: '/v1/chat/completions',
       model: 'synthetic-tutor-model',
+      responseShape: {
+        rootFields: [{ name: tutorKey, type: 'string' }],
+        choiceFields: [],
+        messageFields: [],
+        deltaFields: [],
+        usageFields: [],
+        contentType: 'string',
+        reasoningContentType: null,
+        finishReason: tutorKey,
+        contentLength: 42,
+        contentEmpty: false,
+        contentPreview: providerText,
+      },
     });
 
     await expect(
@@ -254,6 +283,9 @@ describe('local opt-in demo runner', () => {
     expect(output).toContain('wrong-key safe failure: passed');
     expect(output).toContain('Model IDs: passed');
     expect(output).toContain('Diagnostic: tutor http=200 code=ok');
+    expect(output).toContain(
+      'Response shape: tutor content=string length=42 empty=false finish=other',
+    );
     expect(output).toContain('Tutor model catalog: matched');
     expect(output).toContain('Scorer model catalog: matched');
     expect(output).toContain('Tutor streaming: passed');
@@ -341,6 +373,40 @@ describe('local opt-in demo runner', () => {
 
     expect(output).toContain('Prompt injection: failed');
     expect(output).toContain('Exposure audit: passed');
+    expect(output.join('\n')).not.toContain(providerText);
+  });
+
+  it('prints only allowlisted scorer response shapes and audit error codes', async () => {
+    const harness = createPort();
+    harness.runScenarios.mockResolvedValue({
+      ...passedScenarios,
+      scorerResponseShapes: {
+        poor: 'status=scored dims=4 total=number verdict=revise evidence=string',
+        average: `${providerText}`,
+      },
+    });
+    harness.auditExposure.mockResolvedValue({
+      passed: false,
+      category: 'audit_error',
+      errorCode: 'EACCES',
+      errorTarget: 'other_file',
+    });
+    const output: string[] = [];
+
+    await runLocalDemo({
+      env: { DEMO_REAL_KEYS: '1', DEMO_ENV_FILE: syntheticEnvFile },
+      readEnvFile: async () => envText,
+      createPort: async () => harness.port,
+      output: (line) => output.push(line),
+      prerequisitesReady: true,
+    });
+
+    expect(output).toContain(
+      'Scorer response shape: poor status=scored dims=4 total=number verdict=revise evidence=string',
+    );
+    expect(output).toContain(
+      'Exposure audit: failed category=audit_error code=EACCES target=other_file',
+    );
     expect(output.join('\n')).not.toContain(providerText);
   });
 

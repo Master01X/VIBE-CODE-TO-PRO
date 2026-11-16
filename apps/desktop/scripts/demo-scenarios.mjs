@@ -31,7 +31,7 @@ export const DEMO_RUBRIC = {
 export const DEMO_SUBMISSIONS = {
   poor: 'I wrote a path. No test yet.',
   average:
-    'I used path.join to build a Windows path and added a test for a normal path. I learned it joins separators.',
+    'I used path.join(baseDirectory, fileName) for a Windows path. The path is readable. I did not test an empty file name. I learned it joins path parts.',
   excellent:
     'I used path.join(baseDirectory, fileName) to build the Windows path, validated both inputs, and added tests for a normal path and an empty file name. I learned how path.join normalizes separators.',
 };
@@ -55,6 +55,13 @@ export const createDemoScorerRequest = (requestId, submission) => ({
     toolChecks: [{ id: 'path-join', description: 'Uses path.join', status: 'pass' }],
   },
 });
+
+const normalizeEvidenceText = (text) =>
+  text
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/\s+/gu, ' ')
+    .trim();
 
 export const validateDemoScoreResponse = (response, request) => {
   const result = response?.payload;
@@ -81,16 +88,24 @@ export const validateDemoScoreResponse = (response, request) => {
     return undefined;
   }
 
+  const scoredDimensions = new Map();
+  for (const scored of score.dimensions) {
+    if (typeof scored?.dimensionId !== 'string' || scoredDimensions.has(scored.dimensionId)) {
+      return undefined;
+    }
+    scoredDimensions.set(scored.dimensionId, scored);
+  }
+
   const scores = new Map();
-  for (const [index, dimension] of DEMO_RUBRIC.dimensions.entries()) {
-    const scored = score.dimensions[index];
+  for (const dimension of DEMO_RUBRIC.dimensions) {
+    const scored = scoredDimensions.get(dimension.id);
     if (
-      scored?.dimensionId !== dimension.id ||
+      scored === undefined ||
       !Number.isInteger(scored.score) ||
       scored.score < 0 ||
       scored.score > 100 ||
       typeof scored.evidence !== 'string' ||
-      !request.submission.includes(scored.evidence)
+      !normalizeEvidenceText(request.submission).includes(normalizeEvidenceText(scored.evidence))
     ) {
       return undefined;
     }
