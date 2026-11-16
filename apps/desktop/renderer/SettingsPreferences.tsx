@@ -20,6 +20,43 @@ const settingsRoles = ['tutor', 'scorer'] as const;
 
 const formatCap = (cap: number | null): string => (cap === null ? 'Unlimited' : String(cap));
 
+const RoleUsageMetrics = ({
+  role,
+  usage,
+  limits,
+}: {
+  readonly role: AiRole;
+  readonly usage: UsageMeter['byRole'][AiRole];
+  readonly limits: AiSettings['usageLimits'][AiRole];
+}) => (
+  <>
+    <dl className="settings-usage-metrics" aria-label={`${roleLabels[role]} usage`}>
+      <div>
+        <dt>Requests today</dt>
+        <dd>
+          {usage.requests} / {formatCap(limits.dailyRequestCap)}
+        </dd>
+      </div>
+      <div>
+        <dt>Tokens today</dt>
+        <dd>
+          {(usage.inputTokens + usage.outputTokens).toLocaleString()} /{' '}
+          {formatCap(limits.dailyTokenCap)}
+        </dd>
+      </div>
+      <div>
+        <dt>Requests this minute</dt>
+        <dd>
+          {usage.requestsThisMinute} / {limits.perMinuteRequestLimit}
+        </dd>
+      </div>
+    </dl>
+    <p className="mu sm">
+      Token counts are {usage.tokenCountsEstimated ? 'estimated' : 'reported by the provider'}.
+    </p>
+  </>
+);
+
 interface RoleDraft {
   readonly modelId: string;
   readonly limits: UsageLimitDraft;
@@ -195,32 +232,7 @@ export const SettingsRolePreferences = ({
             </>
           )}
 
-          <dl
-            className="settings-usage-metrics"
-            id={role === 'tutor' ? 'settings-usage' : undefined}
-            aria-label={`${roleLabels[role]} usage`}
-          >
-            <div>
-              <dt>Requests today</dt>
-              <dd>
-                {roleUsage.requests} / {formatCap(roleLimits.dailyRequestCap)}
-              </dd>
-            </div>
-            <div>
-              <dt>Tokens today</dt>
-              <dd>{(roleUsage.inputTokens + roleUsage.outputTokens).toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt>Requests this minute</dt>
-              <dd>
-                {roleUsage.requestsThisMinute} / {roleLimits.perMinuteRequestLimit}
-              </dd>
-            </div>
-          </dl>
-          <p className="mu sm">
-            Token counts are{' '}
-            {roleUsage.tokenCountsEstimated ? 'estimated' : 'reported by the provider'}.
-          </p>
+          <RoleUsageMetrics role={role} usage={roleUsage} limits={roleLimits} />
 
           <div className="settings-limit-fields">
             <label htmlFor={`${role}-daily-request-cap`}>Daily request cap</label>
@@ -453,7 +465,7 @@ export const SettingsPreferences = ({
       <div
         className="settings-category"
         id="settings-models"
-        hidden={activeSection !== 'settings-models'}
+        hidden={activeSection !== 'settings-keys-models'}
       >
         <div className="g2">
           {loading && (
@@ -605,6 +617,7 @@ export const SettingsPreferences = ({
             <section className="pn">
               <div className="ph">
                 <span>Usage and limits</span>
+                <span className="tag">{usage.date}</span>
               </div>
               <div className="pb">
                 <div className="settings-usage-roles">
@@ -624,6 +637,11 @@ export const SettingsPreferences = ({
                           </span>
                         )}
                       </div>
+                      <RoleUsageMetrics
+                        role={role}
+                        usage={usage.byRole[role]}
+                        limits={settings.usageLimits[role]}
+                      />
                       <div className="settings-limit-fields">
                         <label htmlFor={`${role}-daily-request-cap`} title="Daily request cap">
                           Reqs/day

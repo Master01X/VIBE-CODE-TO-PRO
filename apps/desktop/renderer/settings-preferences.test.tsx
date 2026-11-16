@@ -95,6 +95,7 @@ describe('settings preferences', () => {
     expect(markup).toContain('2 / Unlimited');
     expect(markup).toContain('160');
     expect(markup).toContain('1 / 5');
+    expect(markup).toContain('160 / Unlimited');
     expect(markup).toContain('Token counts are');
     expect(markup.match(/placeholder="Unlimited"/g)).toHaveLength(2);
     expect(markup).toContain('value="nvidia/nemotron-3.5-super-vl-120b-a12b"');

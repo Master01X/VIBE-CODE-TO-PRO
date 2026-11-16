@@ -239,14 +239,13 @@ const SettingsBackup = ({ api }: { readonly api: SettingsScreenApi }) => {
 };
 
 const sections = [
-  ['settings-keys', 'AI keys'],
-  ['settings-models', 'Models'],
-  ['settings-usage', 'Usage'],
-  ['settings-workspace', 'Workspace'],
-  ['settings-shortcuts', 'Shortcuts and input'],
-  ['settings-appearance', 'Appearance and accessibility'],
-  ['settings-data', 'Data'],
-  ['settings-updates', 'Updates'],
+  ['settings-keys-models', 'AI Keys and Models', ['settings-keys', 'settings-models']],
+  ['settings-usage', 'Usage', ['settings-usage']],
+  ['settings-workspace', 'Workspace', ['settings-workspace']],
+  ['settings-shortcuts', 'Shortcuts and input', ['settings-shortcuts']],
+  ['settings-appearance', 'Appearance and accessibility', ['settings-appearance']],
+  ['settings-data', 'Data', ['settings-data']],
+  ['settings-updates', 'Updates', ['settings-updates']],
 ] as const;
 
 type SettingsSectionId = (typeof sections)[number][0];
@@ -266,11 +265,12 @@ export const SettingsScreen = ({
   readonly api: SettingsScreenApi;
   readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
 }) => {
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>('settings-keys');
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>('settings-keys-models');
   const [usage, setUsage] = useState<UsageMeter | null>(null);
 
   useEffect(() => {
-    document.getElementById(activeSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const targetId = activeSection === 'settings-keys-models' ? 'settings-keys' : activeSection;
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [activeSection]);
 
   return (
@@ -278,12 +278,12 @@ export const SettingsScreen = ({
       <aside className="inline-width-240px-flex-none-border-rig-e3878f369a" aria-label="Settings">
         <h1 className="h1 inline-padding-0-10px-12px-bd51689fe4">Settings</h1>
         <nav className="settings-sections" aria-label="Settings sections">
-          {sections.map(([id, label]) => (
+          {sections.map(([id, label, panelIds]) => (
             <button
               key={id}
               className={`ni${activeSection === id ? ' on' : ''}`}
               type="button"
-              aria-controls={id}
+              aria-controls={panelIds.join(' ')}
               aria-current={activeSection === id ? 'location' : undefined}
               onClick={() => setActiveSection(id)}
             >
@@ -299,7 +299,7 @@ export const SettingsScreen = ({
         <div
           className="settings-category"
           id="settings-keys"
-          hidden={activeSection !== 'settings-keys'}
+          hidden={activeSection !== 'settings-keys-models'}
         >
           <div className="g2">
             {roles.map((entry) => (
