@@ -1068,7 +1068,7 @@ input[type='checkbox'] {
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
-  color: var(--mu);
+  color: color-mix(in srgb, var(--mu) 65%, transparent);
   font: inherit;
   font-size: 9px;
   font-weight: 500;
@@ -1078,7 +1078,6 @@ input[type='checkbox'] {
 }
 .tutor-command:hover:not(:disabled) {
   border-color: var(--tu);
-  color: var(--tx);
 }
 .tutor-command:focus-visible {
   outline: 2px solid var(--ac);
@@ -1092,6 +1091,10 @@ input[type='checkbox'] {
   min-height: 72px;
   max-height: 160px;
   resize: vertical;
+}
+.tutor-question-form textarea::placeholder {
+  color: color-mix(in srgb, var(--mu) 65%, transparent);
+  opacity: 1;
 }
 .tutor-question-actions {
   display: flex;
