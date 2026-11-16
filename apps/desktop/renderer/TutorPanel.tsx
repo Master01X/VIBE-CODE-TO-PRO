@@ -196,17 +196,11 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         ref={formRef}
         onSubmit={(event) => void sendQuestion(event)}
       >
-        <div className="tutor-command-list" role="group" aria-label="Tutor commands">
+        <div className="tutor-command-list" role="list" aria-label="Available Tutor commands">
           {TUTOR_SLASH_COMMANDS.map((command) => (
-            <button
-              key={command}
-              type="button"
-              className="tutor-command"
-              onClick={() => void submitMessage(command)}
-              disabled={busy}
-            >
+            <span key={command} className="tutor-command" role="listitem">
               {command}
-            </button>
+            </span>
           ))}
         </div>
         <textarea

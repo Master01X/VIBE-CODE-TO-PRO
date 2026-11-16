@@ -1149,28 +1149,16 @@ input[type='number']::-webkit-outer-spin-button {
 .tutor-command {
   display: inline-flex;
   align-items: center;
-  padding: 0 4px;
+  padding: 0 3px;
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
   color: #d6d6d6;
   font: inherit;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
-}
-.tutor-command:hover:not(:disabled) {
-  border-color: var(--tu);
-}
-.tutor-command:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-.tutor-command:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 .tutor-question-form textarea {
   min-height: 72px;

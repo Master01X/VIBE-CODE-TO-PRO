@@ -20,7 +20,7 @@ describe('Tutor test panel', () => {
     expect(shouldSubmitTutorQuestionOnEnter('Escape', false)).toBe(false);
   });
 
-  it('renders the lesson-scoped coach controls and accessible conversation region', () => {
+  it('renders lesson context, a static command guide, and an accessible conversation region', () => {
     const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} />);
 
     expect(markup).toContain('role="log"');
@@ -33,7 +33,9 @@ describe('Tutor test panel', () => {
     expect(markup).toContain('Shift+Enter for a new line');
     expect(markup).toContain('tutor-empty-prompt');
     expect(markup).toContain('placeholder="Ask the Tutor or type / for commands"');
-    expect(markup).toContain('aria-label="Tutor commands"');
+    expect(markup).toContain('role="list" aria-label="Available Tutor commands"');
+    expect(markup).toContain('role="listitem"');
+    expect(markup).not.toMatch(/<button[^>]*tutor-command/);
     for (const command of ['/hint', '/example', '/quiz', '/review', '/reset', '/help']) {
       expect(markup).toContain(command);
     }
