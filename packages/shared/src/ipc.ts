@@ -415,6 +415,8 @@ export interface PreloadApi {
   cancelTutorRequest(request: IpcRequest<'tutor:cancel'>): Promise<IpcResponse<'tutor:cancel'>>;
   submitForScore(request: IpcRequest<'scorer:submit'>): Promise<IpcResponse<'scorer:submit'>>;
   getUsage(request: IpcRequest<'usage:get'>): Promise<IpcResponse<'usage:get'>>;
+  listLessons(request: IpcRequest<'lessons:list'>): Promise<IpcResponse<'lessons:list'>>;
+  getLesson(request: IpcRequest<'lessons:get'>): Promise<IpcResponse<'lessons:get'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }
 

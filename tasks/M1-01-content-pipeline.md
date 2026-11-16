@@ -30,7 +30,7 @@ Load locally authored Markdown lessons through the source-backed shared schema a
 - apps/desktop/tests/lesson-ipc.test.ts
 - apps/desktop/tests/preload.test.ts
 - packages/shared/src/ipc.ts (named preload methods only)
-- packages/content/lessons/week-01/day-1.md through day-7.md (copy existing source unchanged)
+- packages/content/lessons/week-01/day-1.md through day-7.md (preserve wording; remove only trailing whitespace required by `git diff --check`)
 - tasks/M1-01-content-pipeline.md
 - docs/handoff/M1-01.md
 - docs/handoff/LEAD.md (current project status only)
@@ -47,16 +47,16 @@ Load locally authored Markdown lessons through the source-backed shared schema a
 3. Fail clearly with the source path for malformed content, especially missing or mismatched quiz/model-answer pairs.
 4. Copy the local lessons directory into desktop build output and validate the copied lessons before the renderer build.
 5. Register authorized `lessons:list` and `lessons:get` main-process handlers using the shared IPC validators; expose only named typed preload methods.
-6. Add the seven existing Week 1 Markdown files from the preserved worktree unchanged. Do not add or rewrite other course content.
+6. Add the seven existing Week 1 Markdown files from the preserved worktree, preserving their wording and normalizing only trailing whitespace required by `git diff --check`. Do not add or rewrite other course content.
 
 ## Acceptance criteria
 
-- [ ] All seven Week 1 lessons load and validate from local Markdown; optional source-absent fields remain absent.
-- [ ] Existing tracked lesson files are discovered without fixed week/day counts.
-- [ ] Malformed quiz answer structures and invalid schemas fail with file-specific errors.
-- [ ] IPC rejects unauthorized senders and malformed requests/responses; preload exposes named methods only.
-- [ ] Desktop build copies and validates local lessons before packaging.
-- [ ] Lint, typecheck, tests, build, and Secretlint pass.
+- [x] All seven Week 1 lessons load and validate from local Markdown; optional source-absent fields remain absent.
+- [x] Existing tracked lesson files are discovered without fixed week/day counts.
+- [x] Malformed quiz answer structures and invalid schemas fail with file-specific errors.
+- [x] IPC rejects unauthorized senders and malformed requests/responses; preload exposes named methods only.
+- [x] Desktop build copies and validates local lessons before packaging.
+- [x] Lint, typecheck, tests, build, and Secretlint pass.
 
 ## Test plan
 
@@ -73,3 +73,4 @@ Markdown rendering/sanitization, lesson-player UI, learner-state persistence, qu
 
 - This task is stacked on PR #181 because the source-backed schema and IPC channels must land first. Do not merge this task ahead of #181.
 - The preserved root worktree contains M1-01 and later M1 changes together. Port only the bounded loader/IPC/build-copy slice; do not alter or commit the root worktree.
+- **Written size waiver:** the combined change exceeds 800 lines because the seven required Week 1 source files ship with the loader that validates them. Keeping the source and end-to-end loader validation together makes the app's live sample reproducible; only three trailing spaces on empty note-template bullets were removed to satisfy `git diff --check`. No later-week content or M1-02/M1-03 implementation is included.

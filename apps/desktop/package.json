@@ -19,7 +19,7 @@
     "electron": "45.3.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc --noEmit -p tsconfig.renderer.json && vite build --config renderer/vite.config.ts",
+    "build": "node scripts/copy-lessons.mjs && tsc -p tsconfig.json && node dist/main/validate-lesson-content.js && tsc --noEmit -p tsconfig.renderer.json && vite build --config renderer/vite.config.ts",
     "dev": "electron-rebuild --force --module-dir=. && electron dist/main/index.js",
     "rebuild:native": "electron-rebuild --force --module-dir=.",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.renderer.json"
