@@ -34,8 +34,6 @@ export interface AiDiagnosticWriterOptions {
   readonly includeResponseShape?: boolean;
 }
 
-const SAFE_MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/;
-const KEY_LIKE_MODEL_ID = /nvapi-/i;
 const SAFE_CODES = new Set<AiDiagnosticCode>([
   'ok',
   'invalid_key',
@@ -55,6 +53,13 @@ const SAFE_CODES = new Set<AiDiagnosticCode>([
 export const AI_DIAGNOSTIC_LOG_FILE_NAME = 'ai-diagnostics.jsonl';
 
 const SAFE_JSON_TYPES = new Set(['array', 'boolean', 'null', 'number', 'object', 'string']);
+const SAFE_FINISH_REASONS = new Set([
+  'content_filter',
+  'function_call',
+  'length',
+  'stop',
+  'tool_calls',
+]);
 
 const sanitizeFieldSummaries = (
   fields: NvidiaResponseShape['rootFields'],
@@ -64,13 +69,9 @@ const sanitizeFieldSummaries = (
     .slice(0, 64)
     .map(({ name, type }) => ({ name, type }));
 
-const sanitizeContentPreview = (preview: string): string =>
-  Array.from(preview.slice(0, 200), (character) => {
-    const code = character.charCodeAt(0);
-    return code < 32 || code === 127 ? ' ' : character;
-  }).join('');
+type SanitizedAiResponseShape = Omit<NvidiaResponseShape, 'contentPreview'>;
 
-const sanitizeResponseShape = (shape: NvidiaResponseShape): NvidiaResponseShape => ({
+const sanitizeResponseShape = (shape: NvidiaResponseShape): SanitizedAiResponseShape => ({
   rootFields: sanitizeFieldSummaries(shape.rootFields),
   choiceFields: sanitizeFieldSummaries(shape.choiceFields),
   messageFields: sanitizeFieldSummaries(shape.messageFields),
@@ -83,7 +84,7 @@ const sanitizeResponseShape = (shape: NvidiaResponseShape): NvidiaResponseShape 
       ? shape.reasoningContentType
       : null,
   finishReason:
-    shape.finishReason !== null && /^[A-Za-z0-9_-]{1,32}$/.test(shape.finishReason)
+    shape.finishReason !== null && SAFE_FINISH_REASONS.has(shape.finishReason)
       ? shape.finishReason
       : null,
   contentLength:
@@ -93,8 +94,6 @@ const sanitizeResponseShape = (shape: NvidiaResponseShape): NvidiaResponseShape 
       ? shape.contentLength
       : null,
   contentEmpty: typeof shape.contentEmpty === 'boolean' ? shape.contentEmpty : null,
-  contentPreview:
-    typeof shape.contentPreview === 'string' ? sanitizeContentPreview(shape.contentPreview) : null,
 });
 
 export const createAiDiagnosticWriter = (
@@ -113,12 +112,6 @@ export const createAiDiagnosticWriter = (
           ? event.httpStatus
           : null,
       code: SAFE_CODES.has(event.code) ? event.code : 'provider_error',
-      host: NVIDIA_API_HOST,
-      path: event.path === '/v1/models' ? '/v1/models' : '/v1/chat/completions',
-      model:
-        SAFE_MODEL_ID.test(event.model) && !KEY_LIKE_MODEL_ID.test(event.model)
-          ? event.model
-          : '[invalid-model-id]',
       ...(options.includeResponseShape && event.responseShape !== undefined
         ? { responseShape: sanitizeResponseShape(event.responseShape) }
         : {}),

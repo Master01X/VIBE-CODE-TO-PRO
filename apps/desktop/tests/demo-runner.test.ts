@@ -249,13 +249,11 @@ describe('local opt-in demo runner', () => {
     ]);
     expect(harness.testKey.mock.calls).toEqual([['tutor'], ['scorer'], ['tutor']]);
     expect(harness.saved.get('tutor')).toBe(tutorKey);
-    expect(output).toContain('tutor key saved; last four 1234');
-    expect(output).toContain('scorer key saved; last four 5678');
+    expect(output).toContain('tutor key saved');
+    expect(output).toContain('scorer key saved');
     expect(output).toContain('wrong-key safe failure: passed');
     expect(output).toContain('Model IDs: passed');
-    expect(output).toContain(
-      'Diagnostic: tutor http=200 code=ok host=integrate.api.nvidia.com path=/v1/chat/completions model=synthetic-tutor-model',
-    );
+    expect(output).toContain('Diagnostic: tutor http=200 code=ok');
     expect(output).toContain('Tutor model catalog: matched');
     expect(output).toContain('Scorer model catalog: matched');
     expect(output).toContain('Tutor streaming: passed');
@@ -273,6 +271,11 @@ describe('local opt-in demo runner', () => {
     expect(output.join('\n')).not.toContain(scorerKey);
     expect(output.join('\n')).not.toContain('demo-invalid-key');
     expect(output.join('\n')).not.toContain(providerText);
+    expect(output.join('\n')).not.toContain('1234');
+    expect(output.join('\n')).not.toContain('5678');
+    expect(output.join('\n')).not.toContain('integrate.api.nvidia.com');
+    expect(output.join('\n')).not.toContain('/v1/chat/completions');
+    expect(output.join('\n')).not.toContain('synthetic-tutor-model');
     expect(harness.close).toHaveBeenCalledOnce();
   });
 
