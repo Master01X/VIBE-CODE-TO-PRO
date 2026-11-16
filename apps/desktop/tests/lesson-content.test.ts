@@ -139,6 +139,25 @@ describe('lesson content loader', () => {
     expect(lesson.sections.map(({ title }) => title)).not.toContain('Not a lesson section');
   });
 
+  it('preserves indentation and hard line breaks in section Markdown', () => {
+    const source = `# Week 1 · Day 1: Markdown fidelity
+
+**Study time:** 30 minutes
+
+## 1. Lesson
+    const example = 1;
+A hard break.${'  '}
+
+## Practice
+Try the example.
+`;
+    const lesson = parseLessonMarkdown('week-01/day-1.md', source);
+
+    expect(lesson.sections[0]?.markdown).toBe(
+      '    const example = 1;\nA hard break.' + '  ' + '\n',
+    );
+  });
+
   it('preserves introductory text and extracts explicit key ideas and four-item criteria', () => {
     const source = `# Week 4 · Day 7: Wireframes
 
@@ -164,7 +183,7 @@ Week 5 begins with interviewing the AI.
 `;
     const lesson = parseLessonMarkdown('week-04/day-7.md', source);
 
-    expect(lesson.introMarkdown).toBe('This opening paragraph is part of the lesson.');
+    expect(lesson.introMarkdown).toBe('\n\nThis opening paragraph is part of the lesson.\n');
     expect(lesson.keyIdea).toBe('A wireframe is a planning tool.');
     expect(lesson.doneWhen).toEqual([
       { id: 'done-when-1', label: 'Describe a screen.' },
