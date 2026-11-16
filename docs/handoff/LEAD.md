@@ -1,11 +1,50 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (UI-07 split into size-compliant extraction tasks)
+**Updated:** 2026-11-16 (M0-12c review; M0 gate still blocked)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `ui-takeover-coordination`, based on main `1d1edee`
+**Coordinator worktree:** `m0-gate-clearance-20261116`, based on main `71030d7`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
+
+## Current status — 2026-11-16
+
+- **Main:** `71030d7`; PR #171's quality and post-merge Windows CI run
+  `43810419729` passed. No M1 work may merge before M0 passes.
+- **M0-12c:** implementation is committed as `f48a92a` on
+  `fix/m0-12c-exposure-audit`; PR #172 is open and its quality check is in
+  progress. The Lead's focused audit tests pass 10/10; the worker reports all
+  local gates passed. The full runtime exposure audit and real-key demo have not
+  run after this fix.
+- **Other work in progress:** OpenCode's M0-12c task is complete and under Lead
+  review. Cline is assigned the fake-only, read-only X-08 keyless-flow check in
+  `x08-keyless-flow-verification`. A separate Cline attempt to take the
+  service-lane demo-output task conflicted with `AGENTS.md`; it was instructed
+  to stop without changes. Reassign that work to OpenCode after the dispatch
+  settles.
+- **Exposure scope:** the runtime scanner now covers tracked, untracked,
+  ignored, nested, `.env*`, `node_modules`, staged-index, and reachable-history
+  sources, plus exact supplied values and the long NVIDIA-token shape. The
+  designated key file and Cline logs have not been opened; the live audit
+  remains pending.
+- **Preserved changes:** the dirty D checkout remains untouched by the Lead.
+  Secretlint previously reported three `PostgreSQLConnection` findings in two
+  untracked Week 9 lesson files; preserve them and resolve them on a separate
+  task branch without printing their contents.
+- **Next five, in priority order:** (1) review and merge #172 only after all
+  checks pass; (2) finish demo-output/diagnostic hardening in OpenCode's service
+  lane; (3) run the complete authorized demo and exposure audit; (4) preserve,
+  resolve, and split remaining dirty changes into task-sized PRs; (5) record
+  the M0 result and start M1-00 in board order only after every gate step passes.
+- **Pending Owner:** after a successful demo, revoke or rotate both demo keys.
+  No Owner response is required to continue.
+- **Decision log:** use exact Orca worktree identities because `--worktree
+  current` initially resolved to the D folder workspace; the misrouted attempt
+  stopped without code changes or access to the key file/Cline logs. Keep
+  service/scripts work with OpenCode and UI/QA work with Cline per `AGENTS.md`.
+- **Return report:** M0 is not cleared; no post-fix real-key demo has run. The
+  audit-code fix is under PR review, the output-hardening change is pending, and
+  M1 remains blocked.
 
 ## Merged work
 
@@ -64,9 +103,10 @@
 - UI-05 prototype extractor and route map merged as PR #158 (`13159c3`); PR quality run `43729844998` and post-merge Windows CI run `43730109497` passed. Production renderer/CSS and M0/M1 behavior were unchanged.
 - UI-05 merge-status handoff merged as PR #159 (`d97173a`); post-merge Windows CI run `43730699208` passed.
 - UI-07a lesson-player CSS extraction merged as PR #161 (`1d1edee`); PR checks and post-merge Windows CI run `43735728341` passed.
+- PR #171 Windows run/test/build guide merged as `71030d7`; quality and post-merge Windows CI run `43810419729` passed.
 - The latest M0 gate checklist is prepared but not passed.
 
-## Current takeover snapshot
+## Superseded takeover snapshot (2026-11-15)
 
 - **Main/merged:** `1d1edee`; Windows CI `43735728341` passed. UI-05 provides the 22-view map; UI-06 and UI-07a provide the exact base and player CSS.
 - **UI owner:** Copilot owns all prototype views. UI-07a PR #161 is merged; UI-07b PR #162 is open on `feat/UI-07b-inline-style-extraction`. The previous combined diff was 836 changed lines, so the extraction was split before opening PRs. X-12 waits for UI-07b.
@@ -80,7 +120,7 @@
 - **Decision log:** Owner superseded Cline/OpenCode2 UI claims. Preserve dirty source worktrees; reuse only verified artifacts. Import exact prototype CSS before M0 `app.css`; do not claim parity before measurement. Split UI-07 into player CSS and inline styles because the combined diff exceeded 800 changed lines; use a fresh main-based branch for UI-07b rather than rewriting the pushed combined branch.
 - **Return report:** Main `1d1edee` is green; UI-07a #161 merged and post-merge CI passed. UI-07b commit `bf937e3` is pushed and PR #162 is open; lint, typecheck, 264 tests, build, Secretlint, and the focused mapping check pass. Helper handoffs await existing dispatch settlement. X-12/M0 remain blocked; M1 worktrees stay isolated.
 
-## In progress
+## Superseded in-progress snapshot (2026-11-15)
 
 | Agent                     | Branch/worktree            | Task                                      | State                                                                                                                  |
 | ------------------------- | -------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +134,7 @@ Stale-claim evidence at 2026-11-15 07:26 +08: no matching open PRs; X-03 last co
 
 The primary local checkout at `D:\VIBE CODE PRO\VIBE-CODE-TO-PRO` remains unsuitable as an integration base because it is divergent and heavily dirty.
 
-## Next five tasks, priority order
+## Superseded next-five queue (2026-11-15)
 
 1. **Complete UI-07b.** Map all inline-style occurrences; keep the PR under 800 changed lines.
 2. **Run M0-12 with OpenCode.** After its current X-03 dispatch settles, use only the approved local runner and include Cline's registered log paths in the read-only exposure audit.
@@ -106,7 +146,7 @@ Five independent hardening tasks remain Ready: X-05 through X-08 and X-10. X-11 
 
 M0-08a/M0-11 and M0-12 scenario coverage, runtime exposure comparison, and Electron launch mode are merged. The last authorized demo returned `invalid_output` for both roles; the exposure audit was inconclusive, with no leak established and no clean audit established. See `docs/audits/m0-real-key-demo.md`. OpenCode's rerun uses the approved local runner after X-03 settles and includes Cline's untouched log paths. The Owner's manual Tutor steps passed, but M0 still awaits the full demo/audit. UI-06 and UI-07a are merged; UI-07b blocks X-12. M1-05a/05b remain dirty/isolated and cannot merge before M0.
 
-## Current state, blockers, and workarounds
+## Superseded state, blockers, and workarounds (2026-11-15)
 
 - Remote `main` is `1d1edee`; post-merge Windows CI run `43735728341` passed. No installer/release artifact was confirmed; clean-install packaging remains unverified.
 - M0-11a through M0-11c merged as PRs #134–#136. Their local checks, PR quality, and post-merge main CI passed; M0-11 is complete.
@@ -208,7 +248,7 @@ M0-08a/M0-11 and M0-12 scenario coverage, runtime exposure comparison, and Elect
 - 2026-11-15 — Version the key-test response addition as IPC v3, expose only fixed diagnostic codes, and label saved keys separately from real connection failures; do not expose provider text or change key storage/request behavior.
 - 2026-11-15 — Take over UI-05 after the Owner's authorization, preserve Cline's worktree/log files, and merge the scaffold-only extractor after PR and post-merge Windows checks passed.
 
-## Pending Owner
+## Superseded pending-owner list
 
 1. **Review the failed exposure audit.** See `docs/audits/m0-real-key-demo.md`; decide whether to revoke/rotate the demo keys before another run if exposure cannot be ruled out. Expected result: any potentially exposed keys are no longer active.
 2. **After a successful real-key demo:** revoke or rotate both demo keys. Expected result: no demo key remains active.
@@ -228,7 +268,7 @@ M0-08a/M0-11 and M0-12 scenario coverage, runtime exposure comparison, and Elect
 
 The repository's M0 gate checklist and approval rule remain authoritative for technical prerequisites. The Owner's delegation supplies gate authority once the complete demo passes; until then, M0 is blocked and existing M1 work remains isolated and cannot be integrated or merged.
 
-## RETURN REPORT
+## Superseded return report (2026-11-15)
 
 1. **Main and installer:** `origin/main` at `1d1edee`; post-merge Windows CI run `43735728341` passed. No installer is configured; clean-checkout build, install, and launch remain unverified and queued for Cline after its current dispatch settles.
 2. **Merged/open/blocked:** UI-05, UI-06 (#160), and UI-07a (#161) are merged. UI-07b is active on `feat/UI-07b-inline-style-extraction`; X-12 is blocked on UI-07b. X-13–X-15 remain one-screen follow-ups. M0 remains blocked; M1-05a/05b remain isolated and unmerged.
