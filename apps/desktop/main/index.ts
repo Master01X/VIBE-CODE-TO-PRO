@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
@@ -25,6 +25,7 @@ import { KeyVault } from './key-vault.js';
 import { createLessonIpcHandlers } from './lesson-ipc.js';
 import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
+import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -93,6 +94,31 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     );
 
     database = openUserDatabase(app.getPath('userData'));
+    const specPackHandlers = createSpecPackIpcHandlers({
+      repositories: database.repositories,
+      expectedRendererUrl,
+      files: {
+        chooseSavePath: async (suggestedName) => {
+          if (!mainWindow) throw new Error('Spec Pack export dialog is unavailable.');
+          const result = await dialog.showSaveDialog(mainWindow, {
+            title: 'Export Spec Pack',
+            defaultPath: suggestedName,
+            filters: [{ name: 'Markdown', extensions: ['md'] }],
+          });
+          return result.canceled ? undefined : result.filePath;
+        },
+        writeText: async (filePath, text) => writeFile(filePath, text, 'utf8'),
+      },
+    });
+    ipcMain.handle('spec-pack:get', (event, request: unknown) =>
+      specPackHandlers.get(event, request),
+    );
+    ipcMain.handle('spec-pack:save', (event, request: unknown) =>
+      specPackHandlers.save(event, request),
+    );
+    ipcMain.handle('spec-pack:export', (event, request: unknown) =>
+      specPackHandlers.export(event, request),
+    );
     const lessonStateHandlers = createLessonStateIpcHandlers({
       lessons,
       repositories: database.repositories,

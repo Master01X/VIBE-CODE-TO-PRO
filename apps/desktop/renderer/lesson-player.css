@@ -15,32 +15,6 @@
   min-width: 0;
   min-height: 0;
 }
-.lesson-select-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 240px;
-  min-width: 0;
-  font-size: 12px;
-}
-.lesson-select-field select {
-  max-width: 100%;
-  min-width: 0;
-}
-.lesson-save-status {
-  color: var(--mu);
-  font-size: 11px;
-}
-.lesson-error {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--ln);
-  color: var(--er);
-  font-size: 12px;
-}
 .lesson-player-title {
   display: flex;
   align-items: flex-start;
@@ -67,14 +41,28 @@
   display: flex;
   flex: none;
   gap: 4px;
-  padding: 0 14px;
+  padding: 0 18px;
   border-bottom: 1px solid var(--ln);
 }
 .lesson-panel {
   flex: 1;
   min-height: 0;
+  margin: 16px 18px;
   overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
   outline: none;
+}
+.lesson-panel-lesson:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .lesson-panel[hidden] {
   display: none;
@@ -84,21 +72,63 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.lesson-step {
+  flex: 1;
+  min-height: 0;
+}
+.lesson-tab-content {
   min-height: 100%;
   padding: 12px 18px 18px;
 }
-.lesson-progress-row {
-  display: grid;
-  grid-template-columns: auto minmax(100px, 1fr);
-  align-items: center;
+.lesson-step-card {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+.lesson-step-card-header {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
+  padding: 12px 18px 8px;
+}
+.lesson-step-card-heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+}
+.lesson-step-card-heading h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
 }
 .lesson-progress {
-  width: 100%;
+  width: calc(100% - 36px);
+  flex: none;
   height: 6px;
+  margin: 0 18px 10px;
   accent-color: var(--ac);
 }
-.lesson-step-title,
+.lesson-step-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 8px 18px 12px;
+}
+.lesson-player .lesson-step-body .doc {
+  flex: 0 0 auto;
+}
 .lesson-source-section h2,
 .lesson-quiz-question h2 {
   margin: 8px 0;
@@ -106,10 +136,22 @@
 }
 .lesson-step-controls {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
+  margin-top: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--ln);
+  background: var(--p1);
+}
+.lesson-step-next {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--mu);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lesson-source-section,
 .lesson-quiz-question {
@@ -196,15 +238,32 @@
   display: none;
 }
 @media (max-width: 600px) {
-  .lesson-select-field {
-    flex-basis: 100%;
-    align-items: flex-start;
-    flex-direction: column;
+  .lesson-panel {
+    margin: 10px 12px;
+  }
+  .lesson-panel-lesson:not([hidden]) {
+    margin: 0;
+    padding: 10px 12px;
+  }
+  .lesson-step-card-header {
+    flex-wrap: wrap;
+    padding: 10px 12px 8px;
+  }
+  .lesson-step-body {
+    padding: 8px 12px 10px;
+  }
+  .lesson-step-controls {
+    padding: 8px 10px;
+  }
+  .lesson-step-next {
+    display: none;
   }
   .lesson-player-title {
     padding: 12px 14px 8px;
   }
-  .lesson-step,
+  .lesson-step {
+    padding: 0;
+  }
   .lesson-tab-content {
     padding: 10px 14px 14px;
   }

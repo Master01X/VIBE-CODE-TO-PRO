@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState, type FormEvent } from 'react';
+import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react';
 import type { AiRole, UsageMeter } from '@learn-to-vibe-code/shared';
 import {
   initialKeyRoleState,
@@ -14,6 +14,7 @@ import {
 } from './key-settings.js';
 import { SettingsPreferences } from './SettingsPreferences.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
+import { useAppearanceSettings } from './appearance-settings.js';
 import type { KeyStatusSummary } from './key-status.js';
 import {
   backupStatusIsError,
@@ -239,13 +240,13 @@ const SettingsBackup = ({ api }: { readonly api: SettingsScreenApi }) => {
 };
 
 const sections = [
-  ['settings-keys-models', 'AI Keys and Models', ['settings-keys', 'settings-models']],
-  ['settings-usage', 'Usage', ['settings-usage']],
-  ['settings-workspace', 'Workspace', ['settings-workspace']],
-  ['settings-shortcuts', 'Shortcuts and input', ['settings-shortcuts']],
-  ['settings-appearance', 'Appearance and accessibility', ['settings-appearance']],
-  ['settings-data', 'Data', ['settings-data']],
-  ['settings-updates', 'Updates', ['settings-updates']],
+  ['settings-keys', 'AI keys and models'],
+  ['settings-usage', 'Usage'],
+  ['settings-workspace', 'Workspace'],
+  ['settings-shortcuts', 'Shortcuts and input'],
+  ['settings-appearance', 'Appearance and accessibility'],
+  ['settings-data', 'Data'],
+  ['settings-updates', 'Updates'],
 ] as const;
 
 type SettingsSectionId = (typeof sections)[number][0];
@@ -261,31 +262,33 @@ const ComingLater = ({ label }: { readonly label: string }) => (
 export const SettingsScreen = ({
   api,
   onKeyStatusChange,
+  initialSection = 'settings-keys',
 }: {
   readonly api: SettingsScreenApi;
   readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
+  readonly initialSection?: SettingsSectionId;
 }) => {
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>('settings-keys-models');
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
-
-  useEffect(() => {
-    const targetId = activeSection === 'settings-keys-models' ? 'settings-keys' : activeSection;
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [activeSection]);
+  const appearance = useAppearanceSettings();
+  const panelsRef = useRef<HTMLElement>(null);
 
   return (
     <div className="bd">
       <aside className="inline-width-240px-flex-none-border-rig-e3878f369a" aria-label="Settings">
         <h1 className="h1 inline-padding-0-10px-12px-bd51689fe4">Settings</h1>
         <nav className="settings-sections" aria-label="Settings sections">
-          {sections.map(([id, label, panelIds]) => (
+          {sections.map(([id, label]) => (
             <button
               key={id}
               className={`ni${activeSection === id ? ' on' : ''}`}
               type="button"
-              aria-controls={panelIds.join(' ')}
+              aria-controls="settings-panels"
               aria-current={activeSection === id ? 'location' : undefined}
-              onClick={() => setActiveSection(id)}
+              onClick={() => {
+                setActiveSection(id);
+                if (panelsRef.current) panelsRef.current.scrollTop = 0;
+              }}
             >
               {label}
             </button>
@@ -293,127 +296,181 @@ export const SettingsScreen = ({
         </nav>
       </aside>
       <main
+        id="settings-panels"
+        ref={panelsRef}
         className="inline-flex-1-min-width-0-padding-24px--91492cb3e6"
-        aria-label="Selected settings category"
+        aria-label="Settings panels"
       >
-        <div
-          className="settings-category"
-          id="settings-keys"
-          hidden={activeSection !== 'settings-keys-models'}
-        >
-          <div className="g2">
-            {roles.map((entry) => (
-              <RoleKeySettings
-                key={entry.role}
-                api={api}
-                {...entry}
-                usage={usage}
-                onStatusChange={onKeyStatusChange}
-              />
-            ))}
+        {activeSection === 'settings-keys' && (
+          <div className="settings-category" id="settings-keys">
+            <div className="g2">
+              {roles.map((entry) => (
+                <RoleKeySettings
+                  key={entry.role}
+                  api={api}
+                  {...entry}
+                  usage={usage}
+                  onStatusChange={onKeyStatusChange}
+                />
+              ))}
+            </div>
+            <SettingsPreferences api={api} activeSection="settings-keys" onUsageLoaded={setUsage} />
           </div>
-        </div>
-        <SettingsPreferences api={api} activeSection={activeSection} onUsageLoaded={setUsage} />
-        <div
-          className="settings-category"
-          id="settings-workspace"
-          hidden={activeSection !== 'settings-workspace'}
-        >
-          <div className="g2">
+        )}
+        {activeSection === 'settings-usage' && (
+          <SettingsPreferences api={api} activeSection="settings-usage" onUsageLoaded={setUsage} />
+        )}
+        {activeSection === 'settings-workspace' && (
+          <div className="settings-category" id="settings-workspace">
+            <div className="g2">
+              <section className="pn">
+                <div className="ph">
+                  <span>Workspace</span>
+                  <span className="tag lock">Coming later</span>
+                </div>
+                <div className="pb">
+                  <ComingLater label="Workspace folder" />
+                  <ComingLater label="Confirm destructive commands" />
+                  <ComingLater label="Block paths outside the workspace" />
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+        {activeSection === 'settings-shortcuts' && (
+          <div className="settings-category" id="settings-shortcuts">
             <section className="pn">
               <div className="ph">
-                <span>Workspace</span>
-                <span className="tag lock">Coming later</span>
+                <span>Shortcuts and input</span>
               </div>
               <div className="pb">
-                <ComingLater label="Workspace folder" />
-                <ComingLater label="Confirm destructive commands" />
-                <ComingLater label="Block paths outside the workspace" />
+                <div className="r">
+                  <span className="sp">Command palette</span>
+                  <span className="kb">Ctrl K</span>
+                </div>
+                <div className="r">
+                  <span className="sp">Focus Tutor</span>
+                  <span className="kb">Ctrl J</span>
+                </div>
+                <div className="r">
+                  <span className="sp">Toggle Brief</span>
+                  <span className="kb">Ctrl B</span>
+                </div>
+                <ComingLater label="Submit for scoring" />
+                <ComingLater label="Vim-style keys in editors" />
               </div>
             </section>
           </div>
-        </div>
-        <div
-          className="settings-category"
-          id="settings-shortcuts"
-          hidden={activeSection !== 'settings-shortcuts'}
-        >
-          <section className="pn">
-            <div className="ph">
-              <span>Shortcuts and input</span>
-            </div>
-            <div className="pb">
-              <div className="r">
-                <span className="sp">Command palette</span>
-                <span className="kb">Ctrl K</span>
+        )}
+        {activeSection === 'settings-appearance' && (
+          <div className="settings-category" id="settings-appearance">
+            <section className="pn">
+              <div className="ph">
+                <span>Appearance and accessibility</span>
               </div>
-              <div className="r">
-                <span className="sp">Focus Tutor</span>
-                <span className="kb">Ctrl J</span>
+              <div className="pb">
+                <div className="r settings-preference-row">
+                  <label className="sp" htmlFor="appearance-theme">
+                    Theme
+                  </label>
+                  <select
+                    className="in settings-preference-select"
+                    id="appearance-theme"
+                    value={appearance.preferences.theme}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      if (value === 'system' || value === 'dark' || value === 'light') {
+                        appearance.update({ theme: value });
+                      }
+                    }}
+                  >
+                    <option value="system">System</option>
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                  </select>
+                </div>
+                <div className="r settings-preference-row">
+                  <label className="sp" htmlFor="appearance-text-size">
+                    Text size
+                  </label>
+                  <select
+                    className="in settings-preference-select"
+                    id="appearance-text-size"
+                    value={appearance.preferences.textSize}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      if (value === 'small' || value === 'medium' || value === 'large') {
+                        appearance.update({ textSize: value });
+                      }
+                    }}
+                  >
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </div>
+                <label className="r settings-preference-toggle">
+                  <input
+                    type="checkbox"
+                    checked={appearance.preferences.reduceMotion}
+                    onChange={(event) =>
+                      appearance.update({ reduceMotion: event.currentTarget.checked })
+                    }
+                  />
+                  <span className="sp">Reduce motion</span>
+                </label>
+                <label className="r settings-preference-toggle">
+                  <input
+                    type="checkbox"
+                    checked={appearance.preferences.announceScreenChanges}
+                    onChange={(event) =>
+                      appearance.update({ announceScreenChanges: event.currentTarget.checked })
+                    }
+                  />
+                  <span className="sp">Announce screen changes to screen readers</span>
+                </label>
+                {appearance.error !== null && (
+                  <p className="er sm" role="alert">
+                    {appearance.error}
+                  </p>
+                )}
               </div>
-              <div className="r">
-                <span className="sp">Toggle Brief</span>
-                <span className="kb">Ctrl B</span>
+            </section>
+          </div>
+        )}
+        {activeSection === 'settings-data' && (
+          <div className="settings-category" id="settings-data">
+            <section className="pn">
+              <div className="ph">
+                <span>Data</span>
+                <span className="tag ok">Local only</span>
               </div>
-              <ComingLater label="Submit for scoring" />
-              <ComingLater label="Vim-style keys in editors" />
-            </div>
-          </section>
-        </div>
-        <div
-          className="settings-category"
-          id="settings-appearance"
-          hidden={activeSection !== 'settings-appearance'}
-        >
-          <section className="pn">
-            <div className="ph">
-              <span>Appearance and accessibility</span>
-            </div>
-            <div className="pb">
-              <ComingLater label="Theme" />
-              <ComingLater label="Text size" />
-              <ComingLater label="Reduced motion preference" />
-              <ComingLater label="Screen-reader preferences" />
-            </div>
-          </section>
-        </div>
-        <div
-          className="settings-category"
-          id="settings-data"
-          hidden={activeSection !== 'settings-data'}
-        >
-          <section className="pn">
-            <div className="ph">
-              <span>Data</span>
-              <span className="tag ok">Local only</span>
-            </div>
-            <div className="pb">
-              <SettingsBackup api={api} />
-              <ComingLater label="Share anonymous usage data" />
-              <ComingLater label="Delete all app data" />
-              <span className="mu sm">No telemetry is sent by this app.</span>
-            </div>
-          </section>
-        </div>
-        <div
-          className="settings-category"
-          id="settings-updates"
-          hidden={activeSection !== 'settings-updates'}
-        >
-          <section className="pn">
-            <div className="ph">
-              <span>Updates</span>
-              <span className="tag lock">Coming later</span>
-            </div>
-            <div className="pb">
-              <ComingLater label="Check for updates" />
-              <p className="mu sm">
-                The application version is shown in the status bar. Update controls are not
-                available in this build.
-              </p>
-            </div>
-          </section>
-        </div>
+              <div className="pb">
+                <SettingsBackup api={api} />
+                <ComingLater label="Share anonymous usage data" />
+                <ComingLater label="Delete all app data" />
+                <span className="mu sm">No telemetry is sent by this app.</span>
+              </div>
+            </section>
+          </div>
+        )}
+        {activeSection === 'settings-updates' && (
+          <div className="settings-category" id="settings-updates">
+            <section className="pn">
+              <div className="ph">
+                <span>Updates</span>
+                <span className="tag lock">Coming later</span>
+              </div>
+              <div className="pb">
+                <ComingLater label="Check for updates" />
+                <p className="mu sm">
+                  The application version is shown in the status bar. Update controls are not
+                  available in this build.
+                </p>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
     </div>
   );

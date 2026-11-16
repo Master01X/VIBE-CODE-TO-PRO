@@ -82,6 +82,9 @@ describe('LessonPlayer', () => {
     expect(markup).toContain('role="tablist" aria-label="Lesson workspace"');
     expect(markup).toContain('role="tab"');
     expect(markup.match(/role="tab"/g)).toHaveLength(4);
+    expect(markup).toContain('class="lesson-step-card"');
+    expect(markup).toContain('class="lesson-step-body"');
+    expect(markup).toContain('class="lesson-step-controls"');
     expect(markup).toContain('aria-label="Lesson progress"');
     expect(markup).toContain('Step 1 of 1');
     expect(markup).toContain('Finish lesson');

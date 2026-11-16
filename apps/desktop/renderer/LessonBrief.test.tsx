@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
-import { LessonBrief, LessonWorkspaceControls } from './LessonBrief.js';
+import { LessonBrief } from './LessonBrief.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 
 const lesson = {
@@ -62,14 +62,5 @@ describe('LessonBrief', () => {
     expect(markup).toContain('Micro-challenge');
     expect(markup).toContain('Rubric details are not included in this lesson content yet.');
     expect(markup).not.toContain('25%');
-  });
-
-  it('keeps lesson selection and checkpoints available from the Brief pane controls', () => {
-    const markup = renderToStaticMarkup(<LessonWorkspaceControls workspace={workspace} />);
-
-    expect(markup).toContain('aria-label="Choose a lesson"');
-    expect(markup).toContain(`value="${lesson.id}"`);
-    expect(markup).toContain(`title="${lesson.title}"`);
-    expect(markup).toContain('Checkpoint (0)');
   });
 });

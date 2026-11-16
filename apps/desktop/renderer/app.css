@@ -82,10 +82,145 @@ p {
   align-items: center;
   gap: 16px;
   padding: 0 14px;
-  background: #0b0d10;
+  background: var(--bg2);
   border-top: 1px solid var(--ln);
   font-size: 11px;
   color: var(--mu);
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f5f8;
+  --bg2: #e8edf2;
+  --p1: #ffffff;
+  --p2: #f5f7fa;
+  --ln: #c8d1dc;
+  --tx: #1b2430;
+  --mu: #526173;
+  --ac: #835400;
+  --tu: #15568d;
+  --ok: #17693b;
+  --er: #a43434;
+  --oa: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --bg: #f3f5f8;
+    --bg2: #e8edf2;
+    --p1: #ffffff;
+    --p2: #f5f7fa;
+    --ln: #c8d1dc;
+    --tx: #1b2430;
+    --mu: #526173;
+    --ac: #835400;
+    --tu: #15568d;
+    --ok: #17693b;
+    --er: #a43434;
+    --oa: #ffffff;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f5f8;
+  --bg2: #e8edf2;
+  --p1: #ffffff;
+  --p2: #f5f7fa;
+  --ln: #c8d1dc;
+  --tx: #1b2430;
+  --mu: #526173;
+  --ac: #835400;
+  --tu: #15568d;
+  --ok: #17693b;
+  --er: #a43434;
+  --oa: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --bg: #f3f5f8;
+    --bg2: #e8edf2;
+    --p1: #ffffff;
+    --p2: #f5f7fa;
+    --ln: #c8d1dc;
+    --tx: #1b2430;
+    --mu: #526173;
+    --ac: #835400;
+    --tu: #15568d;
+    --ok: #17693b;
+    --er: #a43434;
+    --oa: #ffffff;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='light'] .lesson-player {
+  --bg: #f3f5f8;
+  --bg2: #e8edf2;
+  --p1: #ffffff;
+  --p2: #f5f7fa;
+  --ln: #c8d1dc;
+  --tx: #1b2430;
+  --mu: #526173;
+  --ac: #835400;
+  --tu: #15568d;
+  --ok: #17693b;
+  --er: #a43434;
+  --oa: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] .lesson-player {
+    --bg: #f3f5f8;
+    --bg2: #e8edf2;
+    --p1: #ffffff;
+    --p2: #f5f7fa;
+    --ln: #c8d1dc;
+    --tx: #1b2430;
+    --mu: #526173;
+    --ac: #835400;
+    --tu: #15568d;
+    --ok: #17693b;
+    --er: #a43434;
+    --oa: #ffffff;
+    color-scheme: light;
+  }
+}
+
+.app[data-text-size='small'] {
+  zoom: 0.9;
+  width: 111.1112%;
+  height: 111.1112%;
+}
+
+.app[data-text-size='large'] {
+  zoom: 1.1;
+  width: 90.9091%;
+  height: 90.9091%;
+}
+
+:root[data-reduced-motion='true'] *,
+:root[data-reduced-motion='true'] *::before,
+:root[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .bd {
   flex: 1;
@@ -135,6 +270,10 @@ p {
 #brief-panel {
   width: 304px;
   border-right: 1px solid var(--ln);
+}
+#brief-panel > .ph {
+  margin: -16px -16px 0;
+  padding: 26px 30px 10px;
 }
 #tutor-panel {
   width: 344px;
@@ -886,11 +1025,25 @@ input[type='checkbox'] {
   color: var(--tx);
 }
 .settings-sections .ni.on {
-  border-color: #6b5320;
-  background: #2a2214;
+  border-color: color-mix(in srgb, var(--ac) 55%, var(--ln));
+  background: color-mix(in srgb, var(--ac) 12%, var(--p1));
   box-shadow: inset 3px 0 var(--ac);
   color: var(--ac);
   font-weight: 600;
+}
+
+.settings-preference-row,
+.settings-preference-toggle {
+  min-height: 38px;
+}
+.settings-preference-select {
+  width: min(220px, 55%);
+}
+.settings-preference-toggle {
+  cursor: pointer;
+}
+.settings-preference-toggle input {
+  accent-color: var(--ac);
 }
 .settings-sections .ni:focus-visible {
   outline: 2px solid var(--ac);
@@ -1042,9 +1195,29 @@ input[type='number']::-webkit-outer-spin-button {
 .settings-large-request-warning {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 10px 18px;
   border-top: 1px solid var(--ln);
+}
+.settings-large-request-warning label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-warning-limit {
+  min-height: 32px;
+  width: 110px;
+}
+.settings-large-request-warning .er {
+  flex-basis: 100%;
+}
+.tutor-large-request-warning {
+  margin-bottom: 12px;
+  border-color: var(--ac);
+}
+.tutor-large-request-warning .msg {
+  margin: 0;
 }
 .settings-usage-note {
   margin: 8px 0 0;
@@ -1211,6 +1384,16 @@ input[type='number']::-webkit-outer-spin-button {
 .tutor-messages .msg.me {
   max-width: 92%;
 }
+.tutor-messages .tutor-message-content {
+  flex: initial;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  font: inherit;
+}
+.tutor-messages .tutor-message-content > :last-child {
+  margin-bottom: 0;
+}
 .tutor-empty-prompt {
   max-width: 32rem;
   margin: 0;
@@ -1265,13 +1448,6 @@ input[type='number']::-webkit-outer-spin-button {
 .tutor-question-form textarea::placeholder {
   color: color-mix(in srgb, var(--mu) 65%, transparent);
   opacity: 1;
-}
-.tutor-question-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-.tutor-question-actions .bt {
-  min-height: 36px;
 }
 .icon-button {
   width: 36px;
@@ -1406,39 +1582,6 @@ input[type='number']::-webkit-outer-spin-button {
   }
 }
 
-.lesson-workspace-controls {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--ln);
-  background: var(--bg2);
-}
-.lesson-workspace-controls .lesson-select-field {
-  flex: none;
-  width: 100%;
-  min-width: 0;
-}
-.lesson-workspace-controls .lesson-select-field select {
-  flex: 1;
-  width: 100%;
-  padding: 6px 8px;
-  font-size: 12px;
-}
-.lesson-workspace-control-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.lesson-workspace-control-actions .lesson-save-status {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 #stage.workspace-stage {
   min-height: 0;
   overflow: hidden;
@@ -1466,6 +1609,11 @@ input[type='number']::-webkit-outer-spin-button {
   flex: 1;
   min-height: 0;
   overflow: hidden !important;
+}
+#v-home > .lesson.bd > main[aria-label='Workspace'] > .lesson-workspace-panel {
+  background: var(--bg);
+  border: 0;
+  border-radius: 0;
 }
 #v-home > .lesson.bd > main[aria-label='Workspace'] > .pn {
   flex: 1;

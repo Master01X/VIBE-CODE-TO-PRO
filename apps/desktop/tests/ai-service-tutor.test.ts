@@ -221,6 +221,7 @@ describe('Tutor streaming service', () => {
     const systemPrompt = String(messages[0]?.content);
     expect(systemPrompt).toContain('Never write, complete, or provide a ready-to-submit version');
     expect(systemPrompt).toContain('politely decline that part and offer bounded coaching');
+    expect(systemPrompt).toContain('Never include internal framing tags');
     expect(messages.at(-1)).toMatchObject({
       role: 'user',
       content: expect.stringContaining(

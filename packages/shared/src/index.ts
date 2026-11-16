@@ -7,5 +7,6 @@ export * from './lesson-content.js';
 export * from './lesson-state.js';
 export * from './learning-records.js';
 export * from './score.js';
+export * from './spec-pack.js';
 export * from './tutor.js';
 export * from './usage.js';

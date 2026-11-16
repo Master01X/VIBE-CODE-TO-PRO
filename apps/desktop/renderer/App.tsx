@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
-import type { AiRole } from '@learn-to-vibe-code/shared';
+import type { AiRole, LessonTabId } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -10,12 +10,18 @@ import {
   type PaneName,
 } from './frame-state.js';
 import { SettingsScreen } from './SettingsScreen.js';
+import { useAppearanceSettings } from './appearance-settings.js';
+import { HomeScreen } from './HomeScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
 import './lesson-player.css';
-import { LessonBrief, LessonWorkspaceControls } from './LessonBrief.js';
+import { LessonBrief } from './LessonBrief.js';
 import { LessonPlayer } from './LessonPlayer.js';
 import { useLessonWorkspace } from './useLessonWorkspace.js';
+import { CurriculumScreen, type CurriculumPhaseId } from './CurriculumScreen.js';
+import { ToolsScreen } from './ToolsScreen.js';
+import { SpecPackScreen } from './SpecPackScreen.js';
+import type { SpecPackApi } from './spec-pack-api.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
@@ -29,6 +35,7 @@ interface AppFrameProps {
   version: VersionStatus;
   settingsApi: SettingsScreenApi;
   scorerApi: ScorerTestApi;
+  specPackApi: SpecPackApi;
   tutorApi: TutorTestApi;
   keyStatuses: Record<AiRole, KeyStatusSummary>;
   onSelectNavigation: (item: NavigationItem) => void;
@@ -40,9 +47,11 @@ interface AppFrameProps {
 }
 
 const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[] = [
+  { item: 'home', label: 'Home', icon: 'home' },
   { item: 'workspace', label: 'Workspace', icon: 'workspace' },
   { item: 'curriculum', label: 'Course', icon: 'curriculum' },
   { item: 'tools', label: 'Tools', icon: 'tools' },
+  { item: 'spec-pack', label: 'Spec Pack', icon: 'spec-pack' },
   { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -54,11 +63,11 @@ const railNavigation: {
   item?: NavigationItem;
   comingLater?: boolean;
 }[] = [
-  { label: 'Home', icon: 'home', comingLater: true },
-  { label: 'Course', icon: 'curriculum', comingLater: true },
+  { label: 'Home', icon: 'home', item: 'home' },
+  { label: 'Course', icon: 'curriculum', item: 'curriculum' },
   { label: 'Lesson', icon: 'lesson', item: 'workspace' },
   { label: 'Tools', icon: 'tools', item: 'tools' },
-  { label: 'Spec Pack', icon: 'spec', comingLater: true },
+  { label: 'Spec Pack', icon: 'spec', item: 'spec-pack' },
 ];
 
 const sideMenuGroups: {
@@ -67,42 +76,48 @@ const sideMenuGroups: {
     label: string;
     item?: NavigationItem;
     action?: 'command-palette';
+    phase?: CurriculumPhaseId;
   }[];
 }[] = [
   {
     label: 'Start',
-    entries: [{ label: 'First-run setup' }, { label: 'Home' }, { label: 'Curriculum map' }],
+    entries: [
+      { label: 'First-run setup' },
+      { label: 'Home', item: 'home' },
+      { label: 'Curriculum map', item: 'curriculum' },
+    ],
   },
   {
     label: 'Lesson loop',
     entries: [
       { label: 'Lesson workspace', item: 'workspace' },
-      { label: 'Scorer result', item: 'tools' },
+      { label: 'Scorer result', item: 'scorer' },
     ],
   },
   {
     label: 'Phases',
     entries: [
-      { label: 'Phase 1 · Mindset' },
-      { label: 'Phase 2 · Web and terminal' },
-      { label: 'Phase 2 · Git, debug, data' },
-      { label: 'Phase 3 · Pipeline, stories, MVP' },
-      { label: 'Phase 3 · Data and wireframes' },
-      { label: 'Phase 3 · Stack explorer' },
-      { label: 'Phase 3 · Interview and Spec Pack' },
-      { label: 'Phase 4 · Prompting' },
-      { label: 'Phase 5 · Workflow' },
-      { label: 'Phase 6 · Full-stack' },
-      { label: 'Phase 7 · Security' },
-      { label: 'Phase 8 · Tangles' },
-      { label: 'Phase 9 · Hosting and shipping' },
-      { label: 'Phase 10 · Capstone' },
+      { label: 'Phase 1 · Mindset', item: 'curriculum', phase: 1 },
+      { label: 'Phase 2 · Web and terminal', item: 'curriculum', phase: 2 },
+      { label: 'Phase 2 · Git, debug, data', item: 'curriculum', phase: 2 },
+      { label: 'Phase 3 · Pipeline, stories, MVP', item: 'curriculum', phase: 3 },
+      { label: 'Phase 3 · Data and wireframes', item: 'curriculum', phase: 3 },
+      { label: 'Phase 3 · Stack explorer', item: 'curriculum', phase: 3 },
+      { label: 'Phase 3 · Interview and Spec Pack', item: 'curriculum', phase: 3 },
+      { label: 'Phase 4 · Prompting', item: 'curriculum', phase: 4 },
+      { label: 'Phase 5 · Workflow', item: 'curriculum', phase: 5 },
+      { label: 'Phase 6 · Full-stack', item: 'curriculum', phase: 6 },
+      { label: 'Phase 7 · Security', item: 'curriculum', phase: 7 },
+      { label: 'Phase 8 · Tangles', item: 'curriculum', phase: 8 },
+      { label: 'Phase 9 · Hosting and shipping', item: 'curriculum', phase: 9 },
+      { label: 'Phase 10 · Capstone', item: 'curriculum', phase: 10 },
     ],
   },
   {
     label: 'Everywhere',
     entries: [
-      { label: 'Cross-cutting tools' },
+      { label: 'Cross-cutting tools', item: 'tools' },
+      { label: 'Spec Pack', item: 'spec-pack' },
       { label: 'Settings', item: 'settings' },
       { label: 'Command palette and shortcuts', action: 'command-palette' },
     ],
@@ -123,10 +138,12 @@ const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
     workspace: 'M3 11l9-8 9 8M5 10v10h14V10',
     curriculum: 'M4 6h16M4 12h16M4 18h10',
     tools: 'M6 3h9l4 4v14H6zM14 3v5h5',
+    scorer: 'M6 3h9l4 4v14H6zM14 3v5h5',
     settings: 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
     home: 'M3 11l9-8 9 8M5 10v10h14V10',
     lesson: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v16.5M8 7h8M8 11h8',
     spec: 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
+    'spec-pack': 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
   };
   return (
     <svg
@@ -204,6 +221,11 @@ const CommandPalette = ({
       label: entry.label,
       run: () => onSelectNavigation(entry.item),
     })),
+    {
+      group: 'Screens',
+      label: 'Scorer result',
+      run: () => onSelectNavigation('scorer'),
+    },
     ...(activeNavigation === 'workspace'
       ? [
           {
@@ -333,6 +355,7 @@ const AppFrame = ({
   version,
   settingsApi,
   scorerApi,
+  specPackApi,
   tutorApi,
   keyStatuses,
   onSelectNavigation,
@@ -343,13 +366,21 @@ const AppFrame = ({
   rootRef,
 }: AppFrameProps) => {
   const lessonWorkspace = useLessonWorkspace();
+  const appearance = useAppearanceSettings();
+  const [screenAnnouncement, setScreenAnnouncement] = useState('');
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [curriculumPhase, setCurriculumPhase] = useState<CurriculumPhaseId | null>(null);
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
-  const title = selectedNavigation?.label ?? 'Workspace';
+  const title =
+    selectedNavigation?.label ??
+    (state.activeNavigation === 'scorer' ? 'Scorer result' : 'Workspace');
+  const selectedIsHome = state.activeNavigation === 'home';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
   const selectedIsSettings = state.activeNavigation === 'settings';
   const selectedIsTools = state.activeNavigation === 'tools';
+  const selectedIsScorer = state.activeNavigation === 'scorer';
+  const selectedIsSpecPack = state.activeNavigation === 'spec-pack';
   const modalPane = selectedIsWorkspace && state.narrow ? state.openPane : null;
   const briefVisible =
     selectedIsWorkspace && (state.narrow ? state.openPane === 'brief' : state.briefVisible);
@@ -366,6 +397,31 @@ const AppFrame = ({
   }, [menuOpen, sideWide]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = appearance.preferences.theme;
+    root.dataset.textSize = appearance.preferences.textSize;
+    root.dataset.reducedMotion = String(appearance.preferences.reduceMotion);
+  }, [appearance.preferences]);
+
+  useEffect(() => {
+    if (!appearance.preferences.announceScreenChanges) {
+      setScreenAnnouncement('');
+      return;
+    }
+
+    setScreenAnnouncement(
+      state.activeNavigation === 'workspace' && lessonWorkspace.lesson !== null
+        ? `Lesson workspace: ${lessonWorkspace.lesson.title}`
+        : `${title} screen`,
+    );
+  }, [
+    appearance.preferences.announceScreenChanges,
+    lessonWorkspace.lesson?.title,
+    state.activeNavigation,
+    title,
+  ]);
+
+  useEffect(() => {
     if (!menuOpen) return;
     const onEscape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -374,13 +430,34 @@ const AppFrame = ({
     return () => window.removeEventListener('keydown', onEscape);
   }, [menuOpen]);
 
-  const selectNavigation = (item: NavigationItem): void => {
+  const selectNavigation = (item: NavigationItem, phase: CurriculumPhaseId | null = null): void => {
     setMenuOpen(false);
+    if (item === 'curriculum') setCurriculumPhase(phase);
     onSelectNavigation(item);
   };
 
+  const openWorkspaceAt = (tab?: LessonTabId): void => {
+    const playerState = lessonWorkspace.playerState;
+    if (
+      tab &&
+      playerState &&
+      lessonWorkspace.lesson &&
+      playerState.activeLessonId === lessonWorkspace.lesson.id
+    ) {
+      lessonWorkspace.updatePlayerState({ ...playerState, activeTab: tab });
+    }
+    selectNavigation('workspace');
+  };
+
   return (
-    <div className="app" id="shell" ref={rootRef}>
+    <div
+      className="app"
+      id="shell"
+      ref={rootRef}
+      data-theme={appearance.preferences.theme}
+      data-text-size={appearance.preferences.textSize}
+      data-reduced-motion={appearance.preferences.reduceMotion}
+    >
       <header className="top" inert={modalPane !== null || state.commandPaletteOpen}>
         <button
           className="ri menubtn"
@@ -535,7 +612,9 @@ const AppFrame = ({
               </div>,
               ...group.entries.map((entry) => {
                 const disabled = entry.item === undefined && entry.action === undefined;
-                const active = entry.item === state.activeNavigation;
+                const active =
+                  entry.item === state.activeNavigation &&
+                  (entry.item !== 'curriculum' || (entry.phase ?? null) === curriculumPhase);
                 return (
                   <button
                     key={entry.label}
@@ -547,7 +626,7 @@ const AppFrame = ({
                     disabled={disabled}
                     onClick={(event) => {
                       if (entry.item !== undefined) {
-                        selectNavigation(entry.item);
+                        selectNavigation(entry.item, entry.phase ?? null);
                       } else if (entry.action === 'command-palette') {
                         setMenuOpen(false);
                         onToggleCommandPalette(event.currentTarget);
@@ -581,7 +660,15 @@ const AppFrame = ({
           aria-label={`${title} screen`}
           inert={modalPane !== null || state.commandPaletteOpen}
         >
-          {selectedIsWorkspace ? (
+          {selectedIsHome ? (
+            <HomeScreen
+              workspace={lessonWorkspace}
+              onOpenWorkspace={() => selectNavigation('workspace')}
+              onOpenCurriculum={() => selectNavigation('curriculum')}
+              onOpenTools={() => selectNavigation('tools')}
+              onOpenSpecPack={() => selectNavigation('spec-pack')}
+            />
+          ) : selectedIsWorkspace ? (
             <section className="view" id="v-home" aria-label="Workspace">
               <div className={`lesson bd${briefVisible ? '' : ' nobrief'}`} data-pane={lessonPane}>
                 <aside
@@ -609,7 +696,6 @@ const AppFrame = ({
                   <div className="pb">
                     <LessonBrief workspace={lessonWorkspace} />
                   </div>
-                  <LessonWorkspaceControls workspace={lessonWorkspace} />
                 </aside>
                 <main aria-label="Workspace" inert={modalPane !== null}>
                   <div className="panesw" role="tablist" aria-label="Workspace panes">
@@ -641,7 +727,7 @@ const AppFrame = ({
                       Tutor
                     </button>
                   </div>
-                  <section className="pn">
+                  <section className="pn lesson-workspace-panel">
                     <LessonPlayer workspace={lessonWorkspace} />
                   </section>
                 </main>
@@ -688,23 +774,24 @@ const AppFrame = ({
               <SettingsScreen api={settingsApi} onKeyStatusChange={onKeyStatusChange} />
             </section>
           ) : selectedIsTools ? (
-            <section className="view" id="v-tools" aria-label="Tools">
+            <ToolsScreen
+              workspace={lessonWorkspace}
+              onOpenWorkspace={() => openWorkspaceAt()}
+              onOpenLessonTab={openWorkspaceAt}
+              onOpenSpecPack={() => selectNavigation('spec-pack')}
+            />
+          ) : selectedIsScorer ? (
+            <section className="view" id="v-score" aria-label="Scorer result">
               <ScorerScreen api={scorerApi} />
             </section>
+          ) : selectedIsSpecPack ? (
+            <SpecPackScreen api={specPackApi} />
           ) : (
-            <section className="view" id="v-curriculum" aria-label="Course">
-              <div className="hd">
-                <h1 className="h1">Course</h1>
-              </div>
-              <section className="pn">
-                <div className="ph">
-                  <span>Course</span>
-                </div>
-                <div className="pb">
-                  <p className="mu">This area will be available in a later milestone.</p>
-                </div>
-              </section>
-            </section>
+            <CurriculumScreen
+              workspace={lessonWorkspace}
+              selectedPhase={curriculumPhase}
+              onOpenWorkspace={() => selectNavigation('workspace')}
+            />
           )}
         </main>
       </div>
@@ -725,6 +812,10 @@ const AppFrame = ({
           </span>
         )}
       </footer>
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {screenAnnouncement}
+      </div>
 
       <nav id="bnav" aria-label="Quick navigation">
         {navigation.map((entry) => (
@@ -929,6 +1020,7 @@ export const App = () => {
       version={version}
       settingsApi={window.learnToVibeCode}
       scorerApi={window.learnToVibeCode}
+      specPackApi={window.learnToVibeCode}
       tutorApi={window.learnToVibeCode}
       keyStatuses={keyStatuses}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}

@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { shouldSubmitTutorQuestionOnEnter, TutorPanel } from './TutorPanel.js';
+import {
+  shouldCancelTutorResponseOnEscape,
+  shouldSubmitTutorQuestionOnEnter,
+  TutorMessageContent,
+  TutorPanel,
+} from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 
 const unusedApi: TutorTestApi = {
@@ -20,6 +25,14 @@ describe('Tutor test panel', () => {
     expect(shouldSubmitTutorQuestionOnEnter('Escape', false)).toBe(false);
   });
 
+  it('cancels a busy Tutor response on Escape only', () => {
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'sending')).toBe(true);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'streaming')).toBe(true);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'cancelling')).toBe(false);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'idle')).toBe(false);
+    expect(shouldCancelTutorResponseOnEscape('Enter', 'streaming')).toBe(false);
+  });
+
   it('renders lesson context, a static command guide, and an accessible conversation region', () => {
     const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} />);
 
@@ -36,9 +49,21 @@ describe('Tutor test panel', () => {
     expect(markup).toContain('role="list" aria-label="Available Tutor commands"');
     expect(markup).toContain('role="listitem"');
     expect(markup).not.toMatch(/<button[^>]*tutor-command/);
+    expect(markup).not.toContain('Cancel response');
+    expect(markup).not.toContain('tutor-question-actions');
     for (const command of ['/hint', '/example', '/quiz', '/review', '/reset', '/help']) {
       expect(markup).toContain(command);
     }
     expect(markup).not.toContain('rubric');
+  });
+
+  it('renders Tutor guidance without exposing prompt-envelope tags or raw Markdown markers', () => {
+    const content =
+      '<conversation_history role="assistant">Use **path.join** to build `safePath`.</conversation_history>';
+    const markup = renderToStaticMarkup(<TutorMessageContent content={content} />);
+
+    expect(markup).not.toContain('conversation_history');
+    expect(markup).toContain('<strong>path.join</strong>');
+    expect(markup).toContain('<code>safePath</code>');
   });
 });

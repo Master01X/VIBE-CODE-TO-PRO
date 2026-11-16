@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   IPC_SCHEMA_VERSION,
@@ -38,24 +39,33 @@ const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
 });
 
 describe('SettingsScreen', () => {
+  it('keeps usage warning controls in the compact horizontal settings row', () => {
+    const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const warningRow = appCss.match(/\.settings-large-request-warning\s*\{([^}]+)\}/)?.[1] ?? '';
+
+    expect(warningRow).toContain('align-items: center');
+    expect(warningRow).not.toContain('flex-direction: column');
+  });
+
+  it('gives each usage role enough width for its labels and limit inputs', () => {
+    const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const usageRoles = appCss.match(/^\.settings-usage-roles\s*\{([^}]+)\}/m)?.[1] ?? '';
+
+    expect(usageRoles).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+  });
+
   it('renders independent, labeled Tutor and Scorer key controls', () => {
     const markup = renderToStaticMarkup(
       <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} />,
     );
 
     expect(markup).toContain('Settings sections');
-    expect(markup).toContain('AI Keys and Models');
+    expect(markup).toContain('AI keys');
+    expect(markup).toContain('Loading models…');
+    expect(markup).not.toContain('>Models</button>');
     expect(markup).toContain('class="ni on"');
     expect(markup).toContain('aria-current="location"');
-    expect(markup).toContain('class="g2 settings-model-grid"');
-    expect(markup).toContain('Models');
-    expect(markup).toContain('Appearance and accessibility');
-    expect(markup).toContain('Data');
     expect(markup).not.toContain('Local backup');
-    expect(markup).toContain('Export backup');
-    expect(markup).toContain('Import backup');
-    expect(markup).toContain('Loading models…');
-    expect(markup).toContain('Loading usage and limits…');
     expect(markup).toContain('Tutor API key');
     expect(markup).toContain('Scorer API key');
     expect(markup.match(/type="password"/g)).toHaveLength(2);
@@ -65,34 +75,40 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('Stored with Windows protection.');
     expect(markup.match(/placeholder="Paste key here"/g)).toHaveLength(2);
     expect(markup).not.toContain('Saved-key status has not been checked in this session.');
-    expect(markup).toContain('Coming later');
   });
 
-  it('shows only the active settings category and links navigation to each panel', () => {
+  it.each([
+    'settings-keys',
+    'settings-usage',
+    'settings-workspace',
+    'settings-shortcuts',
+    'settings-appearance',
+    'settings-data',
+    'settings-updates',
+  ] as const)('renders only the selected Settings section: %s', (sectionId) => {
     const markup = renderToStaticMarkup(
-      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} />,
+      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} initialSection={sectionId} />,
     );
-    const categoryIds = [
-      'settings-keys',
-      'settings-models',
-      'settings-usage',
-      'settings-workspace',
-      'settings-shortcuts',
-      'settings-appearance',
-      'settings-data',
-      'settings-updates',
-    ];
 
-    for (const id of categoryIds) {
-      const panel = markup.match(
-        new RegExp(`<div class="settings-category" id="${id}"[^>]*>`),
-      )?.[0];
-      expect(panel).toBeDefined();
-      expect(panel?.includes('hidden')).toBe(id !== 'settings-keys' && id !== 'settings-models');
-    }
-    expect(markup).toContain('aria-controls="settings-keys settings-models"');
-    expect(markup).not.toContain('aria-controls="settings-models"');
-    expect(markup.match(/aria-controls=/g)).toHaveLength(7);
+    expect(markup.match(/class="settings-category"/g)).toHaveLength(1);
+    expect(markup).toContain(`id="${sectionId}"`);
+    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(7);
+  });
+
+  it('renders appearance controls only in the Appearance section', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen
+        api={createApi()}
+        onKeyStatusChange={vi.fn()}
+        initialSection="settings-appearance"
+      />,
+    );
+
+    expect(markup).toContain('id="appearance-theme"');
+    expect(markup).toContain('id="appearance-text-size"');
+    expect(markup).toContain('Reduce motion');
+    expect(markup).toContain('Announce screen changes to screen readers');
+    expect(markup).not.toContain('Tutor API key');
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {

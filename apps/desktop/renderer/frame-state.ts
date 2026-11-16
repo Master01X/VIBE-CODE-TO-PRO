@@ -1,6 +1,7 @@
 export type PaneName = 'brief' | 'tutor';
 
-export type NavigationItem = 'workspace' | 'curriculum' | 'tools' | 'settings';
+export type NavigationItem =
+  'home' | 'workspace' | 'curriculum' | 'tools' | 'scorer' | 'spec-pack' | 'settings';
 
 export interface FrameState {
   activeNavigation: NavigationItem;

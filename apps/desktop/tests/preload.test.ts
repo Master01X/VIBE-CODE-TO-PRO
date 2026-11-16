@@ -42,16 +42,19 @@ describe('preload API boundary', () => {
       'cancelTutorRequest',
       'createLessonCheckpoint',
       'exportBackup',
+      'exportSpecPack',
       'getAppVersion',
       'getLesson',
       'getLessonState',
       'getSettings',
+      'getSpecPack',
       'getUsage',
       'importBackup',
       'listLessons',
       'onTutorStream',
       'removeKey',
       'saveLessonState',
+      'saveSpecPack',
       'sendTutorMessage',
       'setKey',
       'submitForScore',
@@ -65,6 +68,35 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('app:get-version', {
       schemaVersion: 1,
       payload: {},
+    });
+    await api?.getSpecPack?.({ schemaVersion: 3, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:get', {
+      schemaVersion: 3,
+      payload: {},
+    });
+    const specPackContent = {
+      projectName: 'Focus Garden',
+      toolSessions: {},
+      outputs: {
+        pipelineSheet: '',
+        prd: '',
+        storiesAndFlow: '',
+        mvpList: '',
+        schemaSql: '',
+        architecture: '',
+        wireframes: '',
+        interview: '',
+      },
+    };
+    await api?.saveSpecPack?.({ schemaVersion: 3, payload: { content: specPackContent } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:save', {
+      schemaVersion: 3,
+      payload: { content: specPackContent },
+    });
+    await api?.exportSpecPack?.({ schemaVersion: 3, payload: { content: specPackContent } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:export', {
+      schemaVersion: 3,
+      payload: { content: specPackContent },
     });
     await api?.exportBackup?.({ schemaVersion: 3, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {

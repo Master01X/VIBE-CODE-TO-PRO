@@ -10,6 +10,7 @@ import { PublicRubricSchema, type PublicRubric } from './lesson.js';
 import { MarkdownLessonCatalogSchema, MarkdownLessonContentSchema } from './lesson-content.js';
 import { LessonPlayerStateSchema } from './lesson-state.js';
 import { createScoreSchemaForRubric } from './score.js';
+import { SpecPackContentSchema, SpecPackRecordSchema } from './spec-pack.js';
 import {
   TutorCancelRequestSchema,
   TutorCancelResponseSchema,
@@ -267,6 +268,20 @@ const LessonStateSaveRequestSchema = VersionedRequestSchema(LessonStatePayloadSc
 const LessonCheckpointCreateRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
 const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const SpecPackGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const SpecPackSaveRequestSchema = VersionedRequestSchema(
+  z.object({ content: SpecPackContentSchema }).strict(),
+);
+const SpecPackExportRequestSchema = SpecPackSaveRequestSchema;
+const SpecPackGetResponseSchema = VersionedRequestSchema(
+  z.object({ pack: SpecPackRecordSchema.nullable() }).strict(),
+);
+const SpecPackSaveResponseSchema = VersionedRequestSchema(
+  z.object({ pack: SpecPackRecordSchema }).strict(),
+);
+const SpecPackExportResponseSchema = VersionedRequestSchema(
+  z.object({ status: z.enum(['exported', 'cancelled']) }).strict(),
+);
 const BackupExportResponseSchema = VersionedRequestSchema(
   z.object({ status: z.enum(['exported', 'cancelled', 'failed']) }).strict(),
 );
@@ -307,6 +322,18 @@ export const IpcContracts = {
   'settings:import': {
     request: BackupImportRequestSchema,
     response: staticResponse(BackupImportResponseSchema),
+  },
+  'spec-pack:get': {
+    request: SpecPackGetRequestSchema,
+    response: staticResponse(SpecPackGetResponseSchema),
+  },
+  'spec-pack:save': {
+    request: SpecPackSaveRequestSchema,
+    response: staticResponse(SpecPackSaveResponseSchema),
+  },
+  'spec-pack:export': {
+    request: SpecPackExportRequestSchema,
+    response: staticResponse(SpecPackExportResponseSchema),
   },
   'keys:set': {
     request: KeySetEnvelopeSchema,
@@ -458,6 +485,9 @@ export const validateIpcResponse = <C extends IpcChannel>(
 
 export interface PreloadApi {
   getAppVersion(request: IpcRequest<'app:get-version'>): Promise<IpcResponse<'app:get-version'>>;
+  getSpecPack(request: IpcRequest<'spec-pack:get'>): Promise<IpcResponse<'spec-pack:get'>>;
+  saveSpecPack(request: IpcRequest<'spec-pack:save'>): Promise<IpcResponse<'spec-pack:save'>>;
+  exportSpecPack(request: IpcRequest<'spec-pack:export'>): Promise<IpcResponse<'spec-pack:export'>>;
   getSettings(request: IpcRequest<'settings:get'>): Promise<IpcResponse<'settings:get'>>;
   updateSettings(request: IpcRequest<'settings:update'>): Promise<IpcResponse<'settings:update'>>;
   exportBackup(request: IpcRequest<'settings:export'>): Promise<IpcResponse<'settings:export'>>;

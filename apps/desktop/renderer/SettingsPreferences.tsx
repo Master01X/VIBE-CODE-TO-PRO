@@ -15,6 +15,7 @@ import {
   type SettingsPreferencesApi,
   type UsageLimitDraft,
 } from './settings-preferences.js';
+import { useLargeRequestWarningSettings } from './request-warning-settings.js';
 
 const roleLabels: Record<AiRole, string> = { tutor: 'Tutor', scorer: 'Scorer' };
 const settingsRoles = ['tutor', 'scorer'] as const;
@@ -383,18 +384,6 @@ export const SettingsRolePreferences = ({
               {validationError}
             </p>
           )}
-          {role === 'tutor' && (
-            <div className="r" aria-disabled="true">
-              <button
-                className="tg lock"
-                type="button"
-                disabled
-                aria-label="Warn before unusually large requests: Coming later"
-              />
-              <span className="sp">Warn before unusually large requests</span>
-              <span className="tag lock">Coming later</span>
-            </div>
-          )}
         </form>
       </div>
     </section>
@@ -408,7 +397,7 @@ export const SettingsPreferences = ({
 }: {
   readonly api: SettingsPreferencesApi;
   readonly onUsageLoaded: (usage: UsageMeter) => void;
-  readonly activeSection: string;
+  readonly activeSection: 'settings-keys' | 'settings-usage';
 }) => {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
@@ -419,6 +408,7 @@ export const SettingsPreferences = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [keyHelpOpen, setKeyHelpOpen] = useState(false);
+  const requestWarning = useLargeRequestWarningSettings();
 
   useEffect(() => {
     let active = true;
@@ -567,265 +557,290 @@ export const SettingsPreferences = ({
   };
 
   return (
-    <>
-      <div
-        className="settings-category"
-        id="settings-models"
-        hidden={activeSection !== 'settings-keys-models'}
-      >
-        <div className="g2 settings-model-grid">
-          {loading && (
-            <section className="pn">
-              <div className="ph">
-                <span>Models</span>
-              </div>
-              <div className="pb">
-                <p className="mu" role="status" aria-live="polite">
-                  Loading models…
-                </p>
-              </div>
-            </section>
-          )}
-          {!loading && loadError && (
-            <section className="pn">
-              <div className="ph">
-                <span>Models</span>
-              </div>
-              <div className="pb">
-                <p className="er" role="alert">
-                  Settings could not be loaded.
-                </p>
-                <button
-                  type="button"
-                  className="bt"
-                  onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-                >
-                  Retry
-                </button>
-              </div>
-            </section>
-          )}
-          {errorMessage !== null && (
-            <p className="er" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
-            <section className="pn">
-              <div className="ph">
-                <span>Models</span>
-                <button
-                  className="bt sm gh"
-                  type="button"
-                  onClick={() => setKeyHelpOpen((open) => !open)}
-                >
-                  How to get a key
-                </button>
-              </div>
-              <div className="pb">
-                <div className="settings-model-roles">
-                  {settingsRoles.map((role) => (
-                    <form
-                      className="settings-preferences-form"
-                      key={role}
-                      onSubmit={(event) => submit(role, event)}
-                      onBlur={(event) => saveOnBlur(role, event)}
-                    >
-                      <label className="lbl" htmlFor={`${role}-model`}>
-                        {roleLabels[role]} model
-                      </label>
-                      <input
-                        id={`${role}-model`}
-                        className="in"
-                        type="text"
-                        list={`${role}-supported-models`}
-                        maxLength={200}
-                        value={drafts[role].modelId}
-                        onChange={(event) =>
-                          updateDraft(role, { modelId: event.currentTarget.value })
-                        }
-                        disabled={saving}
-                        required
-                      />
-                      <datalist id={`${role}-supported-models`}>
-                        {AI_MODEL_OPTIONS[role].map((model) => (
-                          <option key={model.id} value={model.id} label={model.label} />
-                        ))}
-                      </datalist>
-                      {role === 'tutor' && keyHelpOpen && (
-                        <p className="mu sm" role="status">
-                          Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
-                          above. Keep the key private.
-                        </p>
-                      )}
-                      {drafts[role].validationError !== null && (
-                        <p className="er sm" role="alert">
-                          {drafts[role].validationError}
-                        </p>
-                      )}
-                      {drafts[role].saveMessage !== null && (
-                        <span className="tag ok" role="status" aria-live="polite">
-                          {drafts[role].saveMessage}
-                        </span>
-                      )}
-                    </form>
-                  ))}
+    <div className="settings-preferences">
+      {activeSection === 'settings-keys' && (
+        <div id="settings-models">
+          <div className="g2 settings-model-grid">
+            {loading && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Models</span>
                 </div>
-                <p className="mu sm">
-                  Coaching and scoring can run on different models and budgets.
-                </p>
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-      <div
-        className="settings-category"
-        id="settings-usage"
-        hidden={activeSection !== 'settings-usage'}
-      >
-        <div className="g2 settings-usage-grid">
-          {loading && (
-            <section className="pn">
-              <div className="ph">
-                <span>Usage and limits</span>
-              </div>
-              <div className="pb">
-                <p className="mu" role="status" aria-live="polite">
-                  Loading usage and limits…
-                </p>
-              </div>
-            </section>
-          )}
-          {!loading && loadError && (
-            <section className="pn">
-              <div className="ph">
-                <span>Usage and limits</span>
-              </div>
-              <div className="pb">
-                <p className="er" role="alert">
-                  Settings could not be loaded.
-                </p>
-                <button
-                  type="button"
-                  className="bt"
-                  onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-                >
-                  Retry
-                </button>
-              </div>
-            </section>
-          )}
-          {errorMessage !== null && (
-            <p className="er" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
-            <section className="pn">
-              <div className="ph">
-                <span>Usage and limits</span>
-                <span className="tag">Today, {usage.date}</span>
-              </div>
-              <div className="pb">
-                <div className="settings-usage-roles">
-                  {settingsRoles.map((role) => {
-                    const roleUsage = usage.byRole[role];
-                    const roleLimits = settings.usageLimits[role];
-                    const roleDraft = drafts[role];
-                    return (
+                <div className="pb">
+                  <p className="mu" role="status" aria-live="polite">
+                    Loading models…
+                  </p>
+                </div>
+              </section>
+            )}
+            {!loading && loadError && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Models</span>
+                </div>
+                <div className="pb">
+                  <p className="er" role="alert">
+                    Settings could not be loaded.
+                  </p>
+                  <button
+                    type="button"
+                    className="bt"
+                    onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              </section>
+            )}
+            {errorMessage !== null && (
+              <p className="er" role="alert">
+                {errorMessage}
+              </p>
+            )}
+            {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Models</span>
+                  <button
+                    className="bt sm gh"
+                    type="button"
+                    onClick={() => setKeyHelpOpen((open) => !open)}
+                  >
+                    How to get a key
+                  </button>
+                </div>
+                <div className="pb">
+                  <div className="settings-model-roles">
+                    {settingsRoles.map((role) => (
                       <form
-                        className="settings-preferences-form settings-usage-role"
+                        className="settings-preferences-form"
                         key={role}
                         onSubmit={(event) => submit(role, event)}
                         onBlur={(event) => saveOnBlur(role, event)}
                       >
-                        <div className="settings-usage-role-heading">
-                          <span className={`settings-usage-dot ${role}`} aria-hidden="true" />
-                          <b>{roleLabels[role]}</b>
-                          <span className="mu">
-                            {role === 'tutor' ? 'Coaching and questions' : 'Submission feedback'}
-                          </span>
-                          {roleDraft.saveMessage !== null && (
-                            <span className="tag ok" role="status" aria-live="polite">
-                              {roleDraft.saveMessage}
-                            </span>
-                          )}
-                        </div>
-                        <div className="settings-usage-rows">
-                          <UsageLimitRow
-                            role={role}
-                            label="Requests per day"
-                            inputId={`${role}-daily-request-cap`}
-                            currentValue={roleUsage.requests}
-                            limit={roleLimits.dailyRequestCap}
-                            inputValue={roleDraft.limits.dailyRequestCap}
-                            min={0}
-                            step={1}
-                            disabled={saving}
-                            onChange={(value) => updateLimit(role, 'dailyRequestCap', value)}
-                          />
-                          <UsageLimitRow
-                            role={role}
-                            label="Tokens per day"
-                            inputId={`${role}-daily-token-cap`}
-                            currentValue={roleUsage.inputTokens + roleUsage.outputTokens}
-                            limit={roleLimits.dailyTokenCap}
-                            inputValue={roleDraft.limits.dailyTokenCap}
-                            min={0}
-                            step={1000}
-                            disabled={saving}
-                            onChange={(value) => updateLimit(role, 'dailyTokenCap', value)}
-                          />
-                          <UsageLimitRow
-                            role={role}
-                            label="Requests per minute"
-                            inputId={`${role}-per-minute-limit`}
-                            currentValue={roleUsage.requestsThisMinute}
-                            limit={roleLimits.perMinuteRequestLimit}
-                            inputValue={roleDraft.limits.perMinuteRequestLimit}
-                            min={1}
-                            step={1}
-                            disabled={saving}
-                            onChange={(value) => updateLimit(role, 'perMinuteRequestLimit', value)}
-                          />
-                        </div>
-                        <p className="mu sm">
-                          Token counts are{' '}
-                          {roleUsage.tokenCountsEstimated
-                            ? 'estimated'
-                            : 'reported by the provider'}
-                          .
-                        </p>
-                        {roleDraft.validationError !== null && (
-                          <p className="er sm" role="alert">
-                            {roleDraft.validationError}
+                        <label className="lbl" htmlFor={`${role}-model`}>
+                          {roleLabels[role]} model
+                        </label>
+                        <input
+                          id={`${role}-model`}
+                          className="in"
+                          type="text"
+                          list={`${role}-supported-models`}
+                          maxLength={200}
+                          value={drafts[role].modelId}
+                          onChange={(event) =>
+                            updateDraft(role, { modelId: event.currentTarget.value })
+                          }
+                          disabled={saving}
+                          required
+                        />
+                        <datalist id={`${role}-supported-models`}>
+                          {AI_MODEL_OPTIONS[role].map((model) => (
+                            <option key={model.id} value={model.id} label={model.label} />
+                          ))}
+                        </datalist>
+                        {role === 'tutor' && keyHelpOpen && (
+                          <p className="mu sm" role="status">
+                            Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
+                            above. Keep the key private.
                           </p>
                         )}
+                        {drafts[role].validationError !== null && (
+                          <p className="er sm" role="alert">
+                            {drafts[role].validationError}
+                          </p>
+                        )}
+                        {drafts[role].saveMessage !== null && (
+                          <span className="tag ok" role="status" aria-live="polite">
+                            {drafts[role].saveMessage}
+                          </span>
+                        )}
                       </form>
-                    );
-                  })}
+                    ))}
+                  </div>
+                  <p className="mu sm">
+                    Coaching and scoring can run on different models and budgets.
+                  </p>
                 </div>
-              </div>
-              <div className="r settings-large-request-warning" aria-disabled="true">
-                <button
-                  className="tg lock"
-                  type="button"
-                  disabled
-                  aria-label="Warn before unusually large requests: Coming later"
-                />
-                <span className="sp">Warn before unusually large requests</span>
-                <span className="tag lock">Coming later</span>
-              </div>
-            </section>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+      {activeSection === 'settings-usage' && (
+        <div className="settings-category" id="settings-usage">
+          <div className="g2 settings-usage-grid">
+            {loading && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Usage and limits</span>
+                </div>
+                <div className="pb">
+                  <p className="mu" role="status" aria-live="polite">
+                    Loading usage and limits…
+                  </p>
+                </div>
+              </section>
+            )}
+            {!loading && loadError && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Usage and limits</span>
+                </div>
+                <div className="pb">
+                  <p className="er" role="alert">
+                    Settings could not be loaded.
+                  </p>
+                  <button
+                    type="button"
+                    className="bt"
+                    onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              </section>
+            )}
+            {errorMessage !== null && (
+              <p className="er" role="alert">
+                {errorMessage}
+              </p>
+            )}
+            {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
+              <section className="pn">
+                <div className="ph">
+                  <span>Usage and limits</span>
+                  <span className="tag">Today, {usage.date}</span>
+                </div>
+                <div className="pb">
+                  <div className="settings-usage-roles">
+                    {settingsRoles.map((role) => {
+                      const roleUsage = usage.byRole[role];
+                      const roleLimits = settings.usageLimits[role];
+                      const roleDraft = drafts[role];
+                      return (
+                        <form
+                          className="settings-preferences-form settings-usage-role"
+                          key={role}
+                          onSubmit={(event) => submit(role, event)}
+                          onBlur={(event) => saveOnBlur(role, event)}
+                        >
+                          <div className="settings-usage-role-heading">
+                            <span className={`settings-usage-dot ${role}`} aria-hidden="true" />
+                            <b>{roleLabels[role]}</b>
+                            <span className="mu">
+                              {role === 'tutor' ? 'Coaching and questions' : 'Submission feedback'}
+                            </span>
+                            {roleDraft.saveMessage !== null && (
+                              <span className="tag ok" role="status" aria-live="polite">
+                                {roleDraft.saveMessage}
+                              </span>
+                            )}
+                          </div>
+                          <div className="settings-usage-rows">
+                            <UsageLimitRow
+                              role={role}
+                              label="Requests per day"
+                              inputId={`${role}-daily-request-cap`}
+                              currentValue={roleUsage.requests}
+                              limit={roleLimits.dailyRequestCap}
+                              inputValue={roleDraft.limits.dailyRequestCap}
+                              min={0}
+                              step={1}
+                              disabled={saving}
+                              onChange={(value) => updateLimit(role, 'dailyRequestCap', value)}
+                            />
+                            <UsageLimitRow
+                              role={role}
+                              label="Tokens per day"
+                              inputId={`${role}-daily-token-cap`}
+                              currentValue={roleUsage.inputTokens + roleUsage.outputTokens}
+                              limit={roleLimits.dailyTokenCap}
+                              inputValue={roleDraft.limits.dailyTokenCap}
+                              min={0}
+                              step={1000}
+                              disabled={saving}
+                              onChange={(value) => updateLimit(role, 'dailyTokenCap', value)}
+                            />
+                            <UsageLimitRow
+                              role={role}
+                              label="Requests per minute"
+                              inputId={`${role}-per-minute-limit`}
+                              currentValue={roleUsage.requestsThisMinute}
+                              limit={roleLimits.perMinuteRequestLimit}
+                              inputValue={roleDraft.limits.perMinuteRequestLimit}
+                              min={1}
+                              step={1}
+                              disabled={saving}
+                              onChange={(value) =>
+                                updateLimit(role, 'perMinuteRequestLimit', value)
+                              }
+                            />
+                          </div>
+                          <p className="mu sm">
+                            Token counts are{' '}
+                            {roleUsage.tokenCountsEstimated
+                              ? 'estimated'
+                              : 'reported by the provider'}
+                            .
+                          </p>
+                          {roleDraft.validationError !== null && (
+                            <p className="er sm" role="alert">
+                              {roleDraft.validationError}
+                            </p>
+                          )}
+                        </form>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="settings-large-request-warning">
+                  <label className="r">
+                    <input
+                      type="checkbox"
+                      checked={requestWarning.settings.enabled}
+                      onChange={(event) =>
+                        requestWarning.update({ enabled: event.currentTarget.checked })
+                      }
+                    />
+                    <span className="sp">Warn before unusually large requests</span>
+                  </label>
+                  <label className="r">
+                    <span className="sp">Request size threshold</span>
+                    <select
+                      className="in settings-warning-limit"
+                      value={requestWarning.settings.characterLimit}
+                      disabled={!requestWarning.settings.enabled}
+                      onChange={(event) =>
+                        requestWarning.update({
+                          characterLimit: Number(event.currentTarget.value),
+                        })
+                      }
+                    >
+                      {[4000, 8000, 12_000, 16_000, 20_000].map((limit) => (
+                        <option key={limit} value={limit}>
+                          {limit.toLocaleString()}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mu sm">characters</span>
+                  </label>
+                  {requestWarning.error !== null && (
+                    <p className="er sm" role="alert">
+                      {requestWarning.error}
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+          {!loading && !loadError && settings !== null && usage !== null && (
+            <p className="settings-usage-note mu sm">
+              Scroll over a limit field to adjust it; token limits move in steps of 1,000.
+            </p>
           )}
         </div>
-        {!loading && !loadError && settings !== null && usage !== null && (
-          <p className="settings-usage-note mu sm">
-            Scroll over a limit field to adjust it; token limits move in steps of 1,000.
-          </p>
-        )}
-      </div>
-    </>
+      )}
+    </div>
   );
 };

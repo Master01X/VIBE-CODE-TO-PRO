@@ -81,54 +81,59 @@ const LessonTabContent = ({
   const foundIndex = steps.findIndex((section) => section.id === state.activeSectionId);
   const index = foundIndex < 0 ? 0 : foundIndex;
   const current = steps[index];
+  const next = steps[index + 1];
   const completedCount = steps.filter((step) => state.completedSectionIds.includes(step.id)).length;
 
   return (
     <div className="lesson-step">
-      {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}
-      {steps.length > 0 && (
-        <>
-          <div className="lesson-progress-row">
-            <span className="mu">
-              Step {index + 1} of {steps.length}
-            </span>
+      {steps.length > 0 &&
+        (current ? (
+          <section className="lesson-step-card" aria-labelledby="lesson-step-heading">
+            <header className="lesson-step-card-header">
+              <div className="lesson-step-card-heading">
+                <span className="mu sm">
+                  Step {index + 1} of {steps.length}
+                </span>
+                <h2 id="lesson-step-heading">{current.title}</h2>
+              </div>
+              <span className="mu sm">
+                {completedCount} of {steps.length} complete
+              </span>
+            </header>
             <progress
               className="lesson-progress"
               value={completedCount}
               max={steps.length}
               aria-label="Lesson progress"
             />
-          </div>
-          {current ? (
-            <section aria-labelledby="lesson-step-heading">
-              <h2 id="lesson-step-heading" className="lesson-step-title">
-                {current.title}
-              </h2>
+            <div className="lesson-step-body">
+              {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}
               <MarkdownContent source={current.markdown} />
-            </section>
-          ) : (
-            <p role="status">This lesson has no step content.</p>
-          )}
-          <div className="lesson-step-controls">
-            <button
-              type="button"
-              className="bt"
-              disabled={index === 0}
-              onClick={() => onChange(moveLessonStep(state, steps, -1))}
-            >
-              Back
-            </button>
-            <span className="sp" />
-            <button
-              type="button"
-              className="bt pr"
-              onClick={() => onChange(moveLessonStep(state, steps, 1))}
-            >
-              {index === steps.length - 1 ? 'Finish lesson' : 'Next'}
-            </button>
-          </div>
-        </>
-      )}
+            </div>
+            <footer className="lesson-step-controls">
+              <button
+                type="button"
+                className="bt"
+                disabled={index === 0}
+                onClick={() => onChange(moveLessonStep(state, steps, -1))}
+              >
+                Back
+              </button>
+              <span className="lesson-step-next" aria-live="polite">
+                {next ? `Next: ${next.title}` : 'Last step'}
+              </span>
+              <button
+                type="button"
+                className="bt pr"
+                onClick={() => onChange(moveLessonStep(state, steps, 1))}
+              >
+                {next ? 'Next step' : 'Finish lesson'}
+              </button>
+            </footer>
+          </section>
+        ) : (
+          <p role="status">This lesson has no step content.</p>
+        ))}
       {steps.length === 0 && <p role="status">This lesson has no step content.</p>}
     </div>
   );
@@ -376,7 +381,7 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
         <section
           key={tab}
           id={`lesson-panel-${tab}`}
-          className="lesson-panel"
+          className={`lesson-panel${tab === 'lesson' ? ' lesson-panel-lesson' : ''}`}
           role="tabpanel"
           aria-labelledby={`lesson-tab-${tab}`}
           tabIndex={activeTab === tab ? 0 : -1}
