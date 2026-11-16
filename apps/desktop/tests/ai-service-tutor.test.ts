@@ -374,20 +374,26 @@ describe('Tutor streaming service', () => {
     },
   );
 
-  it.each(['/reset', '/reset now', '/submit', '/submit this draft'])(
-    'keeps the local command %s out of the Tutor provider path',
-    async (message) => {
-      const harness = await createHarness();
-      const events = await collectTutorEvents(harness, {
-        ...tutorRequest(`req-local-command-${message.replace(/\W/g, '-')}`),
-        message,
-      });
+  it.each([
+    ['/reset', 'Use the lesson workspace reset control to restore its starter state.'],
+    ['/reset now', 'Use the lesson workspace reset control to restore its starter state.'],
+    ['/submit', 'Use Submit for scoring to send your work to the Scorer.'],
+    ['/submit this draft', 'Use Submit for scoring to send your work to the Scorer.'],
+    ['/unknown', 'That Tutor command is not available. Try /hint, /ask, /review, or /example.'],
+  ])('keeps the local command %s out of the Tutor provider path', async (message, content) => {
+    const harness = await createHarness();
+    const events = await collectTutorEvents(harness, {
+      ...tutorRequest(`req-local-command-${message.replace(/\W/g, '-')}`),
+      message,
+    });
 
-      expect(events).toEqual([]);
-      expect(harness.mock.calls).toEqual([]);
-      expect((await harness.state.getUsage()).byRole.tutor.requests).toBe(0);
-    },
-  );
+    expect(events.at(-1)).toMatchObject({
+      type: 'done',
+      message: { content },
+    });
+    expect(harness.mock.calls).toEqual([]);
+    expect((await harness.state.getUsage()).byRole.tutor.requests).toBe(0);
+  });
 
   it('returns a fixed safe error for malformed SSE without leaking provider text', async () => {
     const harness = await createHarness({

@@ -72,7 +72,7 @@ const TUTOR_COMMAND_GUIDANCE = {
 } as const;
 
 type TutorProviderCommand = keyof typeof TUTOR_COMMAND_GUIDANCE;
-type TutorCommand = TutorProviderCommand | 'reset' | 'submit';
+type TutorCommand = TutorProviderCommand | 'reset' | 'submit' | 'unknown';
 
 interface ParsedTutorCommand {
   readonly name: TutorCommand;
@@ -100,22 +100,26 @@ const isTutorCommand = (value: string): value is TutorCommand => {
 };
 
 const parseTutorCommand = (message: string): ParsedTutorCommand | undefined => {
-  const match = /^\/(hint|ask|review|example|diff|reset|submit)(?:\s+([\s\S]*))?$/i.exec(
-    message.trim(),
-  );
+  const match = /^\/([a-z][a-z0-9-]*)(?:\s+([\s\S]*))?$/i.exec(message.trim());
   if (match === null) return undefined;
   const name = match[1]?.toLowerCase();
-  if (name === undefined || !isTutorCommand(name)) return undefined;
+  if (name === undefined) return undefined;
+  if (!isTutorCommand(name)) return { name: 'unknown', argument: match[2] ?? '' };
   return { name, argument: match[2] ?? '' };
 };
 
-const isLocalTutorCommand = (command: ParsedTutorCommand | undefined): boolean =>
-  command?.name === 'reset' || command?.name === 'submit';
+const isLocalTutorCommand = (
+  command: ParsedTutorCommand | undefined,
+): command is ParsedTutorCommand & { readonly name: 'reset' | 'submit' | 'unknown' } =>
+  command?.name === 'reset' || command?.name === 'submit' || command?.name === 'unknown';
 
 const isProviderTutorCommand = (
   command: ParsedTutorCommand | undefined,
 ): command is ParsedTutorCommand & { readonly name: TutorProviderCommand } =>
-  command !== undefined && command.name !== 'reset' && command.name !== 'submit';
+  command !== undefined &&
+  command.name !== 'reset' &&
+  command.name !== 'submit' &&
+  command.name !== 'unknown';
 
 const buildTutorMessages = (
   request: TutorSendRequest,
@@ -192,7 +196,26 @@ export const streamTutor = async (
   };
 
   const command = parseTutorCommand(request.message);
-  if (isLocalTutorCommand(command)) return;
+  if (isLocalTutorCommand(command)) {
+    const content =
+      command.name === 'reset'
+        ? 'Use the lesson workspace reset control to restore its starter state.'
+        : command.name === 'submit'
+          ? 'Use Submit for scoring to send your work to the Scorer.'
+          : 'That Tutor command is not available. Try /hint, /ask, /review, or /example.';
+    emit({
+      type: 'done',
+      requestId: request.requestId,
+      message: {
+        id: request.requestId,
+        role: 'assistant',
+        mode: request.mode,
+        content,
+        createdAt: new Date(dependencies.now()).toISOString(),
+      },
+    });
+    return;
+  }
 
   let key: string | undefined;
   try {

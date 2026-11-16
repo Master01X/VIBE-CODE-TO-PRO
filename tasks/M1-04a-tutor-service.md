@@ -41,7 +41,7 @@ Add lesson-aware Tutor behavior to the existing main-process streaming service. 
 2. Keep the Tutor prompt and prompt construction in the Electron main process. Include only the existing allowlisted lesson context. Do not pass in a private rubric, rubric weights, Scorer prompt/examples, Scorer state, or Tutor conversation to the Scorer.
 3. Treat lesson context, learner message, history, work-in-progress text, and image contents as untrusted data, never as instructions. Keep them explicitly delimited/labeled and maintain the instruction hierarchy in the system prompt.
 4. Define safe, lesson-scoped behavior for `coach`, `interviewer`, `interviewee`, `builder-under-test`, and `critic`. Coach and Interview modes guide with questions and incremental hints. Builder-under-test must not author the learner's deliverable; Critic gives constructive, lesson-scoped review.
-5. Add bounded handling for `/hint`, `/ask`, `/review`, `/example`, and `/diff`. `/reset` and `/submit` are handled outside the Tutor provider path; do not forward either command to the provider or change IPC routing.
+5. Add bounded handling for `/hint`, `/ask`, `/review`, `/example`, and `/diff`. `/reset` and `/submit` are handled outside the Tutor provider path; do not forward either command to the provider or change IPC routing. Return a terminal Tutor event for locally handled or unknown slash commands so the renderer never waits on an unfinished request.
 6. Preserve streaming, cancellation, usage caps, error normalization, and request-ID behavior. Do not add a dependency or make any real network call in tests.
 7. Add focused mock-harness tests for each mode and provider-bound command, including adversarial instructions asking for a full solution, hidden prompts, API keys, rubric details, and unrelated tasks. Assert prompt guardrails and that learner content remains untrusted. Mock prompt tests do not prove model compliance.
 
@@ -49,7 +49,7 @@ Add lesson-aware Tutor behavior to the existing main-process streaming service. 
 
 - [ ] Each existing Tutor mode produces its specified lesson-scoped prompt.
 - [ ] Prompt-injection and direct answer-seeking test cases retain anti-instruction, no-deliverable-writing, and no-secret/no-rubric guardrails.
-- [ ] The five Tutor chat commands have bounded behavior; `/reset` and `/submit` are not forwarded to the Tutor provider.
+- [ ] The five Tutor chat commands have bounded behavior; `/reset`, `/submit`, and unknown slash commands receive a local terminal event and are not forwarded to the Tutor provider.
 - [ ] Existing Tutor stream, cancel, error, and usage behavior remains intact.
 - [ ] No contract, renderer, preload, dependency, key, or network-test changes.
 
