@@ -51,7 +51,8 @@ describe('SettingsScreen', () => {
     expect(markup).not.toContain('Local backup');
     expect(markup).toContain('Export backup');
     expect(markup).toContain('Import backup');
-    expect(markup).toContain('Loading models and usage…');
+    expect(markup).toContain('Loading models…');
+    expect(markup).toContain('Loading usage and limits…');
     expect(markup).toContain('Tutor API key');
     expect(markup).toContain('Scorer API key');
     expect(markup.match(/type="password"/g)).toHaveLength(2);
@@ -62,6 +63,31 @@ describe('SettingsScreen', () => {
     expect(markup.match(/placeholder="Paste key here"/g)).toHaveLength(2);
     expect(markup).not.toContain('Saved-key status has not been checked in this session.');
     expect(markup).toContain('Coming later');
+  });
+
+  it('shows only the active settings category and links navigation to each panel', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} />,
+    );
+    const categoryIds = [
+      'settings-keys',
+      'settings-models',
+      'settings-usage',
+      'settings-workspace',
+      'settings-shortcuts',
+      'settings-appearance',
+      'settings-data',
+      'settings-updates',
+    ];
+
+    for (const id of categoryIds) {
+      const panel = markup.match(
+        new RegExp(`<div class="settings-category" id="${id}"[^>]*>`),
+      )?.[0];
+      expect(panel).toBeDefined();
+      expect(panel?.includes('hidden')).toBe(id !== 'settings-keys');
+      expect(markup).toContain(`aria-controls="${id}"`);
+    }
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {
