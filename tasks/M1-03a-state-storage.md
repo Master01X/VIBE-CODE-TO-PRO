@@ -1,8 +1,8 @@
 # M1-03a: Persist lesson state and immutable checkpoints
 
 **Milestone:** M1 · **Lane:** Shared + Service · **Owner:** GitHub Copilot (Lead, direct implementation)
-**Size:** M · **Depends on:** M0-04, M1-01 · **Branch:** `m1-03a-state-storage`
-**Base:** PR #182 (`feat/M1-01-content-pipeline-2`), stacked on PR #181
+**Size:** M · **Depends on:** M0-04, M1-01 · **Branch:** `feat/M1-03a-state-storage`
+**Base:** PR #182 (`feat/M1-01-content-pipeline-2`), integrated with main
 
 ## Goal
 
