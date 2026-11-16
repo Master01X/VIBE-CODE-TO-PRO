@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M0-12c review; M0 gate still blocked)
+**Updated:** 2026-11-16 (M0-12c Windows CI failure; M0 gate still blocked)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -12,16 +12,18 @@
 - **Main:** `71030d7`; PR #171's quality and post-merge Windows CI run
   `43810419729` passed. No M1 work may merge before M0 passes.
 - **M0-12c:** implementation is committed as `f48a92a` on
-  `fix/m0-12c-exposure-audit`; PR #172 is open and its quality check is in
-  progress. The Lead's focused audit tests pass 10/10; the worker reports all
-  local gates passed. The full runtime exposure audit and real-key demo have not
-  run after this fix.
-- **Other work in progress:** OpenCode's M0-12c task is complete and under Lead
-  review. Cline is assigned the fake-only, read-only X-08 keyless-flow check in
+  `fix/m0-12c-exposure-audit`; PR #172 is open. Windows CI failed the test at
+  `exposure-audit.test.ts:178` because the designated environment-file
+  exclusion returned false. The Lead's focused audit tests pass 10/10; the
+  worker reports all local gates passed. OpenCode has a follow-up to diagnose
+  and fix the Windows failure without weakening coverage. The full runtime
+  exposure audit and real-key demo have not run after this fix.
+- **Other work in progress:** Cline is assigned the fake-only, read-only X-08 keyless-flow check in
   `x08-keyless-flow-verification`. A separate Cline attempt to take the
   service-lane demo-output task conflicted with `AGENTS.md`; it was instructed
-  to stop without changes. Reassign that work to OpenCode after the dispatch
-  settles.
+  to stop without changes. Reassign that work to OpenCode after the Windows
+  failure follow-up settles. PR #173's handoff formatting was corrected in
+  `5fd1cdd`; its new quality run is queued.
 - **Exposure scope:** the runtime scanner now covers tracked, untracked,
   ignored, nested, `.env*`, `node_modules`, staged-index, and reachable-history
   sources, plus exact supplied values and the long NVIDIA-token shape. The
@@ -31,20 +33,23 @@
   Secretlint previously reported three `PostgreSQLConnection` findings in two
   untracked Week 9 lesson files; preserve them and resolve them on a separate
   task branch without printing their contents.
-- **Next five, in priority order:** (1) review and merge #172 only after all
-  checks pass; (2) finish demo-output/diagnostic hardening in OpenCode's service
-  lane; (3) run the complete authorized demo and exposure audit; (4) preserve,
-  resolve, and split remaining dirty changes into task-sized PRs; (5) record
-  the M0 result and start M1-00 in board order only after every gate step passes.
+- **Next five, in priority order:** (1) fix PR #172's Windows-only failure and
+  merge only after all checks pass; (2) confirm PR #173's checks and merge if
+  green; (3) finish demo-output/diagnostic hardening in OpenCode's service lane;
+  (4) run the complete authorized demo and exposure audit; (5) preserve,
+  resolve, and split remaining dirty changes into task-sized PRs, then record
+  M0 and start M1-00 in board order only after every gate step passes.
 - **Pending Owner:** after a successful demo, revoke or rotate both demo keys.
   No Owner response is required to continue.
-- **Decision log:** use exact Orca worktree identities because `--worktree
-current` initially resolved to the D folder workspace; the misrouted attempt
-  stopped without code changes or access to the key file/Cline logs. Keep
+- **Decision log:** use exact Orca worktree identities because selecting
+  `current` initially resolved to the D folder workspace; the misrouted attempt
+  stopped without code changes or access to the key file/Cline logs. Redirect
+  the Windows diagnostic away from external temporary paths and keep it within
+  the assigned worktree. Keep
   service/scripts work with OpenCode and UI/QA work with Cline per `AGENTS.md`.
 - **Return report:** M0 is not cleared; no post-fix real-key demo has run. The
-  audit-code fix is under PR review, the output-hardening change is pending, and
-  M1 remains blocked.
+  audit-code PR has a Windows CI blocker; output hardening is pending, PR #173
+  is awaiting its rerun, and M1 remains blocked.
 
 ## Merged work
 
