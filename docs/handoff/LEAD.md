@@ -1,6 +1,6 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M1-01 loader implemented and verified locally)
+**Updated:** 2026-11-16 (M1-01 PR #182 opened; CI pending)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
@@ -29,19 +29,20 @@
   build, and Secretlint passed. PR #181 is open with CI green; independent
   review and Owner glance are pending. The version-3 IPC envelope is unchanged.
 - **M1-01:** the local Markdown loader, build copy/validation, authorized IPC,
-  typed preload methods, tests, and unchanged Week 1 sources are implemented on
-  `feat/M1-01-content-pipeline-2`. Lint, typecheck, 293 tests, build (16 source
-  files validated), and Secretlint passed. The task is stacked on #181; its PR
-  is not open yet.
+  typed preload methods, tests, and Week 1 source files are implemented on
+  `feat/M1-01-content-pipeline-2`. Wording is unchanged; three trailing spaces
+  on blank note-template bullets were normalized. Lint, typecheck, 293 tests,
+  build (16 source files validated), and Secretlint passed. PR #182 is open,
+  stacked on #181; CI is running and independent review is pending.
 - **Open M1 PRs:** #178 (Tutor service) and #179 (Scorer service) are open with
   green CI checks. Independent review and the required Owner glance remain
   pending; neither was merged.
 - **Preserved changes:** no unrelated worktree or dirty files were modified;
   other existing worktrees remain untouched.
-- **In progress:** M1-01 implementation is locally complete on its stacked
-  branch; PR #181 is awaiting independent review and Owner glance.
+- **In progress:** PR #181 is awaiting independent review and Owner glance;
+  PR #182 has CI running and awaits independent review.
 - **Next five, in priority order:** (1) complete review and Owner glance for
-  contract PR #181; (2) open and review the M1-01 loader PR, then rebase it
+  contract PR #181; (2) complete CI/review for loader PR #182, then rebase it
   after #181 merges; (3) implement the Markdown renderer/sanitizer (M1-02);
   (4) build the lesson player (M1-03); (5) complete review/integration of
   Tutor/Scorer PRs #178/#179 without bypassing their review gates.
@@ -53,10 +54,11 @@
   because existing Markdown omits fields required by the structured schema;
   the change is additive and keeps IPC schema version 3. M1-01 carries a
   written size waiver because its seven existing Week 1 source files must be
-  validated with the loader and build copy in one reproducible task.
+  validated with the loader and build copy in one reproducible task; source
+  wording is preserved and only three trailing spaces were normalized.
 - **Return report:** M0 is complete and main is green. M1-00b PR #181 has green
-  CI but awaits required review. M1-01 implementation and local verification
-  are complete on a stacked branch; no merge has bypassed the dependency gate.
+  CI but awaits required review. M1-01 PR #182 is open and stacked on #181;
+  local checks pass and CI/review are pending. No merge bypassed dependencies.
 
 ## Merged work
 
