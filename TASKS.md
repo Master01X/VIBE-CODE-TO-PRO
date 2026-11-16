@@ -79,7 +79,10 @@ Update your own row when your state changes. The Lead keeps this file tidy.
 | M1-01 | Content pipeline + Week 1 loader | Service | GitHub Copilot (Lead, direct implementation) | In Review (#182; main-integrated) | M1-00, M1-00b |
 | M1-03a | Persist lesson state and immutable checkpoints | Shared + Service | GitHub Copilot (Lead, direct implementation) | In Review (#186; CI pending) | M0-04, M1-01 |
 | M1-02 | Markdown renderer + sanitizer | UI | GitHub Copilot (Lead, direct implementation) | In Review (#183) | M0-GATE, M0-03 |
-| M1-03 | Lesson player UI (steps, tabs, Brief) | UI | GitHub Copilot (Lead, direct implementation) | Blocked | M0-GATE, M1-00, M1-01, M1-02, M1-03a |
+| M1-03 | Lesson player UI (split into M1-03b/c/d) | UI | GitHub Copilot (direct implementation) | In Progress | M0-GATE, M1-00, M1-01, M1-02, M1-03a |
+| M1-03b | Renderer lesson state and hash routing | UI | GitHub Copilot (direct implementation) | In Progress | M1-01, M1-03a |
+| M1-03c | Lesson, Practice, Quiz, and Notes player | UI | GitHub Copilot (direct implementation) | Backlog | M1-03b, M1-02 |
+| M1-03d | Brief, App integration, and responsive styling | UI | GitHub Copilot (direct implementation) | Backlog | M1-03c |
 | M1-04a | Tutor service | Service | OpenCode | Backlog | M0-06 |
 | M1-04b | Tutor panel UI | UI | Copilot (Cline claim superseded; post-gate) | Blocked | M0-GATE, M1-04a |
 | M1-05a | Submit + score service | Service | GitHub Copilot (Lead, post-gate) | Blocked | M1-00, M0-06 |
