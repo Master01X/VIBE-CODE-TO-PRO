@@ -16,8 +16,33 @@ import {
 } from './settings-preferences.js';
 
 const roleLabels: Record<AiRole, string> = { tutor: 'Tutor', scorer: 'Scorer' };
+const settingsRoles = ['tutor', 'scorer'] as const;
 
 const formatCap = (cap: number | null): string => (cap === null ? 'Unlimited' : String(cap));
+
+interface RoleDraft {
+  readonly modelId: string;
+  readonly limits: UsageLimitDraft;
+  readonly validationError: string | null;
+  readonly saveMessage: string | null;
+}
+
+type RoleDrafts = Record<AiRole, RoleDraft>;
+
+const createRoleDrafts = (settings: AiSettings): RoleDrafts => ({
+  tutor: {
+    modelId: settings.models.tutor,
+    limits: usageLimitDraft(settings.usageLimits.tutor),
+    validationError: null,
+    saveMessage: null,
+  },
+  scorer: {
+    modelId: settings.models.scorer,
+    limits: usageLimitDraft(settings.usageLimits.scorer),
+    validationError: null,
+    saveMessage: null,
+  },
+});
 
 interface RolePreferencesProps {
   readonly role: AiRole;
@@ -258,9 +283,16 @@ export const SettingsRolePreferences = ({
   );
 };
 
-export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferencesApi }) => {
+export const SettingsPreferences = ({
+  api,
+  onUsageLoaded,
+}: {
+  readonly api: SettingsPreferencesApi;
+  readonly onUsageLoaded: (usage: UsageMeter) => void;
+}) => {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
+  const [drafts, setDrafts] = useState<RoleDrafts | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -277,6 +309,8 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
         if (!active) return;
         setSettings(data.settings);
         setUsage(data.usage);
+        onUsageLoaded(data.usage);
+        setDrafts(createRoleDrafts(data.settings));
         setErrorMessage(null);
       })
       .catch(() => {
@@ -288,7 +322,7 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
     return () => {
       active = false;
     };
-  }, [api, loadAttempt]);
+  }, [api, loadAttempt, onUsageLoaded]);
 
   const save = async (update: SettingsUpdateRequest): Promise<boolean> => {
     setSaving(true);
@@ -307,13 +341,118 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
     }
   };
 
+  useEffect(() => {
+    if (drafts === null) return;
+    const timers = settingsRoles
+      .filter((role) => drafts[role].saveMessage !== null)
+      .map((role) =>
+        window.setTimeout(
+          () =>
+            setDrafts((current) =>
+              current === null
+                ? current
+                : { ...current, [role]: { ...current[role], saveMessage: null } },
+            ),
+          1800,
+        ),
+      );
+    return () => timers.forEach(window.clearTimeout);
+  }, [drafts]);
+
+  const updateDraft = (role: AiRole, values: Partial<RoleDraft>): void => {
+    setDrafts((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            [role]: {
+              ...current[role],
+              ...values,
+              validationError: null,
+              saveMessage: null,
+            },
+          },
+    );
+  };
+
+  const updateLimit = (role: AiRole, field: keyof UsageLimitDraft, value: string): void => {
+    setDrafts((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            [role]: {
+              ...current[role],
+              limits: { ...current[role].limits, [field]: value },
+              validationError: null,
+              saveMessage: null,
+            },
+          },
+    );
+  };
+
+  const saveRole = async (role: AiRole): Promise<void> => {
+    if (saving || settings === null || drafts === null) return;
+
+    const draft = drafts[role];
+    const model = draft.modelId.trim();
+    if (model.length === 0 || model.length > 200) {
+      updateDraft(role, { validationError: 'Enter a model ID between 1 and 200 characters.' });
+      return;
+    }
+
+    const parsedLimits = parseUsageLimitDraft(draft.limits);
+    if (!parsedLimits.success) {
+      updateDraft(role, {
+        validationError:
+          'Use whole numbers for caps. Leave daily caps blank for unlimited; requests per minute must be positive.',
+      });
+      return;
+    }
+
+    const savedLimits = usageLimitDraft(settings.usageLimits[role]);
+    const hasChanges =
+      model !== settings.models[role] ||
+      draft.limits.dailyRequestCap.trim() !== savedLimits.dailyRequestCap ||
+      draft.limits.dailyTokenCap.trim() !== savedLimits.dailyTokenCap ||
+      draft.limits.perMinuteRequestLimit.trim() !== savedLimits.perMinuteRequestLimit;
+    if (!hasChanges) return;
+
+    const saved = await save({
+      models: { [role]: model },
+      usageLimits: { [role]: parsedLimits.limits },
+    });
+    if (saved) {
+      setDrafts((current) =>
+        current === null
+          ? current
+          : {
+              ...current,
+              [role]: { ...current[role], validationError: null, saveMessage: 'Saved' },
+            },
+      );
+    }
+  };
+
+  const submit = (role: AiRole, event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    void saveRole(role);
+  };
+
+  const saveOnBlur = (role: AiRole, event: FocusEvent<HTMLFormElement>): void => {
+    const nextTarget = event.relatedTarget;
+    if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+      void saveRole(role);
+    }
+  };
+
   return (
     <>
       <div className="g2" id="settings-models">
         {loading && (
           <section className="pn">
             <div className="ph">
-              <span>Models and usage</span>
+              <span>Models</span>
             </div>
             <div className="pb">
               <p className="mu" role="status" aria-live="polite">
@@ -325,11 +464,11 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
         {!loading && loadError && (
           <section className="pn">
             <div className="ph">
-              <span>Models and usage</span>
+              <span>Models</span>
             </div>
             <div className="pb">
               <p className="er" role="alert">
-                Models and usage could not be loaded.
+                Settings could not be loaded.
               </p>
               <button
                 type="button"
@@ -346,28 +485,169 @@ export const SettingsPreferences = ({ api }: { readonly api: SettingsPreferences
             {errorMessage}
           </p>
         )}
-        {!loading && !loadError && settings !== null && usage !== null && (
+        {!loading && !loadError && settings !== null && usage !== null && drafts !== null && (
           <>
-            {(['tutor', 'scorer'] as const).map((role) => (
-              <SettingsRolePreferences
-                key={role}
-                role={role}
-                settings={settings}
-                usage={usage}
-                saving={saving}
-                helpOpen={keyHelpOpen}
-                onToggleHelp={() => setKeyHelpOpen((open) => !open)}
-                onSave={save}
-              />
-            ))}
+            <section className="pn">
+              <div className="ph">
+                <span>Models</span>
+                <button
+                  className="bt sm gh"
+                  type="button"
+                  onClick={() => setKeyHelpOpen((open) => !open)}
+                >
+                  How to get a key
+                </button>
+              </div>
+              <div className="pb">
+                {settingsRoles.map((role) => (
+                  <form
+                    className="settings-preferences-form"
+                    key={role}
+                    onSubmit={(event) => submit(role, event)}
+                    onBlur={(event) => saveOnBlur(role, event)}
+                  >
+                    <label className="lbl" htmlFor={`${role}-model`}>
+                      {roleLabels[role]} model
+                    </label>
+                    <input
+                      id={`${role}-model`}
+                      className="in"
+                      type="text"
+                      list={`${role}-supported-models`}
+                      maxLength={200}
+                      value={drafts[role].modelId}
+                      onChange={(event) =>
+                        updateDraft(role, { modelId: event.currentTarget.value })
+                      }
+                      disabled={saving}
+                      required
+                    />
+                    <datalist id={`${role}-supported-models`}>
+                      {AI_MODEL_OPTIONS[role].map((model) => (
+                        <option key={model.id} value={model.id} label={model.label} />
+                      ))}
+                    </datalist>
+                    {role === 'tutor' && keyHelpOpen && (
+                      <p className="mu sm" role="status">
+                        Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
+                        above. Keep the key private.
+                      </p>
+                    )}
+                    {drafts[role].validationError !== null && (
+                      <p className="er sm" role="alert">
+                        {drafts[role].validationError}
+                      </p>
+                    )}
+                    {drafts[role].saveMessage !== null && (
+                      <span className="tag ok" role="status" aria-live="polite">
+                        {drafts[role].saveMessage}
+                      </span>
+                    )}
+                  </form>
+                ))}
+                <p className="mu sm">
+                  Coaching and scoring can run on different models and budgets.
+                </p>
+              </div>
+            </section>
+            <section className="pn" id="settings-usage">
+              <div className="ph">
+                <span>Usage and limits</span>
+              </div>
+              <div className="pb">
+                <div className="settings-usage-roles">
+                  {settingsRoles.map((role) => (
+                    <form
+                      className="settings-preferences-form"
+                      key={role}
+                      onSubmit={(event) => submit(role, event)}
+                      onBlur={(event) => saveOnBlur(role, event)}
+                    >
+                      <div className="r">
+                        <b>{roleLabels[role]}</b>
+                        <span className="sp" />
+                        {drafts[role].saveMessage !== null && (
+                          <span className="tag ok" role="status" aria-live="polite">
+                            {drafts[role].saveMessage}
+                          </span>
+                        )}
+                      </div>
+                      <div className="settings-limit-fields">
+                        <label htmlFor={`${role}-daily-request-cap`} title="Daily request cap">
+                          Reqs/day
+                        </label>
+                        <input
+                          id={`${role}-daily-request-cap`}
+                          className="in"
+                          aria-label="Daily request cap"
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={drafts[role].limits.dailyRequestCap}
+                          placeholder="Unlimited"
+                          onChange={(event) =>
+                            updateLimit(role, 'dailyRequestCap', event.currentTarget.value)
+                          }
+                          disabled={saving}
+                        />
+                        <label htmlFor={`${role}-daily-token-cap`} title="Daily token cap">
+                          Tokens/day
+                        </label>
+                        <input
+                          id={`${role}-daily-token-cap`}
+                          className="in"
+                          aria-label="Daily token cap"
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={drafts[role].limits.dailyTokenCap}
+                          placeholder="Unlimited"
+                          onChange={(event) =>
+                            updateLimit(role, 'dailyTokenCap', event.currentTarget.value)
+                          }
+                          disabled={saving}
+                        />
+                        <label htmlFor={`${role}-per-minute-limit`} title="Requests per minute">
+                          Reqs/min
+                        </label>
+                        <input
+                          id={`${role}-per-minute-limit`}
+                          className="in"
+                          aria-label="Requests per minute"
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={drafts[role].limits.perMinuteRequestLimit}
+                          onChange={(event) =>
+                            updateLimit(role, 'perMinuteRequestLimit', event.currentTarget.value)
+                          }
+                          disabled={saving}
+                          required
+                        />
+                      </div>
+                      {drafts[role].validationError !== null && (
+                        <p className="er sm" role="alert">
+                          {drafts[role].validationError}
+                        </p>
+                      )}
+                    </form>
+                  ))}
+                </div>
+                <div className="r settings-large-request-warning" aria-disabled="true">
+                  <button
+                    className="tg lock"
+                    type="button"
+                    disabled
+                    aria-label="Warn before unusually large requests: Coming later"
+                  />
+                  <span className="sp">Warn before unusually large requests</span>
+                  <span className="tag lock">Coming later</span>
+                </div>
+              </div>
+            </section>
           </>
         )}
       </div>
-      {usage !== null && (
-        <p className="mu sm" role="status">
-          Usage for {usage.date}
-        </p>
-      )}
     </>
   );
 };

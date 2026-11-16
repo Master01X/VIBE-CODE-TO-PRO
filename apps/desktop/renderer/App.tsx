@@ -42,12 +42,87 @@ const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[
   { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
-const NavigationIcon = ({ item }: { item: NavigationItem }) => {
-  const paths: Record<NavigationItem, string> = {
+type NavigationIconItem = NavigationItem | 'home' | 'lesson' | 'spec';
+
+const railNavigation: {
+  label: string;
+  icon: NavigationIconItem;
+  item?: NavigationItem;
+  comingLater?: boolean;
+}[] = [
+  { label: 'Home', icon: 'home', comingLater: true },
+  { label: 'Course', icon: 'curriculum', comingLater: true },
+  { label: 'Lesson', icon: 'lesson', item: 'workspace' },
+  { label: 'Tools', icon: 'tools', item: 'tools' },
+  { label: 'Spec Pack', icon: 'spec', comingLater: true },
+];
+
+const sideMenuGroups: {
+  label: string;
+  entries: {
+    label: string;
+    item?: NavigationItem;
+    action?: 'command-palette';
+  }[];
+}[] = [
+  {
+    label: 'Start',
+    entries: [{ label: 'First-run setup' }, { label: 'Home' }, { label: 'Curriculum map' }],
+  },
+  {
+    label: 'Lesson loop',
+    entries: [
+      { label: 'Lesson workspace', item: 'workspace' },
+      { label: 'Scorer result', item: 'tools' },
+    ],
+  },
+  {
+    label: 'Phases',
+    entries: [
+      { label: 'Phase 1 · Mindset' },
+      { label: 'Phase 2 · Web and terminal' },
+      { label: 'Phase 2 · Git, debug, data' },
+      { label: 'Phase 3 · Pipeline, stories, MVP' },
+      { label: 'Phase 3 · Data and wireframes' },
+      { label: 'Phase 3 · Stack explorer' },
+      { label: 'Phase 3 · Interview and Spec Pack' },
+      { label: 'Phase 4 · Prompting' },
+      { label: 'Phase 5 · Workflow' },
+      { label: 'Phase 6 · Full-stack' },
+      { label: 'Phase 7 · Security' },
+      { label: 'Phase 8 · Tangles' },
+      { label: 'Phase 9 · Hosting and shipping' },
+      { label: 'Phase 10 · Capstone' },
+    ],
+  },
+  {
+    label: 'Everywhere',
+    entries: [
+      { label: 'Cross-cutting tools' },
+      { label: 'Settings', item: 'settings' },
+      { label: 'Command palette and shortcuts', action: 'command-palette' },
+    ],
+  },
+];
+
+let nextScreenNumber = 1;
+const numberedSideMenuGroups = sideMenuGroups.map((group) => ({
+  ...group,
+  entries: group.entries.map((entry) => ({
+    ...entry,
+    number: String(nextScreenNumber++).padStart(2, '0'),
+  })),
+}));
+
+const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
+  const paths: Record<NavigationIconItem, string> = {
     workspace: 'M3 11l9-8 9 8M5 10v10h14V10',
     curriculum: 'M4 6h16M4 12h16M4 18h10',
     tools: 'M6 3h9l4 4v14H6zM14 3v5h5',
     settings: 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    home: 'M3 11l9-8 9 8M5 10v10h14V10',
+    lesson: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v16.5M8 7h8M8 11h8',
+    spec: 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
   };
   return (
     <svg
@@ -361,16 +436,19 @@ const AppFrame = ({
           inert={modalPane !== null || state.commandPaletteOpen}
         >
           <nav id="rail" aria-label="Main sections">
-            {navigation.map((entry) => (
+            {railNavigation.map((entry) => (
               <button
-                key={entry.item}
+                key={entry.label}
                 className={`rb${entry.item === state.activeNavigation ? ' on' : ''}`}
                 type="button"
-                data-go={entry.item}
-                aria-label={entry.label}
+                data-go={entry.comingLater ? undefined : entry.item}
+                aria-label={`${entry.label}${entry.comingLater ? ': Coming later' : ''}`}
                 aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
-                title={entry.label}
-                onClick={() => selectNavigation(entry.item)}
+                title={`${entry.label}${entry.comingLater ? ' · Coming later' : ''}`}
+                disabled={entry.comingLater}
+                onClick={() => {
+                  if (entry.item !== undefined) selectNavigation(entry.item);
+                }}
               >
                 <NavigationIcon item={entry.icon} />
               </button>
@@ -446,19 +524,38 @@ const AppFrame = ({
             </button>
           </div>
           <nav id="sideNav" aria-label="All screens">
-            <div className="sg">Main</div>
-            {navigation.map((entry) => (
-              <button
-                key={entry.item}
-                className={`sl${entry.item === state.activeNavigation ? ' on' : ''}`}
-                type="button"
-                data-go={entry.item}
-                aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
-                onClick={() => selectNavigation(entry.item)}
-              >
-                {entry.label}
-              </button>
-            ))}
+            {numberedSideMenuGroups.flatMap((group) => [
+              <div className="sg" key={group.label}>
+                {group.label}
+              </div>,
+              ...group.entries.map((entry) => {
+                const disabled = entry.item === undefined && entry.action === undefined;
+                const active = entry.item === state.activeNavigation;
+                return (
+                  <button
+                    key={entry.label}
+                    className={`sl${active ? ' on' : ''}${disabled ? ' lock' : ''}`}
+                    type="button"
+                    data-go={entry.item}
+                    aria-current={active ? 'page' : undefined}
+                    aria-disabled={disabled || undefined}
+                    disabled={disabled}
+                    onClick={(event) => {
+                      if (entry.item !== undefined) {
+                        selectNavigation(entry.item);
+                      } else if (entry.action === 'command-palette') {
+                        setMenuOpen(false);
+                        onToggleCommandPalette(event.currentTarget);
+                      }
+                    }}
+                  >
+                    <span className="n">{entry.number}</span>
+                    <span className="sp">{entry.label}</span>
+                    {disabled && <span className="tag">Coming later</span>}
+                  </button>
+                );
+              }),
+            ])}
           </nav>
           <div className="sf">
             <button
@@ -626,7 +723,7 @@ const AppFrame = ({
       <footer className="sbar" aria-label="Application status" inert={state.commandPaletteOpen}>
         <span className="r">
           <span className="dot ok" aria-hidden="true" />
-          Local desktop
+          All data stays on this PC
         </span>
         <span className="sp" />
         {version.status === 'ready' ? (

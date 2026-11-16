@@ -47,7 +47,8 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('AI keys');
     expect(markup).toContain('Models');
     expect(markup).toContain('Appearance and accessibility');
-    expect(markup).toContain('Local backup');
+    expect(markup).toContain('Data');
+    expect(markup).not.toContain('Local backup');
     expect(markup).toContain('Export backup');
     expect(markup).toContain('Import backup');
     expect(markup).toContain('Loading models and usage…');
@@ -57,8 +58,9 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('Test connection');
     expect(markup).toContain('Remove');
     expect(markup.match(/Not checked/g)).toHaveLength(2);
-    expect(markup).toContain('Connection tests count toward your usage limits.');
     expect(markup).toContain('Stored with Windows protection.');
+    expect(markup.match(/placeholder="Paste key here"/g)).toHaveLength(2);
+    expect(markup).not.toContain('Saved-key status has not been checked in this session.');
     expect(markup).toContain('Coming later');
   });
 
