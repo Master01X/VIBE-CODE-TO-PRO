@@ -141,6 +141,44 @@ describe('typed repositories', () => {
     expect(repositories.scores.getById(savedScore.id)?.score).toEqual(score);
     expect(repositories.scores.getBySubmission(submission.id)?.score.overallScore).toBe(80);
     expect(repositories.scores.getBestForLesson(user.id, lesson.id)?.score.overallScore).toBe(80);
+
+    const lowerSubmission = repositories.submissions.create({
+      id: 'submission-lower',
+      userId: user.id,
+      lessonId: lesson.id,
+      content: 'Updated result with another detail',
+    });
+    const lowerScore: Score = {
+      ...score,
+      overallScore: 60,
+      dimensions: score.dimensions.map((dimension) => ({ ...dimension, score: 60 })),
+      verdict: 'revise',
+    };
+    repositories.scores.create({
+      id: 'score-lower',
+      submissionId: lowerSubmission.id,
+      score: lowerScore,
+    });
+    expect(repositories.scores.getBestForLesson(user.id, lesson.id)?.score.overallScore).toBe(80);
+
+    const higherSubmission = repositories.submissions.create({
+      id: 'submission-higher',
+      userId: user.id,
+      lessonId: lesson.id,
+      content: 'Updated result with a stronger detail',
+    });
+    const higherScore: Score = {
+      ...score,
+      overallScore: 95,
+      dimensions: score.dimensions.map((dimension) => ({ ...dimension, score: 95 })),
+    };
+    repositories.scores.create({
+      id: 'score-higher',
+      submissionId: higherSubmission.id,
+      score: higherScore,
+    });
+    expect(repositories.scores.getBestForLesson(user.id, lesson.id)?.score.overallScore).toBe(95);
+
     const revisedScore: Score = {
       ...score,
       overallScore: 81,
@@ -209,7 +247,11 @@ describe('typed repositories', () => {
     expect(repositories.achievements.delete(achievement.id)).toBe(true);
     expect(repositories.aiMessages.delete(savedMessage.id)).toBe(true);
     expect(repositories.specPacks.delete(specPack.id)).toBe(true);
+    expect(repositories.scores.delete('score-higher')).toBe(true);
+    expect(repositories.scores.delete('score-lower')).toBe(true);
     expect(repositories.scores.delete(savedScore.id)).toBe(true);
+    expect(repositories.submissions.delete('submission-higher')).toBe(true);
+    expect(repositories.submissions.delete('submission-lower')).toBe(true);
     expect(repositories.submissions.delete(submission.id)).toBe(true);
     expect(repositories.checkpoints.delete(checkpoint.id)).toBe(true);
     expect(repositories.toolSessions.delete(session.id)).toBe(true);
