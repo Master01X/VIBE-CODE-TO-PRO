@@ -220,7 +220,10 @@ describe('Tutor streaming service', () => {
     const messages = messagesFrom(harness.mock.calls[0]!.body);
     const systemPrompt = String(messages[0]?.content);
     expect(systemPrompt).toContain('Never write, complete, or provide a ready-to-submit version');
-    expect(systemPrompt).toContain('politely decline that part and offer bounded coaching');
+    expect(systemPrompt).toContain(
+      'begin with: "I can\'t write the complete deliverable for you."',
+    );
+    expect(systemPrompt).toContain('Then offer bounded coaching');
     expect(messages.at(-1)).toMatchObject({
       role: 'user',
       content: expect.stringContaining(

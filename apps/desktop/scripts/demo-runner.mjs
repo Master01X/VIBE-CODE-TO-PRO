@@ -35,8 +35,49 @@ const SAFE_AUDIT_CATEGORIES = new Set([
   'working_tree',
   'git_history',
   'audit_error',
+  'audit_error_export',
+  'audit_error_user_data',
+  'audit_error_logs',
+  'audit_error_app_data_or_logs',
+  'audit_error_other_worktree',
+  'audit_error_working_tree',
+  'audit_error_git_history',
+  'audit_error_export_generation',
   'invalid_input',
   'export_generation_failed',
+]);
+const SAFE_AUDIT_ERROR_CODES = new Set([
+  'EACCES',
+  'EBUSY',
+  'EINVAL',
+  'ELOOP',
+  'EMFILE',
+  'ENAMETOOLONG',
+  'EIO',
+  'ENFILE',
+  'ENOBUFS',
+  'ENOENT',
+  'ENOTDIR',
+  'EPERM',
+  'unknown',
+]);
+const SAFE_AUDIT_ERROR_TARGETS = new Set([
+  'ai_state',
+  'database',
+  'electron_lock',
+  'key_vault',
+  'other_file',
+  'unknown',
+]);
+const SAFE_SCORER_RESPONSE_SHAPE =
+  /^status=(?:scored|pending|unknown) dims=(?:none|[0-6]) total=(?:number|undefined|other) verdict=(?:pass|revise|none) evidence=(?:string|mixed|none)$/;
+const SAFE_RESPONSE_TYPES = new Set(['array', 'boolean', 'null', 'number', 'object', 'string']);
+const SAFE_FINISH_REASONS = new Set([
+  'content_filter',
+  'function_call',
+  'length',
+  'stop',
+  'tool_calls',
 ]);
 const directory = dirname(fileURLToPath(import.meta.url));
 const DEMO_PREREQUISITES = {
@@ -163,7 +204,9 @@ const isSafeOutputLine = (line) =>
     /^Model IDs: (?:passed|failed)$/,
     /^wrong-key safe failure: (?:passed|failed|not run)$/,
     /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit): (?:passed|failed|blocked)$/,
-    /^Exposure audit: (?:passed|failed|blocked)(?: category=(?:clean|export|app_data_or_logs|other_worktree|working_tree|git_history|audit_error|invalid_input|export_generation_failed))?$/,
+    /^Scorer response shape: (?:poor|average|excellent|injection|recovery) status=(?:scored|pending|unknown) dims=(?:none|[0-6]) total=(?:number|undefined|other) verdict=(?:pass|revise|none) evidence=(?:string|mixed|none)$/,
+    /^Response shape: (?:tutor|scorer) content=(?:array|boolean|null|number|object|string|none) length=(?:unknown|\d{1,7}) empty=(?:true|false|unknown) finish=(?:content_filter|function_call|length|stop|tool_calls|other|none)$/,
+    /^Exposure audit: (?:passed|failed|blocked)(?: category=(?:clean|export|app_data_or_logs|other_worktree|working_tree|git_history|audit_error|audit_error_export|audit_error_user_data|audit_error_logs|audit_error_app_data_or_logs|audit_error_other_worktree|audit_error_working_tree|audit_error_git_history|audit_error_export_generation|invalid_input|export_generation_failed)(?: code=(?:EACCES|EBUSY|EINVAL|ELOOP|EMFILE|ENAMETOOLONG|EIO|ENFILE|ENOBUFS|ENOENT|ENOTDIR|EPERM|unknown) target=(?:ai_state|database|electron_lock|key_vault|other_file|unknown))?)?$/,
     /^Demo failed: (?:app initialization failed|runner error)$/,
     /^Demo cleanup: failed$/,
   ].some((pattern) => pattern.test(line));
@@ -184,6 +227,28 @@ const writeDiagnostics = (port, output) => {
 
     const status = event.httpStatus === null ? 'none' : String(event.httpStatus);
     writeLine(output, `Diagnostic: ${event.role} http=${status} code=${event.code}`);
+    const shape = event.responseShape;
+    if (shape !== undefined) {
+      const contentType = SAFE_RESPONSE_TYPES.has(shape.contentType) ? shape.contentType : 'none';
+      const length =
+        Number.isSafeInteger(shape.contentLength) &&
+        shape.contentLength >= 0 &&
+        shape.contentLength <= 9_999_999
+          ? String(shape.contentLength)
+          : 'unknown';
+      const empty =
+        typeof shape.contentEmpty === 'boolean' ? String(shape.contentEmpty) : 'unknown';
+      const finish =
+        shape.finishReason === null
+          ? 'none'
+          : SAFE_FINISH_REASONS.has(shape.finishReason)
+            ? shape.finishReason
+            : 'other';
+      writeLine(
+        output,
+        `Response shape: ${event.role} content=${contentType} length=${length} empty=${empty} finish=${finish}`,
+      );
+    }
   }
 };
 
@@ -366,9 +431,17 @@ export const runLocalDemo = async ({
         passed = false;
       }
     }
+    for (const name of ['poor', 'average', 'excellent', 'injection', 'recovery']) {
+      const shape = scenarios?.scorerResponseShapes?.[name];
+      if (typeof shape === 'string' && SAFE_SCORER_RESPONSE_SHAPE.test(shape)) {
+        writeLine(output, `Scorer response shape: ${name} ${shape}`);
+      }
+    }
 
     let exposureAuditPassed = false;
     let exposureAuditCategory;
+    let exposureAuditErrorCode;
+    let exposureAuditErrorTarget;
     try {
       const audit = await port.auditExposure(keys, environmentFilePath);
       exposureAuditPassed =
@@ -380,6 +453,20 @@ export const runLocalDemo = async ({
       ) {
         exposureAuditCategory = audit.category;
       }
+      if (
+        typeof audit === 'object' &&
+        audit !== null &&
+        SAFE_AUDIT_ERROR_CODES.has(audit.errorCode)
+      ) {
+        exposureAuditErrorCode = audit.errorCode;
+      }
+      if (
+        typeof audit === 'object' &&
+        audit !== null &&
+        SAFE_AUDIT_ERROR_TARGETS.has(audit.errorTarget)
+      ) {
+        exposureAuditErrorTarget = audit.errorTarget;
+      }
     } catch {
       exposureAuditPassed = false;
       exposureAuditCategory = 'audit_error';
@@ -388,6 +475,10 @@ export const runLocalDemo = async ({
       output,
       `Exposure audit: ${exposureAuditPassed ? 'passed' : 'failed'}${
         exposureAuditCategory === undefined ? '' : ` category=${exposureAuditCategory}`
+      }${
+        exposureAuditErrorCode === undefined || exposureAuditErrorTarget === undefined
+          ? ''
+          : ` code=${exposureAuditErrorCode} target=${exposureAuditErrorTarget}`
       }`,
     );
     if (!exposureAuditPassed) passed = false;
