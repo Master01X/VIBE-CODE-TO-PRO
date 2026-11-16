@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
+import { realpathSync } from 'node:fs';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import process from 'node:process';
@@ -18,6 +19,20 @@ const containsSecret = (contents, secretBuffers) =>
 const normalizeForComparison = (filePath) => {
   const resolvedPath = resolve(filePath);
   return process.platform === 'win32' ? resolvedPath.toLowerCase() : resolvedPath;
+};
+
+/**
+ * Resolves the platform's canonical path once per source root. On Windows this
+ * expands 8.3 short names, which Git's `rev-parse --show-toplevel` can return
+ * while Node's lexical path APIs keep the short alias.
+ */
+const canonicalizePath = (filePath) => {
+  const resolvedPath = resolve(filePath);
+  try {
+    return realpathSync.native(resolvedPath);
+  } catch {
+    return resolvedPath;
+  }
 };
 
 const isExcludedEnvironmentFile = (filePath, excludedEnvironmentFile) =>
@@ -182,26 +197,32 @@ export const auditSecretExposureDetailed = async ({
   }
 
   const secretBuffers = toSecretBuffers(secrets);
+  const excludedEnvironmentPath =
+    excludedEnvironmentFile === undefined ? undefined : canonicalizePath(excludedEnvironmentFile);
 
   try {
-    if (await scanFile(exportPath, secretBuffers, excludedEnvironmentFile)) {
+    if (await scanFile(canonicalizePath(exportPath), secretBuffers, excludedEnvironmentPath)) {
       return { passed: false, category: 'export' };
     }
     for (const directory of directories) {
-      if (await scanDirectory(directory, secretBuffers, excludedEnvironmentFile)) {
+      if (
+        await scanDirectory(canonicalizePath(directory), secretBuffers, excludedEnvironmentPath)
+      ) {
         return { passed: false, category: 'app_data_or_logs' };
       }
     }
     for (const directory of worktreeDirectories) {
-      if (await scanDirectory(directory, secretBuffers, excludedEnvironmentFile)) {
+      if (
+        await scanDirectory(canonicalizePath(directory), secretBuffers, excludedEnvironmentPath)
+      ) {
         return { passed: false, category: 'other_worktree' };
       }
     }
-    const repositoryRoot = runGit(repository, ['rev-parse', '--show-toplevel'])
-      .toString('utf8')
-      .trim();
+    const repositoryRoot = canonicalizePath(
+      runGit(repository, ['rev-parse', '--show-toplevel']).toString('utf8').trim(),
+    );
     if (
-      await repositoryFilesContainSecret(repositoryRoot, secretBuffers, excludedEnvironmentFile)
+      await repositoryFilesContainSecret(repositoryRoot, secretBuffers, excludedEnvironmentPath)
     ) {
       return { passed: false, category: 'working_tree' };
     }

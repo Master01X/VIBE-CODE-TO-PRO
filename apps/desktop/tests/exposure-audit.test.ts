@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { execFileSync, execSync } from 'node:child_process';
+import { mkdtemp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -38,7 +38,22 @@ const createAuditFixture = async () => {
   };
 };
 
-type AuditOverrides = { excludedEnvironmentFile?: string };
+const windowsShortPathAlias = (filePath: string): string | undefined => {
+  if (process.platform !== 'win32') return undefined;
+  try {
+    const shortPath = execSync(`for %I in ("${filePath}") do @echo %~sI`, {
+      encoding: 'utf8',
+      windowsHide: true,
+    }).trim();
+    return shortPath.length > 0 && shortPath.toLowerCase() !== filePath.toLowerCase()
+      ? shortPath
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+type AuditOverrides = { excludedEnvironmentFile?: string; repository?: string };
 
 const audit = (
   fixture: Awaited<ReturnType<typeof createAuditFixture>>,
@@ -185,6 +200,38 @@ describe('demo exposure audit', () => {
     expect(result).toEqual({ passed: false, category: 'working_tree' });
     expect(JSON.stringify(result)).not.toContain(anotherSecret);
   });
+
+  it('excludes the exact designated environment file through a Windows short-path alias', async () => {
+    const fixture = await createAuditFixture();
+    const longRepository = join(fixture.root, `repository-${'x'.repeat(40)}`);
+    await rename(fixture.repository, longRepository);
+    const shortRepository = windowsShortPathAlias(longRepository);
+    if (shortRepository === undefined) return;
+
+    const excludedEnvironmentFile = join(shortRepository, '.env.demo');
+    await writeFile(excludedEnvironmentFile, `${activeSecret}\n`);
+
+    const result = await auditDetailed(fixture, {
+      repository: shortRepository,
+      excludedEnvironmentFile,
+    });
+
+    expect(result).toEqual({ passed: true, category: 'clean' });
+
+    await mkdir(join(shortRepository, 'config'));
+    await writeFile(join(shortRepository, 'config', '.env.local'), `${anotherSecret}\n`);
+
+    const resultWithOtherEnvironmentFile = await auditDetailed(fixture, {
+      repository: shortRepository,
+      excludedEnvironmentFile,
+    });
+
+    expect(resultWithOtherEnvironmentFile).toEqual({
+      passed: false,
+      category: 'working_tree',
+    });
+    expect(JSON.stringify(resultWithOtherEnvironmentFile)).not.toContain(anotherSecret);
+  }, 15_000);
 
   it('detects the long NVIDIA token shape without returning the token', async () => {
     const fixture = await createAuditFixture();
