@@ -497,7 +497,7 @@ export const SettingsPreferences = ({
         id="settings-models"
         hidden={activeSection !== 'settings-keys-models'}
       >
-        <div className="g2">
+        <div className="g2 settings-model-grid">
           {loading && (
             <section className="pn">
               <div className="ph">
