@@ -46,7 +46,7 @@ const splitMarkdownSections = (source: string): MarkdownDocument => {
 
   const finish = (): void => {
     if (title === undefined) return;
-    sections.push({ title, markdown: body.join('\n').trim() });
+    sections.push({ title, markdown: body.join('\n') });
   };
 
   for (const line of source.split(/\r?\n/)) {
@@ -79,10 +79,9 @@ const splitMarkdownSections = (source: string): MarkdownDocument => {
         !/^\*\*Study time:\*\*/i.test(line) &&
         !/^\s*---+\s*$/.test(line),
     )
-    .join('\n')
-    .trim();
+    .join('\n');
   return {
-    ...(introMarkdown ? { introMarkdown } : {}),
+    ...(introMarkdown.trim() ? { introMarkdown } : {}),
     sections,
   };
 };

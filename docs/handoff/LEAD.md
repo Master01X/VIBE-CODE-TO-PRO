@@ -1,17 +1,17 @@
 # Lead Handoff and Return Report
 
-**Updated:** 2026-11-16 (M1-01 PR #182 opened; CI pending)
+**Updated:** 2026-11-16 (M1-00b merged; M1-01 integrated with current main)
 
 **Project:** `Master01X/VIBE-CODE-TO-PRO`
 
-**Coordinator worktree:** `feat/M1-01-content-pipeline-2`, stacked on M1-00b PR #181
+**Coordinator worktree:** `integration/m1-01-main`, based on main `d96798b`
 **Shared brief:** [`docs/HELPER_BRIEF.md`](../HELPER_BRIEF.md)
 
 ## Current status — 2026-11-16
 
-- **Main:** `7daa18b` includes the M0 gate report PR #180; post-merge CI run
-  `43875246715` passed. X-05 run/test/build guide PR #171 is merged as
-  `71030d7`.
+- **Main:** `d96798b` includes M1-00b PR #181; post-merge CI run
+  `43890834606` passed. M1-02 PR #183 is merged as `581914e`; its post-merge
+  CI run `43889580344` passed.
 - **M0 gate:** cleared by Owner's delegation, demo run by agents. Tutor and
   Scorer connections, all scoring/refusal/recovery/usage scenarios, and the
   integrated exposure audit passed. Safe results are in
@@ -26,26 +26,26 @@
 - **M1-00b:** additive source-backed lesson catalog schemas and
   `lessons:list`/`lessons:get` IPC contracts are implemented on
   `feat/M1-00b-lesson-catalog-contracts`. Local lint, typecheck, 282 tests,
-  build, and Secretlint passed. PR #181 is open with CI green; independent
-  review and Owner glance are pending. The version-3 IPC envelope is unchanged.
+  build, and Secretlint passed. PR #181 is merged; the version-3 IPC envelope
+  is unchanged. Review hardening preserves source Markdown whitespace.
 - **M1-01:** the local Markdown loader, build copy/validation, authorized IPC,
   typed preload methods, tests, and Week 1 source files are implemented on
   `feat/M1-01-content-pipeline-2`. Wording is unchanged; three trailing spaces
-  on blank note-template bullets were normalized. Lint, typecheck, 293 tests,
-  build (16 source files validated), and Secretlint passed. PR #182 is open,
-  stacked on #181; CI is running and independent review is pending.
-- **Open M1 PRs:** #178 (Tutor service) and #179 (Scorer service) are open with
-  green CI checks. Independent review and the required Owner glance remain
-  pending; neither was merged.
+  on blank note-template bullets were normalized. After integrating main,
+  lint, typecheck, 39 files/300 tests, build (16 source files validated), and
+  Secretlint passed. PR #182 checks must rerun before merge.
+- **Open M1 PRs:** #178 (Tutor service), #179 (Scorer service), #182
+  (content loader), #184 (state storage), and #185 (Tutor panel) remain open.
+  The required independent review and Owner glance for #178/#179 remain
+  pending.
 - **Preserved changes:** no unrelated worktree or dirty files were modified;
   other existing worktrees remain untouched.
-- **In progress:** PR #181 is awaiting independent review and Owner glance;
-  PR #182 has CI running and awaits independent review.
-- **Next five, in priority order:** (1) complete review and Owner glance for
-  contract PR #181; (2) complete CI/review for loader PR #182, then rebase it
-  after #181 merges; (3) implement the Markdown renderer/sanitizer (M1-02);
-  (4) build the lesson player (M1-03); (5) complete review/integration of
-  Tutor/Scorer PRs #178/#179 without bypassing their review gates.
+- **In progress:** M1-01 PR #182 is being integrated with main; M1-03a state
+  storage PR #184 and M1-04b panel PR #185 are stacked on unmerged parents.
+- **Next five, in priority order:** (1) complete CI and review for M1-01 #182;
+  (2) review and integrate #184 after #182; (3) continue the remaining lesson
+  player work; (4) complete the required review/Owner glance for #178/#179;
+  (5) unblock dependent Tutor panel work #185 after #178.
 - **Pending Owner:** revoke or rotate both demo keys after the successful
   demonstration and provide the required glance/review for M1-04a/#178 and
   M1-05a/#179. No key material is included in this note.
@@ -56,9 +56,9 @@
   written size waiver because its seven existing Week 1 source files must be
   validated with the loader and build copy in one reproducible task; source
   wording is preserved and only three trailing spaces were normalized.
-- **Return report:** M0 is complete and main is green. M1-00b PR #181 has green
-  CI but awaits required review. M1-01 PR #182 is open and stacked on #181;
-  local checks pass and CI/review are pending. No merge bypassed dependencies.
+- **Return report:** M0 is complete and main is green. M1-00b (#181) and M1-02
+  (#183) are merged. M1-01 (#182) is main-integrated and passes local gates;
+  PR checks and review remain before merge.
 
 ## Merged work
 

@@ -76,6 +76,7 @@ const lesson: LessonContent = {
 
 describe('M1 lesson and learning-record contracts', () => {
   it('accepts source-backed lessons without fabricated metadata and rejects malformed content', () => {
+    const markdown = ['  indented code', 'line break  ', ''].join('\n');
     const sourceLesson = {
       id: 'week-1-day-1',
       week: 1,
@@ -88,12 +89,13 @@ describe('M1 lesson and learning-record contracts', () => {
           id: 'intro',
           kind: 'lesson',
           title: 'A practical model',
-          markdown: 'An LLM predicts likely next text.',
+          markdown,
         },
       ],
     };
 
     expect(MarkdownLessonContentSchema.parse(sourceLesson)).toEqual(sourceLesson);
+    expect(MarkdownLessonContentSchema.parse(sourceLesson).sections[0]?.markdown).toBe(markdown);
     expect(
       MarkdownLessonContentSchema.safeParse({
         ...sourceLesson,

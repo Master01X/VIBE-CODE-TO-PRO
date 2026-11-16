@@ -382,7 +382,7 @@ input[type='checkbox'] {
   border-radius: 4px;
   padding: 0 4px;
 }
-.doc pre.code {
+.doc pre {
   background: var(--bg2);
   border: 1px solid var(--ln);
   border-radius: 6px;
@@ -391,6 +391,14 @@ input[type='checkbox'] {
   font-size: 12px;
   line-height: 1.6;
   overflow: auto;
+}
+.doc pre code {
+  display: block;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: inherit;
 }
 .doc table {
   width: 100%;

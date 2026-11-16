@@ -114,7 +114,7 @@ export const LessonContentSchema = LessonSchema.extend({
     }
   });
 
-const SourceMarkdownSchema = z.string().trim().max(50_000);
+const SourceMarkdownSchema = z.string().max(50_000);
 
 export const MarkdownLessonSectionSchema = z
   .object({
