@@ -22,6 +22,7 @@ import { writeBackupAtomically } from './backup-files.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
 import { createLessonIpcHandlers } from './lesson-ipc.js';
+import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -80,8 +81,22 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       lessonHandlers.list(event, request),
     );
     ipcMain.handle('lessons:get', (event, request: unknown) => lessonHandlers.get(event, request));
+    ipcMain.handle('lesson-state:get', (event, request: unknown) =>
+      lessonStateHandlers.get(event, request),
+    );
+    ipcMain.handle('lesson-state:save', (event, request: unknown) =>
+      lessonStateHandlers.save(event, request),
+    );
+    ipcMain.handle('lesson-checkpoint:create', (event, request: unknown) =>
+      lessonStateHandlers.createCheckpoint(event, request),
+    );
 
     database = openUserDatabase(app.getPath('userData'));
+    const lessonStateHandlers = createLessonStateIpcHandlers({
+      lessons,
+      repositories: database.repositories,
+      expectedRendererUrl,
+    });
     const userDataDirectory = app.getPath('userData');
     const vault = new KeyVault({
       directory: userDataDirectory,

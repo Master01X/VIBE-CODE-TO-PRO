@@ -39,6 +39,14 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('lessons:list', request) as Promise<IpcResponse<'lessons:list'>>,
   getLesson: (request: IpcRequest<'lessons:get'>) =>
     ipcRenderer.invoke('lessons:get', request) as Promise<IpcResponse<'lessons:get'>>,
+  getLessonState: (request: IpcRequest<'lesson-state:get'>) =>
+    ipcRenderer.invoke('lesson-state:get', request) as Promise<IpcResponse<'lesson-state:get'>>,
+  saveLessonState: (request: IpcRequest<'lesson-state:save'>) =>
+    ipcRenderer.invoke('lesson-state:save', request) as Promise<IpcResponse<'lesson-state:save'>>,
+  createLessonCheckpoint: (request: IpcRequest<'lesson-checkpoint:create'>) =>
+    ipcRenderer.invoke('lesson-checkpoint:create', request) as Promise<
+      IpcResponse<'lesson-checkpoint:create'>
+    >,
   onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => {
       listener(payload as IpcEventPayload<'tutor:stream'>);

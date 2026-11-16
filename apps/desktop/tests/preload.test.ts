@@ -43,15 +43,18 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'createLessonCheckpoint',
       'exportBackup',
       'getAppVersion',
       'getLesson',
+      'getLessonState',
       'getSettings',
       'getUsage',
       'importBackup',
       'listLessons',
       'onTutorStream',
       'removeKey',
+      'saveLessonState',
       'sendTutorMessage',
       'setKey',
       'submitForScore',
@@ -83,6 +86,36 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:get', {
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.getLessonState?.({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:get', {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    const lessonState = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson',
+      activeSectionId: null,
+      completedSectionIds: [],
+    };
+    await api?.saveLessonState?.({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1', state: lessonState },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:save', {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1', state: lessonState },
+    });
+    await api?.createLessonCheckpoint?.({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1', state: lessonState },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoint:create', {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1', state: lessonState },
     });
 
     const listener = vi.fn();

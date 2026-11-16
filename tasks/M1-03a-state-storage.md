@@ -35,7 +35,8 @@ after restart.
 - `packages/db/src/index.ts`
 - `packages/db/tests/database.test.ts`
 - `apps/desktop/main/lesson-state-ipc.ts`
-- `apps/desktop/main/lesson-state-ipc.test.ts`
+- `packages/db/tests/migrations.test.ts`
+- `apps/desktop/tests/lesson-state-ipc.test.ts`
 - `apps/desktop/main/index.ts`
 - `apps/desktop/preload/index.cts`
 - `apps/desktop/tests/preload.test.ts`
@@ -95,3 +96,8 @@ after restart.
 The existing M1-03 UI work depends on persistence and is too coupled to review
 as one oversized change. This task isolates the small, typed storage seam and
 immutable checkpoint foundation; the lesson-player UI remains a separate task.
+
+**Size waiver (Lead):** The end-to-end schema, migration, repository, IPC, and
+focused test change is 863 changed lines, 63 above the 800-line limit. Keep it
+as one review unit because splitting it would leave the state contract or its
+storage/authorization boundary incomplete; no unrelated changes are included.
