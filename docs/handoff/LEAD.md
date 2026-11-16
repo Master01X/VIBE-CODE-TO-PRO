@@ -39,7 +39,7 @@
 - **Pending Owner:** after a successful demo, revoke or rotate both demo keys.
   No Owner response is required to continue.
 - **Decision log:** use exact Orca worktree identities because `--worktree
-  current` initially resolved to the D folder workspace; the misrouted attempt
+current` initially resolved to the D folder workspace; the misrouted attempt
   stopped without code changes or access to the key file/Cline logs. Keep
   service/scripts work with OpenCode and UI/QA work with Cline per `AGENTS.md`.
 - **Return report:** M0 is not cleared; no post-fix real-key demo has run. The
