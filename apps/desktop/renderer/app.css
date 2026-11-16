@@ -881,6 +881,17 @@ input[type='number']::-webkit-outer-spin-button {
   width: 100%;
   min-height: 40px;
 }
+.settings-model-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.settings-model-roles .settings-preferences-form {
+  min-width: 0;
+}
+.settings-usage-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
 .settings-limit-fields {
   width: 100%;
   display: grid;
@@ -1215,6 +1226,9 @@ input[type='number']::-webkit-outer-spin-button {
   }
   .settings-key-actions .bt {
     min-height: 44px;
+  }
+  .settings-model-roles {
+    grid-template-columns: minmax(0, 1fr);
   }
   .settings-usage-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
