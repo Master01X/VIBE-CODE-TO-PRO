@@ -7,7 +7,7 @@ import {
   type UsageMeter,
 } from '@learn-to-vibe-code/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { SettingsRolePreferences } from './SettingsPreferences.js';
+import { getUsageProgressPercent, SettingsRolePreferences } from './SettingsPreferences.js';
 import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
@@ -64,6 +64,13 @@ const createApi = () =>
   }) satisfies SettingsPreferencesApi;
 
 describe('settings preferences', () => {
+  it('keeps usage progress within the displayed limit', () => {
+    expect(getUsageProgressPercent(41_200, 100_000)).toBeCloseTo(41.2);
+    expect(getUsageProgressPercent(120, 100)).toBe(100);
+    expect(getUsageProgressPercent(1, 0)).toBe(100);
+    expect(getUsageProgressPercent(500, null)).toBe(0);
+  });
+
   it('steps numeric values with bounds for mouse-wheel input', () => {
     expect(stepNumberInputValue('10', 1, 0, null, 'increment')).toBe('11');
     expect(stepNumberInputValue('10', 1, 0, null, 'decrement')).toBe('9');
