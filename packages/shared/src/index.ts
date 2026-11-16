@@ -3,6 +3,8 @@ export * from './backup.js';
 export * from './common.js';
 export * from './ipc.js';
 export * from './lesson.js';
+export * from './lesson-content.js';
+export * from './learning-records.js';
 export * from './score.js';
 export * from './tutor.js';
 export * from './usage.js';

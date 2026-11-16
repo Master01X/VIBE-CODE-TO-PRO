@@ -1,0 +1,124 @@
+import { z } from 'zod';
+import { NonEmptyTextSchema, SlugSchema } from './common.js';
+import { LessonSchema } from './lesson.js';
+
+const MarkdownContentSchema = z.string().min(1).max(64_000);
+
+export const LessonTabIdSchema = z.enum(['lesson', 'practice', 'quiz', 'notes']);
+
+export const LessonBriefSchema = z
+  .object({
+    keyIdea: NonEmptyTextSchema,
+    doneWhen: z.array(NonEmptyTextSchema).min(1).max(10),
+    microChallenge: NonEmptyTextSchema.optional(),
+  })
+  .strict();
+
+export const LessonStepSchema = z
+  .object({
+    id: SlugSchema,
+    title: NonEmptyTextSchema,
+    markdown: MarkdownContentSchema,
+  })
+  .strict();
+
+export const LessonPracticeTaskSchema = z
+  .object({
+    id: SlugSchema,
+    title: NonEmptyTextSchema,
+    instructions: MarkdownContentSchema,
+    durationMinutes: z.number().int().positive(),
+    checklist: z.array(NonEmptyTextSchema).max(20).optional(),
+  })
+  .strict();
+
+export const LessonQuizQuestionSchema = z
+  .object({
+    id: SlugSchema,
+    prompt: MarkdownContentSchema,
+    expectedAnswer: MarkdownContentSchema,
+  })
+  .strict();
+
+export const LessonQuizSchema = z
+  .object({
+    questions: z.array(LessonQuizQuestionSchema).min(1).max(25),
+  })
+  .strict()
+  .superRefine((quiz, context) => {
+    const ids = quiz.questions.map((question) => question.id);
+    if (new Set(ids).size !== ids.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Quiz question IDs must be unique.',
+        path: ['questions'],
+      });
+    }
+  });
+
+export const LessonNotesSchema = z
+  .object({
+    prompts: z.array(NonEmptyTextSchema).min(1).max(20),
+  })
+  .strict();
+
+export const LessonContentSchema = LessonSchema.extend({
+  brief: LessonBriefSchema,
+  tabs: z.array(LessonTabIdSchema).min(1).max(4),
+  steps: z.array(LessonStepSchema).min(1).max(100),
+  practice: z.array(LessonPracticeTaskSchema).min(1).max(20),
+  quiz: LessonQuizSchema.optional(),
+  notes: LessonNotesSchema,
+})
+  .strict()
+  .superRefine((lesson, context) => {
+    const tabIds = new Set(lesson.tabs);
+    if (tabIds.size !== lesson.tabs.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Lesson tab IDs must be unique.',
+        path: ['tabs'],
+      });
+    }
+    if (!tabIds.has('lesson') || !tabIds.has('practice') || !tabIds.has('notes')) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Lesson, practice, and notes tabs are required.',
+        path: ['tabs'],
+      });
+    }
+    if (tabIds.has('quiz') !== (lesson.quiz !== undefined)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'A quiz tab must be present exactly when quiz content exists.',
+        path: ['tabs'],
+      });
+    }
+
+    const stepIds = lesson.steps.map((step) => step.id);
+    if (new Set(stepIds).size !== stepIds.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Lesson step IDs must be unique.',
+        path: ['steps'],
+      });
+    }
+
+    const practiceIds = lesson.practice.map((task) => task.id);
+    if (new Set(practiceIds).size !== practiceIds.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Practice task IDs must be unique.',
+        path: ['practice'],
+      });
+    }
+  });
+
+export type LessonTabId = z.infer<typeof LessonTabIdSchema>;
+export type LessonBrief = z.infer<typeof LessonBriefSchema>;
+export type LessonStep = z.infer<typeof LessonStepSchema>;
+export type LessonPracticeTask = z.infer<typeof LessonPracticeTaskSchema>;
+export type LessonQuizQuestion = z.infer<typeof LessonQuizQuestionSchema>;
+export type LessonQuiz = z.infer<typeof LessonQuizSchema>;
+export type LessonNotes = z.infer<typeof LessonNotesSchema>;
+export type LessonContent = z.infer<typeof LessonContentSchema>;
