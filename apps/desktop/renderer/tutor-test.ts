@@ -13,6 +13,25 @@ export type TutorTestApi = Pick<
   'sendTutorMessage' | 'cancelTutorRequest' | 'onTutorStream'
 >;
 
+export const TUTOR_MODES = [
+  { value: 'coach', label: 'Coach' },
+  { value: 'interviewer', label: 'Interview' },
+  { value: 'critic', label: 'Critic' },
+  { value: 'builder-under-test', label: 'Prompt lab' },
+] as const;
+
+export type VisibleTutorMode = (typeof TUTOR_MODES)[number]['value'];
+
+export const TUTOR_COMMANDS = [
+  '/hint',
+  '/ask',
+  '/review',
+  '/example',
+  '/diff',
+  '/reset',
+  '/submit',
+] as const;
+
 export const TUTOR_TEST_LESSON = {
   id: 'lesson-1',
   week: 1,
@@ -36,12 +55,14 @@ export const createTutorTestRequest = (
   requestId: string,
   message: string,
   history: readonly TutorMessage[],
+  mode: VisibleTutorMode = 'coach',
+  lesson: TutorLessonContext = TUTOR_TEST_LESSON,
 ): IpcRequest<'tutor:send'> => ({
   schemaVersion: IPC_SCHEMA_VERSION,
   payload: {
     requestId,
-    lesson: TUTOR_TEST_LESSON,
-    mode: 'coach',
+    lesson,
+    mode,
     message,
     history: history.slice(-100),
   },
@@ -57,11 +78,14 @@ export type TutorTestState = {
   readonly requestId: string | null;
   readonly messages: readonly TutorMessage[];
   readonly partialReply: string;
+  readonly hintCount: number;
+  readonly pendingHint: boolean;
   readonly errorMessage: string | null;
 };
 
 export type TutorTestAction =
   | { readonly type: 'start'; readonly requestId: string; readonly message: TutorMessage }
+  | { readonly type: 'reset-session' }
   | { readonly type: 'stream-event'; readonly event: TutorStreamEvent }
   | { readonly type: 'cancel-start'; readonly requestId: string }
   | { readonly type: 'cancel-confirmed'; readonly requestId: string }
@@ -73,6 +97,8 @@ export const initialTutorTestState: TutorTestState = {
   requestId: null,
   messages: [],
   partialReply: '',
+  hintCount: 0,
+  pendingHint: false,
   errorMessage: null,
 };
 
@@ -81,6 +107,8 @@ export const tutorTestReducer = (
   action: TutorTestAction,
 ): TutorTestState => {
   switch (action.type) {
+    case 'reset-session':
+      return initialTutorTestState;
     case 'start':
       if (state.requestId !== null) return state;
       return {
@@ -88,6 +116,8 @@ export const tutorTestReducer = (
         requestId: action.requestId,
         messages: [...state.messages, action.message],
         partialReply: '',
+        hintCount: state.hintCount,
+        pendingHint: /^\/hint(?:\s|$)/i.test(action.message.content.trim()),
         errorMessage: null,
       };
     case 'cancel-start':
@@ -96,7 +126,7 @@ export const tutorTestReducer = (
         : state;
     case 'cancel-confirmed':
       return state.requestId === action.requestId
-        ? { ...state, status: 'cancelled', requestId: null }
+        ? { ...state, status: 'cancelled', requestId: null, pendingHint: false }
         : state;
     case 'cancel-failed':
       return state.requestId === action.requestId
@@ -104,6 +134,7 @@ export const tutorTestReducer = (
             ...state,
             status: 'error',
             requestId: null,
+            pendingHint: false,
             errorMessage: TUTOR_CANCEL_ERROR,
           }
         : state;
@@ -114,6 +145,7 @@ export const tutorTestReducer = (
             status: 'error',
             requestId: null,
             partialReply: '',
+            pendingHint: false,
             errorMessage: TUTOR_TRANSPORT_ERROR,
           }
         : state;
@@ -137,16 +169,19 @@ export const tutorTestReducer = (
             requestId: null,
             messages: [...state.messages, event.message],
             partialReply: '',
+            hintCount: state.hintCount + (state.pendingHint ? 1 : 0),
+            pendingHint: false,
           };
         case 'error':
           return {
             ...state,
             status: 'error',
             requestId: null,
+            pendingHint: false,
             errorMessage: SAFE_AI_ERROR_MESSAGES[event.error.code],
           };
         case 'cancel':
-          return { ...state, status: 'cancelled', requestId: null };
+          return { ...state, status: 'cancelled', requestId: null, pendingHint: false };
       }
     }
   }

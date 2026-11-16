@@ -9,6 +9,8 @@ import {
   createTutorCancelRequest,
   createTutorTestRequest,
   initialTutorTestState,
+  TUTOR_COMMANDS,
+  TUTOR_MODES,
   TUTOR_TEST_LESSON,
   tutorTestReducer,
 } from './tutor-test.js';
@@ -43,6 +45,34 @@ describe('Tutor test request and stream state', () => {
     expect(request.payload.history[0]?.content).toBe('Message 1');
   });
 
+  it('uses the selected lesson and visible mode without exposing a new contract value', () => {
+    const lesson = { ...TUTOR_TEST_LESSON, title: 'Inspect a JSON response' };
+    const request = createTutorTestRequest(
+      'request-mode',
+      'Ask about the response',
+      [],
+      'interviewer',
+      lesson,
+    );
+
+    expect(request.payload.mode).toBe('interviewer');
+    expect(request.payload.lesson).toEqual(lesson);
+    expect(TUTOR_MODES.map(({ value }) => value)).not.toContain('interviewee');
+    expect(TutorSendRequestSchema.safeParse(request.payload).success).toBe(true);
+  });
+
+  it('exposes exactly the slash commands supported by the Tutor service', () => {
+    expect(TUTOR_COMMANDS).toEqual([
+      '/hint',
+      '/ask',
+      '/review',
+      '/example',
+      '/diff',
+      '/reset',
+      '/submit',
+    ]);
+  });
+
   it('accumulates chunks and finalizes only the matching request', () => {
     const started = tutorTestReducer(initialTutorTestState, {
       type: 'start',
@@ -70,6 +100,55 @@ describe('Tutor test request and stream state', () => {
     expect(complete.status).toBe('done');
     expect(complete.requestId).toBeNull();
     expect(complete.messages.at(-1)?.content).toBe('It joins path parts safely.');
+  });
+
+  it('counts only successfully completed hint commands', () => {
+    const hintStarted = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'hint-one',
+      message: userMessage('hint-one', '/hint'),
+    });
+    const hintCompleted = tutorTestReducer(hintStarted, {
+      type: 'stream-event',
+      event: {
+        type: 'done',
+        requestId: 'hint-one',
+        message: {
+          ...userMessage('hint-one', 'Try joining the path segments.'),
+          id: 'hint-one',
+          role: 'assistant',
+        },
+      },
+    });
+    const failedHint = tutorTestReducer(hintCompleted, {
+      type: 'start',
+      requestId: 'hint-two',
+      message: userMessage('hint-two', '/hint another clue'),
+    });
+    const failed = tutorTestReducer(failedHint, {
+      type: 'stream-event',
+      event: {
+        type: 'error',
+        requestId: 'hint-two',
+        error: createSafeAiError('offline'),
+      },
+    });
+    const cancelledHint = tutorTestReducer(failed, {
+      type: 'start',
+      requestId: 'hint-three',
+      message: userMessage('hint-three', '/hint'),
+    });
+    const cancelled = tutorTestReducer(cancelledHint, {
+      type: 'cancel-confirmed',
+      requestId: 'hint-three',
+    });
+
+    expect(hintCompleted.hintCount).toBe(1);
+    expect(failed.hintCount).toBe(1);
+    expect(cancelled.hintCount).toBe(1);
+    const newLesson = tutorTestReducer(cancelled, { type: 'reset-session' });
+    expect(newLesson.hintCount).toBe(0);
+    expect(newLesson.messages).toHaveLength(0);
   });
 
   it('ignores a prior request after cancellation and keeps safe errors fixed', () => {

@@ -990,6 +990,72 @@ input[type='checkbox'] {
   color: var(--tx);
   font-weight: 500;
 }
+.tutor-mode-group {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+}
+.tutor-mode-group legend,
+.tutor-form-label {
+  margin-bottom: 6px;
+  color: var(--mu);
+  font-size: 11px;
+}
+.tutor-mode-options,
+.tutor-command-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tutor-mode-chip {
+  position: relative;
+  cursor: pointer;
+}
+.tutor-mode-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.tutor-mode-chip span,
+.tutor-command {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+  color: var(--mu);
+  font-size: 11px;
+}
+.tutor-mode-chip input:checked + span {
+  border-color: var(--tu);
+  background: var(--p2);
+  color: var(--tx);
+}
+.tutor-mode-chip input:focus-visible + span {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.tutor-mode-group:disabled .tutor-mode-chip {
+  cursor: default;
+  opacity: 0.65;
+}
+.tutor-hint-count {
+  flex: none;
+  padding: 8px 12px;
+  color: var(--mu);
+  font-size: 11px;
+}
+.tutor-hint-count strong {
+  color: var(--tu);
+  font-variant-numeric: tabular-nums;
+}
 .tutor-messages {
   flex: 1;
   min-height: 0;
@@ -1031,6 +1097,24 @@ input[type='checkbox'] {
 .tutor-question-form label {
   font-size: 12px;
   font-weight: 600;
+}
+.tutor-command-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tutor-form-label {
+  margin: 0;
+}
+.tutor-command {
+  min-height: 30px;
+  background: var(--p2);
+  color: var(--tx);
+  cursor: pointer;
+}
+.tutor-command:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 .tutor-question-form textarea {
   min-height: 72px;

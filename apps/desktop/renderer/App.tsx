@@ -202,7 +202,6 @@ const AppFrame = ({
               Tutor
             </h2>
             <span className="sp" />
-            <span className="tag tu">Coach</span>
             {modalPane === 'tutor' && (
               <button
                 type="button"

@@ -100,11 +100,14 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Prompt injection');
   });
 
-  it('connects the Tutor pane to the lesson-scoped coach panel', () => {
+  it('connects the Tutor pane to the lesson-aware Tutor panel', () => {
     const markup = renderFrame(initialFrameState);
-    expect(markup).toContain('Test lesson:');
+    expect(markup).toContain('Week 1, Day 1:');
     expect(markup).toContain('Build a safe file path');
-    expect(markup).toContain('Ask about this lesson');
+    expect(markup).toContain('Tutor mode');
+    expect(markup).toContain('Hints used');
+    expect(markup).toContain('Message the Tutor');
+    expect(markup).toContain('Insert /hint command');
     expect(markup).toContain('Send question');
     expect(markup).not.toContain('PRIVATE_RUBRIC');
   });

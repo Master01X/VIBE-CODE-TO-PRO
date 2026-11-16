@@ -1,13 +1,17 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { TutorMessage } from '@learn-to-vibe-code/shared';
+import type { TutorLessonContext, TutorMessage } from '@learn-to-vibe-code/shared';
 import {
   createTutorCancelRequest,
   createTutorTestRequest,
   initialTutorTestState,
+  TUTOR_COMMANDS,
+  TUTOR_MODES,
+  TUTOR_TEST_LESSON,
   TUTOR_CANCEL_ERROR,
   tutorTestReducer,
   type TutorTestApi,
   type TutorTestState,
+  type VisibleTutorMode,
 } from './tutor-test.js';
 
 const isBusy = (status: TutorTestState['status']): boolean =>
@@ -28,23 +32,36 @@ const statusMessage = (status: TutorTestState['status']): string => {
     case 'error':
       return 'Tutor could not complete the request.';
     default:
-      return 'Ask a question about this test lesson.';
+      return 'Choose a mode and ask about this lesson.';
   }
 };
 
-const createUserMessage = (requestId: string, content: string): TutorMessage => ({
+const createUserMessage = (
+  requestId: string,
+  content: string,
+  mode: VisibleTutorMode,
+): TutorMessage => ({
   id: `${requestId}:user`,
   role: 'user',
-  mode: 'coach',
+  mode,
   content,
   createdAt: new Date().toISOString(),
 });
 
-export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
+export const TutorPanel = ({
+  api,
+  lesson = TUTOR_TEST_LESSON,
+}: {
+  readonly api: TutorTestApi;
+  readonly lesson?: TutorLessonContext;
+}) => {
   const [state, dispatch] = useReducer(tutorTestReducer, initialTutorTestState);
   const [question, setQuestion] = useState('');
+  const [mode, setMode] = useState<VisibleTutorMode>('coach');
   const activeRequestId = useRef<string | null>(null);
+  const currentLessonId = useRef(lesson.id);
   const formRef = useRef<HTMLFormElement>(null);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
   const busy = isBusy(state.status);
 
   useEffect(
@@ -58,6 +75,13 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     [api],
   );
 
+  useEffect(() => {
+    if (currentLessonId.current === lesson.id) return;
+    currentLessonId.current = lesson.id;
+    activeRequestId.current = null;
+    dispatch({ type: 'reset-session' });
+  }, [lesson.id]);
+
   const sendQuestion = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const message = question.trim();
@@ -68,13 +92,13 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     dispatch({
       type: 'start',
       requestId,
-      message: createUserMessage(requestId, message),
+      message: createUserMessage(requestId, message, mode),
     });
     setQuestion('');
 
     try {
       const response = await api.sendTutorMessage(
-        createTutorTestRequest(requestId, message, state.messages),
+        createTutorTestRequest(requestId, message, state.messages, mode, lesson),
       );
       if (response.payload.requestId !== requestId && activeRequestId.current === requestId) {
         activeRequestId.current = null;
@@ -120,11 +144,36 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     }
   };
 
+  const insertCommand = (command: string): void => {
+    setQuestion(command);
+    questionRef.current?.focus();
+  };
+
   return (
     <div className="tutor-test-panel">
       <p className="tutor-test-context">
-        Test lesson: <strong>Build a safe file path</strong>
+        Week {lesson.week}, Day {lesson.day}: <strong>{lesson.title}</strong>
       </p>
+      <fieldset className="tutor-mode-group" disabled={busy}>
+        <legend>Tutor mode</legend>
+        <div className="tutor-mode-options">
+          {TUTOR_MODES.map((option) => (
+            <label className="tutor-mode-chip" key={option.value}>
+              <input
+                type="radio"
+                name="tutor-mode"
+                value={option.value}
+                checked={mode === option.value}
+                onChange={() => setMode(option.value)}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="tutor-hint-count" aria-live="polite">
+        Hints used <strong>{state.hintCount}</strong>
+      </div>
       <div className="tutor-messages" role="log" aria-label="Tutor conversation">
         {state.messages.map((message) => (
           <article
@@ -157,16 +206,35 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         ref={formRef}
         onSubmit={(event) => void sendQuestion(event)}
       >
-        <label htmlFor="tutor-question">Ask about this lesson</label>
+        <div className="tutor-command-picker" aria-label="Tutor commands">
+          <span className="tutor-form-label">Commands</span>
+          <div className="tutor-command-options">
+            {TUTOR_COMMANDS.map((command) => (
+              <button
+                key={command}
+                type="button"
+                className="tutor-command"
+                aria-label={`Insert ${command} command`}
+                aria-controls="tutor-question"
+                onClick={() => insertCommand(command)}
+                disabled={busy}
+              >
+                {command}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label htmlFor="tutor-question">Message the Tutor</label>
         <textarea
           id="tutor-question"
+          ref={questionRef}
           className="in"
           rows={3}
           maxLength={20_000}
           value={question}
           onChange={(event) => setQuestion(event.currentTarget.value)}
           onKeyDown={handleQuestionKeyDown}
-          placeholder="For example: Why use path.join on Windows?"
+          placeholder="Ask a question or enter a command"
           disabled={busy}
         />
         <p className="mu sm">
