@@ -3,12 +3,12 @@ import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 
 export const LessonWorkspaceControls = ({ workspace }: { workspace: LessonWorkspaceModel }) => (
   <div className="lesson-workspace-controls">
-    <label className="lesson-select-field">
-      <span>Lesson</span>
+    <div className="lesson-select-field">
       <select
         className="in"
         value={workspace.selectedLessonId ?? ''}
         aria-label="Choose a lesson"
+        title={workspace.lesson?.title ?? 'Choose a lesson'}
         disabled={workspace.catalog.length === 0}
         onChange={(event) => void workspace.selectLesson(event.currentTarget.value)}
       >
@@ -19,7 +19,7 @@ export const LessonWorkspaceControls = ({ workspace }: { workspace: LessonWorksp
           </option>
         ))}
       </select>
-    </label>
+    </div>
     <div className="lesson-workspace-control-actions">
       <span className="lesson-save-status" role="status" aria-live="polite">
         {workspace.saveStatus === 'saving'

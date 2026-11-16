@@ -69,6 +69,7 @@ describe('LessonBrief', () => {
 
     expect(markup).toContain('aria-label="Choose a lesson"');
     expect(markup).toContain(`value="${lesson.id}"`);
+    expect(markup).toContain(`title="${lesson.title}"`);
     expect(markup).toContain('Checkpoint (0)');
   });
 });
