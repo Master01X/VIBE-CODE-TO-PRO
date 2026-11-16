@@ -12,6 +12,7 @@ import {
   acquireSingleInstance,
   createSecureWindowOptions,
   denyUntrustedNavigation,
+  isTrustedRendererUrl,
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
@@ -21,6 +22,9 @@ import { createBackupIpcHandlers } from './backup-ipc.js';
 import { writeBackupAtomically } from './backup-files.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
+import { createLessonIpcHandlers } from './lesson-ipc.js';
+import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
+import { loadLessonCatalog } from './lesson-content.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -44,7 +48,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
   });
 } else if (hasSingleInstanceLock) {
   ipcMain.handle('app:get-version', (event, request: unknown) => {
-    if (event.senderFrame?.url !== pathToFileURL(rendererPath).href) {
+    if (!isTrustedRendererUrl(event.senderFrame?.url, pathToFileURL(rendererPath).href)) {
       throw new Error('Unauthorized IPC sender.');
     }
 
@@ -61,8 +65,39 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     void mainWindow.loadFile(rendererPath);
   };
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    const expectedRendererUrl = pathToFileURL(rendererPath).href;
+    let lessons: Awaited<ReturnType<typeof loadLessonCatalog>>;
+    try {
+      lessons = await loadLessonCatalog(join(currentDirectory, '..', 'content', 'lessons'));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Unknown lesson content error.';
+      dialog.showErrorBox('Lesson content could not be loaded', detail);
+      app.quit();
+      return;
+    }
+
+    const lessonHandlers = createLessonIpcHandlers({ lessons, expectedRendererUrl });
+    ipcMain.handle('lessons:list', (event, request: unknown) =>
+      lessonHandlers.list(event, request),
+    );
+    ipcMain.handle('lessons:get', (event, request: unknown) => lessonHandlers.get(event, request));
+    ipcMain.handle('lesson-state:get', (event, request: unknown) =>
+      lessonStateHandlers.get(event, request),
+    );
+    ipcMain.handle('lesson-state:save', (event, request: unknown) =>
+      lessonStateHandlers.save(event, request),
+    );
+    ipcMain.handle('lesson-checkpoint:create', (event, request: unknown) =>
+      lessonStateHandlers.createCheckpoint(event, request),
+    );
+
     database = openUserDatabase(app.getPath('userData'));
+    const lessonStateHandlers = createLessonStateIpcHandlers({
+      lessons,
+      repositories: database.repositories,
+      expectedRendererUrl,
+    });
     const userDataDirectory = app.getPath('userData');
     const vault = new KeyVault({
       directory: userDataDirectory,
@@ -81,7 +116,6 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       writeAiDiagnostic: createAiDiagnosticWriter(app.getPath('logs')),
     });
     aiService = service;
-    const expectedRendererUrl = pathToFileURL(rendererPath).href;
     const keyHandlers = createKeyIpcHandlers({
       vault,
       expectedRendererUrl,

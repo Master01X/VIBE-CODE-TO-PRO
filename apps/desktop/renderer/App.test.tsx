@@ -91,6 +91,10 @@ describe('app frame presentation', () => {
     expect(markup).not.toContain('app-brand-icon');
     expect(markup).toContain('Learn to Vibe Code');
     expect(markup).toContain('All data stays on this PC');
+    expect(markup).toContain('Loading lessons');
+    expect(markup).not.toContain(
+      'Lesson content and learning services will appear in a later milestone',
+    );
     expect(markup).toContain('aria-label="Search screens and tools"');
     expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain('Ctrl K');

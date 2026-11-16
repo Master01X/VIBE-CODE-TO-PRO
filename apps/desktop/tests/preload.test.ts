@@ -40,13 +40,18 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'createLessonCheckpoint',
       'exportBackup',
       'getAppVersion',
+      'getLesson',
+      'getLessonState',
       'getSettings',
       'getUsage',
       'importBackup',
+      'listLessons',
       'onTutorStream',
       'removeKey',
+      'saveLessonState',
       'sendTutorMessage',
       'setKey',
       'submitForScore',
@@ -65,6 +70,43 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {
       schemaVersion: 3,
       payload: {},
+    });
+    await api?.listLessons?.({ schemaVersion: 3, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:list', {
+      schemaVersion: 3,
+      payload: {},
+    });
+    await api?.getLesson?.({ schemaVersion: 3, payload: { lessonId: 'week-1-day-1' } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:get', {
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.getLessonState?.({ schemaVersion: 3, payload: { lessonId: 'week-1-day-1' } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:get', {
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    const state = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson',
+      activeSectionId: null,
+      completedSectionIds: [],
+    };
+    await api?.saveLessonState?.({
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:save', {
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    await api?.createLessonCheckpoint?.({
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoint:create', {
+      schemaVersion: 3,
+      payload: { lessonId: 'week-1-day-1', state },
     });
 
     const listener = vi.fn();

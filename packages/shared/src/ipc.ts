@@ -7,6 +7,8 @@ import {
   SlugSchema,
 } from './common.js';
 import { PublicRubricSchema, type PublicRubric } from './lesson.js';
+import { MarkdownLessonCatalogSchema, MarkdownLessonContentSchema } from './lesson-content.js';
+import { LessonPlayerStateSchema } from './lesson-state.js';
 import { createScoreSchemaForRubric } from './score.js';
 import {
   TutorCancelRequestSchema,
@@ -241,6 +243,28 @@ const TutorSendEnvelopeSchema = VersionedRequestSchema(TutorSendRequestSchema);
 const TutorCancelEnvelopeSchema = VersionedRequestSchema(TutorCancelRequestSchema);
 const ScorerSubmitEnvelopeSchema = VersionedRequestSchema(ScorerSubmitRequestSchema);
 const UsageGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonsListRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonGetRequestSchema = VersionedRequestSchema(z.object({ lessonId: SlugSchema }).strict());
+const LessonStateGetRequestSchema = VersionedRequestSchema(
+  z.object({ lessonId: SlugSchema }).strict(),
+);
+const LessonStatePayloadSchema = z
+  .object({
+    lessonId: SlugSchema,
+    state: LessonPlayerStateSchema,
+  })
+  .strict()
+  .superRefine((payload, context) => {
+    if (payload.lessonId !== payload.state.activeLessonId) {
+      context.addIssue({
+        code: 'custom',
+        message: 'The player state must belong to the requested lesson.',
+        path: ['state', 'activeLessonId'],
+      });
+    }
+  });
+const LessonStateSaveRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
+const LessonCheckpointCreateRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
 const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupExportResponseSchema = VersionedRequestSchema(
@@ -326,6 +350,51 @@ export const IpcContracts = {
     request: UsageGetRequestSchema,
     response: staticResponse(VersionedRequestSchema(UsageMeterSchema)),
   },
+  'lessons:list': {
+    request: LessonsListRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ lessons: MarkdownLessonCatalogSchema }).strict()),
+    ),
+  },
+  'lessons:get': {
+    request: LessonGetRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ lesson: MarkdownLessonContentSchema.nullable() }).strict()),
+    ),
+  },
+  'lesson-state:get': {
+    request: LessonStateGetRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(
+        z
+          .object({
+            state: LessonPlayerStateSchema.nullable(),
+            checkpointCount: z.number().int().nonnegative(),
+            updatedAt: z.iso.datetime().nullable(),
+          })
+          .strict(),
+      ),
+    ),
+  },
+  'lesson-state:save': {
+    request: LessonStateSaveRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ updatedAt: z.iso.datetime() }).strict()),
+    ),
+  },
+  'lesson-checkpoint:create': {
+    request: LessonCheckpointCreateRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(
+        z
+          .object({
+            sequence: z.number().int().positive(),
+            createdAt: z.iso.datetime(),
+          })
+          .strict(),
+      ),
+    ),
+  },
 } as const;
 
 export const IpcEventSchemas = {
@@ -400,6 +469,15 @@ export interface PreloadApi {
   cancelTutorRequest(request: IpcRequest<'tutor:cancel'>): Promise<IpcResponse<'tutor:cancel'>>;
   submitForScore(request: IpcRequest<'scorer:submit'>): Promise<IpcResponse<'scorer:submit'>>;
   getUsage(request: IpcRequest<'usage:get'>): Promise<IpcResponse<'usage:get'>>;
+  listLessons(request: IpcRequest<'lessons:list'>): Promise<IpcResponse<'lessons:list'>>;
+  getLesson(request: IpcRequest<'lessons:get'>): Promise<IpcResponse<'lessons:get'>>;
+  getLessonState(request: IpcRequest<'lesson-state:get'>): Promise<IpcResponse<'lesson-state:get'>>;
+  saveLessonState(
+    request: IpcRequest<'lesson-state:save'>,
+  ): Promise<IpcResponse<'lesson-state:save'>>;
+  createLessonCheckpoint(
+    request: IpcRequest<'lesson-checkpoint:create'>,
+  ): Promise<IpcResponse<'lesson-checkpoint:create'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }
 

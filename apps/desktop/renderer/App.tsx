@@ -12,6 +12,10 @@ import {
 import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
+import './lesson-player.css';
+import { LessonBrief } from './LessonBrief.js';
+import { LessonPlayer } from './LessonPlayer.js';
+import { useLessonWorkspace } from './useLessonWorkspace.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
@@ -338,6 +342,7 @@ const AppFrame = ({
   onKeyStatusChange,
   rootRef,
 }: AppFrameProps) => {
+  const lessonWorkspace = useLessonWorkspace();
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
@@ -601,10 +606,7 @@ const AppFrame = ({
                     )}
                   </div>
                   <div className="pb">
-                    <h2 className="h2">No lesson selected</h2>
-                    <p className="mu">
-                      A lesson brief will show its goals, key ideas, and checkpoints here.
-                    </p>
+                    <LessonBrief workspace={lessonWorkspace} />
                   </div>
                 </aside>
                 <main aria-label="Workspace" inert={modalPane !== null}>
@@ -642,18 +644,7 @@ const AppFrame = ({
                     </button>
                   </div>
                   <section className="pn">
-                    <div className="ph">
-                      <span>Your workspace is ready</span>
-                    </div>
-                    <div className="pb">
-                      <p className="mu">
-                        Select a lesson to see its brief, work through it here, and ask the Tutor
-                        for guidance.
-                      </p>
-                      <p className="mu sm">
-                        Lesson content and learning services will appear in a later milestone.
-                      </p>
-                    </div>
+                    <LessonPlayer workspace={lessonWorkspace} />
                   </section>
                 </main>
                 <aside

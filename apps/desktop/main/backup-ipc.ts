@@ -12,6 +12,7 @@ import {
 } from '@learn-to-vibe-code/shared';
 import type { KeyVaultPort } from './key-vault.js';
 import { redact, scanForSecrets } from './redact.js';
+import { isTrustedRendererUrl } from './security.js';
 
 export const BACKUP_REQUEST_ERROR_MESSAGE = 'The backup request is invalid.';
 export const UNAUTHORIZED_BACKUP_IPC_MESSAGE = 'Unauthorized IPC sender.';
@@ -120,7 +121,7 @@ const decodeFile = (contents: string | Uint8Array): { text: string; byteLength: 
 
 export const createBackupIpcHandlers = (dependencies: BackupIpcDependencies) => {
   const assertAuthorized = (event: BackupIpcSenderEvent): void => {
-    if (event.senderFrame?.url !== dependencies.expectedRendererUrl) {
+    if (!isTrustedRendererUrl(event.senderFrame?.url, dependencies.expectedRendererUrl)) {
       throw new Error(UNAUTHORIZED_BACKUP_IPC_MESSAGE);
     }
   };
