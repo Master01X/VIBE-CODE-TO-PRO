@@ -17,6 +17,7 @@
 
 - `git diff --check` passed.
 - A structural check passed for all eight step headings, five practice items, four quiz questions and answers, the eight lesson files, and both navigation links.
+- Both PR #170 quality checks passed.
 - The planned M1-01 importer/validator and M1-03 player/progress tests are not available on this branch, so runtime import, playback, and persistence could not be exercised.
 
 ## Next five tasks
@@ -34,4 +35,4 @@
 ## Return report
 
 - Current worktree contains the lesson/course updates and this handoff note; no runtime code was touched.
-- PR #170 is open. Next: review its checks and preserve the documented M1-01/M1-03 runtime validation gap until those tasks land.
+- PR #170 is open with its current quality checks passing. Next: preserve the documented M1-01/M1-03 runtime validation gap until those tasks land.
