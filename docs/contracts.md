@@ -26,6 +26,28 @@ The model-output schema accepts only dimension scores, evidence, bounded strengt
 
 Evidence must be an exact substring of the submitted learner text, not a model paraphrase. The model-output and computed-score schemas are strict, so extra fields such as `overallScore` and `verdict` are rejected from model output.
 
+## M1 lesson content and learning records
+
+`LessonContentSchema` extends `LessonSchema` with the learner-facing brief,
+lesson tabs, ordered Markdown steps, practice tasks, optional quiz questions,
+and notes prompts. Step, practice, and quiz identifiers are unique within
+their collections. Lesson, practice, and notes tabs are required; the quiz tab
+must be present exactly when quiz content exists. Markdown remains untrusted
+content and must be sanitized by the renderer before display.
+
+`LessonSubmissionSchema` bounds final work to the existing Scorer submission
+limit and requires an ISO timestamp. `SubmissionEvidencePacketSchema` binds
+that submission to its public rubric and the existing `ScorerEvidenceSchema`
+(hint count, elapsed time, and bounded tool checks). It contains no Tutor
+history or private rubric. The M1 scoring service can map this packet into the
+existing `scorer:submit` request without changing the IPC envelope version.
+
+`LessonProgressSchema` records the active tab/step, completed step IDs, and
+update time for resumable lesson position. `LessonProgressEventSchema` defines
+typed start, step, quiz, and completion events. `XpAwardEventSchema` records a
+positive award linked to its source event without prescribing XP amounts or
+award rules; progression policy remains in the M1 progression task.
+
 ## IPC
 
 Every request, response, and event uses the versioned envelope `{ schemaVersion: 3, payload: ... }`. Channel names, request schemas, and response schemas/factories live in `IpcContracts`; event schemas live in `IpcEventSchemas`. Use `validateIpcRequest` on incoming IPC and `validateIpcResponse` on outgoing results in the main process. The Scorer response factory binds the response schema to the parsed request's public rubric. Version 2 added an explicit daily-usage-limit result to `keys:test`; version 3 adds an optional diagnostic code selected from a fixed allowlist to key-test failures. Provider text is never included.
