@@ -27,10 +27,16 @@ describe('Tutor test panel', () => {
     expect(markup).toContain('aria-label="Tutor conversation"');
     expect(markup).toContain('Test lesson:');
     expect(markup).toContain('Build a safe file path');
-    expect(markup).toContain('Ask about this lesson');
+    expect(markup).not.toContain('Ask about this lesson');
     expect(markup).not.toContain('Send question');
     expect(markup).toContain('Press Enter to send');
     expect(markup).toContain('Shift+Enter for a new line');
+    expect(markup).toContain('tutor-empty-prompt');
+    expect(markup).toContain('placeholder="Ask the Tutor or type / for commands"');
+    expect(markup).toContain('aria-label="Tutor commands"');
+    for (const command of ['/hint', '/example', '/quiz', '/review', '/reset', '/help']) {
+      expect(markup).toContain(command);
+    }
     expect(markup).not.toContain('rubric');
   });
 });

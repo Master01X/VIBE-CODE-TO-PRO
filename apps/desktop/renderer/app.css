@@ -1028,6 +1028,13 @@ input[type='checkbox'] {
 .tutor-messages .msg.me {
   max-width: 92%;
 }
+.tutor-empty-prompt {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.55;
+}
 .tutor-status,
 .tutor-error {
   flex: none;
@@ -1049,9 +1056,34 @@ input[type='checkbox'] {
   border-top: 1px solid var(--ln);
   background: var(--bg);
 }
-.tutor-question-form label {
-  font-size: 12px;
-  font-weight: 600;
+.tutor-command-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tutor-command {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  background: var(--p2);
+  color: var(--mu);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tutor-command:hover:not(:disabled) {
+  border-color: var(--tu);
+  color: var(--tx);
+}
+.tutor-command:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.tutor-command:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .tutor-question-form textarea {
   min-height: 72px;

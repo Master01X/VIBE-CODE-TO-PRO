@@ -32,6 +32,64 @@ export const TUTOR_TRANSPORT_ERROR =
 
 export const TUTOR_CANCEL_ERROR = 'The Tutor response could not be cancelled. Try again.';
 
+export const TUTOR_SLASH_COMMANDS = [
+  '/hint',
+  '/example',
+  '/quiz',
+  '/review',
+  '/reset',
+  '/help',
+] as const;
+
+export type TutorSlashCommand = (typeof TUTOR_SLASH_COMMANDS)[number];
+type TutorPromptCommand = Exclude<TutorSlashCommand, '/reset' | '/help'>;
+
+const tutorCommandPrompts: Record<TutorPromptCommand, string> = {
+  '/hint': 'Give me one small hint about the current lesson without providing the answer.',
+  '/example': 'Give me a short worked example of a similar problem. Do not solve my deliverable.',
+  '/quiz': 'Ask me one short quiz question about the current lesson without revealing the answer.',
+  '/review':
+    'Review the work I shared in this chat and offer one specific improvement. If I have not shared work, ask me to paste it.',
+};
+
+const isTutorPromptCommand = (command: string): command is TutorPromptCommand =>
+  Object.prototype.hasOwnProperty.call(tutorCommandPrompts, command);
+
+export type ParsedTutorMessage =
+  | { readonly type: 'question'; readonly displayMessage: string; readonly requestMessage: string }
+  | { readonly type: 'help'; readonly displayMessage: string }
+  | { readonly type: 'reset' }
+  | { readonly type: 'unknown-command'; readonly displayMessage: string };
+
+export const parseTutorMessage = (message: string): ParsedTutorMessage | null => {
+  const trimmed = message.trim();
+  if (trimmed.length === 0) return null;
+
+  const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+  const rawCommand = match?.[1];
+  if (rawCommand === undefined || !rawCommand.startsWith('/')) {
+    return { type: 'question', displayMessage: trimmed, requestMessage: trimmed };
+  }
+
+  const command = rawCommand.toLowerCase();
+  if (command === '/help') return { type: 'help', displayMessage: trimmed };
+  if (command === '/reset') return { type: 'reset' };
+  if (!isTutorPromptCommand(command)) {
+    return { type: 'unknown-command', displayMessage: trimmed };
+  }
+
+  const prompt = tutorCommandPrompts[command];
+  const additionalContext = match?.[2]?.trim();
+  return {
+    type: 'question',
+    displayMessage: trimmed,
+    requestMessage:
+      additionalContext === undefined || additionalContext.length === 0
+        ? prompt
+        : `${prompt}\n\nAdditional context: ${additionalContext}`,
+  };
+};
+
 export const createTutorTestRequest = (
   requestId: string,
   message: string,
@@ -62,6 +120,12 @@ export type TutorTestState = {
 
 export type TutorTestAction =
   | { readonly type: 'start'; readonly requestId: string; readonly message: TutorMessage }
+  | {
+      readonly type: 'local-response';
+      readonly userMessage: TutorMessage;
+      readonly assistantMessage: TutorMessage;
+    }
+  | { readonly type: 'reset' }
   | { readonly type: 'stream-event'; readonly event: TutorStreamEvent }
   | { readonly type: 'cancel-start'; readonly requestId: string }
   | { readonly type: 'cancel-confirmed'; readonly requestId: string }
@@ -81,6 +145,18 @@ export const tutorTestReducer = (
   action: TutorTestAction,
 ): TutorTestState => {
   switch (action.type) {
+    case 'local-response':
+      return state.requestId === null
+        ? {
+            ...state,
+            status: 'done',
+            messages: [...state.messages, action.userMessage, action.assistantMessage],
+            partialReply: '',
+            errorMessage: null,
+          }
+        : state;
+    case 'reset':
+      return initialTutorTestState;
     case 'start':
       if (state.requestId !== null) return state;
       return {

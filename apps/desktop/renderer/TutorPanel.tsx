@@ -5,6 +5,8 @@ import {
   createTutorTestRequest,
   initialTutorTestState,
   TUTOR_CANCEL_ERROR,
+  TUTOR_SLASH_COMMANDS,
+  parseTutorMessage,
   tutorTestReducer,
   type TutorTestApi,
   type TutorTestState,
@@ -31,7 +33,7 @@ const statusMessage = (status: TutorTestState['status']): string => {
     case 'error':
       return 'Tutor could not complete the request.';
     default:
-      return 'Ask a question about this test lesson.';
+      return '';
   }
 };
 
@@ -61,23 +63,44 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     [api],
   );
 
-  const sendQuestion = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    const message = question.trim();
-    if (busy || message.length === 0) return;
+  const submitMessage = async (content: string): Promise<void> => {
+    if (busy) return;
+    const parsedMessage = parseTutorMessage(content);
+    if (parsedMessage === null) return;
+
+    setQuestion('');
+    if (parsedMessage.type === 'reset') {
+      activeRequestId.current = null;
+      dispatch({ type: 'reset' });
+      return;
+    }
 
     const requestId = crypto.randomUUID();
-    activeRequestId.current = requestId;
-    dispatch({
-      type: 'start',
-      requestId,
-      message: createUserMessage(requestId, message),
-    });
-    setQuestion('');
+    const userMessage = createUserMessage(requestId, parsedMessage.displayMessage);
 
+    if (parsedMessage.type === 'help' || parsedMessage.type === 'unknown-command') {
+      dispatch({
+        type: 'local-response',
+        userMessage,
+        assistantMessage: {
+          id: `${requestId}:assistant`,
+          role: 'assistant',
+          mode: 'coach',
+          content:
+            parsedMessage.type === 'help'
+              ? 'Commands: /hint, /example, /quiz, /review, /reset, and /help. You can also ask a question in your own words.'
+              : 'I do not recognize that command. Type /help to see the available commands, or ask a question in your own words.',
+          createdAt: new Date().toISOString(),
+        },
+      });
+      return;
+    }
+
+    activeRequestId.current = requestId;
+    dispatch({ type: 'start', requestId, message: userMessage });
     try {
       const response = await api.sendTutorMessage(
-        createTutorTestRequest(requestId, message, state.messages),
+        createTutorTestRequest(requestId, parsedMessage.requestMessage, state.messages),
       );
       if (response.payload.requestId !== requestId && activeRequestId.current === requestId) {
         activeRequestId.current = null;
@@ -89,6 +112,11 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         dispatch({ type: 'request-failed', requestId });
       }
     }
+  };
+
+  const sendQuestion = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    void submitMessage(question);
   };
 
   const cancelResponse = async (): Promise<void> => {
@@ -129,6 +157,12 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         Test lesson: <strong>Build a safe file path</strong>
       </p>
       <div className="tutor-messages" role="log" aria-label="Tutor conversation">
+        {state.messages.length === 0 && question.length === 0 && (
+          <p className="tutor-empty-prompt">
+            Ask the Tutor about this lesson. Press Enter to send; Shift+Enter for a new line. The
+            Tutor gives guidance; it does not write your work.
+          </p>
+        )}
         {state.messages.map((message) => (
           <article
             key={message.id}
@@ -147,9 +181,11 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
           <p className="mu sm">Partial response cancelled.</p>
         )}
       </div>
-      <p className="tutor-status" role="status" aria-live="polite">
-        {statusMessage(state.status)}
-      </p>
+      {statusMessage(state.status).length > 0 && (
+        <p className="tutor-status" role="status" aria-live="polite">
+          {statusMessage(state.status)}
+        </p>
+      )}
       {state.errorMessage !== null && (
         <p className="tutor-error" role="alert">
           {state.errorMessage}
@@ -160,22 +196,31 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         ref={formRef}
         onSubmit={(event) => void sendQuestion(event)}
       >
-        <label htmlFor="tutor-question">Ask about this lesson</label>
+        <div className="tutor-command-list" role="group" aria-label="Tutor commands">
+          {TUTOR_SLASH_COMMANDS.map((command) => (
+            <button
+              key={command}
+              type="button"
+              className="tutor-command"
+              onClick={() => void submitMessage(command)}
+              disabled={busy}
+            >
+              {command}
+            </button>
+          ))}
+        </div>
         <textarea
           id="tutor-question"
           className="in"
+          aria-label="Message the Tutor"
           rows={3}
           maxLength={20_000}
           value={question}
           onChange={(event) => setQuestion(event.currentTarget.value)}
           onKeyDown={handleQuestionKeyDown}
-          placeholder="For example: Why use path.join on Windows?"
+          placeholder="Ask the Tutor or type / for commands"
           disabled={busy}
         />
-        <p className="mu sm">
-          Press Enter to send. Shift+Enter for a new line. The Tutor gives guidance; it does not
-          write your work.
-        </p>
         {busy && (
           <div className="tutor-question-actions">
             <button
