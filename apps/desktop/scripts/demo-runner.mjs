@@ -38,8 +38,6 @@ const SAFE_AUDIT_CATEGORIES = new Set([
   'invalid_input',
   'export_generation_failed',
 ]);
-const SAFE_MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/;
-const KEY_LIKE_MODEL_ID = /nvapi-/i;
 const directory = dirname(fileURLToPath(import.meta.url));
 const DEMO_PREREQUISITES = {
   userFlowsOnMain: true,
@@ -158,10 +156,10 @@ const isSafeOutputLine = (line) =>
     /^Demo blocked: keys not available$/,
     /^Demo blocked: product prerequisites incomplete$/,
     /^Demo blocked: env file must be outside repository worktrees$/,
-    /^(?:tutor|scorer) key saved; last four .{4}$/,
+    /^(?:tutor|scorer) key saved$/,
     /^(?:tutor|scorer) connection: (?:passed|failed)$/,
     /^(?:Tutor|Scorer) model catalog: (?:matched|not matched|check failed)$/,
-    /^Diagnostic: (?:tutor|scorer) http=(?:none|[1-5]\d\d) code=(?:ok|invalid_key|rate_limited|offline|provider_error|http_error|timeout|network_error|invalid_output|invalid_json|missing_choices|missing_message|missing_content) host=integrate\.api\.nvidia\.com path=\/v1\/(?:chat\/completions|models) model=(?:[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}|\[invalid-model-id\])$/,
+    /^Diagnostic: (?:tutor|scorer) http=(?:none|[1-5]\d\d) code=(?:ok|invalid_key|rate_limited|offline|provider_error|http_error|timeout|network_error|invalid_output|invalid_json|missing_choices|missing_message|missing_content)$/,
     /^Model IDs: (?:passed|failed)$/,
     /^wrong-key safe failure: (?:passed|failed|not run)$/,
     /^(?:Tutor streaming|Tutor deliverable refusal|Tutor cancellation|Scorer calibration|Prompt injection|Offline and rate-limit recovery|Usage accounting|Usage limit): (?:passed|failed|blocked)$/,
@@ -177,26 +175,15 @@ const writeDiagnostics = (port, output) => {
   for (const event of diagnostics) {
     if (
       (event?.role !== 'tutor' && event?.role !== 'scorer') ||
-      typeof event?.model !== 'string' ||
       !SAFE_DIAGNOSTIC_CODES.has(event?.code) ||
       (event?.httpStatus !== null &&
-        (!Number.isInteger(event?.httpStatus) ||
-          event.httpStatus < 100 ||
-          event.httpStatus > 599)) ||
-      !['/v1/chat/completions', '/v1/models'].includes(event?.path)
+        (!Number.isInteger(event?.httpStatus) || event.httpStatus < 100 || event.httpStatus > 599))
     ) {
       continue;
     }
 
-    const model =
-      SAFE_MODEL_ID.test(event.model) && !KEY_LIKE_MODEL_ID.test(event.model)
-        ? event.model
-        : '[invalid-model-id]';
     const status = event.httpStatus === null ? 'none' : String(event.httpStatus);
-    writeLine(
-      output,
-      `Diagnostic: ${event.role} http=${status} code=${event.code} host=integrate.api.nvidia.com path=${event.path} model=${model}`,
-    );
+    writeLine(output, `Diagnostic: ${event.role} http=${status} code=${event.code}`);
   }
 };
 
@@ -271,7 +258,7 @@ export const runLocalDemo = async ({
         continue;
       }
       configured[role] = true;
-      writeLine(output, `${role} key saved; last four ${masked.lastFour}`);
+      writeLine(output, `${role} key saved`);
 
       let status;
       try {

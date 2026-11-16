@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 describe('AI diagnostic logging', () => {
-  it('persists only allowlisted diagnostic fields', async () => {
+  it('persists only allowlisted status and category fields, never host, path, model, or secrets', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'ltvc-ai-diagnostics-'));
     directories.push(directory);
     const writer = createAiDiagnosticWriter(directory);
@@ -37,23 +37,27 @@ describe('AI diagnostic logging', () => {
     const records = text
       .trim()
       .split('\n')
-      .map((line) => JSON.parse(line) as object);
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
     const [record, keyLikeModelRecord] = records;
     expect(record).toMatchObject({
       role: 'tutor',
       httpStatus: 401,
       code: 'invalid_key',
-      host: 'integrate.api.nvidia.com',
-      path: '/v1/chat/completions',
-      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     });
-    expect(keyLikeModelRecord).toMatchObject({ model: '[invalid-model-id]' });
+    expect(record).not.toHaveProperty('host');
+    expect(record).not.toHaveProperty('path');
+    expect(record).not.toHaveProperty('model');
+    expect(keyLikeModelRecord).not.toHaveProperty('model');
+    expect(text).not.toContain('integrate.api.nvidia.com');
+    expect(text).not.toContain('/v1/chat/completions');
+    expect(text).not.toContain('/v1/models');
+    expect(text).not.toContain('nvidia/nemotron-3.5-super-vl-120b-a12b');
     expect(text).not.toContain('synthetic-secret');
     expect(text).not.toContain('nvapi-x');
     expect(text).not.toContain('private provider error text');
   });
 
-  it('writes response shapes only when explicitly enabled and bounds content previews', async () => {
+  it('writes sanitized response shapes only when enabled and never persists content previews', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'ltvc-ai-shape-'));
     directories.push(directory);
     const responseShape = {
@@ -67,7 +71,7 @@ describe('AI diagnostic logging', () => {
       finishReason: 'stop',
       contentLength: 250,
       contentEmpty: false,
-      contentPreview: 'x'.repeat(250),
+      contentPreview: 'preview-secret-9f3a-provider-content',
     } as const;
     const event = {
       role: 'tutor' as const,
@@ -82,11 +86,25 @@ describe('AI diagnostic logging', () => {
     await createAiDiagnosticWriter(directory)(event);
     await createAiDiagnosticWriter(directory, { includeResponseShape: true })(event);
 
-    const records = (await readFile(join(directory, AI_DIAGNOSTIC_LOG_FILE_NAME), 'utf8'))
+    const text = await readFile(join(directory, AI_DIAGNOSTIC_LOG_FILE_NAME), 'utf8');
+    const records = text
       .trim()
       .split('\n')
-      .map((line) => JSON.parse(line) as { responseShape?: { contentPreview?: string } });
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
     expect(records[0]).not.toHaveProperty('responseShape');
-    expect(records[1]?.responseShape?.contentPreview).toBe('x'.repeat(200));
+    expect(records[1]).toHaveProperty('responseShape');
+    const shape = records[1]?.responseShape as Record<string, unknown> | undefined;
+    expect(shape).toMatchObject({
+      rootFields: [{ name: 'choices', type: 'array' }],
+      choiceFields: [{ name: 'message', type: 'object' }],
+      messageFields: [{ name: 'content', type: 'string' }],
+      contentType: 'string',
+      finishReason: 'stop',
+      contentLength: 250,
+      contentEmpty: false,
+    });
+    expect(shape).not.toHaveProperty('contentPreview');
+    expect(text).not.toContain('preview-secret-9f3a-provider-content');
+    expect(text).not.toContain('integrate.api.nvidia.com');
   });
 });
