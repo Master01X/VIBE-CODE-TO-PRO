@@ -1,7 +1,7 @@
 :is(#app, #shell, .lesson-player).inline-justify-content-flex-start-width-bcb3cae284,:is(#app, #shell, .lesson-player) .inline-justify-content-flex-start-width-bcb3cae284{justify-content:flex-start;width:100%}
 :is(#app, #shell, .lesson-player).inline-flex-1-text-align-left-7b17aaa5b8,:is(#app, #shell, .lesson-player) .inline-flex-1-text-align-left-7b17aaa5b8{flex:1;text-align:left}
 :is(#app, #shell, .lesson-player).inline-gap-6px-3f0497fe70,:is(#app, #shell, .lesson-player) .inline-gap-6px-3f0497fe70{gap:6px}
-:is(#app, #shell, .lesson-player).inline-width-360px-flex-none-border-rig-8f1e006c1d,:is(#app, #shell, .lesson-player) .inline-width-360px-flex-none-border-rig-8f1e006c1d{width:360px;flex:none;border-right:1px solid var(--ln);padding:36px 28px;display:flex;flex-direction:column;gap:22px;background:#0B0D10}
+:is(#app, #shell, .lesson-player).inline-width-360px-flex-none-border-rig-8f1e006c1d,:is(#app, #shell, .lesson-player) .inline-width-360px-flex-none-border-rig-8f1e006c1d{width:360px;flex:none;border-right:1px solid var(--ln);padding:36px 28px;display:flex;flex-direction:column;gap:22px;background:var(--bg2)}
 :is(#app, #shell, .lesson-player).inline-gap-4px-ab5acf201a,:is(#app, #shell, .lesson-player) .inline-gap-4px-ab5acf201a{gap:4px}
 :is(#app, #shell, .lesson-player).inline-font-size-26px-42d36796c5,:is(#app, #shell, .lesson-player) .inline-font-size-26px-42d36796c5{font-size:26px}
 :is(#app, #shell, .lesson-player).inline-gap-14px-e2f75f2161,:is(#app, #shell, .lesson-player) .inline-gap-14px-e2f75f2161{gap:14px}
@@ -167,12 +167,12 @@
 :is(#app, #shell, .lesson-player).inline-margin-top-4px-eb2cdaa55e,:is(#app, #shell, .lesson-player) .inline-margin-top-4px-eb2cdaa55e{margin-top:4px}
 :is(#app, #shell, .lesson-player).inline-min-height-96px-1bebc9634a,:is(#app, #shell, .lesson-player) .inline-min-height-96px-1bebc9634a{min-height:96px}
 :is(#app, #shell, .lesson-player).inline-width-48-e0d6a42911,:is(#app, #shell, .lesson-player) .inline-width-48-e0d6a42911{width:48%}
-:is(#app, #shell, .lesson-player).inline-width-240px-flex-none-border-rig-e3878f369a,:is(#app, #shell, .lesson-player) .inline-width-240px-flex-none-border-rig-e3878f369a{width:240px;flex:none;border-right:1px solid var(--ln);padding:20px 14px;display:flex;flex-direction:column;gap:2px;background:#0B0D10}
+:is(#app, #shell, .lesson-player).inline-width-240px-flex-none-border-rig-e3878f369a,:is(#app, #shell, .lesson-player) .inline-width-240px-flex-none-border-rig-e3878f369a{width:240px;flex:none;border-right:1px solid var(--ln);padding:20px 14px;display:flex;flex-direction:column;gap:2px;background:var(--bg2)}
 :is(#app, #shell, .lesson-player).inline-padding-0-10px-12px-bd51689fe4,:is(#app, #shell, .lesson-player) .inline-padding-0-10px-12px-bd51689fe4{padding:0 10px 12px}
 :is(#app, #shell, .lesson-player).inline-flex-1-min-width-0-padding-24px--91492cb3e6,:is(#app, #shell, .lesson-player) .inline-flex-1-min-width-0-padding-24px--91492cb3e6{flex:1;min-width:0;padding:24px 32px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
 :is(#app, #shell, .lesson-player).inline-width-90px-f47e3b970d,:is(#app, #shell, .lesson-player) .inline-width-90px-f47e3b970d{width:90px}
 :is(#app, #shell, .lesson-player).inline-padding-28px-36px-gap-28px-5eb4a49446,:is(#app, #shell, .lesson-player) .inline-padding-28px-36px-gap-28px-5eb4a49446{padding:28px 36px;gap:28px}
-:is(#app, #shell, .lesson-player).inline-flex-1-position-relative-border--7d0d6dc628,:is(#app, #shell, .lesson-player) .inline-flex-1-position-relative-border--7d0d6dc628{flex:1;position:relative;border:1px solid var(--ln);border-radius:12px;background:#0B0D10;overflow:hidden}
+:is(#app, #shell, .lesson-player).inline-flex-1-position-relative-border--7d0d6dc628,:is(#app, #shell, .lesson-player) .inline-flex-1-position-relative-border--7d0d6dc628{flex:1;position:relative;border:1px solid var(--ln);border-radius:12px;background:var(--bg2);overflow:hidden}
 :is(#app, #shell, .lesson-player).inline-padding-16px-display-flex-gap-10-7b96338d9d,:is(#app, #shell, .lesson-player) .inline-padding-16px-display-flex-gap-10-7b96338d9d{padding:16px;display:flex;gap:10px;opacity:.35}
 :is(#app, #shell, .lesson-player).inline-width-140px-height-700px-9b32634830,:is(#app, #shell, .lesson-player) .inline-width-140px-height-700px-9b32634830{width:140px;height:700px}
 :is(#app, #shell, .lesson-player).inline-flex-1-height-700px-699347f3e5,:is(#app, #shell, .lesson-player) .inline-flex-1-height-700px-699347f3e5{flex:1;height:700px}

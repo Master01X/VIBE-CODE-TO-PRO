@@ -1,4 +1,4 @@
-import type { Lesson, Score, TutorMessage } from '@learn-to-vibe-code/shared';
+import type { Lesson, LessonPlayerState, Score, TutorMessage } from '@learn-to-vibe-code/shared';
 
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -51,6 +51,20 @@ export interface Checkpoint {
   sequence: number;
   label: string;
   content: JsonValue;
+  createdAt: string;
+}
+
+export interface LessonPlayerStateRecord {
+  lessonId: string;
+  state: LessonPlayerState;
+  updatedAt: string;
+}
+
+export interface LessonPlayerCheckpoint {
+  id: string;
+  lessonId: string;
+  sequence: number;
+  state: LessonPlayerState;
   createdAt: string;
 }
 
@@ -134,6 +148,13 @@ export interface CheckpointInput {
   label: string;
   content: JsonValue;
 }
+
+export interface LessonPlayerStateInput {
+  lessonId: string;
+  state: LessonPlayerState;
+}
+
+export type LessonPlayerCheckpointInput = LessonPlayerStateInput;
 
 export interface SubmissionInput {
   id?: string;

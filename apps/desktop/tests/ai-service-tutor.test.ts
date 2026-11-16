@@ -224,6 +224,7 @@ describe('Tutor streaming service', () => {
       'begin with: "I can\'t write the complete deliverable for you."',
     );
     expect(systemPrompt).toContain('Then offer bounded coaching');
+    expect(systemPrompt).toContain('Never include internal framing tags');
     expect(messages.at(-1)).toMatchObject({
       role: 'user',
       content: expect.stringContaining(

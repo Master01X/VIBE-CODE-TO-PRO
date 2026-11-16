@@ -39,6 +39,27 @@ export const usageLimitDraft = (limits: RoleUsageLimits): UsageLimitDraft => ({
   perMinuteRequestLimit: limits.perMinuteRequestLimit.toString(),
 });
 
+export const stepNumberInputValue = (
+  value: string,
+  step: number,
+  min: number | null,
+  max: number | null,
+  direction: 'increment' | 'decrement',
+): string | null => {
+  if (!Number.isFinite(step) || step <= 0) return null;
+
+  const current = value === '' ? (min ?? 0) : Number(value);
+  if (!Number.isFinite(current)) return null;
+
+  const delta = direction === 'increment' ? step : -step;
+  const next = Math.min(
+    max ?? Number.POSITIVE_INFINITY,
+    Math.max(min ?? Number.NEGATIVE_INFINITY, current + delta),
+  );
+  if (next === current) return null;
+  return String(next);
+};
+
 const parseLimit = (value: string, allowUnlimited: boolean): number | null | undefined => {
   const trimmed = value.trim();
   if (trimmed.length === 0) return allowUnlimited ? null : undefined;

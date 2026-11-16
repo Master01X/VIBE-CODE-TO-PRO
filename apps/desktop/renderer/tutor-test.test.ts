@@ -9,6 +9,7 @@ import {
   createTutorCancelRequest,
   createTutorTestRequest,
   initialTutorTestState,
+  parseTutorMessage,
   TUTOR_TEST_LESSON,
   tutorTestReducer,
 } from './tutor-test.js';
@@ -22,6 +23,40 @@ const userMessage = (id: string, content: string): TutorMessage => ({
 });
 
 describe('Tutor test request and stream state', () => {
+  it.each([
+    ['/hint', 'Give me one small hint'],
+    ['/example', 'Give me a short worked example'],
+    ['/quiz', 'Ask me one short quiz question'],
+    ['/review', 'Review the work I shared'],
+  ])('maps %s to a focused Tutor request', (command, expectedPrompt) => {
+    const parsed = parseTutorMessage(command);
+
+    expect(parsed).toMatchObject({
+      type: 'question',
+      displayMessage: command,
+      requestMessage: expect.stringContaining(expectedPrompt),
+    });
+  });
+
+  it('keeps command context and handles help, reset, and unknown commands locally', () => {
+    expect(parseTutorMessage('/hint on path validation')).toMatchObject({
+      type: 'question',
+      requestMessage: expect.stringContaining('Additional context: on path validation'),
+    });
+    expect(parseTutorMessage('/help')).toEqual({ type: 'help', displayMessage: '/help' });
+    expect(parseTutorMessage('/reset')).toEqual({ type: 'reset' });
+    expect(parseTutorMessage('/unknown')).toEqual({
+      type: 'unknown-command',
+      displayMessage: '/unknown',
+    });
+    expect(parseTutorMessage('  ')).toBeNull();
+    expect(parseTutorMessage('Explain this lesson')).toEqual({
+      type: 'question',
+      displayMessage: 'Explain this lesson',
+      requestMessage: 'Explain this lesson',
+    });
+  });
+
   it('builds a typed lesson request without rubric or private Scorer fields', () => {
     const request = createTutorTestRequest('request-one', 'Why use path.join on Windows?', []);
 
@@ -78,6 +113,7 @@ describe('Tutor test request and stream state', () => {
       requestId: 'request-one',
       message: userMessage('request-one', 'First question'),
     });
+
     const firstCancelling = tutorTestReducer(firstStarted, {
       type: 'cancel-start',
       requestId: 'request-one',
@@ -117,6 +153,23 @@ describe('Tutor test request and stream state', () => {
     expect(staleChunk).toBe(secondStarted);
     expect(failed.status).toBe('error');
     expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+  });
+
+  it('adds local command replies and resets the conversation', () => {
+    const replied = tutorTestReducer(initialTutorTestState, {
+      type: 'local-response',
+      userMessage: userMessage('help', '/help'),
+      assistantMessage: {
+        ...userMessage('help', 'Commands: /hint, /example, /quiz, /review, /reset, and /help.'),
+        id: 'help:assistant',
+        role: 'assistant',
+      },
+    });
+    const reset = tutorTestReducer(replied, { type: 'reset' });
+
+    expect(replied.messages).toHaveLength(2);
+    expect(replied.status).toBe('done');
+    expect(reset).toEqual(initialTutorTestState);
   });
 
   it.each([

@@ -1,0 +1,387 @@
+.phase-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 28px 28px;
+}
+.phase-tools-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.phase-tools-heading > .mu {
+  max-width: 76ch;
+  font-size: 12px;
+}
+.phase-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.phase-tools .pn {
+  min-height: 320px;
+}
+.phase-tools .pb {
+  overflow: auto;
+}
+.phase-tools-between {
+  justify-content: space-between;
+}
+.phase-tools-add {
+  align-items: stretch;
+}
+.phase-tools-add > .in {
+  min-width: 0;
+  flex: 1;
+}
+.phase-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.phase-check-row {
+  align-items: flex-start;
+  cursor: pointer;
+}
+.phase-check-row input,
+.phase-debug-step input {
+  accent-color: var(--ok);
+  margin: 3px 2px 0 0;
+  flex: none;
+}
+.phase-assumption-copy,
+.phase-terminal-output {
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: #0b0d10;
+}
+.phase-assumption-copy {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #cbd3de;
+}
+.phase-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.phase-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  color: var(--tx);
+  cursor: pointer;
+}
+.phase-issue.flagged {
+  border-color: #6b5320;
+}
+.phase-issue-mark {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 4px;
+  background: var(--er);
+  color: #17120a;
+  font-weight: 700;
+}
+.phase-issue-mark.found {
+  background: var(--ok);
+}
+.phase-issue strong {
+  font-size: 13px;
+}
+.phase-code {
+  max-width: 100%;
+  overflow: auto;
+}
+.phase-manifesto {
+  grid-column: 1/-1;
+}
+.phase-manifesto-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.36fr);
+  gap: 16px;
+}
+.phase-manifesto-input {
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.65;
+}
+.phase-manifesto-prompts {
+  align-self: start;
+}
+.phase-terminal-output {
+  min-height: 190px;
+  overflow: auto;
+  line-height: 1.8;
+}
+.phase-terminal-line {
+  white-space: pre-wrap;
+}
+.phase-command-guides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.phase-command-guides .card {
+  min-width: 0;
+}
+.phase-command-guides .mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.phase-tools .code {
+  white-space: pre;
+  overflow: auto;
+}
+.phase-tree-layout,
+.phase-reader-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+.phase-tree {
+  padding: 12px !important;
+  line-height: 2;
+  min-height: 220px;
+}
+.phase-tree-child {
+  padding-left: 16px;
+}
+.phase-tree-child:first-of-type {
+  color: var(--ac);
+}
+.phase-tree-indent {
+  padding-left: 32px;
+}
+.phase-choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  color: var(--tx);
+  cursor: pointer;
+}
+.phase-choice.chosen {
+  border-color: var(--ac);
+}
+.phase-numbered-code {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: #0b0d10;
+  overflow: auto;
+}
+.phase-code-line {
+  display: grid;
+  grid-template-columns: 28px minmax(max-content, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid rgba(42, 49, 60, 0.55);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.phase-code-line code {
+  font:
+    12px/1.6 'JetBrains Mono',
+    monospace;
+  white-space: pre;
+  color: #cbd3de;
+}
+.phase-code-line.explained {
+  background: #2a2214;
+}
+.phase-reader-input {
+  min-height: 110px;
+  resize: vertical;
+}
+.phase-git-panel {
+  min-height: 360px;
+}
+.phase-git-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(230px, 0.65fr);
+  gap: 16px;
+}
+.phase-git-graph {
+  position: relative;
+  min-height: 250px;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background:
+    radial-gradient(#2a313c 1px, transparent 1px) 0 0/16px 16px,
+    #0f1115;
+}
+.phase-git-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.phase-git-lines path {
+  fill: none;
+  stroke: #4a5463;
+  stroke-width: 1.15;
+  vector-effect: non-scaling-stroke;
+}
+.phase-git-lines .phase-git-head {
+  stroke: var(--ac);
+  stroke-width: 1.6;
+}
+.phase-git-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  color: var(--tx);
+  font-size: 11px;
+}
+.phase-git-node-try-grace-day {
+  color: var(--tu);
+}
+.phase-git-node-head {
+  color: var(--ac);
+}
+.phase-git-dot {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--bg);
+  z-index: 1;
+}
+.phase-git-dot.current {
+  background: var(--ac);
+  border-color: var(--ac);
+}
+.phase-git-branch-label,
+.phase-git-history-count {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+}
+.phase-git-history-count {
+  left: auto;
+  right: 10px;
+}
+.phase-git-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.phase-git-transcript {
+  min-height: 84px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phase-debug-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.phase-debug-step {
+  cursor: pointer;
+  color: var(--mu);
+  align-items: flex-start;
+}
+.phase-debug-step.active {
+  color: var(--ac);
+}
+.phase-debug-step strong {
+  min-width: 92px;
+}
+.phase-debug-input {
+  min-height: 66px;
+  resize: vertical;
+}
+.phase-diff {
+  display: flex;
+  flex-direction: column;
+}
+.phase-diff .add,
+.phase-diff .del {
+  margin: 0 -12px;
+  padding: 1px 12px;
+}
+.phase-json-input {
+  min-height: 78px;
+  resize: vertical;
+  line-height: 1.65;
+}
+.phase-table-wrap {
+  overflow: auto;
+  max-height: 210px;
+}
+.phase-table-wrap .tbl {
+  min-width: 280px;
+}
+.phase-api-limit {
+  width: 76px;
+  flex: none;
+}
+.phase-tools button:hover:not(:disabled) {
+  filter: brightness(1.09);
+}
+.phase-tools button:focus-visible,
+.phase-tools input:focus-visible,
+.phase-tools textarea:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.phase-tools button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 900px) {
+  .phase-tools {
+    padding: 16px;
+  }
+  .phase-tools-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase-manifesto {
+    grid-column: auto;
+  }
+  .phase-git-layout,
+  .phase-manifesto-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .phase-tools {
+    padding: 12px;
+  }
+  .phase-command-guides,
+  .phase-tree-layout,
+  .phase-reader-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase-debug-step {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phase-tools * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,10 +1,17 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { TutorMessage } from '@learn-to-vibe-code/shared';
+import { MarkdownContent } from './MarkdownContent.js';
+import {
+  shouldWarnAboutLargeRequest,
+  useLargeRequestWarningSettings,
+} from './request-warning-settings.js';
 import {
   createTutorCancelRequest,
   createTutorTestRequest,
   initialTutorTestState,
   TUTOR_CANCEL_ERROR,
+  TUTOR_SLASH_COMMANDS,
+  parseTutorMessage,
   tutorTestReducer,
   type TutorTestApi,
   type TutorTestState,
@@ -13,12 +20,33 @@ import {
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
 
+export const shouldSubmitTutorQuestionOnEnter = (key: string, shiftKey: boolean): boolean =>
+  key === 'Enter' && !shiftKey;
+
+export const shouldCancelTutorResponseOnEscape = (
+  key: string,
+  status: TutorTestState['status'],
+): boolean => key === 'Escape' && (status === 'sending' || status === 'streaming');
+
+const tutorPromptEnvelopeTag =
+  /<\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+[^<>]{0,100})?\s*>/gi;
+
+const removeTutorPromptEnvelopeTags = (content: string): string =>
+  content.replace(tutorPromptEnvelopeTag, '');
+
+export const TutorMessageContent = ({ content }: { readonly content: string }) => (
+  <MarkdownContent
+    source={removeTutorPromptEnvelopeTags(content)}
+    className="tutor-message-content"
+  />
+);
+
 const statusMessage = (status: TutorTestState['status']): string => {
   switch (status) {
     case 'sending':
-      return 'Sending question…';
+      return 'Sending question… Press Esc to cancel.';
     case 'streaming':
-      return 'Tutor is responding…';
+      return 'Tutor is responding… Press Esc to cancel.';
     case 'cancelling':
       return 'Cancelling response…';
     case 'done':
@@ -28,7 +56,7 @@ const statusMessage = (status: TutorTestState['status']): string => {
     case 'error':
       return 'Tutor could not complete the request.';
     default:
-      return 'Ask a question about this test lesson.';
+      return '';
   }
 };
 
@@ -43,8 +71,10 @@ const createUserMessage = (requestId: string, content: string): TutorMessage => 
 export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
   const [state, dispatch] = useReducer(tutorTestReducer, initialTutorTestState);
   const [question, setQuestion] = useState('');
+  const [requestAwaitingApproval, setRequestAwaitingApproval] = useState<string | null>(null);
   const activeRequestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const requestWarning = useLargeRequestWarningSettings();
   const busy = isBusy(state.status);
 
   useEffect(
@@ -58,23 +88,50 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     [api],
   );
 
-  const sendQuestion = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    const message = question.trim();
-    if (busy || message.length === 0) return;
+  const submitMessage = async (content: string, approvedLargeRequest = false): Promise<void> => {
+    if (busy) return;
+    if (requestAwaitingApproval !== null && !approvedLargeRequest) return;
+    if (!approvedLargeRequest && shouldWarnAboutLargeRequest(content, requestWarning.settings)) {
+      setRequestAwaitingApproval(content);
+      return;
+    }
+    setRequestAwaitingApproval(null);
+    const parsedMessage = parseTutorMessage(content);
+    if (parsedMessage === null) return;
+
+    setQuestion('');
+    if (parsedMessage.type === 'reset') {
+      activeRequestId.current = null;
+      dispatch({ type: 'reset' });
+      return;
+    }
 
     const requestId = crypto.randomUUID();
-    activeRequestId.current = requestId;
-    dispatch({
-      type: 'start',
-      requestId,
-      message: createUserMessage(requestId, message),
-    });
-    setQuestion('');
+    const userMessage = createUserMessage(requestId, parsedMessage.displayMessage);
 
+    if (parsedMessage.type === 'help' || parsedMessage.type === 'unknown-command') {
+      dispatch({
+        type: 'local-response',
+        userMessage,
+        assistantMessage: {
+          id: `${requestId}:assistant`,
+          role: 'assistant',
+          mode: 'coach',
+          content:
+            parsedMessage.type === 'help'
+              ? 'Commands: /hint, /example, /quiz, /review, /reset, and /help. You can also ask a question in your own words.'
+              : 'I do not recognize that command. Type /help to see the available commands, or ask a question in your own words.',
+          createdAt: new Date().toISOString(),
+        },
+      });
+      return;
+    }
+
+    activeRequestId.current = requestId;
+    dispatch({ type: 'start', requestId, message: userMessage });
     try {
       const response = await api.sendTutorMessage(
-        createTutorTestRequest(requestId, message, state.messages),
+        createTutorTestRequest(requestId, parsedMessage.requestMessage, state.messages),
       );
       if (response.payload.requestId !== requestId && activeRequestId.current === requestId) {
         activeRequestId.current = null;
@@ -86,6 +143,16 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         dispatch({ type: 'request-failed', requestId });
       }
     }
+  };
+
+  const sendQuestion = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    void submitMessage(question);
+  };
+
+  const approveLargeRequest = (): void => {
+    if (requestAwaitingApproval === null) return;
+    void submitMessage(requestAwaitingApproval, true);
   };
 
   const cancelResponse = async (): Promise<void> => {
@@ -114,7 +181,12 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
   };
 
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    if (shouldCancelTutorResponseOnEscape(event.key, state.status)) {
+      event.preventDefault();
+      void cancelResponse();
+      return;
+    }
+    if (shouldSubmitTutorQuestionOnEnter(event.key, event.shiftKey)) {
       event.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -126,68 +198,90 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
         Test lesson: <strong>Build a safe file path</strong>
       </p>
       <div className="tutor-messages" role="log" aria-label="Tutor conversation">
+        {state.messages.length === 0 && question.length === 0 && (
+          <p className="tutor-empty-prompt">
+            Ask the Tutor about this lesson. Press Enter to send; Shift+Enter for a new line. The
+            Tutor gives guidance; it does not write your work.
+          </p>
+        )}
         {state.messages.map((message) => (
           <article
             key={message.id}
             className={`msg ${message.role === 'assistant' ? 'tu' : 'me'}`}
             aria-label={message.role === 'assistant' ? 'Tutor message' : 'Your message'}
           >
-            {message.content}
+            <TutorMessageContent content={message.content} />
           </article>
         ))}
         {state.partialReply.length > 0 && (
           <article className="msg tu" aria-label="Tutor response in progress">
-            {state.partialReply}
+            <TutorMessageContent content={state.partialReply} />
           </article>
         )}
         {state.status === 'cancelled' && state.partialReply.length > 0 && (
           <p className="mu sm">Partial response cancelled.</p>
         )}
       </div>
-      <p className="tutor-status" role="status" aria-live="polite">
-        {statusMessage(state.status)}
-      </p>
+      {statusMessage(state.status).length > 0 && (
+        <p className="tutor-status" role="status" aria-live="polite">
+          {statusMessage(state.status)}
+        </p>
+      )}
       {state.errorMessage !== null && (
         <p className="tutor-error" role="alert">
           {state.errorMessage}
         </p>
+      )}
+      {requestAwaitingApproval !== null && (
+        <section className="pn tutor-large-request-warning" aria-label="Large request warning">
+          <div className="pb c">
+            <p className="msg" role="alert">
+              This request contains {requestAwaitingApproval.trim().length.toLocaleString()}{' '}
+              characters. Large requests can use more tokens and take longer.
+            </p>
+            <div className="r wr">
+              <button className="bt pr" type="button" onClick={approveLargeRequest} disabled={busy}>
+                Send anyway
+              </button>
+              <button
+                className="bt"
+                type="button"
+                onClick={() => setRequestAwaitingApproval(null)}
+                disabled={busy}
+              >
+                Edit request
+              </button>
+            </div>
+          </div>
+        </section>
       )}
       <form
         className="tutor-question-form"
         ref={formRef}
         onSubmit={(event) => void sendQuestion(event)}
       >
-        <label htmlFor="tutor-question">Ask about this lesson</label>
+        <div className="tutor-command-list" role="list" aria-label="Available Tutor commands">
+          {TUTOR_SLASH_COMMANDS.map((command) => (
+            <span key={command} className="tutor-command" role="listitem">
+              {command}
+            </span>
+          ))}
+        </div>
         <textarea
           id="tutor-question"
           className="in"
+          aria-label="Message the Tutor"
           rows={3}
           maxLength={20_000}
           value={question}
-          onChange={(event) => setQuestion(event.currentTarget.value)}
+          onChange={(event) => {
+            setQuestion(event.currentTarget.value);
+            setRequestAwaitingApproval(null);
+          }}
           onKeyDown={handleQuestionKeyDown}
-          placeholder="For example: Why use path.join on Windows?"
-          disabled={busy}
+          placeholder="Ask the Tutor or type / for commands"
+          readOnly={busy}
         />
-        <p className="mu sm">
-          Ctrl+Enter to send. The Tutor gives guidance; it does not write your work.
-        </p>
-        <div className="tutor-question-actions">
-          {busy ? (
-            <button
-              type="button"
-              className="bt er"
-              onClick={() => void cancelResponse()}
-              disabled={state.status === 'cancelling'}
-            >
-              {state.status === 'cancelling' ? 'Cancelling…' : 'Cancel response'}
-            </button>
-          ) : (
-            <button type="submit" className="bt pr" disabled={question.trim().length === 0}>
-              Send question
-            </button>
-          )}
-        </div>
       </form>
     </div>
   );

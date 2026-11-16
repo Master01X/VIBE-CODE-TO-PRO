@@ -49,4 +49,12 @@ PR #147 merged the X-12 task brief and screen queue as `86843c1`; post-merge mai
 - Local-first Windows desktop application; Electron main process owns privileged services and API access.
 - Tutor and Scorer use separate user-supplied NVIDIA keys. Keys are stored through the existing Windows secure-storage boundary and are never placed in AI usage state.
 - Tutor and Scorer have role-specific daily request/token caps and rolling per-minute limits. Token estimates conservatively use UTF-8 bytes; image inputs are rejected while the daily token cap is finite because no safe provider-side upper bound is documented.
-- Do not integrate or merge M1 work until the M0 gate passes. Real-key demo reruns remain local, opt-in, and subject to the gate checklist and failure diagnosis.
+- Default sequencing remains no M1 integration before the M0 gate passes. The Owner's direct 2026-11-17 instruction authorized this specific full-app integration; it does not mean the M0 gate passed. Real-key demo reruns remain local, opt-in, and subject to the gate checklist and failure diagnosis.
+
+## Running app integration — 2026-11-17
+
+- The running Electron app (PID 840) was confirmed loading `file:///C:/Users/DoubleM/orca/workspaces/VIBE-CODE-TO-PRO/test-app-ui-stack-20261116/apps/desktop/renderer/dist/index.html#week-2-day-1`.
+- Its saved source snapshot is `copilot/saved-active-app-20261117` at `b9e91de`. It has been merged onto a clean integration branch based on GitHub `main` at `d96798b`; four overlapping test/contract hunks were resolved by retaining the lesson-state contracts and the current Tutor prompt expectations.
+- The complete integration diff is 169 files (34,443 insertions, 520 deletions). The Owner's direct instruction to save the complete running build is the written exception for this one comprehensive integration; it is not being represented as a task-sized PR.
+- Local checks on the integration tree passed: lint, typecheck, 361 tests, build (80 local lesson files), and Secretlint. Windows GitHub CI and PR review are still required.
+- The M0 gate remains blocked because the prior authorized demo failed the connection and exposure checks. This integration is an Owner-directed sequencing exception, not evidence that the gate cleared. The D: local `main` app files have not yet been updated.
