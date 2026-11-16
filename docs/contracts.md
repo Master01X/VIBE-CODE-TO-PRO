@@ -35,6 +35,13 @@ their collections. Lesson, practice, and notes tabs are required; the quiz tab
 must be present exactly when quiz content exists. Markdown remains untrusted
 content and must be sanitized by the renderer before display.
 
+`MarkdownLessonContentSchema` and `MarkdownLessonCatalogSchema` are separate,
+source-backed contracts for the existing Markdown lesson files. They allow
+source-absent instructional metadata to remain absent instead of fabricating
+values to satisfy the structured `LessonContentSchema`. The catalog is bounded
+to 500 entries and rejects duplicate lesson IDs or week/day positions. These
+schemas do not change the existing structured lesson contract.
+
 `LessonSubmissionSchema` bounds final work to the existing Scorer submission
 limit and requires an ISO timestamp. `SubmissionEvidencePacketSchema` binds
 that submission to its public rubric and the existing `ScorerEvidenceSchema`
@@ -66,9 +73,16 @@ Every request, response, and event uses the versioned envelope `{ schemaVersion:
 | `tutor:cancel`    | renderer → main       | Request ID                                                                               |
 | `scorer:submit`   | renderer → main       | Request ID, lesson ID, learner submission, public rubric, non-chat evidence              |
 | `usage:get`       | renderer → main       | Empty request; per-role meter and limits                                                 |
+| `lessons:list`    | renderer → main       | Empty request; bounded Markdown lesson catalog                                           |
+| `lessons:get`     | renderer → main       | Slug lesson ID; source-backed lesson or `null`                                           |
 | `tutor:stream`    | main → renderer event | Versioned `chunk`, `done`, `error`, or `cancel`, each tied to a request ID               |
 
-`PreloadApi` declares named methods for each operation and a named Tutor-stream subscription; it does not expose a generic `invoke(channel)` method. The Electron preload and main-process handlers are not part of M0-00 and must implement this interface and call the validators in M0-02.
+The lesson catalog channels are additive and continue to use the version-3
+envelope; they do not alter any existing request or response shape. `PreloadApi`
+declares named methods for implemented operations and a named Tutor-stream
+subscription; it does not expose a generic `invoke(channel)` method. The
+Electron preload and main-process handlers for lesson loading are implemented
+in M1-01 and must call the validators above.
 
 ## Backup format v1
 
