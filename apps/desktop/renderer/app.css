@@ -75,6 +75,12 @@ p {
   height: 34px;
   border-bottom: 1px solid var(--ln);
 }
+.app-brand-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: none;
+}
 .sbar {
   height: 26px;
   flex: none;
@@ -861,9 +867,6 @@ input[type='checkbox'] {
   font: inherit;
   text-align: left;
 }
-.settings-sections .ni.on {
-  box-shadow: inset 3px 0 0 var(--ac);
-}
 .settings-preferences-form > label,
 .settings-limit-fields > label {
   font-weight: 600;
@@ -894,9 +897,16 @@ input[type='checkbox'] {
   gap: 6px;
 }
 .settings-usage-roles .settings-limit-fields {
-  grid-template-columns: minmax(0, 1fr) minmax(100px, 0.65fr);
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 4px 8px;
   margin-top: 0;
+}
+.settings-usage-roles .settings-limit-fields > label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.settings-usage-roles .settings-limit-fields .in {
+  min-height: 32px;
 }
 .settings-usage-metrics {
   display: grid;

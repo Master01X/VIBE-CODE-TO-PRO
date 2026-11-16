@@ -573,10 +573,13 @@ export const SettingsPreferences = ({
                         )}
                       </div>
                       <div className="settings-limit-fields">
-                        <label htmlFor={`${role}-daily-request-cap`}>Daily request cap</label>
+                        <label htmlFor={`${role}-daily-request-cap`} title="Daily request cap">
+                          Reqs/day
+                        </label>
                         <input
                           id={`${role}-daily-request-cap`}
                           className="in"
+                          aria-label="Daily request cap"
                           type="number"
                           min={0}
                           step={1}
@@ -587,10 +590,13 @@ export const SettingsPreferences = ({
                           }
                           disabled={saving}
                         />
-                        <label htmlFor={`${role}-daily-token-cap`}>Daily token cap</label>
+                        <label htmlFor={`${role}-daily-token-cap`} title="Daily token cap">
+                          Tokens/day
+                        </label>
                         <input
                           id={`${role}-daily-token-cap`}
                           className="in"
+                          aria-label="Daily token cap"
                           type="number"
                           min={0}
                           step={1}
@@ -601,10 +607,13 @@ export const SettingsPreferences = ({
                           }
                           disabled={saving}
                         />
-                        <label htmlFor={`${role}-per-minute-limit`}>Requests per minute</label>
+                        <label htmlFor={`${role}-per-minute-limit`} title="Requests per minute">
+                          Reqs/min
+                        </label>
                         <input
                           id={`${role}-per-minute-limit`}
                           className="in"
+                          aria-label="Requests per minute"
                           type="number"
                           min={1}
                           step={1}

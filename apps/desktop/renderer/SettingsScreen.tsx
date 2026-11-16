@@ -215,32 +215,26 @@ const SettingsBackup = ({ api }: { readonly api: SettingsScreenApi }) => {
   const isError = status !== null && backupStatusIsError(status);
 
   return (
-    <section className="pn" aria-labelledby="settings-backup-title">
-      <div className="ph">
-        <span id="settings-backup-title">Local backup</span>
-        <span className="tag ok">Local only</span>
+    <>
+      <p className="mu sm">Exports never include API keys.</p>
+      <div className="r wr">
+        <button type="button" className="bt" disabled={busy} onClick={() => void run('export')}>
+          {busy ? 'Working…' : 'Export backup'}
+        </button>
+        <button type="button" className="bt" disabled={busy} onClick={() => void run('import')}>
+          Import backup
+        </button>
       </div>
-      <div className="pb">
-        <p className="mu sm">Exports never include API keys.</p>
-        <div className="r wr">
-          <button type="button" className="bt" disabled={busy} onClick={() => void run('export')}>
-            {busy ? 'Working…' : 'Export backup'}
-          </button>
-          <button type="button" className="bt" disabled={busy} onClick={() => void run('import')}>
-            Import backup
-          </button>
-        </div>
-        {status !== null && (
-          <p
-            className={`sm${isError ? ' er' : ' mu'}`}
-            role={isError ? 'alert' : 'status'}
-            aria-live="polite"
-          >
-            {backupStatusMessage(status)}
-          </p>
-        )}
-      </div>
-    </section>
+      {status !== null && (
+        <p
+          className={`sm${isError ? ' er' : ' mu'}`}
+          role={isError ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {backupStatusMessage(status)}
+        </p>
+      )}
+    </>
   );
 };
 

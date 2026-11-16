@@ -76,12 +76,36 @@ describe('app frame presentation', () => {
     expect(markup).toContain('aria-label="Hide Tutor pane"');
     expect(markup).toContain('Tutor Not checked');
     expect(markup).toContain('Scorer Not checked');
+    expect(markup).toContain('class="app-brand-icon"');
+    expect(markup).toContain('Learn to Vibe Code');
     expect(markup).toContain('All data stays on this PC');
     expect(markup).toContain('aria-label="Search screens and tools"');
     expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain('Ctrl K');
     expect(markup).toContain('aria-current="page"');
     expect(markup).toContain('Version 0.1.0');
+  });
+
+  it('matches the prototype rail and grouped screen menu without a top Settings icon', () => {
+    const markup = renderFrame(initialFrameState);
+    const rail = markup.slice(
+      markup.indexOf('<nav id="rail"'),
+      markup.indexOf('</nav>', markup.indexOf('<nav id="rail"')),
+    );
+    const sideMenu = markup.slice(
+      markup.indexOf('<nav id="sideNav"'),
+      markup.indexOf('</nav>', markup.indexOf('<nav id="sideNav"')),
+    );
+
+    expect(rail.match(/aria-label="Settings"/g)).toHaveLength(1);
+    expect(rail).toContain('aria-label="Lesson"');
+    expect(rail).toContain('aria-label="Home: Coming later"');
+    expect(sideMenu).toContain('Start');
+    expect(sideMenu).toContain('Lesson loop');
+    expect(sideMenu).toContain('Phase 10 · Capstone');
+    expect(sideMenu).toContain('Cross-cutting tools');
+    expect(sideMenu).toContain('Coming later');
+    expect(sideMenu).toContain('Command palette and shortcuts');
   });
 
   it('keeps lesson panes around the workspace in prototype order', () => {

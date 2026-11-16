@@ -47,7 +47,8 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('AI keys');
     expect(markup).toContain('Models');
     expect(markup).toContain('Appearance and accessibility');
-    expect(markup).toContain('Local backup');
+    expect(markup).toContain('Data');
+    expect(markup).not.toContain('Local backup');
     expect(markup).toContain('Export backup');
     expect(markup).toContain('Import backup');
     expect(markup).toContain('Loading models and usage…');
