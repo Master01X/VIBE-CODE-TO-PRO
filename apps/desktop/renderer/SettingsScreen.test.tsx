@@ -45,6 +45,8 @@ describe('SettingsScreen', () => {
 
     expect(markup).toContain('Settings sections');
     expect(markup).toContain('AI Keys and Models');
+    expect(markup).toContain('class="ni on"');
+    expect(markup).toContain('aria-current="location"');
     expect(markup).toContain('Models');
     expect(markup).toContain('Appearance and accessibility');
     expect(markup).toContain('Data');
