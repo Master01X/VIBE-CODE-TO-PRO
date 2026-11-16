@@ -1058,20 +1058,21 @@ input[type='checkbox'] {
 }
 .tutor-command-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 .tutor-command {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 1px 5px;
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
   color: var(--mu);
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
