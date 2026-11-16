@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { TutorPanel } from './TutorPanel.js';
+import {
+  shouldCancelTutorResponseOnEscape,
+  shouldSubmitTutorQuestionOnEnter,
+  TutorMessageContent,
+  TutorPanel,
+} from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 
 const unusedApi: TutorTestApi = {
@@ -14,16 +19,51 @@ const unusedApi: TutorTestApi = {
 };
 
 describe('Tutor test panel', () => {
-  it('renders the lesson-scoped coach controls and accessible conversation region', () => {
+  it('sends on Enter but preserves newlines with Shift+Enter', () => {
+    expect(shouldSubmitTutorQuestionOnEnter('Enter', false)).toBe(true);
+    expect(shouldSubmitTutorQuestionOnEnter('Enter', true)).toBe(false);
+    expect(shouldSubmitTutorQuestionOnEnter('Escape', false)).toBe(false);
+  });
+
+  it('cancels a busy Tutor response on Escape only', () => {
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'sending')).toBe(true);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'streaming')).toBe(true);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'cancelling')).toBe(false);
+    expect(shouldCancelTutorResponseOnEscape('Escape', 'idle')).toBe(false);
+    expect(shouldCancelTutorResponseOnEscape('Enter', 'streaming')).toBe(false);
+  });
+
+  it('renders lesson context, a static command guide, and an accessible conversation region', () => {
     const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} />);
 
     expect(markup).toContain('role="log"');
     expect(markup).toContain('aria-label="Tutor conversation"');
     expect(markup).toContain('Test lesson:');
     expect(markup).toContain('Build a safe file path');
-    expect(markup).toContain('Ask about this lesson');
-    expect(markup).toContain('Send question');
-    expect(markup).toContain('Ctrl+Enter to send');
+    expect(markup).not.toContain('Ask about this lesson');
+    expect(markup).not.toContain('Send question');
+    expect(markup).toContain('Press Enter to send');
+    expect(markup).toContain('Shift+Enter for a new line');
+    expect(markup).toContain('tutor-empty-prompt');
+    expect(markup).toContain('placeholder="Ask the Tutor or type / for commands"');
+    expect(markup).toContain('role="list" aria-label="Available Tutor commands"');
+    expect(markup).toContain('role="listitem"');
+    expect(markup).not.toMatch(/<button[^>]*tutor-command/);
+    expect(markup).not.toContain('Cancel response');
+    expect(markup).not.toContain('tutor-question-actions');
+    for (const command of ['/hint', '/example', '/quiz', '/review', '/reset', '/help']) {
+      expect(markup).toContain(command);
+    }
     expect(markup).not.toContain('rubric');
+  });
+
+  it('renders Tutor guidance without exposing prompt-envelope tags or raw Markdown markers', () => {
+    const content =
+      '<conversation_history role="assistant">Use **path.join** to build `safePath`.</conversation_history>';
+    const markup = renderToStaticMarkup(<TutorMessageContent content={content} />);
+
+    expect(markup).not.toContain('conversation_history');
+    expect(markup).toContain('<strong>path.join</strong>');
+    expect(markup).toContain('<code>safePath</code>');
   });
 });

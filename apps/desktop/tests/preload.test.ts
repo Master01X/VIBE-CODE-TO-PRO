@@ -11,7 +11,7 @@ describe('preload API boundary', () => {
   it('exposes only the named contract methods and wraps fixed IPC channels', async () => {
     const exposedApis = new Map<string, Record<string, (...args: unknown[]) => unknown>>();
     const ipcRenderer = {
-      invoke: vi.fn().mockResolvedValue({ schemaVersion: 1, payload: { version: '0.1.0' } }),
+      invoke: vi.fn().mockResolvedValue({ schemaVersion: 4, payload: { version: '0.1.0' } }),
       on: vi.fn(),
       removeListener: vi.fn(),
     };
@@ -40,13 +40,21 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'createLessonCheckpoint',
       'exportBackup',
+      'exportSpecPack',
       'getAppVersion',
+      'getLesson',
+      'getLessonState',
       'getSettings',
+      'getSpecPack',
       'getUsage',
       'importBackup',
+      'listLessons',
       'onTutorStream',
       'removeKey',
+      'saveLessonState',
+      'saveSpecPack',
       'sendTutorMessage',
       'setKey',
       'submitForScore',
@@ -56,24 +64,90 @@ describe('preload API boundary', () => {
     expect(api).not.toHaveProperty('invoke');
     expect(api).not.toHaveProperty('ipcRenderer');
 
-    await api?.getAppVersion?.({ schemaVersion: 1, payload: {} });
+    await api?.getAppVersion?.({ schemaVersion: 4, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('app:get-version', {
-      schemaVersion: 1,
+      schemaVersion: 4,
       payload: {},
     });
-    await api?.exportBackup?.({ schemaVersion: 3, payload: {} });
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {
-      schemaVersion: 3,
+    await api?.getSpecPack?.({ schemaVersion: 4, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:get', {
+      schemaVersion: 4,
       payload: {},
+    });
+    const specPackContent = {
+      projectName: 'Focus Garden',
+      toolSessions: {},
+      outputs: {
+        pipelineSheet: '',
+        prd: '',
+        storiesAndFlow: '',
+        mvpList: '',
+        schemaSql: '',
+        architecture: '',
+        wireframes: '',
+        interview: '',
+      },
+    };
+    await api?.saveSpecPack?.({ schemaVersion: 4, payload: { content: specPackContent } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:save', {
+      schemaVersion: 4,
+      payload: { content: specPackContent },
+    });
+    await api?.exportSpecPack?.({ schemaVersion: 4, payload: { content: specPackContent } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:export', {
+      schemaVersion: 4,
+      payload: { content: specPackContent },
+    });
+    await api?.exportBackup?.({ schemaVersion: 4, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('settings:export', {
+      schemaVersion: 4,
+      payload: {},
+    });
+    await api?.listLessons?.({ schemaVersion: 4, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:list', {
+      schemaVersion: 4,
+      payload: {},
+    });
+    await api?.getLesson?.({ schemaVersion: 4, payload: { lessonId: 'week-1-day-1' } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:get', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.getLessonState?.({ schemaVersion: 4, payload: { lessonId: 'week-1-day-1' } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:get', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    const state = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson',
+      activeSectionId: null,
+      completedSectionIds: [],
+    };
+    await api?.saveLessonState?.({
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:save', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    await api?.createLessonCheckpoint?.({
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', state },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoint:create', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', state },
     });
 
     const listener = vi.fn();
     const unsubscribe = api?.onTutorStream?.(listener) as (() => void) | undefined;
     const registeredListener = ipcRenderer.on.mock.calls[0]?.[1];
     expect(ipcRenderer.on).toHaveBeenCalledWith('tutor:stream', expect.any(Function));
-    registeredListener?.({}, { schemaVersion: 1, payload: { type: 'done', requestId: 'req-1' } });
+    registeredListener?.({}, { schemaVersion: 4, payload: { type: 'done', requestId: 'req-1' } });
     expect(listener).toHaveBeenCalledWith({
-      schemaVersion: 1,
+      schemaVersion: 4,
       payload: { type: 'done', requestId: 'req-1' },
     });
     unsubscribe?.();

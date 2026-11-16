@@ -1,5 +1,22 @@
 import type { App, BrowserWindowConstructorOptions, WebContents } from 'electron';
 
+export const isTrustedRendererUrl = (
+  actualUrl: string | undefined | null,
+  expectedUrl: string,
+): boolean => {
+  if (!actualUrl) return false;
+  try {
+    const actual = new URL(actualUrl);
+    const expected = new URL(expectedUrl);
+    if (actual.protocol !== 'file:' || expected.protocol !== 'file:') return false;
+    actual.hash = '';
+    expected.hash = '';
+    return actual.href === expected.href;
+  } catch {
+    return false;
+  }
+};
+
 export const createSecureWindowOptions = (
   preloadPath: string,
 ): BrowserWindowConstructorOptions => ({

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   IPC_SCHEMA_VERSION,
@@ -38,22 +39,76 @@ const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
 });
 
 describe('SettingsScreen', () => {
-  it('renders independent, labeled Tutor and Scorer key controls', () => {
-    const markup = renderToStaticMarkup(<SettingsScreen api={createApi()} />);
+  it('keeps usage warning controls in the compact horizontal settings row', () => {
+    const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const warningRow = appCss.match(/\.settings-large-request-warning\s*\{([^}]+)\}/)?.[1] ?? '';
 
-    expect(markup).toContain('AI connections');
-    expect(markup).toContain('Local backup');
-    expect(markup).toContain('Export backup');
-    expect(markup).toContain('Import backup');
-    expect(markup).toContain('Models, usage, and limits');
-    expect(markup).toContain('Loading models and usage…');
+    expect(warningRow).toContain('align-items: center');
+    expect(warningRow).not.toContain('flex-direction: column');
+  });
+
+  it('gives each usage role enough width for its labels and limit inputs', () => {
+    const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const usageRoles = appCss.match(/^\.settings-usage-roles\s*\{([^}]+)\}/m)?.[1] ?? '';
+
+    expect(usageRoles).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+  });
+
+  it('renders independent, labeled Tutor and Scorer key controls', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} />,
+    );
+
+    expect(markup).toContain('Settings sections');
+    expect(markup).toContain('AI keys');
+    expect(markup).toContain('Loading models…');
+    expect(markup).not.toContain('>Models</button>');
+    expect(markup).toContain('class="ni on"');
+    expect(markup).toContain('aria-current="location"');
+    expect(markup).not.toContain('Local backup');
     expect(markup).toContain('Tutor API key');
     expect(markup).toContain('Scorer API key');
     expect(markup.match(/type="password"/g)).toHaveLength(2);
     expect(markup).toContain('Test connection');
-    expect(markup).toContain('Remove key');
+    expect(markup).toContain('Remove');
     expect(markup.match(/Not checked/g)).toHaveLength(2);
-    expect(markup).toContain('Connection tests count toward your usage limits.');
+    expect(markup).toContain('Stored with Windows protection.');
+    expect(markup.match(/placeholder="Paste key here"/g)).toHaveLength(2);
+    expect(markup).not.toContain('Saved-key status has not been checked in this session.');
+  });
+
+  it.each([
+    'settings-keys',
+    'settings-usage',
+    'settings-workspace',
+    'settings-shortcuts',
+    'settings-appearance',
+    'settings-data',
+    'settings-updates',
+  ] as const)('renders only the selected Settings section: %s', (sectionId) => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen api={createApi()} onKeyStatusChange={vi.fn()} initialSection={sectionId} />,
+    );
+
+    expect(markup.match(/class="settings-category"/g)).toHaveLength(1);
+    expect(markup).toContain(`id="${sectionId}"`);
+    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(7);
+  });
+
+  it('renders appearance controls only in the Appearance section', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen
+        api={createApi()}
+        onKeyStatusChange={vi.fn()}
+        initialSection="settings-appearance"
+      />,
+    );
+
+    expect(markup).toContain('id="appearance-theme"');
+    expect(markup).toContain('id="appearance-text-size"');
+    expect(markup).toContain('Reduce motion');
+    expect(markup).toContain('Announce screen changes to screen readers');
+    expect(markup).not.toContain('Tutor API key');
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {

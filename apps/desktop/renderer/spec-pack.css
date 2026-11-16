@@ -1,0 +1,81 @@
+.spec-pack-header {
+  gap: 6px;
+}
+
+.spec-pack-phase-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: visible;
+  border-bottom: 1px solid var(--ln);
+}
+
+.spec-pack-phase-nav .tab {
+  flex: 0 0 auto;
+}
+
+.spec-pack-status-row,
+.spec-pack-phase-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spec-pack-status-row {
+  padding-top: 4px;
+}
+
+.spec-pack-phase-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 28px 20px;
+}
+
+.spec-pack-phase-toolbar {
+  justify-content: flex-end;
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.spec-pack-messages,
+.spec-pack-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 28px 14px;
+}
+
+.spec-pack-messages {
+  color: var(--er);
+  font-size: 12px;
+}
+
+.spec-pack-phase-shell > .spec-pack-phase-content {
+  padding-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .spec-pack-phase-shell {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .spec-pack-phase-shell {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .spec-pack-messages,
+  .spec-pack-state {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+}

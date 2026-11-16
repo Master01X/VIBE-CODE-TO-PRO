@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
   LessonSchema,
+  LessonPlayerStateSchema,
   ScoreSchema,
   TutorMessageSchema,
   createModelScoreOutputSchemaForRubric,
   createScoreSchemaForRubric,
   type Lesson,
+  type LessonPlayerState,
   type Score,
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
@@ -20,6 +22,10 @@ import type {
   Course,
   CourseInput,
   JsonValue,
+  LessonPlayerCheckpoint,
+  LessonPlayerCheckpointInput,
+  LessonPlayerStateInput,
+  LessonPlayerStateRecord,
   LessonInput,
   Phase,
   PhaseInput,
@@ -90,6 +96,20 @@ interface CheckpointRow {
   created_at: string;
 }
 
+interface LessonPlayerStateRow {
+  lesson_id: string;
+  state_json: string;
+  updated_at: string;
+}
+
+interface LessonPlayerCheckpointRow {
+  id: string;
+  lesson_id: string;
+  sequence: number;
+  state_json: string;
+  created_at: string;
+}
+
 interface SubmissionRow {
   id: string;
   user_id: string;
@@ -142,7 +162,7 @@ export class RecordNotFoundError extends Error {
 const now = (): string => new Date().toISOString();
 const newId = (): string => randomUUID();
 
-const json = (value: JsonValue): string => {
+const json = (value: JsonValue | LessonPlayerState): string => {
   const serialized = JSON.stringify(value);
   if (serialized === undefined) throw new TypeError('Value cannot be serialized as JSON.');
   return serialized;
@@ -198,6 +218,20 @@ const mapCheckpoint = (row: CheckpointRow): Checkpoint => ({
   sequence: row.sequence,
   label: row.label,
   content: parseJson<JsonValue>(row.content_json),
+  createdAt: row.created_at,
+});
+
+const mapLessonPlayerState = (row: LessonPlayerStateRow): LessonPlayerStateRecord => ({
+  lessonId: row.lesson_id,
+  state: LessonPlayerStateSchema.parse(parseJson<JsonValue>(row.state_json)),
+  updatedAt: row.updated_at,
+});
+
+const mapLessonPlayerCheckpoint = (row: LessonPlayerCheckpointRow): LessonPlayerCheckpoint => ({
+  id: row.id,
+  lessonId: row.lesson_id,
+  sequence: row.sequence,
+  state: LessonPlayerStateSchema.parse(parseJson<JsonValue>(row.state_json)),
   createdAt: row.created_at,
 });
 
@@ -467,6 +501,78 @@ export const createRepositories = (database: SqliteDatabase) => {
     },
     delete(id: string): boolean {
       return deleteOne(database, 'tool_sessions', 'Tool session', id);
+    },
+  };
+
+  const lessonPlayerStates = {
+    getByLesson(lessonId: string): LessonPlayerStateRecord | undefined {
+      const row = database
+        .prepare('SELECT * FROM lesson_player_states WHERE lesson_id = ?')
+        .get(lessonId) as LessonPlayerStateRow | undefined;
+      return row && mapLessonPlayerState(row);
+    },
+    save(input: LessonPlayerStateInput): LessonPlayerStateRecord {
+      const state = LessonPlayerStateSchema.parse(input.state);
+      if (state.activeLessonId !== input.lessonId) {
+        throw new TypeError('Lesson state must match its storage lesson ID.');
+      }
+      const updatedAt = now();
+      database
+        .prepare(
+          'INSERT INTO lesson_player_states (lesson_id, state_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(lesson_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at',
+        )
+        .run(input.lessonId, json(state), updatedAt);
+      return lessonPlayerStates.getByLesson(input.lessonId)!;
+    },
+  };
+
+  const lessonPlayerCheckpoints = {
+    create(input: LessonPlayerCheckpointInput): LessonPlayerCheckpoint {
+      const state = LessonPlayerStateSchema.parse(input.state);
+      const createCheckpoint = database.transaction(
+        (checkpointInput: LessonPlayerCheckpointInput): LessonPlayerCheckpoint => {
+          const savedState = lessonPlayerStates.save(checkpointInput);
+          const row = database
+            .prepare(
+              'SELECT COALESCE(MAX(sequence), 0) + 1 AS next_sequence FROM lesson_player_checkpoints WHERE lesson_id = ?',
+            )
+            .get(checkpointInput.lessonId) as { next_sequence: number };
+          const id = newId();
+          const createdAt = now();
+          database
+            .prepare(
+              'INSERT INTO lesson_player_checkpoints (id, lesson_id, sequence, state_json, created_at) VALUES (?, ?, ?, ?, ?)',
+            )
+            .run(
+              id,
+              checkpointInput.lessonId,
+              row.next_sequence,
+              json(savedState.state),
+              createdAt,
+            );
+          return lessonPlayerCheckpoints.getById(id)!;
+        },
+      );
+      return createCheckpoint({ ...input, state });
+    },
+    getById(id: string): LessonPlayerCheckpoint | undefined {
+      const row = database
+        .prepare('SELECT * FROM lesson_player_checkpoints WHERE id = ?')
+        .get(id) as LessonPlayerCheckpointRow | undefined;
+      return row && mapLessonPlayerCheckpoint(row);
+    },
+    listByLesson(lessonId: string): LessonPlayerCheckpoint[] {
+      return (
+        database
+          .prepare('SELECT * FROM lesson_player_checkpoints WHERE lesson_id = ? ORDER BY sequence')
+          .all(lessonId) as LessonPlayerCheckpointRow[]
+      ).map(mapLessonPlayerCheckpoint);
+    },
+    countByLesson(lessonId: string): number {
+      const row = database
+        .prepare('SELECT COUNT(*) AS count FROM lesson_player_checkpoints WHERE lesson_id = ?')
+        .get(lessonId) as { count: number };
+      return row.count;
     },
   };
 
@@ -742,6 +848,8 @@ export const createRepositories = (database: SqliteDatabase) => {
     lessons,
     toolSessions,
     checkpoints,
+    lessonPlayerStates,
+    lessonPlayerCheckpoints,
     submissions,
     scores,
     aiMessages,

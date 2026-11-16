@@ -11,6 +11,7 @@ import {
   type ParsedIpcRequest,
 } from '@learn-to-vibe-code/shared';
 import type { KeyVaultPort } from './key-vault.js';
+import { isTrustedRendererUrl } from './security.js';
 
 export const UNAUTHORIZED_IPC_MESSAGE = 'Unauthorized IPC sender.';
 
@@ -27,7 +28,7 @@ export type KeyTestHook = (input: KeyTestInput) => KeyTestResponse | Promise<Key
 
 export interface KeyIpcDependencies {
   readonly vault: KeyVaultPort;
-  /** Exact `file://` URL of the local renderer entry point. */
+  /** Base `file://` URL of the local renderer; hash routes are allowed. */
   readonly expectedRendererUrl: string;
   readonly testConnection: KeyTestHook;
 }
@@ -60,7 +61,7 @@ const parseKeyRequest = <C extends KeyChannel>(
 
 export const createKeyIpcHandlers = (dependencies: KeyIpcDependencies) => {
   const assertAuthorized = (event: KeyIpcSenderEvent): void => {
-    if (event.senderFrame?.url !== dependencies.expectedRendererUrl) {
+    if (!isTrustedRendererUrl(event.senderFrame?.url, dependencies.expectedRendererUrl)) {
       throw new Error(UNAUTHORIZED_IPC_MESSAGE);
     }
   };

@@ -1,0 +1,21 @@
+.tools-screen-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 28px 20px;
+}
+
+.tools-grid {
+  gap: 18px;
+}
+
+.tools-card {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .tools-screen-body {
+    padding: 0 16px 16px;
+  }
+}

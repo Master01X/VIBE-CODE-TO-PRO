@@ -4,9 +4,21 @@ import {
   acquireSingleInstance,
   createSecureWindowOptions,
   denyUntrustedNavigation,
+  isTrustedRendererUrl,
 } from '../main/security.js';
 
 describe('Electron shell security', () => {
+  it('accepts only the local renderer URL while allowing its hash-based lesson route', () => {
+    const expected = 'file:///C:/app/renderer/index.html';
+
+    expect(isTrustedRendererUrl(expected, expected)).toBe(true);
+    expect(isTrustedRendererUrl(`${expected}#week-1-day-1`, expected)).toBe(true);
+    expect(isTrustedRendererUrl(`${expected}?debug=1`, expected)).toBe(false);
+    expect(isTrustedRendererUrl('file:///C:/app/other.html', expected)).toBe(false);
+    expect(isTrustedRendererUrl('https://example.test/renderer/index.html', expected)).toBe(false);
+    expect(isTrustedRendererUrl(undefined, expected)).toBe(false);
+  });
+
   it('creates a window with isolated, sandboxed web preferences', () => {
     const options = createSecureWindowOptions('C:\\app\\preload\\index.cjs');
 

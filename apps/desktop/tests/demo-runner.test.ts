@@ -54,7 +54,7 @@ const createPort = () => {
   const setKey = vi.fn(async (role: 'tutor' | 'scorer', key: string) => {
     saved.set(role, key);
     return {
-      schemaVersion: 3,
+      schemaVersion: 4,
       payload: {
         role,
         lastFour: key.slice(-4),
@@ -66,7 +66,7 @@ const createPort = () => {
   const testKey = vi.fn(async (role: 'tutor' | 'scorer') => {
     const key = saved.get(role);
     return {
-      schemaVersion: 3,
+      schemaVersion: 4,
       payload: {
         status: key === 'demo-invalid-key' ? 'invalid_key' : 'valid',
         role,

@@ -7,11 +7,12 @@ import {
   type UsageMeter,
 } from '@learn-to-vibe-code/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { SettingsRolePreferences } from './SettingsPreferences.js';
+import { getUsageProgressPercent, SettingsRolePreferences } from './SettingsPreferences.js';
 import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
   saveSettingsPreferences,
+  stepNumberInputValue,
   updateSettingsPreferences,
   type SettingsPreferencesApi,
 } from './settings-preferences.js';
@@ -63,6 +64,21 @@ const createApi = () =>
   }) satisfies SettingsPreferencesApi;
 
 describe('settings preferences', () => {
+  it('keeps usage progress within the displayed limit', () => {
+    expect(getUsageProgressPercent(41_200, 100_000)).toBeCloseTo(41.2);
+    expect(getUsageProgressPercent(120, 100)).toBe(100);
+    expect(getUsageProgressPercent(1, 0)).toBe(100);
+    expect(getUsageProgressPercent(500, null)).toBe(0);
+  });
+
+  it('steps numeric values with bounds for mouse-wheel input', () => {
+    expect(stepNumberInputValue('10', 1, 0, null, 'increment')).toBe('11');
+    expect(stepNumberInputValue('10', 1, 0, null, 'decrement')).toBe('9');
+    expect(stepNumberInputValue('0', 1, 0, null, 'decrement')).toBeNull();
+    expect(stepNumberInputValue('', 1, 0, null, 'decrement')).toBeNull();
+    expect(stepNumberInputValue('99', 1, 0, 100, 'increment')).toBe('100');
+  });
+
   it('displays independent usage and configured unlimited caps for a role', () => {
     const unlimitedSettings: AiSettings = {
       ...settings,
@@ -81,10 +97,13 @@ describe('settings preferences', () => {
         settings={unlimitedSettings}
         usage={usage}
         saving={false}
+        helpOpen={false}
+        onToggleHelp={vi.fn()}
         onSave={async () => true}
       />,
     );
 
+    expect(markup).toContain('Tutor model and limits');
     expect(markup).toContain('value="tutor-model"');
     expect(markup).toContain('Requests today');
     expect(markup).toContain('Tokens today');
@@ -92,25 +111,29 @@ describe('settings preferences', () => {
     expect(markup).toContain('2 / Unlimited');
     expect(markup).toContain('160');
     expect(markup).toContain('1 / 5');
+    expect(markup).toContain('160 / Unlimited');
     expect(markup).toContain('Token counts are');
     expect(markup.match(/placeholder="Unlimited"/g)).toHaveLength(2);
     expect(markup).toContain('value="nvidia/nemotron-3.5-super-vl-120b-a12b"');
     expect(markup).not.toContain('value="nvidia/nemotron-3.5-lightning-30b-a3b"');
   });
 
-  it('labels the disabled submit action while settings are saving', () => {
+  it('disables model and cap fields while settings are saving without a save button', () => {
     const markup = renderToStaticMarkup(
       <SettingsRolePreferences
         role="scorer"
         settings={settings}
         usage={usage}
         saving
+        helpOpen={false}
+        onToggleHelp={vi.fn()}
         onSave={async () => true}
       />,
     );
 
-    expect(markup).toContain('Saving…');
     expect(markup).toContain('disabled=""');
+    expect(markup).not.toContain('Save model and limits');
+    expect(markup).toContain('Requests per minute');
   });
 
   it('loads settings and usage through the typed preload requests', async () => {

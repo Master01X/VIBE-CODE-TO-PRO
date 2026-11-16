@@ -1,6 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Lesson, Score, TutorMessage } from '@learn-to-vibe-code/shared';
-import { createInMemoryDatabase } from '../src/database.js';
+import { createInMemoryDatabase, openUserDatabase } from '../src/database.js';
 import type { DatabaseServices } from '../src/database.js';
 
 const lesson: Lesson = {
@@ -70,6 +73,83 @@ const setupLearningRecords = (repositories: DatabaseServices['repositories']) =>
 };
 
 describe('typed repositories', () => {
+  it('restores lesson state and checkpoints after reopening the database', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'lvc-state-'));
+    const state = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson' as const,
+      activeSectionId: null,
+      completedSectionIds: [],
+    };
+
+    try {
+      const firstConnection = openUserDatabase(directory);
+      firstConnection.repositories.lessonPlayerCheckpoints.create({
+        lessonId: state.activeLessonId,
+        state,
+      });
+      firstConnection.close();
+
+      const reopened = openUserDatabase(directory);
+      expect(
+        reopened.repositories.lessonPlayerStates.getByLesson(state.activeLessonId)?.state,
+      ).toEqual(state);
+      expect(
+        reopened.repositories.lessonPlayerCheckpoints.listByLesson(state.activeLessonId),
+      ).toHaveLength(1);
+      reopened.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('persists strict lesson-player state and sequential immutable checkpoints', () => {
+    const database = createInMemoryDatabase();
+    const repositories = database.repositories;
+    const initialState = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson' as const,
+      activeSectionId: null,
+      completedSectionIds: [],
+    };
+
+    expect(repositories.lessonPlayerStates.getByLesson('week-1-day-1')).toBeUndefined();
+    expect(
+      repositories.lessonPlayerStates.save({
+        lessonId: 'week-1-day-1',
+        state: initialState,
+      }).state,
+    ).toEqual(initialState);
+    expect(() =>
+      repositories.lessonPlayerStates.save({
+        lessonId: 'week-1-day-2',
+        state: initialState,
+      }),
+    ).toThrow('Lesson state must match its storage lesson ID.');
+    expect(repositories.lessonPlayerStates.getByLesson('week-1-day-2')).toBeUndefined();
+
+    const first = repositories.lessonPlayerCheckpoints.create({
+      lessonId: 'week-1-day-1',
+      state: initialState,
+    });
+    const second = repositories.lessonPlayerCheckpoints.create({
+      lessonId: 'week-1-day-1',
+      state: { ...initialState, activeTab: 'practice' },
+    });
+
+    expect(first.sequence).toBe(1);
+    expect(second.sequence).toBe(2);
+    expect(repositories.lessonPlayerCheckpoints.countByLesson('week-1-day-1')).toBe(2);
+    expect(repositories.lessonPlayerCheckpoints.listByLesson('week-1-day-1')).toEqual([
+      first,
+      second,
+    ]);
+    expect(repositories.lessonPlayerStates.getByLesson('week-1-day-1')?.state.activeTab).toBe(
+      'practice',
+    );
+    database.close();
+  });
+
   it('supports CRUD for the M0/M1 records and preserves typed JSON', () => {
     const database = createInMemoryDatabase();
     const repositories = database.repositories;

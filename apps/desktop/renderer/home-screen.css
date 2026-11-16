@@ -1,0 +1,165 @@
+.home-screen.view {
+  min-height: 0;
+  padding: 28px clamp(20px, 3vw, 40px);
+}
+
+.home-content {
+  width: min(100%, 1180px);
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.home-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.home-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-title .h1 {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.home-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(190px, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.home-overview > .pn {
+  min-height: 202px;
+}
+
+.home-continue {
+  border-color: #6b5320;
+}
+
+.home-continue-body,
+.home-library-body,
+.home-tools-body {
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.home-lesson-meta {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.home-lesson-title {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.home-progress {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-progress .bar {
+  flex: 1;
+}
+
+.home-continue-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-library-count {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.home-shortcuts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-shortcuts > .h2 {
+  font-size: 16px;
+}
+
+.home-shortcut-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-shortcut {
+  min-width: 0;
+  min-height: 112px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  text-align: left;
+  background: var(--p1);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.home-shortcut:hover {
+  border-color: var(--mu);
+  background: var(--p2);
+}
+
+.home-shortcut-name {
+  font-weight: 600;
+}
+
+@container (max-width: 900px) {
+  .home-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-continue {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 600px) {
+  .home-screen.view {
+    padding: 20px 16px;
+  }
+
+  .home-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-title .h1 {
+    font-size: 22px;
+  }
+
+  .home-overview,
+  .home-shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-continue {
+    grid-column: auto;
+  }
+}

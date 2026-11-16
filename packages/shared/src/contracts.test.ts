@@ -121,6 +121,16 @@ const usageTotals = (
 });
 
 describe('shared contracts', () => {
+  it('rejects stale version-3 IPC requests after the contract bump', () => {
+    expect(() => validateIpcRequest('settings:get', { schemaVersion: 3, payload: {} })).toThrow();
+    expect(() =>
+      validateIpcRequest('lesson-state:get', {
+        schemaVersion: 3,
+        payload: { lessonId: 'week-1-day-1' },
+      }),
+    ).toThrow();
+  });
+
   it('computes a rubric-weighted score and applies the 70-point pass threshold', () => {
     const pass = computeScore(makeModelOutput([70, 70, 70, 70]), rubric, submission);
     expect(pass.overallScore).toBe(70);
@@ -613,6 +623,59 @@ describe('shared contracts', () => {
     ).toThrow();
     expect(() =>
       validateIpcResponse('lessons:get', getRequest, envelope({ lesson: null, unexpected: true })),
+    ).toThrow();
+  });
+
+  it('validates lesson-state and immutable-checkpoint IPC envelopes', () => {
+    const state = {
+      activeLessonId: 'week-1-day-1',
+      activeTab: 'lesson',
+      activeSectionId: 'section-1',
+      completedSectionIds: ['section-1'],
+    };
+    const saveRequest = validateIpcRequest(
+      'lesson-state:save',
+      envelope({ lessonId: 'week-1-day-1', state }),
+    );
+    const updatedAt = '2026-11-16T12:00:00.000Z';
+
+    expect(
+      validateIpcResponse('lesson-state:save', saveRequest, envelope({ updatedAt })).payload
+        .updatedAt,
+    ).toBe(updatedAt);
+    expect(() =>
+      validateIpcRequest('lesson-state:save', envelope({ lessonId: 'week-1-day-2', state })),
+    ).toThrow();
+
+    const getRequest = validateIpcRequest(
+      'lesson-state:get',
+      envelope({ lessonId: 'week-1-day-1' }),
+    );
+    expect(
+      validateIpcResponse(
+        'lesson-state:get',
+        getRequest,
+        envelope({ state, checkpointCount: 0, updatedAt: null }),
+      ).payload.state,
+    ).toEqual(state);
+
+    const checkpointRequest = validateIpcRequest(
+      'lesson-checkpoint:create',
+      envelope({ lessonId: 'week-1-day-1', state }),
+    );
+    expect(
+      validateIpcResponse(
+        'lesson-checkpoint:create',
+        checkpointRequest,
+        envelope({ sequence: 1, createdAt: updatedAt }),
+      ).payload.sequence,
+    ).toBe(1);
+    expect(() =>
+      validateIpcResponse(
+        'lesson-checkpoint:create',
+        checkpointRequest,
+        envelope({ sequence: 0, createdAt: updatedAt }),
+      ),
     ).toThrow();
   });
 });

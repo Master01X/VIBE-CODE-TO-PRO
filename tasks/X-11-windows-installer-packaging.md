@@ -26,6 +26,9 @@ adding product features.
 - No installer verification may be claimed from a development build alone.
 - If signing or another owner-controlled prerequisite blocks verification, record
   the exact blocker and continue with all unblocked packaging checks.
+- Use `apps/desktop/installer-assets/app-logo.png` for the installer icon only.
+  Do not render it in the runtime app or set it as the Electron window icon. If
+  the chosen packager requires an ICO file, derive it from this source asset.
 
 ## Acceptance
 

@@ -14,6 +14,11 @@ export const MIGRATIONS: readonly Migration[] = [
     name: 'initial_schema',
     sql: readFileSync(new URL('./migrations/001_initial_schema.sql', import.meta.url), 'utf8'),
   },
+  {
+    version: 2,
+    name: 'lesson_player_state',
+    sql: readFileSync(new URL('./migrations/002_lesson_player_state.sql', import.meta.url), 'utf8'),
+  },
 ];
 
 export class UnsupportedDatabaseVersionError extends Error {

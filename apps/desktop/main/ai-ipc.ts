@@ -10,6 +10,7 @@ import {
 import { UNAUTHORIZED_IPC_MESSAGE } from './key-ipc.js';
 import { TUTOR_REQUEST_ID_IN_USE_MESSAGE, type AiServicePort } from './ai-service.js';
 import type { AiStatePort } from './ai-state.js';
+import { isTrustedRendererUrl } from './security.js';
 
 export interface AiIpcSender {
   send(channel: string, payload: unknown): void;
@@ -24,7 +25,7 @@ export interface AiIpcSenderEvent {
 export interface AiIpcDependencies {
   readonly service: AiServicePort;
   readonly state: AiStatePort;
-  /** Exact `file://` URL of the local renderer entry point. */
+  /** Base `file://` URL of the local renderer; hash routes are allowed. */
   readonly expectedRendererUrl: string;
 }
 
@@ -39,7 +40,7 @@ export const createAiIpcHandlers = (dependencies: AiIpcDependencies) => {
   const activeTutorRequests = new Map<string, ActiveTutorRequest>();
 
   const assertAuthorized = (event: AiIpcSenderEvent): void => {
-    if (event.senderFrame?.url !== dependencies.expectedRendererUrl) {
+    if (!isTrustedRendererUrl(event.senderFrame?.url, dependencies.expectedRendererUrl)) {
       throw new Error(UNAUTHORIZED_IPC_MESSAGE);
     }
   };
