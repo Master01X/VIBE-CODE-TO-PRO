@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEvent, type FormEvent } from 'react';
+import { useEffect, useState, type FocusEvent, type FormEvent, type WheelEvent } from 'react';
 import {
   AI_MODEL_OPTIONS,
   type AiRole,
@@ -10,6 +10,7 @@ import {
   loadSettingsPreferences,
   parseUsageLimitDraft,
   saveSettingsPreferences,
+  stepNumberInputValue,
   usageLimitDraft,
   type SettingsPreferencesApi,
   type UsageLimitDraft,
@@ -19,6 +20,24 @@ const roleLabels: Record<AiRole, string> = { tutor: 'Tutor', scorer: 'Scorer' };
 const settingsRoles = ['tutor', 'scorer'] as const;
 
 const formatCap = (cap: number | null): string => (cap === null ? 'Unlimited' : String(cap));
+
+const handleNumberInputWheel = (
+  event: WheelEvent<HTMLInputElement>,
+  onValueChange: (value: string) => void,
+): void => {
+  if (event.deltaY === 0) return;
+  event.preventDefault();
+  const input = event.currentTarget;
+  const step = Number(input.step);
+  const nextValue = stepNumberInputValue(
+    input.value,
+    Number.isFinite(step) && step > 0 ? step : 1,
+    input.min === '' ? null : Number(input.min),
+    input.max === '' ? null : Number(input.max),
+    event.deltaY < 0 ? 'increment' : 'decrement',
+  );
+  if (nextValue !== null) onValueChange(nextValue);
+};
 
 const RoleUsageMetrics = ({
   role,
@@ -245,6 +264,9 @@ export const SettingsRolePreferences = ({
               value={limits.dailyRequestCap}
               placeholder="Unlimited"
               onChange={(event) => updateLimit('dailyRequestCap', event.currentTarget.value)}
+              onWheel={(event) =>
+                handleNumberInputWheel(event, (value) => updateLimit('dailyRequestCap', value))
+              }
               disabled={saving}
             />
             <label htmlFor={`${role}-daily-token-cap`}>Daily token cap</label>
@@ -257,6 +279,9 @@ export const SettingsRolePreferences = ({
               value={limits.dailyTokenCap}
               placeholder="Unlimited"
               onChange={(event) => updateLimit('dailyTokenCap', event.currentTarget.value)}
+              onWheel={(event) =>
+                handleNumberInputWheel(event, (value) => updateLimit('dailyTokenCap', value))
+              }
               disabled={saving}
             />
             <label htmlFor={`${role}-per-minute-limit`}>Requests per minute</label>
@@ -268,6 +293,11 @@ export const SettingsRolePreferences = ({
               step={1}
               value={limits.perMinuteRequestLimit}
               onChange={(event) => updateLimit('perMinuteRequestLimit', event.currentTarget.value)}
+              onWheel={(event) =>
+                handleNumberInputWheel(event, (value) =>
+                  updateLimit('perMinuteRequestLimit', value),
+                )
+              }
               disabled={saving}
               required
             />
@@ -658,6 +688,11 @@ export const SettingsPreferences = ({
                           onChange={(event) =>
                             updateLimit(role, 'dailyRequestCap', event.currentTarget.value)
                           }
+                          onWheel={(event) =>
+                            handleNumberInputWheel(event, (value) =>
+                              updateLimit(role, 'dailyRequestCap', value),
+                            )
+                          }
                           disabled={saving}
                         />
                         <label htmlFor={`${role}-daily-token-cap`} title="Daily token cap">
@@ -675,6 +710,11 @@ export const SettingsPreferences = ({
                           onChange={(event) =>
                             updateLimit(role, 'dailyTokenCap', event.currentTarget.value)
                           }
+                          onWheel={(event) =>
+                            handleNumberInputWheel(event, (value) =>
+                              updateLimit(role, 'dailyTokenCap', value),
+                            )
+                          }
                           disabled={saving}
                         />
                         <label htmlFor={`${role}-per-minute-limit`} title="Requests per minute">
@@ -690,6 +730,11 @@ export const SettingsPreferences = ({
                           value={drafts[role].limits.perMinuteRequestLimit}
                           onChange={(event) =>
                             updateLimit(role, 'perMinuteRequestLimit', event.currentTarget.value)
+                          }
+                          onWheel={(event) =>
+                            handleNumberInputWheel(event, (value) =>
+                              updateLimit(role, 'perMinuteRequestLimit', value),
+                            )
                           }
                           disabled={saving}
                           required
