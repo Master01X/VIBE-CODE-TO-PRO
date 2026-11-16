@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
+import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 
 const unusedSettingsApi: SettingsScreenApi = {
   setKey: async () => {
@@ -49,7 +51,58 @@ const unusedTutorApi: TutorTestApi = {
   onTutorStream: () => () => {},
 };
 
-const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
+const lesson = {
+  id: 'week-1-day-1',
+  week: 1,
+  day: 1,
+  title: 'The first lesson',
+  estimatedMinutes: 45,
+  learningObjectives: ['Explain the core idea.'],
+  keyIdea: 'Practice makes progress.',
+  sections: [{ id: 'first-step', kind: 'lesson', title: 'The core idea', markdown: 'Read this.' }],
+} satisfies MarkdownLessonContent;
+
+const lessonState: LessonPlayerState = {
+  activeLessonId: lesson.id,
+  activeTab: 'lesson',
+  activeSectionId: 'first-step',
+  completedSectionIds: [],
+};
+
+const lessonWorkspace: LessonWorkspaceModel = {
+  catalog: [
+    {
+      id: lesson.id,
+      week: lesson.week,
+      day: lesson.day,
+      title: lesson.title,
+      estimatedMinutes: lesson.estimatedMinutes,
+      learningObjectives: lesson.learningObjectives,
+    },
+  ],
+  catalogStatus: 'ready',
+  selectedLessonId: lesson.id,
+  lesson,
+  playerState: lessonState,
+  loadStatus: 'ready',
+  loadError: null,
+  saveStatus: 'idle',
+  saveError: null,
+  updatedAt: null,
+  checkpointCount: 0,
+  checkpointError: null,
+  selectLesson: vi.fn().mockResolvedValue(true),
+  retryCatalog: vi.fn(),
+  updatePlayerState: vi.fn(),
+  saveNow: vi.fn().mockResolvedValue(true),
+  createCheckpoint: vi.fn().mockResolvedValue(true),
+};
+
+const renderFrame = (
+  state: FrameState,
+  version: 'ready' | 'error' = 'ready',
+  lessonWorkspace?: LessonWorkspaceModel,
+) =>
   renderToStaticMarkup(
     <AppFrame
       state={state}
@@ -60,6 +113,7 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
       onSelectNavigation={vi.fn()}
       onTogglePane={vi.fn()}
       onDismissOverlay={vi.fn()}
+      {...(lessonWorkspace ? { lessonWorkspace } : {})}
     />,
   );
 
@@ -107,6 +161,24 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Ask about this lesson');
     expect(markup).toContain('Send question');
     expect(markup).not.toContain('PRIVATE_RUBRIC');
+  });
+
+  it('connects the local lesson player and Brief to the Workspace frame', () => {
+    const markup = renderFrame(initialFrameState, 'ready', lessonWorkspace);
+    expect(markup).toContain('The first lesson');
+    expect(markup).toContain('role="tablist" aria-label="Lesson workspace"');
+    expect(markup).toContain('Scoring rubric');
+    expect(markup).toContain('Rubric details are not included in this lesson content yet.');
+  });
+
+  it('keeps lesson content out of the Tools route', () => {
+    const markup = renderFrame(
+      { ...initialFrameState, activeNavigation: 'tools' },
+      'ready',
+      lessonWorkspace,
+    );
+    expect(markup).toContain('Scorer test submit');
+    expect(markup).not.toContain('role="tablist" aria-label="Lesson workspace"');
   });
 
   it('marks a narrow pane as a dismissible dialog', () => {

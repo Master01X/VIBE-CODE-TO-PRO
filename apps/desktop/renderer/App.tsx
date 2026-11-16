@@ -14,6 +14,9 @@ import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { LessonBrief } from './LessonBrief.js';
+import { LessonPlayer } from './LessonPlayer.js';
+import { useLessonWorkspace, type LessonWorkspaceModel } from './useLessonWorkspace.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -27,6 +30,7 @@ interface AppFrameProps {
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
   onDismissOverlay: () => void;
+  lessonWorkspace?: LessonWorkspaceModel;
   rootRef?: RefObject<HTMLDivElement | null>;
 }
 
@@ -70,6 +74,7 @@ const AppFrame = ({
   onSelectNavigation,
   onTogglePane,
   onDismissOverlay,
+  lessonWorkspace,
   rootRef,
 }: AppFrameProps) => {
   const modalPane = state.narrow ? state.openPane : null;
@@ -138,15 +143,19 @@ const AppFrame = ({
               </button>
             )}
           </div>
-          <div className="empty-panel">
-            <span className="empty-mark" aria-hidden="true">
-              B
-            </span>
-            <h3>No lesson selected</h3>
-            <p className="mu">
-              A lesson brief will show its goals, key ideas, and checkpoints here.
-            </p>
-          </div>
+          {selectedIsWorkspace && lessonWorkspace ? (
+            <LessonBrief workspace={lessonWorkspace} />
+          ) : (
+            <div className="empty-panel">
+              <span className="empty-mark" aria-hidden="true">
+                B
+              </span>
+              <h3>No lesson selected</h3>
+              <p className="mu">
+                A lesson brief will show its goals, key ideas, and checkpoints here.
+              </p>
+            </div>
+          )}
         </aside>
 
         <main className="workspace" aria-label="Workspace" inert={modalPane !== null}>
@@ -161,20 +170,24 @@ const AppFrame = ({
             </div>
           </div>
           <section
-            className={`workspace-canvas${selectedIsSettings ? ' settings-canvas' : ''}${selectedIsTools ? ' scorer-canvas' : ''}`}
+            className={`workspace-canvas${selectedIsWorkspace ? ' lesson-canvas' : ''}${selectedIsSettings ? ' settings-canvas' : ''}${selectedIsTools ? ' scorer-canvas' : ''}`}
             aria-label={`${title} area`}
           >
             {selectedIsWorkspace ? (
-              <>
-                <h2 className="h1">Your workspace is ready</h2>
-                <p className="mu">
-                  Select a lesson to see its brief, work through it here, and ask the Tutor for
-                  guidance.
-                </p>
-                <p className="workspace-note">
-                  Lesson content and learning services will appear in a later milestone.
-                </p>
-              </>
+              lessonWorkspace ? (
+                <LessonPlayer workspace={lessonWorkspace} />
+              ) : (
+                <>
+                  <h2 className="h1">Your workspace is ready</h2>
+                  <p className="mu">
+                    Select a lesson to see its brief, work through it here, and ask the Tutor for
+                    guidance.
+                  </p>
+                  <p className="workspace-note">
+                    Lesson content and learning services will appear in a later milestone.
+                  </p>
+                </>
+              )
             ) : selectedIsSettings ? (
               <SettingsScreen api={settingsApi} />
             ) : selectedIsTools ? (
@@ -252,6 +265,7 @@ const AppFrame = ({
 export const App = () => {
   const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
+  const lessonWorkspace = useLessonWorkspace();
   const rootRef = useRef<HTMLDivElement>(null);
   const focusTrigger = useRef<HTMLElement | null>(null);
 
@@ -380,6 +394,7 @@ export const App = () => {
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}
       onDismissOverlay={dismissOverlay}
+      lessonWorkspace={lessonWorkspace}
       rootRef={rootRef}
     />
   );
