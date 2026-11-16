@@ -97,7 +97,8 @@ The existing M1-03 UI work depends on persistence and is too coupled to review
 as one oversized change. This task isolates the small, typed storage seam and
 immutable checkpoint foundation; the lesson-player UI remains a separate task.
 
-**Size waiver (Lead):** The end-to-end schema, migration, repository, IPC, and
-focused test change is 863 changed lines, 63 above the 800-line limit. Keep it
-as one review unit because splitting it would leave the state contract or its
-storage/authorization boundary incomplete; no unrelated changes are included.
+**Size waiver (Lead):** The complete PR is 1,022 changed lines, 222 above the
+800-line limit. Keep the end-to-end schema, migration, repository, IPC,
+documentation, and focused tests as one review unit so no state contract or
+storage/authorization boundary is left incomplete. No unrelated changes are
+included.
