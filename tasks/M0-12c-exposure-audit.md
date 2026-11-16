@@ -49,11 +49,11 @@ printing or persisting matched content, secrets, or paths.
 
 ## Acceptance criteria
 
-- [ ] A synthetic secret in a nested ignored `.env*` file fails the audit.
-- [ ] A synthetic secret in a nested ignored `node_modules` file fails the audit.
-- [ ] A synthetic long NVIDIA-shaped token fails the audit, while short
+- [x] A synthetic secret in a nested ignored `.env*` file fails the audit.
+- [x] A synthetic secret in a nested ignored `node_modules` file fails the audit.
+- [x] A synthetic long NVIDIA-shaped token fails the audit, while short
       documented placeholders remain allowed.
-- [ ] A secret that exists only in the staged index or an older reachable commit
+- [x] A secret that exists only in the staged index or an older reachable commit
       fails the audit.
-- [ ] The public detailed result contains only `passed` and a fixed category.
-- [ ] Focused tests and the repository gates pass; no real secret is read.
+- [x] The public detailed result contains only `passed` and a fixed category.
+- [x] Focused tests and the repository gates pass; no real secret is read.
