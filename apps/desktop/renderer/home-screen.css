@@ -111,12 +111,20 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 8px;
   text-align: left;
   background: var(--p1);
   border: 1px solid var(--ln);
   border-radius: 8px;
   cursor: pointer;
+}
+
+.home-shortcut-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3.5;
+  object-fit: cover;
+  border-radius: 4px;
 }
 
 .home-shortcut:hover {

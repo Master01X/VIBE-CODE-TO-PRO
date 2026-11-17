@@ -382,6 +382,9 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Your course');
     expect(markup).toContain('Open the hands-on tool screens.');
     expect(markup).toContain('Keep project decisions together as you build.');
+    expect(markup).toContain('src="./images/home-course-preview.jpg"');
+    expect(markup).toContain('src="./images/home-tools-preview.jpg"');
+    expect(markup).toContain('src="./images/home-spec-pack-preview.jpg"');
     expect(markup).toContain('Loading your lessons');
     expect(markup).not.toContain('Streak 6 days');
     expect(markup).not.toContain('3,420 XP');

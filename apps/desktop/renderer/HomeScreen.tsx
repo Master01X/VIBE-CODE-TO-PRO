@@ -162,14 +162,25 @@ export const HomeScreen = ({
           </h2>
           <div className="home-shortcut-grid">
             <button className="home-shortcut" type="button" onClick={onOpenCurriculum}>
+              <img
+                className="home-shortcut-preview"
+                src="./images/home-course-preview.jpg"
+                alt=""
+              />
               <span className="home-shortcut-name">Course</span>
               <span className="mu sm">Choose a lesson and see the full course map.</span>
             </button>
             <button className="home-shortcut" type="button" onClick={onOpenTools}>
+              <img className="home-shortcut-preview" src="./images/home-tools-preview.jpg" alt="" />
               <span className="home-shortcut-name">Tools</span>
               <span className="mu sm">Open the hands-on tool screens.</span>
             </button>
             <button className="home-shortcut" type="button" onClick={onOpenSpecPack}>
+              <img
+                className="home-shortcut-preview"
+                src="./images/home-spec-pack-preview.jpg"
+                alt=""
+              />
               <span className="home-shortcut-name">Spec Pack</span>
               <span className="mu sm">Keep project decisions together as you build.</span>
             </button>
