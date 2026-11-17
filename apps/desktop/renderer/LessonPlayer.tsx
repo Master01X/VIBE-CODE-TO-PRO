@@ -244,10 +244,15 @@ const QuizTabContent = ({
                   <strong>Model answer</strong>
                   <MarkdownContent source={question.modelAnswer} />
                 </div>
-                <div className="r wr" aria-label={`Self-assessment for question ${index + 1}`}>
+                <div
+                  className="r wr"
+                  role="group"
+                  aria-label={`Self-assessment for question ${index + 1}`}
+                >
                   <button
                     type="button"
                     className={`bt sm${answer.selfAssessment === 'got_it' ? ' on' : ''}`}
+                    aria-pressed={answer.selfAssessment === 'got_it'}
                     onClick={() => update({ selfAssessment: 'got_it' })}
                   >
                     Got it
@@ -255,6 +260,7 @@ const QuizTabContent = ({
                   <button
                     type="button"
                     className={`bt sm${answer.selfAssessment === 'not_yet' ? ' on' : ''}`}
+                    aria-pressed={answer.selfAssessment === 'not_yet'}
                     onClick={() => update({ selfAssessment: 'not_yet' })}
                   >
                     Not yet

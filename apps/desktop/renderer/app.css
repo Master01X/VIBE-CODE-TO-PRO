@@ -348,6 +348,11 @@ p {
   color: var(--oa);
   font-weight: 600;
 }
+.bt.on {
+  background: var(--oa);
+  border-color: var(--ac);
+  color: var(--ac);
+}
 .bt.sm {
   height: 26px;
   padding: 0 8px;

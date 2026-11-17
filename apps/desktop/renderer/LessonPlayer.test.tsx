@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
@@ -113,6 +114,29 @@ describe('LessonPlayer', () => {
     expect(answeredMarkup).toContain('Reveal model answer');
     expect(answeredMarkup).not.toMatch(/disabled[^>]*>Reveal model answer/);
     expect(answeredMarkup).not.toContain('Practice makes progress.</p>');
+  });
+
+  it('marks the selected quiz self-assessment as pressed and styled', () => {
+    const quizState = {
+      ...state,
+      activeTab: 'quiz',
+      quizAnswers: [
+        {
+          questionId: 'q-one',
+          answer: 'My answer',
+          modelAnswerRevealed: true,
+          selfAssessment: 'got_it' as const,
+        },
+      ],
+    } satisfies LessonPlayerState;
+    const markup = renderToStaticMarkup(
+      <LessonPlayer workspace={createWorkspace({ playerState: quizState })} />,
+    );
+    const styles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>Got it/);
+    expect(markup).toMatch(/aria-pressed="false"[^>]*>Not yet/);
+    expect(styles).toMatch(/\.bt\.on\s*\{[^}]*border-color:\s*var\(--ac\)/);
   });
 });
 
