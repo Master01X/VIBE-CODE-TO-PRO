@@ -16,6 +16,7 @@ import {
   KeySetRequestSchema,
   LessonSchema,
   MAX_BACKUP_FILE_BYTES,
+  MAX_EVIDENCE_LENGTH,
   MAX_SCORER_SUBMISSION_CHARS,
   MAX_TUTOR_IMAGE_BYTES,
   MAX_TUTOR_IMAGES,
@@ -167,7 +168,14 @@ describe('shared contracts', () => {
       ScoreDimensionSchema.safeParse({
         dimensionId: 'completeness',
         score: 80,
-        evidence: 'x'.repeat(241),
+        evidence: 'x'.repeat(MAX_EVIDENCE_LENGTH),
+      }).success,
+    ).toBe(true);
+    expect(
+      ScoreDimensionSchema.safeParse({
+        dimensionId: 'completeness',
+        score: 80,
+        evidence: 'x'.repeat(MAX_EVIDENCE_LENGTH + 1),
       }).success,
     ).toBe(false);
   });

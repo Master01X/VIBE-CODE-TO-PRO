@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SlugSchema } from './common.js';
 import { PASS_MARK, PublicRubricSchema, type PublicRubric } from './lesson.js';
 
-export const MAX_EVIDENCE_LENGTH = 240;
+export const MAX_EVIDENCE_LENGTH = 1_000;
 export const NO_STRENGTH_REQUIRED_AT_OR_BELOW = 30;
 export const NO_GAP_REQUIRED_AT_OR_ABOVE = 90;
 

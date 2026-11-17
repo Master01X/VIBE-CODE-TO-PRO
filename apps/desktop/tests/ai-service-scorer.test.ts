@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import { MAX_EVIDENCE_LENGTH, SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 import {
   MAX_SCORER_OUTPUT_TOKENS,
@@ -253,6 +253,43 @@ describe('Scorer service', () => {
     expect(messagesFrom(harness.mock.calls[1]!.body)[3]?.content).toContain(
       'Evidence must be an exact excerpt from the learner submission.',
     );
+  });
+
+  it('accepts a longer exact evidence excerpt from a detailed practice submission', async () => {
+    const submission = [
+      'I asked an AI assistant to build an app. It listed options and asked about features, themes, and storage. I told it to surprise me, and it built a functional focus and soundscape studio without more context.',
+      'I then asked for a function to remove duplicates from a list. It gave two Python functions, one preserving order and one not, and explained the difference. Repeating the prompt changed a variable name while keeping the behavior.',
+    ].join(' ');
+    const longEvidence = submission.slice(0, MAX_EVIDENCE_LENGTH + 1);
+    const output = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension, index) => ({
+        ...dimension,
+        evidence:
+          index === 0
+            ? longEvidence
+            : index === 1
+              ? 'functional focus and soundscape studio'
+              : index === 2
+                ? 'two Python functions'
+                : 'explained the difference',
+      })),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(output)),
+        completionResponse(JSON.stringify(output)),
+      ],
+    });
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-long-practice'),
+      submission,
+    });
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(1);
   });
 
   it('throws a fixed safe failure after the single repair also fails', async () => {
