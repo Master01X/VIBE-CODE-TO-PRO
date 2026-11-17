@@ -173,6 +173,14 @@ describe('app frame presentation', () => {
     expect(prototypeStyles).toMatch(/#side\{[^}]*background:var\(--bg2\)/);
   });
 
+  it('keeps the unlock notice content sized to its message and actions', () => {
+    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const noticeBodyRule = appStyles.match(/\.course-unlock-notice\s*>\s*\.pb\s*\{([^}]*)\}/);
+
+    expect(noticeBodyRule).not.toBeNull();
+    expect(noticeBodyRule?.[1] ?? '').toMatch(/(?:^|;)\s*flex\s*:\s*none\s*;/);
+  });
+
   it('renders the prototype frame, real service states, workspace controls, and app version', () => {
     const markup = renderFrame(initialFrameState);
     expect(markup).toContain('id="shell"');

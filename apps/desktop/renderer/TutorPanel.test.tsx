@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
@@ -84,5 +85,22 @@ describe('Tutor test panel', () => {
     expect(markup).not.toContain('conversation_history');
     expect(markup).toContain('<strong>path.join</strong>');
     expect(markup).toContain('<code>safePath</code>');
+  });
+
+  it('keeps rendered Tutor paragraphs and lists compact', () => {
+    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const paragraphRule = appStyles.match(
+      /\.tutor-messages\s+\.tutor-message-content\s+p\s*\{([^}]*)\}/,
+    );
+    const listRule = appStyles.match(
+      /\.tutor-messages\s+\.tutor-message-content\s+ul,\s*\.tutor-messages\s+\.tutor-message-content\s+ol\s*\{([^}]*)\}/,
+    );
+    const listParagraphRule = appStyles.match(
+      /\.tutor-messages\s+\.tutor-message-content\s+li\s*>\s*p\s*\{([^}]*)\}/,
+    );
+
+    expect(paragraphRule?.[1] ?? '').toMatch(/margin\s*:\s*4px\s+0/);
+    expect(listRule?.[1] ?? '').toMatch(/margin\s*:\s*4px\s+0/);
+    expect(listParagraphRule?.[1] ?? '').toMatch(/margin\s*:\s*0\s*;/);
   });
 });

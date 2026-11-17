@@ -1407,6 +1407,19 @@ input[type='number']::-webkit-outer-spin-button {
   overflow: visible;
   font: inherit;
 }
+.tutor-messages .tutor-message-content p {
+  margin: 4px 0;
+}
+.tutor-messages .tutor-message-content ul,
+.tutor-messages .tutor-message-content ol {
+  margin: 4px 0;
+}
+.tutor-messages .tutor-message-content li {
+  margin: 2px 0;
+}
+.tutor-messages .tutor-message-content li > p {
+  margin: 0;
+}
 .tutor-messages .tutor-message-content > :last-child {
   margin-bottom: 0;
 }
@@ -1665,6 +1678,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .course-unlock-notice > .pb {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
