@@ -104,6 +104,9 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     ipcMain.handle('lesson-score:get', (event, request: unknown) =>
       lessonScoreHandlers.get(event, request),
     );
+    ipcMain.handle('lesson-scores:list', (event, request: unknown) =>
+      lessonScoreHandlers.list(event, request),
+    );
     const specPackHandlers = createSpecPackIpcHandlers({
       repositories: database.repositories,
       expectedRendererUrl,

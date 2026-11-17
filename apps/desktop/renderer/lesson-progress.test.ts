@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { MarkdownLessonCatalogEntry, LessonScoreSummary } from '@learn-to-vibe-code/shared';
+import { buildLessonProgress, lessonFlow, lessonProgressMap } from './lesson-progress.js';
+
+const day = (
+  week: number,
+  dayNumber: number,
+  overrides: Partial<MarkdownLessonCatalogEntry> = {},
+): MarkdownLessonCatalogEntry => ({
+  id: `week-${week}-day-${dayNumber}`,
+  week,
+  day: dayNumber,
+  title: `Week ${week} day ${dayNumber}`,
+  estimatedMinutes: 30,
+  learningObjectives: [],
+  ...overrides,
+});
+
+const catalog: MarkdownLessonCatalogEntry[] = [day(1, 3), day(1, 1), day(2, 2), day(1, 2)];
+
+const summary = (lessonId: string, bestScore: number): LessonScoreSummary => ({
+  lessonId,
+  bestScore,
+  passed: bestScore >= 70,
+  attempts: 1,
+  lastSubmittedAt: '2026-11-17T10:00:00.000Z',
+});
+
+describe('lesson progress', () => {
+  it('orders lessons across weeks and days, not per phase', () => {
+    expect(lessonFlow(catalog).map((lesson) => lesson.id)).toEqual([
+      'week-1-day-1',
+      'week-1-day-2',
+      'week-1-day-3',
+      'week-2-day-2',
+    ]);
+  });
+
+  it('always leaves the first lesson of the course available', () => {
+    const progress = buildLessonProgress(catalog, lessonProgressMap([summary('week-1-day-2', 20)]));
+
+    expect(progress[0]).toMatchObject({ lessonId: 'week-1-day-1', locked: false });
+  });
+
+  it('locks a day until the previous course day is passed', () => {
+    const progress = buildLessonProgress(catalog, lessonProgressMap([summary('week-1-day-1', 60)]));
+    const byId = new Map(progress.map((entry) => [entry.lessonId, entry]));
+
+    expect(byId.get('week-1-day-2')?.locked).toBe(true);
+    expect(byId.get('week-1-day-2')?.note).toBe('Score 70 or higher on Week 1 Day 1 to unlock.');
+    expect(byId.get('week-1-day-3')?.locked).toBe(true);
+    expect(byId.get('week-2-day-2')?.locked).toBe(true);
+  });
+
+  it('unlocks the next day as soon as the previous day is passed', () => {
+    const progress = buildLessonProgress(catalog, lessonProgressMap([summary('week-1-day-1', 70)]));
+    const byId = new Map(progress.map((entry) => [entry.lessonId, entry]));
+
+    expect(byId.get('week-1-day-1')).toMatchObject({
+      passed: true,
+      locked: false,
+      note: 'Passed with 70 / 100.',
+    });
+    expect(byId.get('week-1-day-2')?.locked).toBe(false);
+  });
+
+  it('reports the best score and attempt count from the stored summaries', () => {
+    const progress = buildLessonProgress(
+      catalog,
+      lessonProgressMap([
+        { ...summary('week-1-day-1', 82), attempts: 3 },
+        summary('week-1-day-2', 40),
+      ]),
+    );
+    const byId = new Map(progress.map((entry) => [entry.lessonId, entry]));
+
+    expect(byId.get('week-1-day-1')).toMatchObject({ bestScore: 82, attempts: 3 });
+    expect(byId.get('week-1-day-3')).toMatchObject({ bestScore: null, attempts: 0 });
+  });
+});

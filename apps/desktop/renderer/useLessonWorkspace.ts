@@ -5,6 +5,11 @@ import {
   type MarkdownLessonCatalogEntry,
   type MarkdownLessonContent,
 } from '@learn-to-vibe-code/shared';
+import {
+  buildLessonProgress,
+  lessonProgressMap,
+  type LessonProgressEntry,
+} from './lesson-progress.js';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -22,6 +27,10 @@ export interface LessonWorkspaceModel {
   updatedAt: string | null;
   checkpointCount: number;
   checkpointError: string | null;
+  /** Course order with lock, pass and best-score state per lesson. */
+  lessonProgress: LessonProgressEntry[];
+  lessonProgressError: string | null;
+  refreshLessonProgress: () => void;
   selectLesson: (lessonId: string) => Promise<boolean>;
   retryCatalog: () => void;
   updatePlayerState: (state: LessonPlayerState) => void;
@@ -89,6 +98,9 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [checkpointCount, setCheckpointCount] = useState(0);
   const [checkpointError, setCheckpointError] = useState<string | null>(null);
+  const [lessonProgress, setLessonProgress] = useState<LessonProgressEntry[]>([]);
+  const [lessonProgressError, setLessonProgressError] = useState<string | null>(null);
+  const [lessonProgressAttempt, setLessonProgressAttempt] = useState(0);
   const stateRef = useRef<LessonPlayerState | null>(null);
   const selectedLessonIdRef = useRef<string | null>(null);
   const dirtyRef = useRef(false);
@@ -192,6 +204,35 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
 
   const retryCatalog = useCallback((): void => {
     setCatalogAttempt((attempt) => attempt + 1);
+  }, []);
+
+  useEffect(() => {
+    if (catalogStatus !== 'ready' || catalog.length === 0) {
+      setLessonProgress([]);
+      return;
+    }
+
+    let active = true;
+    setLessonProgressError(null);
+    void window.learnToVibeCode
+      .listLessonScores({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} })
+      .then(({ payload }) => {
+        if (!active) return;
+        setLessonProgress(buildLessonProgress(catalog, lessonProgressMap(payload.summaries)));
+      })
+      .catch(() => {
+        if (!active) return;
+        setLessonProgress([]);
+        setLessonProgressError('Lesson scores could not be loaded.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [catalog, catalogStatus, lessonProgressAttempt]);
+
+  const refreshLessonProgress = useCallback((): void => {
+    setLessonProgressAttempt((attempt) => attempt + 1);
   }, []);
 
   useEffect(() => {
@@ -334,6 +375,9 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     updatedAt,
     checkpointCount,
     checkpointError,
+    lessonProgress,
+    lessonProgressError,
+    refreshLessonProgress,
     selectLesson,
     retryCatalog,
     updatePlayerState,

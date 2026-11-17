@@ -33,5 +33,14 @@ export const createLessonScoreIpcHandlers = (dependencies: LessonScoreIpcDepende
         payload: { summary: dependencies.records.getSummary(parsedRequest.payload.lessonId) },
       });
     },
+
+    list(event: LessonScoreIpcSenderEvent, request: unknown): IpcResponse<'lesson-scores:list'> {
+      assertAuthorized(event);
+      const parsedRequest = validateIpcRequest('lesson-scores:list', request);
+      return validateIpcResponse('lesson-scores:list', parsedRequest, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { summaries: dependencies.records.listSummaries() },
+      });
+    },
   };
 };

@@ -420,7 +420,7 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
               hintCount={hintVisible && lesson.hint ? 1 : 0}
               completedSections={completedSections}
               totalSections={steps.length}
-            />
+              />
           )}
           {tab === 'quiz' && (
             <QuizTabContent lesson={lesson} state={state} onChange={workspace.updatePlayerState} />

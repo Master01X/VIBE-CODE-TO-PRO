@@ -703,4 +703,31 @@ describe('shared contracts', () => {
       validateIpcRequest('lesson-score:get', envelope({ lessonId: 'Week One' })),
     ).toThrow();
   });
+
+  it('validates the lesson score list envelopes', () => {
+    const listRequest = validateIpcRequest('lesson-scores:list', envelope({}));
+    const summary = {
+      lessonId: 'week-1-day-1',
+      bestScore: 80,
+      passed: true,
+      attempts: 2,
+      lastSubmittedAt: '2026-11-16T12:00:00.000Z',
+    };
+
+    expect(
+      validateIpcResponse('lesson-scores:list', listRequest, envelope({ summaries: [summary] }))
+        .payload.summaries,
+    ).toEqual([summary]);
+    expect(
+      validateIpcResponse('lesson-scores:list', listRequest, envelope({ summaries: [] })).payload
+        .summaries,
+    ).toEqual([]);
+    expect(() =>
+      validateIpcResponse(
+        'lesson-scores:list',
+        listRequest,
+        envelope({ summaries: [{ ...summary, lessonId: 'Week One' }] }),
+      ),
+    ).toThrow();
+  });
 });

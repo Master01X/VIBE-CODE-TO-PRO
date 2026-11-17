@@ -70,6 +70,33 @@ describe('lesson score IPC handlers', () => {
     expect(summary.lastSubmittedAt).toEqual(expect.any(String));
   });
 
+  it('lists only the lessons that have scored submissions', () => {
+    const { records, handlers } = createHarness();
+    const emptyRequest = { schemaVersion: IPC_SCHEMA_VERSION, payload: {} };
+    expect(handlers.list(authorizedEvent, emptyRequest).payload.summaries).toEqual([]);
+
+    records.recordScore({
+      lesson: TEST_LESSON,
+      submission: TEST_SUBMISSION,
+      score: createTestScore(80),
+    });
+
+    expect(handlers.list(authorizedEvent, emptyRequest).payload.summaries).toMatchObject([
+      { lessonId: TEST_LESSON.id, bestScore: 80, passed: true, attempts: 1 },
+    ]);
+  });
+
+  it('rejects unauthorized senders before listing scores', () => {
+    const { handlers } = createHarness();
+
+    expect(() =>
+      handlers.list(
+        { senderFrame: { url: 'https://example.invalid/' } },
+        { schemaVersion: IPC_SCHEMA_VERSION, payload: {} },
+      ),
+    ).toThrow(LESSON_IPC_UNAUTHORIZED_MESSAGE);
+  });
+
   it('rejects malformed lesson identifiers', () => {
     const { handlers } = createHarness();
 

@@ -284,6 +284,10 @@ const LessonScoreGetRequestSchema = VersionedRequestSchema(
 const LessonScoreGetResponseSchema = VersionedRequestSchema(
   z.object({ summary: LessonScoreSummarySchema }).strict(),
 );
+const LessonScoresListRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonScoresListResponseSchema = VersionedRequestSchema(
+  z.object({ summaries: z.array(LessonScoreSummarySchema).max(1_000) }).strict(),
+);
 const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SpecPackGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
@@ -411,6 +415,10 @@ export const IpcContracts = {
     request: LessonScoreGetRequestSchema,
     response: staticResponse(LessonScoreGetResponseSchema),
   },
+  'lesson-scores:list': {
+    request: LessonScoresListRequestSchema,
+    response: staticResponse(LessonScoresListResponseSchema),
+  },
   'lesson-state:get': {
     request: LessonStateGetRequestSchema,
     response: staticResponse(
@@ -524,6 +532,9 @@ export interface PreloadApi {
   listLessons(request: IpcRequest<'lessons:list'>): Promise<IpcResponse<'lessons:list'>>;
   getLesson(request: IpcRequest<'lessons:get'>): Promise<IpcResponse<'lessons:get'>>;
   getLessonScore(request: IpcRequest<'lesson-score:get'>): Promise<IpcResponse<'lesson-score:get'>>;
+  listLessonScores(
+    request: IpcRequest<'lesson-scores:list'>,
+  ): Promise<IpcResponse<'lesson-scores:list'>>;
   getLessonState(request: IpcRequest<'lesson-state:get'>): Promise<IpcResponse<'lesson-state:get'>>;
   saveLessonState(
     request: IpcRequest<'lesson-state:save'>,

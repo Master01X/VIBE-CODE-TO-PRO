@@ -65,6 +65,25 @@ describe('lesson records', () => {
     });
   });
 
+  it('lists summaries for the lessons that were scored', () => {
+    const { repositories, records } = createHarness();
+
+    expect(records.listSummaries()).toEqual([]);
+
+    records.recordScore({
+      lesson: TEST_LESSON,
+      submission: TEST_SUBMISSION,
+      score: createTestScore(80),
+    });
+
+    expect(records.listSummaries()).toMatchObject([
+      { lessonId: TEST_LESSON.id, bestScore: 80, passed: true, attempts: 1 },
+    ]);
+    // Only lessons with submissions are reported, not the local learner row.
+    expect(JSON.stringify(records.listSummaries())).not.toContain(LOCAL_USER_ID);
+    expect(repositories.submissions.listLessonIds(LOCAL_USER_ID)).toEqual([TEST_LESSON.id]);
+  });
+
   it('seeds the local course, phase and lesson rows with the authored rubric', () => {
     const { repositories, records } = createHarness();
 

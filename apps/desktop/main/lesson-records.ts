@@ -24,6 +24,7 @@ export interface LessonRecords {
   ensureLesson(lesson: MarkdownLessonContent): void;
   recordScore(input: LessonScoreInput): StoredScore;
   getSummary(lessonId: string): LessonScoreSummary;
+  listSummaries(): LessonScoreSummary[];
 }
 
 export const lessonPhaseId = (week: number): string =>
@@ -58,8 +59,28 @@ export const createLessonRecords = (repositories: LessonRepositories): LessonRec
     });
   };
 
+  const getSummary = (lessonId: string): LessonScoreSummary => {
+    const submissions = repositories.submissions.listByLesson(LOCAL_USER_ID, lessonId);
+    const best = repositories.scores.getBestForLesson(LOCAL_USER_ID, lessonId);
+    const bestScore = best?.score.overallScore ?? null;
+
+    return {
+      lessonId,
+      bestScore,
+      passed: bestScore !== null && bestScore >= PASS_MARK,
+      attempts: submissions.length,
+      lastSubmittedAt: submissions[submissions.length - 1]?.createdAt ?? null,
+    };
+  };
+
   return {
     ensureLesson,
+
+    listSummaries(): LessonScoreSummary[] {
+      return repositories.submissions
+        .listLessonIds(LOCAL_USER_ID)
+        .map((lessonId) => getSummary(lessonId));
+    },
 
     recordScore(input: LessonScoreInput): StoredScore {
       ensureLesson(input.lesson);
@@ -74,18 +95,6 @@ export const createLessonRecords = (repositories: LessonRepositories): LessonRec
       });
     },
 
-    getSummary(lessonId: string): LessonScoreSummary {
-      const submissions = repositories.submissions.listByLesson(LOCAL_USER_ID, lessonId);
-      const best = repositories.scores.getBestForLesson(LOCAL_USER_ID, lessonId);
-      const bestScore = best?.score.overallScore ?? null;
-
-      return {
-        lessonId,
-        bestScore,
-        passed: bestScore !== null && bestScore >= PASS_MARK,
-        attempts: submissions.length,
-        lastSubmittedAt: submissions[submissions.length - 1]?.createdAt ?? null,
-      };
-    },
+    getSummary,
   };
 };

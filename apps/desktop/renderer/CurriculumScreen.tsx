@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
+import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import './curriculum.css';
 
@@ -132,6 +133,10 @@ export const CurriculumScreen = ({
     if (await workspace.selectLesson(lessonId)) onOpenWorkspace();
   };
 
+  const progress = new Map(
+    workspace.lessonProgress.map((entry) => [entry.lessonId, entry] as const),
+  );
+
   return (
     <section className="view curriculum-view" id="v-curriculum" aria-label="Curriculum map">
       <div className="curriculum-content">
@@ -153,6 +158,10 @@ export const CurriculumScreen = ({
             <span className="tag">
               <span className="dot" aria-hidden="true" />
               Tool screens coming later
+            </span>
+            <span className="tag">
+              <span className="dot" aria-hidden="true" />
+              Locked until the previous day passes
             </span>
           </div>
         </header>
@@ -239,6 +248,7 @@ export const CurriculumScreen = ({
                           lesson={lesson}
                           phase={phase}
                           selected={lesson.id === workspace.selectedLessonId}
+                          progress={progress.get(lesson.id)}
                           onOpen={openLesson}
                         />
                       ))}
@@ -252,6 +262,7 @@ export const CurriculumScreen = ({
                                 lesson={lesson}
                                 phase={phase}
                                 selected={lesson.id === workspace.selectedLessonId}
+                                progress={progress.get(lesson.id)}
                                 onOpen={openLesson}
                               />
                             ))}
@@ -306,27 +317,43 @@ const CurriculumLessonButton = ({
   lesson,
   phase,
   selected,
+  progress,
   onOpen,
 }: {
   lesson: MarkdownLessonCatalogEntry;
   phase: (typeof curriculumPhases)[number];
   selected: boolean;
+  progress: LessonProgressEntry | undefined;
   onOpen: (lessonId: string) => Promise<void>;
 }) => {
   const position =
     phase.weeks.length === 1 ? `Day ${lesson.day}` : `W${lesson.week} · D${lesson.day}`;
   const label = `${position} · ${lesson.title}`;
+  const locked = progress?.passed !== true;
   return (
     <button
-      className={`t curriculum-lesson${selected ? ' ac' : ''}`}
+      className={`t curriculum-lesson${locked ? ' lock' : ''}${selected ? ' ac' : ''}`}
       type="button"
+      disabled={locked}
       aria-current={selected ? 'true' : undefined}
       aria-label={label}
-      title={label}
-      onClick={() => void onOpen(lesson.id)}
+      title={progress ? progress.note : label}
+      onClick={() => {
+        if (!locked) void onOpen(lesson.id);
+      }}
     >
       <span className={`dot${selected ? ' ac' : ' tu'}`} aria-hidden="true" />
       <span>{label}</span>
+      {progress && (progress.passed || progress.attempts > 0) && (
+        <span className="tag curriculum-lesson-score" aria-hidden="true">
+          {progress.bestScore ?? '–'}
+        </span>
+      )}
+      {locked && (
+        <span className="tag curriculum-lesson-lock" aria-hidden="true">
+          Locked
+        </span>
+      )}
     </button>
   );
 };

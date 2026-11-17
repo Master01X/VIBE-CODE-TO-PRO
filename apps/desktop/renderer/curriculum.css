@@ -127,6 +127,28 @@
   color: var(--ac);
 }
 
+.curriculum-lesson.lock {
+  color: var(--mu);
+  cursor: not-allowed;
+}
+
+.curriculum-lesson.lock:hover {
+  color: var(--mu);
+}
+
+.curriculum-lesson-score,
+.curriculum-lesson-lock {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.curriculum-lesson-score {
+  color: var(--tx);
+}
+
 .curriculum-lesson:focus-visible {
   border-radius: 3px;
 }

@@ -51,6 +51,7 @@ describe('preload API boundary', () => {
       'getSpecPack',
       'getUsage',
       'importBackup',
+      'listLessonScores',
       'listLessons',
       'onTutorStream',
       'removeKey',
@@ -118,6 +119,11 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-score:get', {
       schemaVersion: 4,
       payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.listLessonScores?.({ schemaVersion: 4, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-scores:list', {
+      schemaVersion: 4,
+      payload: {},
     });
     await api?.getLessonState?.({ schemaVersion: 4, payload: { lessonId: 'week-1-day-1' } });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-state:get', {

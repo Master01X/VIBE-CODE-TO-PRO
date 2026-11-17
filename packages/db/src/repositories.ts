@@ -643,6 +643,15 @@ export const createRepositories = (database: SqliteDatabase) => {
           .all(userId, lessonId) as SubmissionRow[]
       ).map(mapSubmission);
     },
+    listLessonIds(userId: string): string[] {
+      return (
+        database
+          .prepare(
+            'SELECT DISTINCT lesson_id FROM submissions WHERE user_id = ? ORDER BY lesson_id',
+          )
+          .all(userId) as { lesson_id: string }[]
+      ).map((row) => row.lesson_id);
+    },
     update(id: string, input: Pick<SubmissionInput, 'content'>): Submission {
       if (database.prepare('SELECT 1 FROM scores WHERE submission_id = ?').get(id)) {
         throw new Error('A scored submission is immutable; create a new submission to resubmit.');
