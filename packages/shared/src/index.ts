@@ -4,6 +4,7 @@ export * from './common.js';
 export * from './ipc.js';
 export * from './lesson.js';
 export * from './lesson-content.js';
+export * from './lesson-rubric.js';
 export * from './lesson-state.js';
 export * from './learning-records.js';
 export * from './score.js';
