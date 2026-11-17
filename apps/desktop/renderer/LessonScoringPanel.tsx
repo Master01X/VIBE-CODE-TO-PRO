@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import {
+  IPC_SCHEMA_VERSION,
+  PASS_MARK,
+  buildLessonRubric,
+  type LessonScoreSummary,
+  type MarkdownLessonContent,
+  type ScorerSubmitResponse,
+} from '@learn-to-vibe-code/shared';
+import { ScorerResult } from './ScorerScreen.js';
+import { SCORER_ERROR_MESSAGE } from './scorer-test.js';
+
+type ScoreState =
+  | { readonly status: 'idle' | 'submitting' | 'error' }
+  | { readonly status: 'response'; readonly response: ScorerSubmitResponse };
+
+const loadSummary = async (lessonId: string): Promise<LessonScoreSummary | null> => {
+  const { payload } = await window.learnToVibeCode.getLessonScore({
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: { lessonId },
+  });
+  return payload.summary;
+};
+
+export const LessonScoringPanel = ({
+  lesson,
+  submission,
+  hintCount,
+  completedSections,
+  totalSections,
+}: {
+  readonly lesson: MarkdownLessonContent;
+  readonly submission: string;
+  readonly hintCount: number;
+  readonly completedSections: number;
+  readonly totalSections: number;
+}) => {
+  const [state, setState] = useState<ScoreState>({ status: 'idle' });
+  const [summary, setSummary] = useState<LessonScoreSummary | null>(null);
+  const rubric = buildLessonRubric(lesson);
+  const busy = state.status === 'submitting';
+  const hasSubmission = submission.trim().length > 0;
+
+  useEffect(() => {
+    let active = true;
+    setSummary(null);
+    setState({ status: 'idle' });
+
+    loadSummary(lesson.id)
+      .then((loaded) => {
+        if (active) setSummary(loaded);
+      })
+      .catch(() => {
+        if (active) setSummary(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [lesson.id]);
+
+  const scoreSubmission = async (): Promise<void> => {
+    if (busy || !hasSubmission) return;
+
+    setState({ status: 'submitting' });
+    try {
+      const { payload } = await window.learnToVibeCode.submitForScore({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {
+          requestId: crypto.randomUUID(),
+          lessonId: lesson.id,
+          submission,
+          rubric,
+          evidence: {
+            hintCount,
+            timeSpentSeconds: 0,
+            toolChecks: [
+              {
+                id: 'sections-complete',
+                description: `Completed ${completedSections} of ${totalSections} lesson steps.`,
+                status: completedSections >= totalSections ? 'pass' : 'warning',
+              },
+            ],
+          },
+        },
+      });
+      setState({ status: 'response', response: payload });
+      setSummary(await loadSummary(lesson.id));
+    } catch {
+      setState({ status: 'error' });
+    }
+  };
+
+  return (
+    <section className="lesson-score-panel" aria-label="Lesson scoring">
+      <div className="lesson-score-heading">
+        <h3>Submit your practice for scoring</h3>
+        {summary && summary.bestScore !== null && (
+          <span className={`tag ${summary.passed ? 'ok' : 'ac'}`}>
+            {summary.passed ? 'Passed' : 'Needs revision'}
+          </span>
+        )}
+      </div>
+
+      {summary && summary.bestScore !== null ? (
+        <p className="mu sm lesson-score-summary">
+          Best score {summary.bestScore} / 100 · {summary.attempts}{' '}
+          {summary.attempts === 1 ? 'attempt' : 'attempts'} · Pass mark {PASS_MARK}
+        </p>
+      ) : (
+        <p className="mu sm lesson-score-summary">
+          Not scored yet. Pass mark {PASS_MARK}. You can resubmit as many times as you like.
+        </p>
+      )}
+
+      <p className="mu sm">
+        Your practice notes are the submission. Only the notes, the rubric below, and lesson
+        progress are sent to the Scorer.
+      </p>
+
+      <details className="lesson-score-rubric">
+        <summary>How this is scored</summary>
+        <ul>
+          {rubric.dimensions.map((dimension) => (
+            <li key={dimension.id}>
+              <strong>
+                {dimension.name} ({dimension.weight}%)
+              </strong>
+              : {dimension.description}
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <button
+        type="button"
+        className="bt pr"
+        disabled={busy || !hasSubmission}
+        onClick={() => void scoreSubmission()}
+      >
+        {busy ? 'Scoring…' : 'Submit for scoring'}
+      </button>
+      {!hasSubmission && <p className="mu sm">Write your practice notes first.</p>}
+
+      {state.status === 'error' && (
+        <p className="scorer-error" role="alert" aria-live="polite">
+          {SCORER_ERROR_MESSAGE}
+        </p>
+      )}
+      {state.status === 'response' && <ScorerResult response={state.response} rubric={rubric} />}
+    </section>
+  );
+};

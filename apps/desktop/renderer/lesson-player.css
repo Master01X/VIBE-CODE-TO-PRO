@@ -192,6 +192,38 @@
   margin: 10px 0 0;
   font-size: 12px;
 }
+.lesson-score-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln);
+}
+.lesson-score-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lesson-score-heading h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.lesson-score-summary {
+  margin: 0;
+}
+.lesson-score-rubric {
+  color: var(--mu);
+  font-size: 12px;
+}
+.lesson-score-rubric summary {
+  cursor: pointer;
+}
+.lesson-score-rubric ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
 .lesson-brief-content p,
 .lesson-brief-content ul {
   margin: 0;

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
+import type { PublicRubric, ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
 import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
 import { ScorerResult } from './ScorerScreen.js';
 import {
@@ -96,6 +96,41 @@ describe('Scorer test submit surface', () => {
       if (sampleId === 'injection') expect(markup).not.toContain('<strong>100</strong>');
     },
   );
+
+  it('uses the supplied lesson rubric for dimension labels', () => {
+    const rubric: PublicRubric = {
+      id: 'week-1-day-1-rubric',
+      passMark: 70,
+      dimensions: [
+        { id: 'brief', name: 'Follows the brief', description: 'Answers the task.', weight: 30 },
+        { id: 'specificity', name: 'Specificity', description: 'Concrete detail.', weight: 25 },
+        { id: 'accuracy', name: 'Accuracy', description: 'Correct content.', weight: 25 },
+        { id: 'reflection', name: 'Reflection', description: 'States a next step.', weight: 20 },
+      ],
+    };
+    const response: ScorerSubmitResponse = {
+      status: 'scored',
+      requestId,
+      score: {
+        overallScore: 80,
+        dimensions: rubric.dimensions.map((dimension) => ({
+          dimensionId: dimension.id,
+          score: 80,
+          evidence: 'path.join',
+        })),
+        strengths: ['Uses path.join correctly.'],
+        gaps: ['Add a failing-input test.'],
+        nextAction: 'Add one failing-input test.',
+        verdict: 'pass',
+      },
+    };
+
+    const markup = renderToStaticMarkup(<ScorerResult response={response} rubric={rubric} />);
+
+    expect(markup).toContain('Follows the brief');
+    expect(markup).toContain('Reflection');
+    expect(markup).not.toContain('Correctness');
+  });
 
   it('shows a fixed failure state when IPC rejects an invalid response', async () => {
     const submitForScore = vi.fn<ScorerTestApi['submitForScore']>(() =>

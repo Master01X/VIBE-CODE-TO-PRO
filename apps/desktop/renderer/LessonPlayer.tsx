@@ -6,6 +6,7 @@ import type {
   MarkdownLessonSection,
 } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
+import { LessonScoringPanel } from './LessonScoringPanel.js';
 import {
   lessonSteps,
   moveLessonStep,
@@ -143,10 +144,16 @@ const PracticeTabContent = ({
   lesson,
   state,
   onChange,
+  hintCount,
+  completedSections,
+  totalSections,
 }: {
   lesson: MarkdownLessonContent;
   state: LessonPlayerState;
   onChange: (state: LessonPlayerState) => void;
+  hintCount: number;
+  completedSections: number;
+  totalSections: number;
 }) => {
   const sections = sectionContent(lesson, 'practice');
   return (
@@ -170,6 +177,13 @@ const PracticeTabContent = ({
           onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
         />
       </label>
+      <LessonScoringPanel
+        lesson={lesson}
+        submission={state.practiceDraft ?? ''}
+        hintCount={hintCount}
+        completedSections={completedSections}
+        totalSections={totalSections}
+      />
     </div>
   );
 };
@@ -348,6 +362,10 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
   }
 
   const activeTab: LessonTab = state.activeTab;
+  const steps = lessonSteps(lesson);
+  const completedSections = steps.filter((step) =>
+    state.completedSectionIds.includes(step.id),
+  ).length;
 
   return (
     <div className="lesson-player">
@@ -399,6 +417,9 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
               lesson={lesson}
               state={state}
               onChange={workspace.updatePlayerState}
+              hintCount={hintVisible && lesson.hint ? 1 : 0}
+              completedSections={completedSections}
+              totalSections={steps.length}
             />
           )}
           {tab === 'quiz' && (

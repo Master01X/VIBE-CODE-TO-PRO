@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
+import type { PublicRubric, ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
 import {
   createScorerTestRequest,
   SCORER_ERROR_MESSAGE,
@@ -14,7 +14,13 @@ type ScreenState =
   | { readonly status: 'idle' | 'submitting' | 'error' }
   | { readonly status: 'response'; readonly response: ScorerSubmitResponse };
 
-export const ScorerResult = ({ response }: { readonly response: ScorerSubmitResponse }) => {
+export const ScorerResult = ({
+  response,
+  rubric = SCORER_TEST_RUBRIC,
+}: {
+  readonly response: ScorerSubmitResponse;
+  readonly rubric?: PublicRubric;
+}) => {
   if (response.status === 'pending') {
     return (
       <p className="scorer-feedback mu" role="status" aria-live="polite">
@@ -41,7 +47,7 @@ export const ScorerResult = ({ response }: { readonly response: ScorerSubmitResp
 
       <ul className="scorer-dimensions">
         {score.dimensions.map((dimension) => {
-          const rubricDimension = SCORER_TEST_RUBRIC.dimensions.find(
+          const rubricDimension = rubric.dimensions.find(
             (entry) => entry.id === dimension.dimensionId,
           );
           return (
