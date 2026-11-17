@@ -1,6 +1,9 @@
 import {
+  AI_MODEL_OPTIONS,
   IPC_SCHEMA_VERSION,
+  type AiRole,
   type AiSettings,
+  type IpcResponse,
   type PreloadApi,
   type RoleUsageLimits,
   type SettingsUpdateRequest,
@@ -10,15 +13,35 @@ import type { KeySettingsApi } from './key-settings.js';
 
 export type SettingsPreferencesApi = Pick<
   PreloadApi,
-  'getSettings' | 'updateSettings' | 'getUsage'
+  'getSettings' | 'updateSettings' | 'getUsage' | 'listModels'
 >;
 export type SettingsBackupApi = Pick<PreloadApi, 'exportBackup' | 'importBackup'>;
-export type SettingsScreenApi = KeySettingsApi & SettingsPreferencesApi & SettingsBackupApi;
+export type WorkspaceSettingsApi = Pick<
+  PreloadApi,
+  'getWorkspaceFolder' | 'chooseWorkspaceFolder' | 'clearWorkspaceFolder'
+>;
+export type SettingsScreenApi = KeySettingsApi &
+  SettingsPreferencesApi &
+  SettingsBackupApi &
+  WorkspaceSettingsApi;
 
 export interface SettingsPreferencesData {
   readonly settings: AiSettings;
   readonly usage: UsageMeter;
 }
+
+export type ModelCatalog = IpcResponse<'models:list'>['payload'];
+
+export const availableModelOptions = (
+  role: AiRole,
+  catalog: {
+    readonly status: ModelCatalog['status'] | 'loading' | 'error';
+    readonly modelIds: readonly string[];
+  },
+): readonly { readonly id: string; readonly label: string }[] =>
+  catalog.status === 'available' && catalog.modelIds.length > 0
+    ? catalog.modelIds.map((id) => ({ id, label: id }))
+    : AI_MODEL_OPTIONS[role];
 
 export interface UsageLimitDraft {
   readonly dailyRequestCap: string;
@@ -97,6 +120,17 @@ export const loadSettingsPreferences = async (
     api.getUsage({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} }),
   ]);
   return { settings: settingsResponse.payload, usage: usageResponse.payload };
+};
+
+export const loadModelCatalog = async (
+  api: SettingsPreferencesApi,
+  role: AiRole,
+): Promise<ModelCatalog> => {
+  const response = await api.listModels({
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: { role },
+  });
+  return response.payload;
 };
 
 export const updateSettingsPreferences = async (

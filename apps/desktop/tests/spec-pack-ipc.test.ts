@@ -27,13 +27,18 @@ const initialContent: SpecPackContent = {
 };
 
 const createHarness = (options?: {
-  chooseSavePath?: () => Promise<string | undefined>;
+  chooseSavePath?: (
+    suggestedName: string,
+    format: 'markdown' | 'pdf',
+  ) => Promise<string | undefined>;
   writeText?: (filePath: string, text: string) => Promise<void>;
+  writePdf?: (filePath: string, markdown: string) => Promise<void>;
 }) => {
   const database = createInMemoryDatabase();
   const files = {
     chooseSavePath: vi.fn(options?.chooseSavePath ?? (async () => 'C:\\private\\Focus Garden.md')),
     writeText: vi.fn(options?.writeText ?? (async () => undefined)),
+    writePdf: vi.fn(options?.writePdf ?? (async () => undefined)),
   };
   const handlers = createSpecPackIpcHandlers({
     repositories: database.repositories,
@@ -77,7 +82,7 @@ describe('Spec Pack IPC handlers', () => {
 
     const exported = await harness.handlers.export(authorizedEvent, requestWithContent);
     expect(exported.payload.status).toBe('exported');
-    expect(harness.files.chooseSavePath).toHaveBeenCalledWith('Focus Garden.md');
+    expect(harness.files.chooseSavePath).toHaveBeenCalledWith('Focus Garden.md', 'markdown');
     expect(harness.files.writeText).toHaveBeenCalledWith(
       'C:\\private\\Focus Garden.md',
       expect.stringContaining('# Spec Pack: Focus Garden'),
@@ -89,6 +94,26 @@ describe('Spec Pack IPC handlers', () => {
       (await harness.handlers.export(authorizedEvent, requestWithContent)).payload.status,
     ).toBe('cancelled');
     expect(harness.files.writeText).toHaveBeenCalledOnce();
+  });
+
+  it('exports a PDF through the PDF writer and selected path', async () => {
+    const harness = createHarness({
+      chooseSavePath: async () => 'C:\\private\\Focus Garden.pdf',
+    });
+    database = harness.database;
+
+    const exported = await harness.handlers.export(authorizedEvent, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { content: initialContent, format: 'pdf' },
+    });
+
+    expect(exported.payload.status).toBe('exported');
+    expect(harness.files.chooseSavePath).toHaveBeenCalledWith('Focus Garden.pdf', 'pdf');
+    expect(harness.files.writePdf).toHaveBeenCalledWith(
+      'C:\\private\\Focus Garden.pdf',
+      expect.stringContaining('# Spec Pack: Focus Garden'),
+    );
+    expect(harness.files.writeText).not.toHaveBeenCalled();
   });
 
   it('rejects untrusted renderers before saving or opening an export dialog', async () => {

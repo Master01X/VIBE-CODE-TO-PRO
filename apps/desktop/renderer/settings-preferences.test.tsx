@@ -9,7 +9,9 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { getUsageProgressPercent, SettingsRolePreferences } from './SettingsPreferences.js';
 import {
+  availableModelOptions,
   loadSettingsPreferences,
+  loadModelCatalog,
   parseUsageLimitDraft,
   saveSettingsPreferences,
   stepNumberInputValue,
@@ -61,6 +63,14 @@ const createApi = () =>
     getSettings: vi.fn(async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: settings })),
     updateSettings: vi.fn(async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: settings })),
     getUsage: vi.fn(async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: usage })),
+    listModels: vi.fn(async ({ payload }) => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        role: payload.role,
+        status: 'available' as const,
+        modelIds: ['nvidia/live-model'],
+      },
+    })),
   }) satisfies SettingsPreferencesApi;
 
 describe('settings preferences', () => {
@@ -148,6 +158,33 @@ describe('settings preferences', () => {
     expect(api.getUsage).toHaveBeenCalledExactlyOnceWith({
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: {},
+    });
+  });
+
+  it('loads the selected role model catalog from the NVIDIA IPC route', async () => {
+    const api = createApi();
+
+    await expect(loadModelCatalog(api, 'scorer')).resolves.toEqual({
+      role: 'scorer',
+      status: 'available',
+      modelIds: ['nvidia/live-model'],
+    });
+    expect(api.listModels).toHaveBeenCalledExactlyOnceWith({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { role: 'scorer' },
+    });
+  });
+
+  it('uses NVIDIA model IDs for suggestions and defaults only when the catalog is unavailable', () => {
+    expect(
+      availableModelOptions('tutor', {
+        status: 'available',
+        modelIds: ['nvidia/current-model'],
+      }),
+    ).toEqual([{ id: 'nvidia/current-model', label: 'nvidia/current-model' }]);
+    expect(availableModelOptions('tutor', { status: 'missing_key', modelIds: [] })).toContainEqual({
+      id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      label: 'NVIDIA Nemotron 3.5 Super VL 120B A12B',
     });
   });
 

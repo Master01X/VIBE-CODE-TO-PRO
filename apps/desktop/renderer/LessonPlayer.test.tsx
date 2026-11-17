@@ -66,8 +66,10 @@ const createWorkspace = (overrides: Partial<LessonWorkspaceModel> = {}): LessonW
   saveError: null,
   updatedAt: null,
   checkpointCount: 0,
+  checkpoints: [],
   checkpointError: null,
   lessonProgress: [],
+  lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
   selectLesson: vi.fn().mockResolvedValue(true),
@@ -75,6 +77,7 @@ const createWorkspace = (overrides: Partial<LessonWorkspaceModel> = {}): LessonW
   updatePlayerState: vi.fn(),
   saveNow: vi.fn().mockResolvedValue(true),
   createCheckpoint: vi.fn().mockResolvedValue(true),
+  restoreCheckpoint: vi.fn().mockResolvedValue(true),
   ...overrides,
 });
 

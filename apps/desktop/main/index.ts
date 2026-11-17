@@ -22,6 +22,9 @@ import { createBackupIpcHandlers } from './backup-ipc.js';
 import { writeBackupAtomically } from './backup-files.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
+import { createModelCatalogIpcHandlers } from './model-catalog-ipc.js';
+import { createWorkspaceSettingsIpcHandlers } from './workspace-settings-ipc.js';
+import { WorkspaceSettingsStore } from './workspace-settings.js';
 import { createLessonIpcHandlers } from './lesson-ipc.js';
 import { createLessonRecords } from './lesson-records.js';
 import { createLessonScoreIpcHandlers } from './lesson-score-ipc.js';
@@ -32,6 +35,9 @@ import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
 const rendererPath = join(currentDirectory, '..', '..', 'renderer', 'dist', 'index.html');
+const appIconPath = join(currentDirectory, '..', '..', 'installer-assets', 'vibely.ico');
+
+app.setPath('userData', join(app.getPath('appData'), '@learn-to-vibe-code', 'desktop'));
 
 let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
@@ -63,9 +69,17 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
   });
 
   const createWindow = (): void => {
-    mainWindow = new BrowserWindow(createSecureWindowOptions(preloadPath));
-    denyUntrustedNavigation(mainWindow.webContents);
-    void mainWindow.loadFile(rendererPath);
+    mainWindow = new BrowserWindow({
+      ...createSecureWindowOptions(preloadPath),
+      icon: appIconPath,
+    });
+    const window = mainWindow;
+    denyUntrustedNavigation(window.webContents);
+    window.once('ready-to-show', () => {
+      window.maximize();
+      window.show();
+    });
+    void window.loadFile(rendererPath);
   };
 
   void app.whenReady().then(async () => {
@@ -94,6 +108,12 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     ipcMain.handle('lesson-checkpoint:create', (event, request: unknown) =>
       lessonStateHandlers.createCheckpoint(event, request),
     );
+    ipcMain.handle('lesson-checkpoints:list', (event, request: unknown) =>
+      lessonStateHandlers.listCheckpoints(event, request),
+    );
+    ipcMain.handle('lesson-checkpoint:restore', (event, request: unknown) =>
+      lessonStateHandlers.restoreCheckpoint(event, request),
+    );
 
     database = openUserDatabase(app.getPath('userData'));
     const lessonRecords = createLessonRecords(database.repositories);
@@ -111,16 +131,50 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       repositories: database.repositories,
       expectedRendererUrl,
       files: {
-        chooseSavePath: async (suggestedName) => {
+        chooseSavePath: async (suggestedName, format) => {
           if (!mainWindow) throw new Error('Spec Pack export dialog is unavailable.');
+          const extension = format === 'pdf' ? 'pdf' : 'md';
           const result = await dialog.showSaveDialog(mainWindow, {
             title: 'Export Spec Pack',
             defaultPath: suggestedName,
-            filters: [{ name: 'Markdown', extensions: ['md'] }],
+            filters: [{ name: format === 'pdf' ? 'PDF' : 'Markdown', extensions: [extension] }],
           });
           return result.canceled ? undefined : result.filePath;
         },
         writeText: async (filePath, text) => writeFile(filePath, text, 'utf8'),
+        writePdf: async (filePath, markdown) => {
+          const escapeHtml = (value: string): string =>
+            value.replace(/[&<>"']/g, (character) => {
+              const entities: Record<string, string> = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+              };
+              return entities[character] ?? character;
+            });
+          const pdfWindow = new BrowserWindow({
+            show: false,
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true,
+            },
+          });
+          try {
+            const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+              @page { size: A4; margin: 18mm; }
+              body { color: #172033; font: 10pt/1.5 Arial, sans-serif; }
+              pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+            </style></head><body><pre>${escapeHtml(markdown)}</pre></body></html>`;
+            await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+            const pdf = await pdfWindow.webContents.printToPDF({ printBackground: true });
+            await writeFile(filePath, pdf);
+          } finally {
+            if (!pdfWindow.isDestroyed()) pdfWindow.destroy();
+          }
+        },
       },
     });
     ipcMain.handle('spec-pack:get', (event, request: unknown) =>
@@ -146,6 +200,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       directory: userDataDirectory,
       now: () => Date.now(),
     });
+    const workspaceSettings = new WorkspaceSettingsStore(userDataDirectory);
     const service = createNvidiaAiService({
       vault,
       state,
@@ -159,6 +214,24 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       vault,
       expectedRendererUrl,
       testConnection: (input) => service.testKey(input),
+    });
+    const modelCatalogHandlers = createModelCatalogIpcHandlers({
+      vault,
+      fetch: globalThis.fetch.bind(globalThis),
+      expectedRendererUrl,
+      timeoutMs: 10_000,
+    });
+    const workspaceSettingsHandlers = createWorkspaceSettingsIpcHandlers({
+      store: workspaceSettings,
+      expectedRendererUrl,
+      chooseFolder: async () => {
+        if (!mainWindow) throw new Error('Workspace folder dialog is unavailable.');
+        const result = await dialog.showOpenDialog(mainWindow, {
+          title: 'Choose workspace folder',
+          properties: ['openDirectory'],
+        });
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
     });
     const aiHandlers = createAiIpcHandlers({
       service,
@@ -181,7 +254,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
           if (!mainWindow) throw new Error('Backup dialog is unavailable.');
           const result = await dialog.showSaveDialog(mainWindow, {
             title: 'Export backup',
-            filters: [{ name: 'Learn to Vibe Code backup', extensions: ['json'] }],
+            filters: [{ name: 'Vibely backup', extensions: ['json'] }],
           });
           return result.canceled ? undefined : result.filePath;
         },
@@ -190,7 +263,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
           const result = await dialog.showOpenDialog(mainWindow, {
             title: 'Import backup',
             properties: ['openFile'],
-            filters: [{ name: 'Learn to Vibe Code backup', extensions: ['json'] }],
+            filters: [{ name: 'Vibely backup', extensions: ['json'] }],
           });
           return result.canceled ? undefined : result.filePaths[0];
         },
@@ -228,6 +301,18 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     );
     ipcMain.handle('settings:update', (event, request: unknown) =>
       aiHandlers.settingsUpdate(event, request),
+    );
+    ipcMain.handle('models:list', (event, request: unknown) =>
+      modelCatalogHandlers.list(event, request),
+    );
+    ipcMain.handle('workspace:get-folder', (event, request: unknown) =>
+      workspaceSettingsHandlers.getFolder(event, request),
+    );
+    ipcMain.handle('workspace:choose-folder', (event, request: unknown) =>
+      workspaceSettingsHandlers.chooseFolder(event, request),
+    );
+    ipcMain.handle('workspace:clear-folder', (event, request: unknown) =>
+      workspaceSettingsHandlers.clearFolder(event, request),
     );
     ipcMain.handle('settings:export', (event, request: unknown) =>
       backupHandlers.exportBackup(event, request),

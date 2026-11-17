@@ -21,8 +21,12 @@ export interface SpecPackIpcDependencies {
   readonly repositories: Pick<Repositories, 'users' | 'courses' | 'specPacks'>;
   readonly expectedRendererUrl: string;
   readonly files: {
-    chooseSavePath: (suggestedName: string) => Promise<string | undefined>;
+    chooseSavePath: (
+      suggestedName: string,
+      format: 'markdown' | 'pdf',
+    ) => Promise<string | undefined>;
     writeText: (filePath: string, text: string) => Promise<void>;
+    writePdf: (filePath: string, markdown: string) => Promise<void>;
   };
 }
 
@@ -38,7 +42,7 @@ const toJsonValue = (content: SpecPackContent): JsonValue => {
   };
 };
 
-const safeFileName = (projectName: string): string => {
+const safeFileName = (projectName: string, format: 'markdown' | 'pdf'): string => {
   const name = [...projectName.trim()]
     .map((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
@@ -48,7 +52,7 @@ const safeFileName = (projectName: string): string => {
     .replace(/\s+/g, ' ')
     .replace(/[. ]+$/g, '')
     .slice(0, 80);
-  return `${name || 'Spec Pack'}.md`;
+  return `${name || 'Spec Pack'}.${format === 'pdf' ? 'pdf' : 'md'}`;
 };
 
 export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies) => {
@@ -113,8 +117,10 @@ export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies)
     ): Promise<IpcResponse<'spec-pack:export'>> {
       assertAuthorized(event);
       const parsedRequest = validateIpcRequest('spec-pack:export', request);
+      const { content, format } = parsedRequest.payload;
       const filePath = await dependencies.files.chooseSavePath(
-        safeFileName(parsedRequest.payload.content.projectName),
+        safeFileName(content.projectName, format),
+        format,
       );
       if (!filePath) {
         return validateIpcResponse('spec-pack:export', parsedRequest, {
@@ -123,10 +129,9 @@ export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies)
         });
       }
 
-      await dependencies.files.writeText(
-        filePath,
-        compileSpecPackMarkdown(parsedRequest.payload.content),
-      );
+      const markdown = compileSpecPackMarkdown(content);
+      if (format === 'pdf') await dependencies.files.writePdf(filePath, markdown);
+      else await dependencies.files.writeText(filePath, markdown);
       return validateIpcResponse('spec-pack:export', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { status: 'exported' },

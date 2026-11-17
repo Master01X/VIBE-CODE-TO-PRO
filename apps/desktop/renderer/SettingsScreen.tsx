@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react';
+import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
 import type { AiRole, UsageMeter } from '@learn-to-vibe-code/shared';
 import {
   initialKeyRoleState,
@@ -48,6 +49,7 @@ const RoleKeySettings = ({
   tone,
   usage,
   onStatusChange,
+  onKeyChanged,
 }: {
   readonly api: KeySettingsApi;
   readonly role: AiRole;
@@ -55,6 +57,7 @@ const RoleKeySettings = ({
   readonly tone: 'tu' | 'ac';
   readonly usage: UsageMeter | null;
   readonly onStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
+  readonly onKeyChanged: () => void;
 }) => {
   const [state, dispatch] = useReducer(keyRoleReducer, initialKeyRoleState);
   const busy = isKeyOperationBusy(state.status);
@@ -79,6 +82,7 @@ const RoleKeySettings = ({
     try {
       const maskedKey = await saveRoleKey(api, role, state.draft);
       dispatch({ type: 'save-succeeded', maskedKey });
+      onKeyChanged();
     } catch {
       dispatch({ type: 'save-failed' });
     }
@@ -103,6 +107,7 @@ const RoleKeySettings = ({
     try {
       await removeRoleKey(api, role);
       dispatch({ type: 'remove-succeeded' });
+      onKeyChanged();
     } catch {
       dispatch({ type: 'remove-failed' });
     }
@@ -251,7 +256,6 @@ const sections = [
 
 type SettingsSectionId = (typeof sections)[number][0];
 
-
 export const SettingsScreen = ({
   api,
   onKeyStatusChange,
@@ -265,6 +269,75 @@ export const SettingsScreen = ({
   const [usage, setUsage] = useState<UsageMeter | null>(null);
   const appearance = useAppearanceSettings();
   const panelsRef = useRef<HTMLElement>(null);
+  const [modelRefreshRevision, setModelRefreshRevision] = useState(0);
+  const [workspaceFolderPath, setWorkspaceFolderPath] = useState<string | null>(null);
+  const [workspaceFolderStatus, setWorkspaceFolderStatus] = useState<'loading' | 'ready' | 'error'>(
+    'loading',
+  );
+  const [workspaceFolderBusy, setWorkspaceFolderBusy] = useState(false);
+  const [workspaceFolderError, setWorkspaceFolderError] = useState<string | null>(null);
+  const [workspaceFolderLoadAttempt, setWorkspaceFolderLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    if (activeSection !== 'settings-workspace') return;
+
+    let active = true;
+    setWorkspaceFolderStatus('loading');
+    setWorkspaceFolderError(null);
+    void api
+      .getWorkspaceFolder({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} })
+      .then(({ payload }) => {
+        if (!active) return;
+        setWorkspaceFolderPath(payload.folderPath);
+        setWorkspaceFolderStatus('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setWorkspaceFolderStatus('error');
+        setWorkspaceFolderError('The workspace folder could not be loaded. Try again.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeSection, api, workspaceFolderLoadAttempt]);
+
+  const chooseWorkspaceFolder = async (): Promise<void> => {
+    if (workspaceFolderBusy) return;
+    setWorkspaceFolderBusy(true);
+    setWorkspaceFolderError(null);
+    try {
+      const { payload } = await api.chooseWorkspaceFolder({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {},
+      });
+      if (payload.status === 'selected') {
+        setWorkspaceFolderPath(payload.folderPath);
+        setWorkspaceFolderStatus('ready');
+      }
+    } catch {
+      setWorkspaceFolderError('The workspace folder could not be selected. Try again.');
+    } finally {
+      setWorkspaceFolderBusy(false);
+    }
+  };
+
+  const clearWorkspaceFolder = async (): Promise<void> => {
+    if (workspaceFolderBusy) return;
+    setWorkspaceFolderBusy(true);
+    setWorkspaceFolderError(null);
+    try {
+      const { payload } = await api.clearWorkspaceFolder({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {},
+      });
+      setWorkspaceFolderPath(payload.folderPath);
+    } catch {
+      setWorkspaceFolderError('The workspace folder could not be cleared. Try again.');
+    } finally {
+      setWorkspaceFolderBusy(false);
+    }
+  };
 
   return (
     <div className="bd">
@@ -304,10 +377,16 @@ export const SettingsScreen = ({
                   {...entry}
                   usage={usage}
                   onStatusChange={onKeyStatusChange}
+                  onKeyChanged={() => setModelRefreshRevision((revision) => revision + 1)}
                 />
               ))}
             </div>
-            <SettingsPreferences api={api} activeSection="settings-keys" onUsageLoaded={setUsage} />
+            <SettingsPreferences
+              api={api}
+              activeSection="settings-keys"
+              onUsageLoaded={setUsage}
+              modelRefreshRevision={modelRefreshRevision}
+            />
           </div>
         )}
         {activeSection === 'settings-usage' && (
@@ -318,10 +397,65 @@ export const SettingsScreen = ({
             <div className="g2">
               <section className="pn">
                 <div className="ph">
-                  <span>Workspace</span>
-                  <span className="tag lock">Coming later</span>
+                  <span>Workspace folder</span>
+                  <span className="tag ok">Local only</span>
                 </div>
                 <div className="pb">
+                  <p className="mu sm">
+                    Choose where future project-file lessons should work. Current lessons and tools
+                    do not read or write files in this folder yet.
+                  </p>
+                  {workspaceFolderStatus === 'loading' ? (
+                    <p className="mu sm" role="status">
+                      Loading workspace folder…
+                    </p>
+                  ) : workspaceFolderStatus === 'error' ? (
+                    <button
+                      type="button"
+                      className="bt"
+                      disabled={workspaceFolderBusy}
+                      onClick={() => setWorkspaceFolderLoadAttempt((attempt) => attempt + 1)}
+                    >
+                      Retry
+                    </button>
+                  ) : workspaceFolderPath === null ? (
+                    <p className="mu sm" role="status">
+                      No folder selected.
+                    </p>
+                  ) : (
+                    <p className="sm workspace-folder-path" aria-label="Selected workspace folder">
+                      {workspaceFolderPath}
+                    </p>
+                  )}
+                  {workspaceFolderError !== null && (
+                    <p className="er sm" role="alert">
+                      {workspaceFolderError}
+                    </p>
+                  )}
+                  <div className="r wr">
+                    <button
+                      type="button"
+                      className="bt pr"
+                      disabled={
+                        workspaceFolderBusy ||
+                        workspaceFolderStatus === 'loading' ||
+                        workspaceFolderStatus === 'error'
+                      }
+                      onClick={() => void chooseWorkspaceFolder()}
+                    >
+                      {workspaceFolderPath === null ? 'Choose folder' : 'Change folder'}
+                    </button>
+                    {workspaceFolderPath !== null && (
+                      <button
+                        type="button"
+                        className="bt"
+                        disabled={workspaceFolderBusy || workspaceFolderStatus !== 'ready'}
+                        onClick={() => void clearWorkspaceFolder()}
+                      >
+                        Clear folder
+                      </button>
+                    )}
+                  </div>
                 </div>
               </section>
             </div>
@@ -460,4 +594,3 @@ export const SettingsScreen = ({
     </div>
   );
 };
-

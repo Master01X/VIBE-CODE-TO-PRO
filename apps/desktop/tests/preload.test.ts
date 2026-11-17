@@ -40,6 +40,8 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'chooseWorkspaceFolder',
+      'clearWorkspaceFolder',
       'createLessonCheckpoint',
       'exportBackup',
       'exportSpecPack',
@@ -50,11 +52,15 @@ describe('preload API boundary', () => {
       'getSettings',
       'getSpecPack',
       'getUsage',
+      'getWorkspaceFolder',
       'importBackup',
+      'listLessonCheckpoints',
       'listLessonScores',
       'listLessons',
+      'listModels',
       'onTutorStream',
       'removeKey',
+      'restoreLessonCheckpoint',
       'saveLessonState',
       'saveSpecPack',
       'sendTutorMessage',
@@ -151,6 +157,22 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoint:create', {
       schemaVersion: 4,
       payload: { lessonId: 'week-1-day-1', state },
+    });
+    await api?.listLessonCheckpoints?.({
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoints:list', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.restoreLessonCheckpoint?.({
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', checkpointId: 'checkpoint-1' },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-checkpoint:restore', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', checkpointId: 'checkpoint-1' },
     });
 
     const listener = vi.fn();

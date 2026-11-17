@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { TutorMessage } from '@learn-to-vibe-code/shared';
+import type { MarkdownLessonContent, TutorMessage } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
 import {
   shouldWarnAboutLargeRequest,
@@ -7,6 +7,7 @@ import {
 } from './request-warning-settings.js';
 import {
   createTutorCancelRequest,
+  createTutorLessonContext,
   createTutorTestRequest,
   initialTutorTestState,
   TUTOR_CANCEL_ERROR,
@@ -16,6 +17,7 @@ import {
   type TutorTestApi,
   type TutorTestState,
 } from './tutor-test.js';
+import { clearTutorHistory, readTutorHistory, writeTutorHistory } from './tutor-history.js';
 
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
@@ -68,14 +70,38 @@ const createUserMessage = (requestId: string, content: string): TutorMessage => 
   createdAt: new Date().toISOString(),
 });
 
-export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
-  const [state, dispatch] = useReducer(tutorTestReducer, initialTutorTestState);
+export const TutorPanel = ({
+  api,
+  lesson,
+}: {
+  readonly api: TutorTestApi;
+  readonly lesson: MarkdownLessonContent | null;
+}) => {
+  const [storedHistory] = useState(() =>
+    lesson === null ? { messages: [], error: null } : readTutorHistory(lesson.id),
+  );
+  const [historyError, setHistoryError] = useState<string | null>(storedHistory.error);
+  const [state, dispatch] = useReducer(
+    tutorTestReducer,
+    storedHistory.messages,
+    (messages): TutorTestState => ({
+      ...initialTutorTestState,
+      messages,
+      status: messages.length > 0 ? 'done' : 'idle',
+    }),
+  );
   const [question, setQuestion] = useState('');
   const [requestAwaitingApproval, setRequestAwaitingApproval] = useState<string | null>(null);
   const activeRequestId = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const requestWarning = useLargeRequestWarningSettings();
   const busy = isBusy(state.status);
+
+  useEffect(() => {
+    if (lesson === null || historyError !== null) return;
+    const error = writeTutorHistory(lesson.id, state.messages);
+    if (error) setHistoryError(error);
+  }, [historyError, lesson, state.messages]);
 
   useEffect(
     () =>
@@ -89,6 +115,7 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
   );
 
   const submitMessage = async (content: string, approvedLargeRequest = false): Promise<void> => {
+    if (lesson === null) return;
     if (busy) return;
     if (requestAwaitingApproval !== null && !approvedLargeRequest) return;
     if (!approvedLargeRequest && shouldWarnAboutLargeRequest(content, requestWarning.settings)) {
@@ -131,7 +158,12 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     dispatch({ type: 'start', requestId, message: userMessage });
     try {
       const response = await api.sendTutorMessage(
-        createTutorTestRequest(requestId, parsedMessage.requestMessage, state.messages),
+        createTutorTestRequest(
+          requestId,
+          parsedMessage.requestMessage,
+          state.messages,
+          createTutorLessonContext(lesson),
+        ),
       );
       if (response.payload.requestId !== requestId && activeRequestId.current === requestId) {
         activeRequestId.current = null;
@@ -180,6 +212,17 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
     }
   };
 
+  const clearSavedHistory = (): void => {
+    if (lesson === null) return;
+    const error = clearTutorHistory(lesson.id);
+    if (error) {
+      setHistoryError(error);
+      return;
+    }
+    setHistoryError(null);
+    dispatch({ type: 'reset' });
+  };
+
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (shouldCancelTutorResponseOnEscape(event.key, state.status)) {
       event.preventDefault();
@@ -195,10 +238,19 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
   return (
     <div className="tutor-test-panel">
       <p className="tutor-test-context">
-        Test lesson: <strong>Build a safe file path</strong>
+        {lesson
+          ? `Week ${lesson.week} Day ${lesson.day}: `
+          : 'Select a lesson to start Tutor guidance.'}
+        {lesson && <strong>{lesson.title}</strong>}
       </p>
+      {lesson && (
+        <p className="sm mu">
+          This conversation is saved on this device for this lesson. The latest 100 messages are
+          kept.
+        </p>
+      )}
       <div className="tutor-messages" role="log" aria-label="Tutor conversation">
-        {state.messages.length === 0 && question.length === 0 && (
+        {state.messages.length === 0 && question.length === 0 && lesson !== null && (
           <p className="tutor-empty-prompt">
             Ask the Tutor about this lesson. Press Enter to send; Shift+Enter for a new line. The
             Tutor gives guidance; it does not write your work.
@@ -230,6 +282,14 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
       {state.errorMessage !== null && (
         <p className="tutor-error" role="alert">
           {state.errorMessage}
+        </p>
+      )}
+      {historyError !== null && (
+        <p className="tutor-error" role="alert">
+          {historyError}{' '}
+          <button className="bt sm" type="button" onClick={clearSavedHistory} disabled={busy}>
+            Clear saved Tutor history
+          </button>
         </p>
       )}
       {requestAwaitingApproval !== null && (
@@ -281,6 +341,7 @@ export const TutorPanel = ({ api }: { readonly api: TutorTestApi }) => {
           onKeyDown={handleQuestionKeyDown}
           placeholder="Ask the Tutor or type / for commands"
           readOnly={busy}
+          disabled={lesson === null}
         />
       </form>
     </div>

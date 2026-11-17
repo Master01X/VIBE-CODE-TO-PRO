@@ -10,9 +10,17 @@ import {
   lessonProgressMap,
   type LessonProgressEntry,
 } from './lesson-progress.js';
+import { useUiMemory } from './ui-memory.js';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+export interface LessonCheckpointSummary {
+  id: string;
+  sequence: number;
+  createdAt: string;
+  state: LessonPlayerState;
+}
 
 export interface LessonWorkspaceModel {
   catalog: MarkdownLessonCatalogEntry[];
@@ -26,9 +34,11 @@ export interface LessonWorkspaceModel {
   saveError: string | null;
   updatedAt: string | null;
   checkpointCount: number;
+  checkpoints: LessonCheckpointSummary[];
   checkpointError: string | null;
   /** Course order with lock, pass and best-score state per lesson. */
   lessonProgress: LessonProgressEntry[];
+  lessonProgressStatus: LoadStatus;
   lessonProgressError: string | null;
   refreshLessonProgress: () => void;
   selectLesson: (lessonId: string) => Promise<boolean>;
@@ -36,6 +46,7 @@ export interface LessonWorkspaceModel {
   updatePlayerState: (state: LessonPlayerState) => void;
   saveNow: () => Promise<boolean>;
   createCheckpoint: () => Promise<boolean>;
+  restoreCheckpoint: (checkpointId: string) => Promise<boolean>;
 }
 
 export const lessonHash = (entry: Pick<MarkdownLessonCatalogEntry, 'week' | 'day'>): string =>
@@ -44,6 +55,7 @@ export const lessonHash = (entry: Pick<MarkdownLessonCatalogEntry, 'week' | 'day
 export const resolveLessonFromHash = (
   hash: string,
   catalog: MarkdownLessonCatalogEntry[],
+  fallbackLessonId?: string | null,
 ): MarkdownLessonCatalogEntry | null => {
   const weekOneMatch = /^#day-(\d+)$/.exec(hash);
   const weekMatch = /^#week-(\d+)-day-(\d+)$/.exec(hash);
@@ -55,7 +67,12 @@ export const resolveLessonFromHash = (
     if (match) return match;
   }
 
-  return catalog.find((entry) => entry.week === 1) ?? catalog[0] ?? null;
+  return (
+    catalog.find((entry) => entry.id === fallbackLessonId) ??
+    catalog.find((entry) => entry.week === 1) ??
+    catalog[0] ??
+    null
+  );
 };
 
 const writeLessonHash = (entry: MarkdownLessonCatalogEntry): void => {
@@ -84,6 +101,7 @@ export const createInitialLessonState = (lesson: MarkdownLessonContent): LessonP
 };
 
 export const useLessonWorkspace = (): LessonWorkspaceModel => {
+  const memory = useUiMemory();
   const [catalog, setCatalog] = useState<MarkdownLessonCatalogEntry[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<LoadStatus>('loading');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -97,12 +115,15 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [checkpointCount, setCheckpointCount] = useState(0);
+  const [checkpoints, setCheckpoints] = useState<LessonCheckpointSummary[]>([]);
   const [checkpointError, setCheckpointError] = useState<string | null>(null);
   const [lessonProgress, setLessonProgress] = useState<LessonProgressEntry[]>([]);
+  const [lessonProgressStatus, setLessonProgressStatus] = useState<LoadStatus>('loading');
   const [lessonProgressError, setLessonProgressError] = useState<string | null>(null);
   const [lessonProgressAttempt, setLessonProgressAttempt] = useState(0);
   const stateRef = useRef<LessonPlayerState | null>(null);
   const selectedLessonIdRef = useRef<string | null>(null);
+  const initialLessonIdRef = useRef(memory.memory.lastLessonId);
   const dirtyRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
   const saveInFlightRef = useRef<Promise<boolean> | null>(null);
@@ -153,6 +174,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     async (lessonId: string): Promise<boolean> => {
       const entry = catalog.find((candidate) => candidate.id === lessonId);
       if (!entry) return false;
+      memory.update({ lastLessonId: lessonId });
       if (selectedLessonIdRef.current === lessonId) {
         writeLessonHash(entry);
         if (loadStatus === 'error') {
@@ -175,7 +197,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
       writeLessonHash(entry);
       return true;
     },
-    [catalog, loadStatus, persist],
+    [catalog, loadStatus, memory.update, persist],
   );
 
   useEffect(() => {
@@ -187,7 +209,11 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
         if (!active) return;
         setCatalog(payload.lessons);
         setCatalogStatus('ready');
-        const selected = resolveLessonFromHash(window.location.hash, payload.lessons);
+        const selected = resolveLessonFromHash(
+          window.location.hash,
+          payload.lessons,
+          initialLessonIdRef.current,
+        );
         selectedLessonIdRef.current = selected?.id ?? null;
         setSelectedLessonId(selected?.id ?? null);
         if (selected) writeLessonHash(selected);
@@ -207,23 +233,47 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   }, []);
 
   useEffect(() => {
-    if (catalogStatus !== 'ready' || catalog.length === 0) {
+    if (catalogStatus === 'error') {
       setLessonProgress([]);
+      setLessonProgressStatus('error');
+      return;
+    }
+    if (catalogStatus !== 'ready') {
+      setLessonProgressStatus('loading');
+      return;
+    }
+    if (catalog.length === 0) {
+      setLessonProgress([]);
+      setLessonProgressStatus('ready');
       return;
     }
 
     let active = true;
+    setLessonProgressStatus('loading');
     setLessonProgressError(null);
-    void window.learnToVibeCode
-      .listLessonScores({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} })
-      .then(({ payload }) => {
+    void Promise.all([
+      window.learnToVibeCode.listLessonScores({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} }),
+      window.learnToVibeCode.getSpecPack({ schemaVersion: IPC_SCHEMA_VERSION, payload: {} }),
+    ])
+      .then(([scoreResponse, specPackResponse]) => {
         if (!active) return;
-        setLessonProgress(buildLessonProgress(catalog, lessonProgressMap(payload.summaries)));
+        const passedAt =
+          specPackResponse.payload.pack?.content.toolSessions['spec-pack-review']?.passedAt;
+        const specPackPassed = typeof passedAt === 'string' && passedAt.trim().length > 0;
+        setLessonProgress(
+          buildLessonProgress(
+            catalog,
+            lessonProgressMap(scoreResponse.payload.summaries),
+            specPackPassed,
+          ),
+        );
+        setLessonProgressStatus('ready');
       })
       .catch(() => {
         if (!active) return;
         setLessonProgress([]);
-        setLessonProgressError('Lesson scores could not be loaded.');
+        setLessonProgressStatus('error');
+        setLessonProgressError('Course progress could not be loaded.');
       });
 
     return () => {
@@ -255,6 +305,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     if (selectedLessonId === null) {
       setLesson(null);
       setPlayerState(null);
+      setCheckpoints([]);
       stateRef.current = null;
       setLoadStatus(catalogStatus === 'ready' ? 'ready' : 'loading');
       return;
@@ -270,6 +321,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     dirtyRef.current = false;
     setSaveStatus('idle');
     setSaveError(null);
+    setCheckpoints([]);
     setCheckpointError(null);
 
     void Promise.all([
@@ -281,8 +333,12 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { lessonId: selectedLessonId },
       }),
+      window.learnToVibeCode.listLessonCheckpoints({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { lessonId: selectedLessonId },
+      }),
     ])
-      .then(([lessonResponse, stateResponse]) => {
+      .then(([lessonResponse, stateResponse, checkpointResponse]) => {
         if (!active || selectedLessonIdRef.current !== selectedLessonId) return;
         const loadedLesson = lessonResponse.payload.lesson;
         if (!loadedLesson) throw new Error('The selected lesson is missing from this device.');
@@ -295,6 +351,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
         setPlayerState(loadedState);
         stateRef.current = loadedState;
         setCheckpointCount(stateResponse.payload.checkpointCount);
+        setCheckpoints(checkpointResponse.payload.checkpoints);
         setUpdatedAt(stateResponse.payload.updatedAt);
         setLoadStatus('ready');
       })
@@ -346,21 +403,65 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
 
     if (dirtyRef.current && !(await persist(current))) return false;
     setCheckpointError(null);
+    let payload: { sequence: number; createdAt: string };
     try {
-      const { payload } = await window.learnToVibeCode.createLessonCheckpoint({
+      ({ payload } = await window.learnToVibeCode.createLessonCheckpoint({
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { lessonId: current.activeLessonId, state: current },
-      });
-      setCheckpointCount(payload.sequence);
-      setUpdatedAt(payload.createdAt);
-      return true;
+      }));
     } catch (error) {
       setCheckpointError(
         error instanceof Error ? error.message : 'The checkpoint could not be created.',
       );
       return false;
     }
+
+    setCheckpointCount(payload.sequence);
+    setUpdatedAt(payload.createdAt);
+    try {
+      const { payload: checkpointPayload } = await window.learnToVibeCode.listLessonCheckpoints({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { lessonId: current.activeLessonId },
+      });
+      setCheckpoints(checkpointPayload.checkpoints);
+    } catch (error) {
+      setCheckpointError(
+        error instanceof Error
+          ? `Checkpoint saved, but history could not be refreshed: ${error.message}`
+          : 'Checkpoint saved, but history could not be refreshed.',
+      );
+    }
+    return true;
   }, [persist]);
+
+  const restoreCheckpoint = useCallback(
+    async (checkpointId: string): Promise<boolean> => {
+      const current = stateRef.current;
+      if (!current || current.activeLessonId !== selectedLessonIdRef.current) return false;
+      if (dirtyRef.current && !(await persist(current))) return false;
+
+      setCheckpointError(null);
+      try {
+        const { payload } = await window.learnToVibeCode.restoreLessonCheckpoint({
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload: { lessonId: current.activeLessonId, checkpointId },
+        });
+        stateRef.current = payload.state;
+        dirtyRef.current = false;
+        setPlayerState(payload.state);
+        setUpdatedAt(payload.updatedAt);
+        setSaveStatus('saved');
+        setSaveError(null);
+        return true;
+      } catch (error) {
+        setCheckpointError(
+          error instanceof Error ? error.message : 'The checkpoint could not be restored.',
+        );
+        return false;
+      }
+    },
+    [persist],
+  );
 
   return {
     catalog,
@@ -374,8 +475,10 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     saveError,
     updatedAt,
     checkpointCount,
+    checkpoints,
     checkpointError,
     lessonProgress,
+    lessonProgressStatus,
     lessonProgressError,
     refreshLessonProgress,
     selectLesson,
@@ -383,5 +486,6 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     updatePlayerState,
     saveNow,
     createCheckpoint,
+    restoreCheckpoint,
   };
 };

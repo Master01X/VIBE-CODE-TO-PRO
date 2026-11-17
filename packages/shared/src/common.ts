@@ -18,6 +18,7 @@ export const TutorModeSchema = z.enum([
   'interviewer',
   'builder-under-test',
   'critic',
+  'summarizer',
 ]);
 
 export const SafeAiErrorCodeSchema = z.enum([

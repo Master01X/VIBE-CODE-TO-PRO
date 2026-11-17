@@ -40,6 +40,7 @@ const VersionedRequestSchema = <T extends z.ZodType>(payloadSchema: T) =>
       payload: payloadSchema,
     })
     .strict();
+const RoleRequestSchema = VersionedRequestSchema(z.object({ role: AiRoleSchema }).strict());
 
 export const createIpcEnvelopeSchema = VersionedRequestSchema;
 
@@ -249,6 +250,38 @@ const staticResponse =
 const AppVersionRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SettingsGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SettingsUpdateEnvelopeSchema = VersionedRequestSchema(SettingsUpdateRequestSchema);
+const ModelsListResponseSchema = VersionedRequestSchema(
+  z
+    .object({
+      role: AiRoleSchema,
+      status: z.enum([
+        'available',
+        'missing_key',
+        'invalid_key',
+        'rate_limited',
+        'offline',
+        'provider_error',
+      ]),
+      modelIds: z.array(z.string().min(1).max(128)).max(500),
+    })
+    .strict(),
+);
+const WorkspaceFolderResponseSchema = VersionedRequestSchema(
+  z.object({ folderPath: z.string().min(1).max(4_096).nullable() }).strict(),
+);
+const WorkspaceFolderChooseResponseSchema = VersionedRequestSchema(
+  z
+    .object({
+      status: z.enum(['selected', 'cancelled']),
+      folderPath: z.string().min(1).max(4_096).nullable(),
+    })
+    .strict()
+    .superRefine((result, context) => {
+      if ((result.status === 'selected') !== (result.folderPath !== null)) {
+        context.addIssue({ code: 'custom', message: 'Folder selection status is inconsistent.' });
+      }
+    }),
+);
 const KeySetEnvelopeSchema = VersionedRequestSchema(KeySetRequestSchema);
 const KeyRemoveEnvelopeSchema = VersionedRequestSchema(KeyRemoveRequestSchema);
 const KeyTestEnvelopeSchema = VersionedRequestSchema(KeyTestRequestSchema);
@@ -278,6 +311,25 @@ const LessonStatePayloadSchema = z
   });
 const LessonStateSaveRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
 const LessonCheckpointCreateRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
+const LessonCheckpointListRequestSchema = VersionedRequestSchema(
+  z.object({ lessonId: SlugSchema }).strict(),
+);
+const LessonCheckpointRestoreRequestSchema = VersionedRequestSchema(
+  z
+    .object({
+      lessonId: SlugSchema,
+      checkpointId: z.string().min(1).max(200),
+    })
+    .strict(),
+);
+const LessonCheckpointRecordSchema = z
+  .object({
+    id: z.string().min(1).max(200),
+    sequence: z.number().int().positive(),
+    createdAt: z.iso.datetime(),
+    state: LessonPlayerStateSchema,
+  })
+  .strict();
 const LessonScoreGetRequestSchema = VersionedRequestSchema(
   z.object({ lessonId: SlugSchema }).strict(),
 );
@@ -294,7 +346,14 @@ const SpecPackGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SpecPackSaveRequestSchema = VersionedRequestSchema(
   z.object({ content: SpecPackContentSchema }).strict(),
 );
-const SpecPackExportRequestSchema = SpecPackSaveRequestSchema;
+const SpecPackExportRequestSchema = VersionedRequestSchema(
+  z
+    .object({
+      content: SpecPackContentSchema,
+      format: z.enum(['markdown', 'pdf']).default('markdown'),
+    })
+    .strict(),
+);
 const SpecPackGetResponseSchema = VersionedRequestSchema(
   z.object({ pack: SpecPackRecordSchema.nullable() }).strict(),
 );
@@ -336,6 +395,22 @@ export const IpcContracts = {
   'settings:update': {
     request: SettingsUpdateEnvelopeSchema,
     response: staticResponse(VersionedRequestSchema(AiSettingsSchema)),
+  },
+  'models:list': {
+    request: RoleRequestSchema,
+    response: staticResponse(ModelsListResponseSchema),
+  },
+  'workspace:get-folder': {
+    request: VersionedRequestSchema(EmptyRequestSchema),
+    response: staticResponse(WorkspaceFolderResponseSchema),
+  },
+  'workspace:choose-folder': {
+    request: VersionedRequestSchema(EmptyRequestSchema),
+    response: staticResponse(WorkspaceFolderChooseResponseSchema),
+  },
+  'workspace:clear-folder': {
+    request: VersionedRequestSchema(EmptyRequestSchema),
+    response: staticResponse(WorkspaceFolderResponseSchema),
   },
   'settings:export': {
     request: BackupExportRequestSchema,
@@ -452,6 +527,27 @@ export const IpcContracts = {
       ),
     ),
   },
+  'lesson-checkpoints:list': {
+    request: LessonCheckpointListRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(
+        z.object({ checkpoints: z.array(LessonCheckpointRecordSchema).max(1_000) }).strict(),
+      ),
+    ),
+  },
+  'lesson-checkpoint:restore': {
+    request: LessonCheckpointRestoreRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(
+        z
+          .object({
+            state: LessonPlayerStateSchema,
+            updatedAt: z.iso.datetime(),
+          })
+          .strict(),
+      ),
+    ),
+  },
 } as const;
 
 export const IpcEventSchemas = {
@@ -520,6 +616,16 @@ export interface PreloadApi {
   exportSpecPack(request: IpcRequest<'spec-pack:export'>): Promise<IpcResponse<'spec-pack:export'>>;
   getSettings(request: IpcRequest<'settings:get'>): Promise<IpcResponse<'settings:get'>>;
   updateSettings(request: IpcRequest<'settings:update'>): Promise<IpcResponse<'settings:update'>>;
+  listModels(request: IpcRequest<'models:list'>): Promise<IpcResponse<'models:list'>>;
+  getWorkspaceFolder(
+    request: IpcRequest<'workspace:get-folder'>,
+  ): Promise<IpcResponse<'workspace:get-folder'>>;
+  chooseWorkspaceFolder(
+    request: IpcRequest<'workspace:choose-folder'>,
+  ): Promise<IpcResponse<'workspace:choose-folder'>>;
+  clearWorkspaceFolder(
+    request: IpcRequest<'workspace:clear-folder'>,
+  ): Promise<IpcResponse<'workspace:clear-folder'>>;
   exportBackup(request: IpcRequest<'settings:export'>): Promise<IpcResponse<'settings:export'>>;
   importBackup(request: IpcRequest<'settings:import'>): Promise<IpcResponse<'settings:import'>>;
   setKey(request: IpcRequest<'keys:set'>): Promise<IpcResponse<'keys:set'>>;
@@ -542,6 +648,12 @@ export interface PreloadApi {
   createLessonCheckpoint(
     request: IpcRequest<'lesson-checkpoint:create'>,
   ): Promise<IpcResponse<'lesson-checkpoint:create'>>;
+  listLessonCheckpoints(
+    request: IpcRequest<'lesson-checkpoints:list'>,
+  ): Promise<IpcResponse<'lesson-checkpoints:list'>>;
+  restoreLessonCheckpoint(
+    request: IpcRequest<'lesson-checkpoint:restore'>,
+  ): Promise<IpcResponse<'lesson-checkpoint:restore'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }
 

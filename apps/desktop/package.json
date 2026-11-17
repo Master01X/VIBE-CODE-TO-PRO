@@ -1,5 +1,6 @@
 {
   "name": "@learn-to-vibe-code/desktop",
+  "productName": "Vibely",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -18,14 +19,49 @@
   },
   "devDependencies": {
     "@electron/rebuild": "4.2.1",
+    "electron-builder": "26.18.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "electron": "45.3.0"
   },
   "scripts": {
     "build": "node scripts/copy-lessons.mjs && tsc -p tsconfig.json && node dist/main/validate-lesson-content.js && tsc --noEmit -p tsconfig.renderer.json && vite build --config renderer/vite.config.ts",
+    "pack:win": "electron-builder --win nsis --x64",
     "dev": "electron-rebuild --force --module-dir=. && electron .",
     "rebuild:native": "electron-rebuild --force --module-dir=.",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.renderer.json"
+  },
+  "build": {
+    "appId": "com.master01x.vibely",
+    "productName": "Vibely",
+    "artifactName": "Vibely-Setup-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "installer-assets"
+    },
+    "files": [
+      "dist/**/*",
+      "renderer/dist/**/*",
+      "installer-assets/vibely.ico"
+    ],
+    "win": {
+      "icon": "installer-assets/vibely.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vibely"
+    }
   }
 }

@@ -45,8 +45,10 @@ const workspace: LessonWorkspaceModel = {
   saveError: null,
   updatedAt: null,
   checkpointCount: 0,
+  checkpoints: [],
   checkpointError: null,
   lessonProgress: [],
+  lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
   selectLesson: vi.fn().mockResolvedValue(true),
@@ -54,6 +56,7 @@ const workspace: LessonWorkspaceModel = {
   updatePlayerState: vi.fn(),
   saveNow: vi.fn().mockResolvedValue(true),
   createCheckpoint: vi.fn().mockResolvedValue(true),
+  restoreCheckpoint: vi.fn().mockResolvedValue(true),
 };
 
 describe('LessonBrief', () => {

@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
+import { buildLessonProgress } from './lesson-progress.js';
+import { useUiMemory } from './ui-memory.js';
+import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
+import { CourseResourceLock } from './CourseResourceLock.js';
+import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
+import { FieldTipsPanel } from './FieldTipsPanel.js';
 import './curriculum.css';
 
 export type CurriculumPhaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -28,13 +34,6 @@ const orientationItems = [
   'Accounts and workspace',
   'Pick learning project',
   'Baseline challenge',
-];
-
-const fieldTips = [
-  'Prompt Notepad',
-  'Build Graveyard',
-  'Quick cards 3 to 15',
-  'Submit your own tip',
 ];
 
 const phaseTools: Record<CurriculumPhaseId, string[]> = {
@@ -100,13 +99,16 @@ export const CurriculumScreen = ({
   workspace,
   selectedPhase,
   onOpenWorkspace,
+  previewHtmlCssCourse = false,
 }: {
   workspace: LessonWorkspaceModel;
   selectedPhase: CurriculumPhaseId | null;
   onOpenWorkspace: () => void;
+  previewHtmlCssCourse?: boolean;
 }) => {
+  const memory = useUiMemory();
   const [expandedPhase, setExpandedPhase] = useState<CurriculumPhaseId | null>(
-    selectedPhase === 1 ? null : selectedPhase,
+    () => memory.memory.expandedCurriculumPhase,
   );
   const phases = curriculumPhases.map((phase) => ({
     ...phase,
@@ -116,8 +118,10 @@ export const CurriculumScreen = ({
   }));
 
   useEffect(() => {
-    setExpandedPhase(selectedPhase === 1 ? null : selectedPhase);
     if (selectedPhase === null || workspace.catalogStatus !== 'ready') return;
+    const expanded = selectedPhase === 1 ? null : selectedPhase;
+    setExpandedPhase(expanded);
+    memory.update({ expandedCurriculumPhase: expanded });
     const phaseCard = document.getElementById(`phase-${selectedPhase}`);
     phaseCard?.scrollIntoView({
       block: 'start',
@@ -127,16 +131,26 @@ export const CurriculumScreen = ({
           ? 'auto'
           : 'smooth',
     });
-  }, [selectedPhase, workspace.catalogStatus]);
+  }, [memory.update, selectedPhase, workspace.catalogStatus]);
+
+  const togglePhase = (phase: CurriculumPhaseId): void => {
+    const expanded = expandedPhase === phase ? null : phase;
+    setExpandedPhase(expanded);
+    memory.update({ expandedCurriculumPhase: expanded });
+  };
 
   const openLesson = async (lessonId: string): Promise<void> => {
     if (await workspace.selectLesson(lessonId)) onOpenWorkspace();
   };
 
-  const progress = new Map(
-    workspace.lessonProgress.map((entry) => [entry.lessonId, entry] as const),
-  );
-
+  const progressEntries =
+    workspace.lessonProgress.length > 0
+      ? workspace.lessonProgress
+      : buildLessonProgress(workspace.catalog, {});
+  const progress = new Map(progressEntries.map((entry) => [entry.lessonId, entry] as const));
+  const htmlCssCourseUnlocked =
+    previewHtmlCssCourse ||
+    isCourseResourceUnlocked(progressEntries, workspace.catalog, HTML_CSS_REFERENCE_UNLOCK);
   return (
     <section className="view curriculum-view" id="v-curriculum" aria-label="Curriculum map">
       <div className="curriculum-content">
@@ -154,10 +168,6 @@ export const CurriculumScreen = ({
             <span className="tag ac">
               <span className="dot ac" aria-hidden="true" />
               Current
-            </span>
-            <span className="tag">
-              <span className="dot" aria-hidden="true" />
-              Tool screens coming later
             </span>
             <span className="tag">
               <span className="dot" aria-hidden="true" />
@@ -181,6 +191,12 @@ export const CurriculumScreen = ({
           </section>
         )}
         {workspace.saveError && <p role="alert">{workspace.saveError}</p>}
+        {workspace.lessonProgressError && (
+          <p role="alert">
+            {workspace.lessonProgressError} Only the first course day is available until progress
+            can be verified.
+          </p>
+        )}
         {workspace.catalogStatus === 'ready' && workspace.catalog.length === 0 && (
           <p className="mu">No local lessons are available yet.</p>
         )}
@@ -228,9 +244,7 @@ export const CurriculumScreen = ({
                         type="button"
                         aria-expanded={expandedPhase === phase.id}
                         aria-controls={`phase-content-${phase.id}`}
-                        onClick={() =>
-                          setExpandedPhase(expandedPhase === phase.id ? null : phase.id)
-                        }
+                        onClick={() => togglePhase(phase.id)}
                       >
                         {expandedPhase === phase.id
                           ? 'Hide lessons'
@@ -293,18 +307,38 @@ export const CurriculumScreen = ({
               </div>
             </section>
           )}
-          <section className="pn curriculum-phase lock">
+          {htmlCssCourseUnlocked ? (
+            <section
+              className="pn curriculum-phase curriculum-bonus"
+              aria-label="HTML and CSS bonus course"
+            >
+              <div className="ph">
+                <h2 className="h2">Bonus course · HTML & CSS style field guide</h2>
+                <span className="tag ac">Unlocked</span>
+              </div>
+              <div className="pb curriculum-bonus-body">
+                <BonusHtmlCssCourse />
+              </div>
+            </section>
+          ) : (
+            <CourseResourceLock
+              title="Bonus course · HTML & CSS style field guide"
+              target={HTML_CSS_REFERENCE_UNLOCK}
+              catalog={workspace.catalog}
+              onOpenLesson={(lessonId) => void openLesson(lessonId)}
+            />
+          )}
+          <section className="pn curriculum-phase curriculum-bonus">
             <div className="ph">
-              <span>Bonus · Field tips</span>
-              <span className="tag">Coming later</span>
+              <h2 className="h2">Bonus · Field tips</h2>
+              <span className="tag ac">Unlock resources as you pass lessons</span>
             </div>
-            <div className="pb curriculum-static-items">
-              {fieldTips.map((tip) => (
-                <div className="t" key={tip}>
-                  <span className="dot" aria-hidden="true" />
-                  {tip}
-                </div>
-              ))}
+            <div className="pb curriculum-bonus-body">
+              <FieldTipsPanel
+                catalog={workspace.catalog}
+                lessonProgress={progressEntries}
+                onOpenLesson={(lessonId) => void openLesson(lessonId)}
+              />
             </div>
           </section>
         </div>
@@ -329,7 +363,7 @@ const CurriculumLessonButton = ({
   const position =
     phase.weeks.length === 1 ? `Day ${lesson.day}` : `W${lesson.week} · D${lesson.day}`;
   const label = `${position} · ${lesson.title}`;
-  const locked = progress?.passed !== true;
+  const locked = progress?.locked ?? true;
   return (
     <button
       className={`t curriculum-lesson${locked ? ' lock' : ''}${selected ? ' ac' : ''}`}

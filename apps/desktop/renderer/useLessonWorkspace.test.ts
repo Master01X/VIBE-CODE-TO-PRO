@@ -57,6 +57,7 @@ describe('lesson route helpers', () => {
   it('falls back to the first Week 1 lesson for unknown or invalid hashes', () => {
     expect(resolveLessonFromHash('#day-999', catalog)?.id).toBe('week-1-day-1');
     expect(resolveLessonFromHash('#other', catalog)?.id).toBe('week-1-day-1');
+    expect(resolveLessonFromHash('#other', catalog, 'week-2-day-1')?.id).toBe('week-2-day-1');
     expect(resolveLessonFromHash('#day-1', [])).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const MAX_SPEC_PACK_ARTIFACT_CHARS = 32_000;
+export const MAX_SPEC_PACK_TOOL_FIELD_CHARS = 24_000;
 
 const SpecPackArtifactSchema = z.string().max(MAX_SPEC_PACK_ARTIFACT_CHARS);
 
@@ -16,16 +17,16 @@ export const SPEC_PACK_ARTIFACTS = [
 ] as const;
 
 export const SPEC_PACK_PHASES = [
-  { id: 'mindset', label: '1 Mindset', phase: 'Phase 1' },
-  { id: 'literacy', label: '2 Literacy', phase: 'Phase 2 · Web and terminal' },
-  { id: 'developer-tools', label: '2 Git, debug, data', phase: 'Phase 2 · Developer literacy' },
-  { id: 'pipeline', label: '3 Pipeline', phase: 'Phase 3 · Structuring ideas' },
-  { id: 'data-wireframes', label: '3 Data and wireframes', phase: 'Phase 3 · Data and UI' },
-  { id: 'stack', label: '3 Stack chooser', phase: 'Phase 3 · Stack decisions' },
-  { id: 'interview', label: '3 Interview and Spec Pack', phase: 'Phase 3 · Session 8' },
-  { id: 'prompting', label: '4 Prompting', phase: 'Phase 4 · Prompting mastery' },
-  { id: 'workflow', label: '5 Workflow', phase: 'Phase 5 · The vibe coding workflow' },
-  { id: 'full-stack', label: '6 Full-stack', phase: 'Phase 6 · Full-stack building' },
+  { id: 'mindset', label: 'AI foundations' },
+  { id: 'literacy', label: 'Web & terminal' },
+  { id: 'developer-tools', label: 'Git, debugging & data' },
+  { id: 'pipeline', label: 'Idea & requirements' },
+  { id: 'data-wireframes', label: 'Data & wireframes' },
+  { id: 'stack', label: 'Technology choices' },
+  { id: 'interview', label: 'Interviews & review' },
+  { id: 'prompting', label: 'Prompting' },
+  { id: 'workflow', label: 'Build workflow' },
+  { id: 'full-stack', label: 'Full-stack design' },
 ] as const;
 
 export const SPEC_PACK_TOOLS = [
@@ -40,6 +41,7 @@ export const SPEC_PACK_TOOLS = [
   { id: 'debug-lab', phase: 'developer-tools', title: 'Debug Lab' },
   { id: 'data-api-lab', phase: 'developer-tools', title: 'Data and API Lab' },
   { id: 'idea-to-spec', phase: 'pipeline', title: 'Idea to Spec Pipeline' },
+  { id: 'prd-builder', phase: 'pipeline', title: 'One-page PRD Builder' },
   { id: 'user-stories-flow', phase: 'pipeline', title: 'User Stories and Flow Mapper' },
   { id: 'mvp-cutter', phase: 'pipeline', title: 'MVP Cutter' },
   { id: 'data-modeler', phase: 'data-wireframes', title: 'Data Modeler' },
@@ -67,7 +69,7 @@ export const SPEC_PACK_TOOLS = [
 
 const SpecPackToolIdSchema = z.enum(SPEC_PACK_TOOLS.map(({ id }) => id) as [string, ...string[]]);
 const SpecPackToolSessionSchema = z
-  .record(z.string().min(1).max(64), z.string().max(8_000))
+  .record(z.string().min(1).max(64), z.string().max(MAX_SPEC_PACK_TOOL_FIELD_CHARS))
   .superRefine((session, context) => {
     if (Object.keys(session).length > 32) {
       context.addIssue({
@@ -79,10 +81,10 @@ const SpecPackToolSessionSchema = z
 const SpecPackToolSessionsSchema = z
   .partialRecord(SpecPackToolIdSchema, SpecPackToolSessionSchema)
   .superRefine((sessions, context) => {
-    if (Object.keys(sessions).length > 34) {
+    if (Object.keys(sessions).length > 35) {
       context.addIssue({
         code: 'custom',
-        message: 'A Spec Pack cannot contain more than 34 tool sessions.',
+        message: 'A Spec Pack cannot contain more than 35 tool sessions.',
       });
     }
   })
@@ -125,12 +127,17 @@ export type SpecPackToolSession = z.infer<typeof SpecPackToolSessionSchema>;
 
 export const compileSpecPackMarkdown = (content: SpecPackContent): string => {
   const projectName = content.projectName.trim().replace(/[\r\n]+/g, ' ') || 'Untitled project';
-  const sections = SPEC_PACK_ARTIFACTS.flatMap(({ id, title }, index) => [
-    `## ${index + 1}. ${title}`,
+  const completedArtifacts = SPEC_PACK_ARTIFACTS.filter(({ id }) => content.outputs[id].trim());
+  const missingArtifacts = SPEC_PACK_ARTIFACTS.filter(({ id }) => !content.outputs[id].trim());
+  const sections = completedArtifacts.flatMap(({ id, title }) => [
+    `## ${title}`,
     '',
-    content.outputs[id].trim() || '_Not completed yet._',
+    content.outputs[id].trim(),
     '',
   ]);
+  const status = missingArtifacts.length
+    ? ['## Work remaining', '', ...missingArtifacts.map(({ title }) => `- ${title}`), '']
+    : [];
   const toolWork = SPEC_PACK_TOOLS.flatMap(({ id, title }) => {
     const result = content.toolSessions[id]?.result?.trim();
     return result ? [`### ${title}`, '', result, ''] : [];
@@ -139,10 +146,11 @@ export const compileSpecPackMarkdown = (content: SpecPackContent): string => {
   return [
     `# Spec Pack: ${projectName}`,
     '',
-    'This file contains the planning outputs saved in Learn to Vibe Code.',
+    'Project decisions, design artifacts, and working notes saved in Learn to Vibe Code.',
     'API keys and other app credentials are not part of the Spec Pack.',
     '',
     ...sections,
+    ...status,
     ...(toolWork.length > 0 ? ['## Tool work', '', ...toolWork] : []),
   ].join('\n');
 };

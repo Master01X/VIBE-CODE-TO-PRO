@@ -33,10 +33,11 @@ export const saveSpecPack = async (
 export const exportSpecPack = async (
   api: SpecPackApi,
   content: SpecPackContent,
+  format: 'markdown' | 'pdf' = 'markdown',
 ): Promise<'exported' | 'cancelled'> => {
   const request = validateIpcRequest('spec-pack:export', {
     schemaVersion: IPC_SCHEMA_VERSION,
-    payload: { content },
+    payload: { content, format },
   });
   const response = await api.exportSpecPack(request);
   return validateIpcResponse('spec-pack:export', request, response).payload.status;

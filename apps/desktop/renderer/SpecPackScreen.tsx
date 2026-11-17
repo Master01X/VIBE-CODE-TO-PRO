@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   SPEC_PACK_PHASES,
   SPEC_PACK_TOOLS,
+  type MarkdownLessonCatalogEntry,
   type SpecPackContent,
   type SpecPackPhaseId,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
+import type { LessonProgressEntry } from './lesson-progress.js';
 import type { SpecPackApi } from './spec-pack-api.js';
+import type { TutorTestApi } from './tutor-test.js';
+import type { ScorerTestApi } from './scorer-test.js';
 import { PhaseOneTools } from './PhaseOneTools.js';
 import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
 import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
@@ -20,7 +24,17 @@ import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
 import type { SpecPackOutputId } from './spec-pack-tool-types.js';
+import { CourseResourceLock } from './CourseResourceLock.js';
+import { isCourseResourceUnlocked, SPEC_PACK_PHASE_UNLOCKS } from './course-resource-unlocks.js';
 import { exportSpecPack, loadSpecPack, saveSpecPack } from './spec-pack-api.js';
+import { readSavedConversation } from './SpecPackAiConversation.js';
+import { useUiMemory } from './ui-memory.js';
+import {
+  buildInterviewScoreSubmission,
+  CLIENT_INTERVIEW_RUBRIC,
+  hasPassingInterviewScore,
+  TUTOR_INTERVIEW_RUBRIC,
+} from './SpecPackInterviewScoring.js';
 import './spec-pack.css';
 
 const emptyContent: SpecPackContent = {
@@ -40,44 +54,44 @@ const emptyContent: SpecPackContent = {
 
 const phasePresentation: Record<SpecPackPhaseId, { eyebrow: string; title: string }> = {
   mindset: {
-    eyebrow: 'Phase 1 · Week 1 · Mindset and the AI mental model',
-    title: 'Assumption Hunter, Hallucination Spotter, Manifesto Editor',
+    eyebrow: 'AI foundations',
+    title: 'Understand assumptions, evidence, and working rules',
   },
   literacy: {
-    eyebrow: 'Phase 2 · Weeks 2 to 3 · The web and the tools',
-    title: 'Terminal, HTTP Explorer, Structure Explorer, Code Reader',
+    eyebrow: 'Digital foundations',
+    title: 'Explore commands, requests, project structure, and code',
   },
   'developer-tools': {
-    eyebrow: 'Phase 2 · Week 3 · Version control, debugging, data',
-    title: 'Git Playground, Debug Lab, Data and API Lab',
+    eyebrow: 'Working with code',
+    title: 'Practice version control, debugging, and data inspection',
   },
   pipeline: {
-    eyebrow: 'Phase 3 · Structuring ideas · Sessions 1, 3, 4',
-    title: 'Idea to Spec Pipeline, Stories and Flow Mapper, MVP Cutter',
+    eyebrow: 'Project definition',
+    title: 'Turn the problem into a testable product plan',
   },
   'data-wireframes': {
-    eyebrow: 'Phase 3 · Structuring ideas · Sessions 5 and 7',
-    title: 'Data Modeler and Wireframe Board',
+    eyebrow: 'Product design',
+    title: 'Model the data and map the user experience',
   },
   stack: {
-    eyebrow: 'Phase 3 · Session 6 · Learn the landscape, then decide',
-    title: 'Stack Primer, Stack Chooser, Architecture one-pager',
+    eyebrow: 'Technical decisions',
+    title: 'Compare technology options and explain your choices',
   },
   interview: {
-    eyebrow: 'Phase 3 · Session 8 · The most live session of the week',
-    title: 'Interview the AI, then the Week 4 Spec Pack review',
+    eyebrow: 'Review and validation',
+    title: 'Test your assumptions, interview, and refine the spec',
   },
   prompting: {
-    eyebrow: 'Phase 4 · Week 5 · Prompting mastery',
-    title: 'Prompt Anatomy Builder, Prompt Gauntlet, Rules File Editor, Prompt Library',
+    eyebrow: 'Prompt engineering',
+    title: 'Build, compare, and reuse precise instructions',
   },
   workflow: {
-    eyebrow: 'Phase 5 · Week 6 · The vibe coding workflow',
-    title: 'Build Loop Tracker, Diff Reviewer, Handoff Notes, Test Writer',
+    eyebrow: 'Development workflow',
+    title: 'Plan small changes, review results, and hand off clearly',
   },
   'full-stack': {
-    eyebrow: 'Phase 6 · Full-stack building · Concept, plan, build with AI, review, harden',
-    title: 'Components, API, Schema and migrations, Auth, Payments',
+    eyebrow: 'Application architecture',
+    title: 'Design components, APIs, data, identity, and payments',
   },
 };
 
@@ -87,7 +101,24 @@ type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 const readableError = (error: unknown): string =>
   error instanceof Error ? error.message : 'The Spec Pack could not be saved.';
 
-export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
+export const SpecPackScreen = ({
+  api,
+  tutorApi,
+  scorerApi,
+  onCompleted,
+  catalog,
+  lessonProgress,
+  onOpenLesson,
+}: {
+  api: SpecPackApi;
+  tutorApi: TutorTestApi;
+  scorerApi: ScorerTestApi;
+  onCompleted: () => void;
+  catalog: readonly MarkdownLessonCatalogEntry[];
+  lessonProgress: readonly LessonProgressEntry[];
+  onOpenLesson: (lessonId: string) => void;
+}) => {
+  const memory = useUiMemory();
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [content, setContent] = useState<SpecPackContent>(emptyContent);
@@ -95,7 +126,9 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [activePhase, setActivePhase] = useState<SpecPackPhaseId>('interview');
+  const [activePhase, setActivePhase] = useState<SpecPackPhaseId>(
+    () => memory.memory.specPackPhase,
+  );
   const contentRef = useRef(content);
   const pendingContentRef = useRef<SpecPackContent | null>(null);
   const savingRef = useRef(false);
@@ -153,17 +186,33 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
     [api],
   );
 
-  const updateContent = (update: (current: SpecPackContent) => SpecPackContent): void => {
-    setContent((current) => {
-      const next = update(current);
-      contentRef.current = next;
-      return next;
-    });
-    setSaveStatus('dirty');
-    setSaveError(null);
-    setExportMessage(null);
-    setExportError(null);
-  };
+  const updateContent = useCallback(
+    (update: (current: SpecPackContent) => SpecPackContent): void => {
+      setContent((current) => {
+        const updated = update(current);
+        const completedReview = current.toolSessions['spec-pack-review'];
+        const next: SpecPackContent = completedReview?.passedAt
+          ? {
+              ...updated,
+              toolSessions: {
+                ...updated.toolSessions,
+                'spec-pack-review': {
+                  ...updated.toolSessions['spec-pack-review'],
+                  passedAt: '',
+                },
+              },
+            }
+          : updated;
+        contentRef.current = next;
+        return next;
+      });
+      setSaveStatus('dirty');
+      setSaveError(null);
+      setExportMessage(null);
+      setExportError(null);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (loadStatus !== 'ready' || saveStatus !== 'dirty') return;
@@ -173,34 +222,45 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
     return () => window.clearTimeout(timer);
   }, [content, loadStatus, persist, saveStatus]);
 
-  const updateToolField = (toolId: SpecPackToolId, field: string, value: string): void => {
-    updateContent((current) => ({
-      ...current,
-      toolSessions: {
-        ...current.toolSessions,
-        [toolId]: { ...current.toolSessions[toolId], [field]: value },
-      },
-    }));
-  };
+  const updateToolField = useCallback(
+    (toolId: SpecPackToolId, field: string, value: string): void => {
+      updateContent((current) => ({
+        ...current,
+        toolSessions: {
+          ...current.toolSessions,
+          [toolId]: { ...current.toolSessions[toolId], [field]: value },
+        },
+      }));
+    },
+    [updateContent],
+  );
 
-  const updateOutput = (outputId: SpecPackOutputId, value: string): void => {
-    updateContent((current) => ({
-      ...current,
-      outputs: { ...current.outputs, [outputId]: value },
-    }));
-  };
+  const updateOutput = useCallback(
+    (outputId: SpecPackOutputId, value: string): void => {
+      updateContent((current) => ({
+        ...current,
+        outputs: { ...current.outputs, [outputId]: value },
+      }));
+    },
+    [updateContent],
+  );
 
-  const updateProjectName = (value: string): void => {
-    updateContent((current) => ({ ...current, projectName: value }));
-  };
+  const updateProjectName = useCallback(
+    (value: string): void => {
+      updateContent((current) => ({ ...current, projectName: value }));
+    },
+    [updateContent],
+  );
 
-  const handleExport = async (): Promise<void> => {
+  const handleExport = async (format: 'markdown' | 'pdf' = 'markdown'): Promise<void> => {
     setExportMessage(null);
     setExportError(null);
     try {
-      const result = await exportSpecPack(api, content);
+      const result = await exportSpecPack(api, content, format);
       setExportMessage(
-        result === 'exported' ? 'Spec Pack exported as Markdown.' : 'Export cancelled.',
+        result === 'exported'
+          ? `Spec Pack exported as ${format === 'pdf' ? 'PDF' : 'Markdown'}.`
+          : 'Export cancelled.',
       );
     } catch (error) {
       setExportError(
@@ -209,14 +269,91 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
     }
   };
 
+  const handlePass = async (): Promise<void> => {
+    if (saveStatus !== 'saved' || savingRef.current || pendingContentRef.current !== null) {
+      setSaveError('Save all Spec Pack changes before completing the project review.');
+      setSaveStatus('error');
+      return;
+    }
+
+    const allOutputsComplete = Object.values(content.outputs).every((value) => value.trim());
+    const reviewComplete = readSavedConversation(
+      content.toolSessions['spec-pack-review']?.conversation,
+    ).some((message) => message.role === 'assistant');
+    const summaryComplete = readSavedConversation(
+      content.toolSessions['final-spec-summary']?.conversation,
+    ).some((message) => message.role === 'assistant');
+    const tutorSession = content.toolSessions['tutor-interview'];
+    const clientSession = content.toolSessions['client-interview'];
+    const tutorPassed = hasPassingInterviewScore(
+      tutorSession,
+      TUTOR_INTERVIEW_RUBRIC,
+      buildInterviewScoreSubmission(
+        readSavedConversation(tutorSession?.conversation),
+        'interviewer',
+      ),
+    );
+    const clientProfile = clientSession?.profile ?? '';
+    const clientPassed = hasPassingInterviewScore(
+      clientSession,
+      CLIENT_INTERVIEW_RUBRIC,
+      buildInterviewScoreSubmission(
+        readSavedConversation(clientSession?.conversation),
+        'interviewee',
+        clientProfile,
+      ),
+    );
+    if (
+      !allOutputsComplete ||
+      !reviewComplete ||
+      !summaryComplete ||
+      !tutorPassed ||
+      !clientPassed
+    ) {
+      return;
+    }
+
+    const reviewSession = content.toolSessions['spec-pack-review'] ?? {};
+    const nextContent: SpecPackContent = {
+      ...content,
+      toolSessions: {
+        ...content.toolSessions,
+        'spec-pack-review': {
+          ...reviewSession,
+          passedAt: new Date().toISOString(),
+        },
+      },
+    };
+    contentRef.current = nextContent;
+    setContent(nextContent);
+    setSaveStatus('saving');
+    setSaveError(null);
+    try {
+      await saveSpecPack(api, nextContent);
+      setSaveStatus('saved');
+      onCompleted();
+    } catch (error) {
+      contentRef.current = content;
+      setContent(content);
+      setSaveError(readableError(error));
+      setSaveStatus('error');
+    }
+  };
+
   const toolProps = {
     content,
     onChangeToolField: updateToolField,
     onChangeOutput: updateOutput,
     onChangeProjectName: updateProjectName,
+    scorerApi,
   };
   const completedOutputs = Object.values(content.outputs).filter((value) => value.trim()).length;
   const phaseInfo = phasePresentation[activePhase];
+  const activePhaseUnlocked = isCourseResourceUnlocked(
+    lessonProgress,
+    catalog,
+    SPEC_PACK_PHASE_UNLOCKS[activePhase],
+  );
 
   const renderPhase = () => {
     switch (activePhase) {
@@ -233,7 +370,15 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
       case 'stack':
         return <PhaseThreeStackTools {...toolProps} />;
       case 'interview':
-        return <PhaseThreeInterviewTools {...toolProps} onExport={() => void handleExport()} />;
+        return (
+          <PhaseThreeInterviewTools
+            {...toolProps}
+            tutorApi={tutorApi}
+            onExport={() => void handleExport()}
+            onPass={() => void handlePass()}
+            readyToPass={saveStatus === 'saved'}
+          />
+        );
       case 'prompting':
         return <PhaseFourTools {...toolProps} />;
       case 'workflow':
@@ -248,19 +393,31 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
       <header className="hd spec-pack-header">
         <span className="lbl">{phaseInfo.eyebrow}</span>
         <h1 className="h1">{phaseInfo.title}</h1>
-        <nav className="spec-pack-phase-nav" aria-label="Spec Pack phases">
-          {SPEC_PACK_PHASES.map(({ id, label }) => (
-            <button
-              className={`tab${activePhase === id ? ' on' : ''}`}
-              type="button"
-              key={id}
-              aria-current={activePhase === id ? 'page' : undefined}
-              aria-pressed={activePhase === id}
-              onClick={() => setActivePhase(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <nav className="spec-pack-phase-nav" aria-label="Project work areas">
+          {SPEC_PACK_PHASES.map(({ id, label }) => {
+            const unlocked = isCourseResourceUnlocked(
+              lessonProgress,
+              catalog,
+              SPEC_PACK_PHASE_UNLOCKS[id],
+            );
+            return (
+              <button
+                className={`tab${activePhase === id ? ' on' : ''}`}
+                type="button"
+                key={id}
+                aria-current={activePhase === id ? 'page' : undefined}
+                aria-pressed={activePhase === id}
+                aria-label={unlocked ? label : `${label}, locked until its lesson is passed`}
+                onClick={() => {
+                  setActivePhase(id);
+                  memory.update({ specPackPhase: id });
+                }}
+              >
+                {label}
+                {!unlocked && <span className="tag lock">Locked</span>}
+              </button>
+            );
+          })}
         </nav>
         <div className="spec-pack-status-row">
           <span className="tag ac">{completedOutputs} of 8 outputs</span>
@@ -304,15 +461,29 @@ export const SpecPackScreen = ({ api }: { api: SpecPackApi }) => {
         </div>
       ) : (
         <div className="spec-pack-phase-shell">
-          <div className="spec-pack-phase-toolbar">
-            <span className="mu">
-              {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
-            </span>
-            <button className="bt sm" type="button" onClick={() => void handleExport()}>
-              Export Spec Pack
-            </button>
-          </div>
-          {renderPhase()}
+          {activePhaseUnlocked ? (
+            <>
+              <div className="spec-pack-phase-toolbar">
+                <span className="mu">
+                  {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
+                </span>
+                <button className="bt sm" type="button" onClick={() => void handleExport()}>
+                  Export Markdown
+                </button>
+                <button className="bt sm" type="button" onClick={() => void handleExport('pdf')}>
+                  Export PDF
+                </button>
+              </div>
+              {renderPhase()}
+            </>
+          ) : (
+            <CourseResourceLock
+              title={phaseInfo.eyebrow}
+              target={SPEC_PACK_PHASE_UNLOCKS[activePhase]}
+              catalog={catalog}
+              onOpenLesson={onOpenLesson}
+            />
+          )}
         </div>
       )}
     </section>

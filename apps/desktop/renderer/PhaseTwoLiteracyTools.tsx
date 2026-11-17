@@ -170,7 +170,6 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
   return (
     <div className="phase-tools phase-tools-two">
       <header className="phase-tools-heading">
-        <p className="lbl">Phase 2 · Weeks 2–3 · The web and the tools</p>
         <h1 className="h1">Learn the shape of the work</h1>
         <p className="mu">
           Terminal and HTTP panels below are local simulations. No commands run and no network

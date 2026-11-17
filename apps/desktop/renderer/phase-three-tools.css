@@ -128,10 +128,14 @@
   white-space: pre-wrap;
 }
 
-.p3-sql-preview {
+.code.p3-sql-preview {
+  min-width: 0;
+  max-width: 100%;
   max-height: 140px;
   overflow: auto;
+  overflow-x: hidden;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .p3-wireframe-layout {
@@ -206,10 +210,71 @@
   align-items: stretch;
 }
 
-.p3-disabled-input:disabled {
-  color: var(--mu);
-  opacity: 0.7;
-  cursor: not-allowed;
+.p3-interview-row > .pn {
+  min-height: 0;
+}
+
+.p3-interview-row > .pn > .pb {
+  min-height: 0;
+}
+
+.p3-interview-row .spec-pack-ai-conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.p3-interview-row .spec-pack-ai-conversation > .pb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.spec-pack-ai-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 160px;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+
+.p3-interview-scoring {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 12px;
+}
+
+.p3-interview-score-heading {
+  justify-content: space-between;
+}
+
+.p3-interview-score-heading h3,
+.p3-interview-scoring p {
+  margin: 0;
+}
+
+.p3-interview-gate {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+
+.spec-pack-ai-messages .doc {
+  margin: 0;
+}
+
+.spec-pack-ai-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .p3-summary-columns {
@@ -217,14 +282,8 @@
   gap: 16px;
 }
 
-.p3-summary-input,
-.p3-ai-comparison {
+.p3-summary-input {
   min-height: 120px;
-}
-
-.p3-ai-comparison {
-  flex: 1;
-  color: var(--mu);
 }
 
 .p3-milestone-body {
@@ -312,6 +371,7 @@
   .p3-pipeline-row,
   .p3-story-layout,
   .p3-stack-comparison,
+  .p3-interview-row,
   .p3-summary-columns {
     grid-template-columns: minmax(0, 1fr);
   }

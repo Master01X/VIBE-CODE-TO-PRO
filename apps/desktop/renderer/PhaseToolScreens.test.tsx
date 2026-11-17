@@ -65,13 +65,15 @@ describe('Spec Pack phase tool screens', () => {
     expect(markup.match(/checked=""/g) ?? []).toHaveLength(0);
   });
 
-  it('renders all Phase 4 prompting tools without claiming an AI score', () => {
+  it('shows Phase 4 tool tabs without rendering inactive panels', () => {
     const markup = renderToStaticMarkup(<PhaseFourTools {...createProps()} />);
     expect(markup).toContain('Prompt Anatomy Builder');
-    expect(markup).toContain('Prompt Gauntlet');
-    expect(markup).toContain('Rules File Editor');
-    expect(markup).toContain('Prompt Library');
-    expect(markup).toContain('does not call a Tutor or assign a real score');
+    expect(markup).toContain('Gauntlet');
+    expect(markup).toContain('Rules file');
+    expect(markup).toContain('Library');
+    expect(markup).not.toContain('Prompt Gauntlet');
+    expect(markup).not.toContain('Rules File Editor');
+    expect(markup).not.toContain('Prompt Library');
   });
 
   it('renders all Phase 5 workflow tools with local-only handoff behavior', () => {

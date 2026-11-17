@@ -1,0 +1,152 @@
+.field-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-tips-topline,
+.field-tip-submit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field-tips-topline p,
+.field-tip-example p,
+.field-tip-drill p,
+.field-tip-submission p {
+  margin: 0;
+}
+
+.field-tips-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.5fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 340px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.field-tip-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-tip-choice:hover,
+.field-tip-choice.selected {
+  border-color: var(--ac);
+  background: var(--p2);
+}
+
+.field-tip-choice:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.field-tip-choice span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-tip-detail,
+.field-tip-submit,
+.field-tip-submission {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.field-tip-detail > p {
+  line-height: 1.5;
+}
+
+.field-tip-example,
+.field-tip-drill {
+  margin-top: 12px;
+  padding: 10px;
+  border-left: 2px solid var(--tu);
+  background: var(--p2);
+}
+
+.field-tip-drill .bt {
+  margin-top: 10px;
+}
+
+.field-tip-submit h3 {
+  margin: 0 0 10px;
+}
+
+.field-tip-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.field-tip-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.field-tip-form-grid textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+
+.field-tip-submit-actions {
+  margin-top: 10px;
+}
+
+.field-tip-submissions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.field-tip-submission {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 760px) {
+  .field-tips-layout,
+  .field-tip-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field-tips-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    max-height: none;
+  }
+
+  .field-tip-choice,
+  .field-tip-submit .bt {
+    min-height: 44px;
+  }
+}

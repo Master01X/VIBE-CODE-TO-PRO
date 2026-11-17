@@ -8,17 +8,53 @@ import {
 } from '@learn-to-vibe-code/shared';
 import {
   loadSettingsPreferences,
+  loadModelCatalog,
+  availableModelOptions,
   parseUsageLimitDraft,
   saveSettingsPreferences,
   stepNumberInputValue,
   usageLimitDraft,
   type SettingsPreferencesApi,
+  type ModelCatalog,
   type UsageLimitDraft,
 } from './settings-preferences.js';
 import { useLargeRequestWarningSettings } from './request-warning-settings.js';
 
 const roleLabels: Record<AiRole, string> = { tutor: 'Tutor', scorer: 'Scorer' };
 const settingsRoles = ['tutor', 'scorer'] as const;
+type ModelCatalogUiStatus = ModelCatalog['status'] | 'loading' | 'error';
+
+interface ModelCatalogUiState {
+  readonly status: ModelCatalogUiStatus;
+  readonly modelIds: readonly string[];
+}
+
+const initialModelCatalogState: Record<AiRole, ModelCatalogUiState> = {
+  tutor: { status: 'loading', modelIds: [] },
+  scorer: { status: 'loading', modelIds: [] },
+};
+
+const modelCatalogMessage = (catalog: ModelCatalogUiState): string => {
+  switch (catalog.status) {
+    case 'loading':
+      return 'Loading available models from NVIDIA…';
+    case 'available':
+      return catalog.modelIds.length === 0
+        ? 'NVIDIA returned no available models.'
+        : `${catalog.modelIds.length} models loaded from NVIDIA.`;
+    case 'missing_key':
+      return 'Save an NVIDIA API key to load available models.';
+    case 'invalid_key':
+      return 'The saved NVIDIA key was rejected. Check the key in Settings.';
+    case 'rate_limited':
+      return 'NVIDIA is rate limiting model requests. Try again shortly.';
+    case 'offline':
+      return 'NVIDIA could not be reached. Check the connection and try again.';
+    case 'provider_error':
+    case 'error':
+      return 'Available models could not be loaded from NVIDIA. Try again.';
+  }
+};
 
 const formatCap = (cap: number | null): string =>
   cap === null ? 'Unlimited' : cap.toLocaleString();
@@ -394,10 +430,12 @@ export const SettingsPreferences = ({
   api,
   onUsageLoaded,
   activeSection,
+  modelRefreshRevision = 0,
 }: {
   readonly api: SettingsPreferencesApi;
   readonly onUsageLoaded: (usage: UsageMeter) => void;
   readonly activeSection: 'settings-keys' | 'settings-usage';
+  readonly modelRefreshRevision?: number;
 }) => {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
@@ -408,6 +446,10 @@ export const SettingsPreferences = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [keyHelpOpen, setKeyHelpOpen] = useState(false);
+  const [modelCatalog, setModelCatalog] =
+    useState<Record<AiRole, ModelCatalogUiState>>(initialModelCatalogState);
+  const [modelRefreshAttempt, setModelRefreshAttempt] = useState(0);
+  const settingsLoaded = settings !== null;
   const requestWarning = useLargeRequestWarningSettings();
 
   useEffect(() => {
@@ -434,6 +476,43 @@ export const SettingsPreferences = ({
     };
   }, [api, loadAttempt, onUsageLoaded]);
 
+  useEffect(() => {
+    if (activeSection !== 'settings-keys' || loading || loadError || !settingsLoaded) return;
+
+    let active = true;
+    setModelCatalog({
+      tutor: { status: 'loading', modelIds: [] },
+      scorer: { status: 'loading', modelIds: [] },
+    });
+    const loadRoleCatalog = async (role: AiRole): Promise<ModelCatalogUiState> => {
+      try {
+        const catalog = await loadModelCatalog(api, role);
+        return { status: catalog.status, modelIds: catalog.modelIds };
+      } catch {
+        return { status: 'error', modelIds: [] };
+      }
+    };
+    void Promise.all([loadRoleCatalog('tutor'), loadRoleCatalog('scorer')]).then(
+      ([tutor, scorer]) => {
+        if (!active) return;
+        setModelCatalog({ tutor, scorer });
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [
+    activeSection,
+    api,
+    loading,
+    loadError,
+    loadAttempt,
+    modelRefreshAttempt,
+    modelRefreshRevision,
+    settingsLoaded,
+  ]);
+
   const save = async (update: SettingsUpdateRequest): Promise<boolean> => {
     setSaving(true);
     setErrorMessage(null);
@@ -450,6 +529,8 @@ export const SettingsPreferences = ({
       setSaving(false);
     }
   };
+
+  const modelCatalogLoading = settingsRoles.some((role) => modelCatalog[role].status === 'loading');
 
   useEffect(() => {
     if (drafts === null) return;
@@ -601,62 +682,90 @@ export const SettingsPreferences = ({
               <section className="pn">
                 <div className="ph">
                   <span>Models</span>
-                  <button
-                    className="bt sm gh"
-                    type="button"
-                    onClick={() => setKeyHelpOpen((open) => !open)}
-                  >
-                    How to get a key
-                  </button>
+                  <div className="r wr">
+                    <button
+                      className="bt sm"
+                      type="button"
+                      disabled={modelCatalogLoading}
+                      onClick={() => setModelRefreshAttempt((attempt) => attempt + 1)}
+                    >
+                      Refresh models
+                    </button>
+                    <button
+                      className="bt sm gh"
+                      type="button"
+                      onClick={() => setKeyHelpOpen((open) => !open)}
+                    >
+                      How to get a key
+                    </button>
+                  </div>
                 </div>
                 <div className="pb">
                   <div className="settings-model-roles">
-                    {settingsRoles.map((role) => (
-                      <form
-                        className="settings-preferences-form"
-                        key={role}
-                        onSubmit={(event) => submit(role, event)}
-                        onBlur={(event) => saveOnBlur(role, event)}
-                      >
-                        <label className="lbl" htmlFor={`${role}-model`}>
-                          {roleLabels[role]} model
-                        </label>
-                        <input
-                          id={`${role}-model`}
-                          className="in"
-                          type="text"
-                          list={`${role}-supported-models`}
-                          maxLength={200}
-                          value={drafts[role].modelId}
-                          onChange={(event) =>
-                            updateDraft(role, { modelId: event.currentTarget.value })
-                          }
-                          disabled={saving}
-                          required
-                        />
-                        <datalist id={`${role}-supported-models`}>
-                          {AI_MODEL_OPTIONS[role].map((model) => (
-                            <option key={model.id} value={model.id} label={model.label} />
-                          ))}
-                        </datalist>
-                        {role === 'tutor' && keyHelpOpen && (
-                          <p className="mu sm" role="status">
-                            Create an NVIDIA API key, then paste it in the Tutor or Scorer key field
-                            above. Keep the key private.
+                    {settingsRoles.map((role) => {
+                      const catalog = modelCatalog[role];
+                      const options = availableModelOptions(role, catalog);
+                      const statusIsError =
+                        catalog.status === 'invalid_key' ||
+                        catalog.status === 'rate_limited' ||
+                        catalog.status === 'offline' ||
+                        catalog.status === 'provider_error' ||
+                        catalog.status === 'error';
+
+                      return (
+                        <form
+                          className="settings-preferences-form"
+                          key={role}
+                          onSubmit={(event) => submit(role, event)}
+                          onBlur={(event) => saveOnBlur(role, event)}
+                        >
+                          <label className="lbl" htmlFor={`${role}-model`}>
+                            {roleLabels[role]} model
+                          </label>
+                          <input
+                            id={`${role}-model`}
+                            className="in"
+                            type="text"
+                            list={`${role}-supported-models`}
+                            maxLength={200}
+                            value={drafts[role].modelId}
+                            onChange={(event) =>
+                              updateDraft(role, { modelId: event.currentTarget.value })
+                            }
+                            disabled={saving}
+                            required
+                          />
+                          <datalist id={`${role}-supported-models`}>
+                            {options.map((model) => (
+                              <option key={model.id} value={model.id} label={model.label} />
+                            ))}
+                          </datalist>
+                          <p
+                            className={statusIsError ? 'er sm' : 'mu sm'}
+                            role={statusIsError ? 'alert' : 'status'}
+                            aria-live="polite"
+                          >
+                            {modelCatalogMessage(catalog)}
                           </p>
-                        )}
-                        {drafts[role].validationError !== null && (
-                          <p className="er sm" role="alert">
-                            {drafts[role].validationError}
-                          </p>
-                        )}
-                        {drafts[role].saveMessage !== null && (
-                          <span className="tag ok" role="status" aria-live="polite">
-                            {drafts[role].saveMessage}
-                          </span>
-                        )}
-                      </form>
-                    ))}
+                          {role === 'tutor' && keyHelpOpen && (
+                            <p className="mu sm" role="status">
+                              Create an NVIDIA API key, then paste it in the Tutor or Scorer key
+                              field above. Keep the key private.
+                            </p>
+                          )}
+                          {drafts[role].validationError !== null && (
+                            <p className="er sm" role="alert">
+                              {drafts[role].validationError}
+                            </p>
+                          )}
+                          {drafts[role].saveMessage !== null && (
+                            <span className="tag ok" role="status" aria-live="polite">
+                              {drafts[role].saveMessage}
+                            </span>
+                          )}
+                        </form>
+                      );
+                    })}
                   </div>
                   <p className="mu sm">
                     Coaching and scoring can run on different models and budgets.

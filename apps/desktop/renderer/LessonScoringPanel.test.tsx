@@ -11,6 +11,7 @@ const renderPanel = (submission: string): string =>
       hintCount={0}
       completedSections={1}
       totalSections={2}
+      onScoreRecorded={() => {}}
     />,
   );
 

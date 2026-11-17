@@ -2,6 +2,7 @@ import {
   IPC_SCHEMA_VERSION,
   SAFE_AI_ERROR_MESSAGES,
   type IpcRequest,
+  type MarkdownLessonContent,
   type PreloadApi,
   type TutorLessonContext,
   type TutorMessage,
@@ -26,6 +27,23 @@ export const TUTOR_TEST_LESSON = {
     submissionFormat: 'text',
   },
 } as const satisfies TutorLessonContext;
+
+export const createTutorLessonContext = (lesson: MarkdownLessonContent): TutorLessonContext => ({
+  id: lesson.id,
+  week: lesson.week,
+  day: lesson.day,
+  title: lesson.title,
+  learningObjectives:
+    lesson.learningObjectives.slice(0, 8).length > 0
+      ? lesson.learningObjectives.slice(0, 8)
+      : [`Study ${lesson.title}.`],
+  tool: {
+    id: 'lesson-workspace',
+    title: 'Lesson workspace',
+    kind: 'custom',
+    submissionFormat: 'mixed',
+  },
+});
 
 export const TUTOR_TRANSPORT_ERROR =
   'The Tutor request could not be completed. Check the Tutor connection in Settings and try again.';
@@ -94,11 +112,12 @@ export const createTutorTestRequest = (
   requestId: string,
   message: string,
   history: readonly TutorMessage[],
+  lesson: TutorLessonContext,
 ): IpcRequest<'tutor:send'> => ({
   schemaVersion: IPC_SCHEMA_VERSION,
   payload: {
     requestId,
-    lesson: TUTOR_TEST_LESSON,
+    lesson,
     mode: 'coach',
     message,
     history: history.slice(-100),

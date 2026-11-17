@@ -77,4 +77,18 @@ describe('lesson progress', () => {
     expect(byId.get('week-1-day-1')).toMatchObject({ bestScore: 82, attempts: 3 });
     expect(byId.get('week-1-day-3')).toMatchObject({ bestScore: null, attempts: 0 });
   });
+
+  it('requires a completed Spec Pack review before unlocking the next module', () => {
+    const weekFiveCatalog = [day(4, 5), day(5, 1)];
+    const scores = lessonProgressMap([summary('week-4-day-5', 90)]);
+    const locked = buildLessonProgress(weekFiveCatalog, scores, false);
+    const unlocked = buildLessonProgress(weekFiveCatalog, scores, true);
+
+    expect(locked[1]).toMatchObject({
+      lessonId: 'week-5-day-1',
+      locked: true,
+      note: 'Complete all eight Spec Pack outputs and pass the project review to unlock.',
+    });
+    expect(unlocked[1]).toMatchObject({ lessonId: 'week-5-day-1', locked: false });
+  });
 });

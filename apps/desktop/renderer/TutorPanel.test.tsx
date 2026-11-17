@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import {
   shouldCancelTutorResponseOnEscape,
   shouldSubmitTutorQuestionOnEnter,
@@ -19,6 +20,23 @@ const unusedApi: TutorTestApi = {
 };
 
 describe('Tutor test panel', () => {
+  const selectedLesson: MarkdownLessonContent = {
+    id: 'week-5-day-3',
+    week: 5,
+    day: 3,
+    title: 'The Anatomy of an Excellent Prompt',
+    estimatedMinutes: 90,
+    learningObjectives: ['Write clear, testable prompts.'],
+    sections: [
+      {
+        id: 'main-lesson',
+        kind: 'lesson',
+        title: 'Prompt anatomy',
+        markdown: 'Write a clear prompt.',
+      },
+    ],
+  };
+
   it('sends on Enter but preserves newlines with Shift+Enter', () => {
     expect(shouldSubmitTutorQuestionOnEnter('Enter', false)).toBe(true);
     expect(shouldSubmitTutorQuestionOnEnter('Enter', true)).toBe(false);
@@ -34,12 +52,13 @@ describe('Tutor test panel', () => {
   });
 
   it('renders lesson context, a static command guide, and an accessible conversation region', () => {
-    const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} />);
+    const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
 
     expect(markup).toContain('role="log"');
     expect(markup).toContain('aria-label="Tutor conversation"');
-    expect(markup).toContain('Test lesson:');
-    expect(markup).toContain('Build a safe file path');
+    expect(markup).toContain('Week 5 Day 3:');
+    expect(markup).toContain('The Anatomy of an Excellent Prompt');
+    expect(markup).not.toContain('Build a safe file path');
     expect(markup).not.toContain('Ask about this lesson');
     expect(markup).not.toContain('Send question');
     expect(markup).toContain('Press Enter to send');

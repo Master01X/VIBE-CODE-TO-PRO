@@ -47,6 +47,29 @@ const messagesFrom = (body: Record<string, unknown>) =>
   body.messages as Array<{ role: string; content: unknown }>;
 
 describe('Tutor streaming service', () => {
+  it('treats the course as production-focused and follows the learner’s requested scope', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse()],
+    });
+
+    await collectTutorEvents(harness, tutorRequest('req-production-context'));
+
+    const systemMessages = messagesFrom(harness.mock.calls[0]!.body)
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content))
+      .join(' ');
+    expect(systemMessages).toContain(
+      'This is a complete learning product, not a demo or prototype.',
+    );
+    expect(systemMessages).toContain(
+      'Do not assume the learner’s project is a demo or prototype; follow their stated goal and evidence.',
+    );
+    expect(systemMessages).toContain(
+      'When production-ready work is requested, coach toward the complete requested behavior rather than reducing it to a prototype.',
+    );
+  });
+
   it('records safe diagnostics for a Tutor completion', async () => {
     const diagnostics: AiDiagnosticEvent[] = [];
     const harness = await createHarness({
@@ -70,6 +93,53 @@ describe('Tutor streaming service', () => {
       },
     ]);
     expect(JSON.stringify(diagnostics)).not.toContain(TUTOR_KEY);
+  });
+
+  it('applies the selected interview and critic mode instructions', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse()],
+    });
+
+    await harness.service.streamTutor(
+      {
+        ...tutorRequest('req-mode-instructions'),
+        mode: 'critic',
+        workInProgress: 'A project brief with two artifacts.',
+      },
+      () => {},
+      new AbortController().signal,
+    );
+
+    const systemMessages = messagesFrom(harness.mock.calls[0]!.body)
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content));
+    expect(systemMessages.join(' ')).toContain('Review the supplied planning artifacts');
+    expect(systemMessages.join(' ')).toContain('Do not rewrite the artifacts');
+  });
+
+  it('allows summary mode to create a factual deliverable from the supplied context', async () => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse()],
+    });
+
+    await harness.service.streamTutor(
+      {
+        ...tutorRequest('req-summary-mode'),
+        mode: 'summarizer',
+        workInProgress: 'Interview: first users are apartment gardeners.',
+      },
+      () => {},
+      new AbortController().signal,
+    );
+
+    const systemMessages = messagesFrom(harness.mock.calls[0]!.body)
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content));
+    expect(systemMessages.join(' ')).toContain('unless the active mode is summarizer');
+    expect(systemMessages.join(' ')).toContain('Create only a concise, factual project summary');
+    expect(systemMessages.join(' ')).toContain('Do not invent details');
   });
 
   it('parses SSE across arbitrary chunk boundaries and emits ordered, request-scoped events', async () => {
@@ -567,7 +637,7 @@ describe('Tutor streaming service', () => {
       ],
     });
     await harness.state.updateSettings({
-      usageLimits: { tutor: { dailyTokenCap: 10_000, dailyRequestCap: null } },
+      usageLimits: { tutor: { dailyTokenCap: 12_000, dailyRequestCap: null } },
     });
 
     const first = harness.service.streamTutor(

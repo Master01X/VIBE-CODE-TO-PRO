@@ -28,12 +28,14 @@ export const LessonScoringPanel = ({
   hintCount,
   completedSections,
   totalSections,
+  onScoreRecorded,
 }: {
   readonly lesson: MarkdownLessonContent;
   readonly submission: string;
   readonly hintCount: number;
   readonly completedSections: number;
   readonly totalSections: number;
+  readonly onScoreRecorded: () => void;
 }) => {
   const [state, setState] = useState<ScoreState>({ status: 'idle' });
   const [summary, setSummary] = useState<LessonScoreSummary | null>(null);
@@ -85,6 +87,7 @@ export const LessonScoringPanel = ({
         },
       });
       setState({ status: 'response', response: payload });
+      if (payload.status === 'scored') onScoreRecorded();
       setSummary(await loadSummary(lesson.id));
     } catch {
       setState({ status: 'error' });

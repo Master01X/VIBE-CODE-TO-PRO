@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_SPEC_PACK_ARTIFACT_CHARS,
+  MAX_SPEC_PACK_TOOL_FIELD_CHARS,
   SPEC_PACK_ARTIFACTS,
   SPEC_PACK_PHASES,
   SPEC_PACK_TOOLS,
@@ -25,7 +26,7 @@ const emptyPack: SpecPackContent = {
 };
 
 describe('Spec Pack content', () => {
-  it('exports all eight artifacts and clearly labels unfinished outputs', () => {
+  it('exports completed artifacts and clearly lists the remaining work', () => {
     const markdown = compileSpecPackMarkdown({
       ...emptyPack,
       projectName: 'Focus Garden\n## injected heading',
@@ -36,13 +37,14 @@ describe('Spec Pack content', () => {
     });
 
     expect(markdown).toContain('# Spec Pack: Focus Garden ## injected heading');
-    expect(markdown).toContain('## 1. Pipeline sheet');
-    expect(markdown).toContain('## 8. Interview and final summary');
+    expect(markdown).toContain('## One-page PRD');
     expect(markdown).toContain('A focused local-first app.');
     expect(markdown).toContain('## Tool work');
     expect(markdown).toContain('### Assumption Hunter');
     expect(markdown).toContain('Framework selected without asking.');
-    expect(markdown.match(/_Not completed yet\._/g)).toHaveLength(7);
+    expect(markdown).toContain('## Work remaining');
+    expect(markdown).toContain('- Pipeline sheet');
+    expect(markdown).not.toContain('_Not completed yet._');
     expect(markdown).toContain('API keys and other app credentials are not part of the Spec Pack.');
   });
 
@@ -68,14 +70,16 @@ describe('Spec Pack content', () => {
     expect(
       SpecPackContentSchema.safeParse({
         ...emptyPack,
-        toolSessions: { 'assumption-hunter': { result: 'x'.repeat(8_001) } },
+        toolSessions: {
+          'assumption-hunter': { result: 'x'.repeat(MAX_SPEC_PACK_TOOL_FIELD_CHARS + 1) },
+        },
       }).success,
     ).toBe(false);
     expect(
       SpecPackContentSchema.safeParse({ ...emptyPack, apiKey: 'nvapi-should-not-export' }).success,
     ).toBe(false);
     expect(SPEC_PACK_ARTIFACTS).toHaveLength(8);
-    expect(SPEC_PACK_TOOLS).toHaveLength(34);
+    expect(SPEC_PACK_TOOLS).toHaveLength(35);
     expect(SPEC_PACK_PHASES).toHaveLength(10);
   });
 });

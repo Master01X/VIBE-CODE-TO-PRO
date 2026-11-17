@@ -58,7 +58,12 @@ describe('Tutor test request and stream state', () => {
   });
 
   it('builds a typed lesson request without rubric or private Scorer fields', () => {
-    const request = createTutorTestRequest('request-one', 'Why use path.join on Windows?', []);
+    const request = createTutorTestRequest(
+      'request-one',
+      'Why use path.join on Windows?',
+      [],
+      TUTOR_TEST_LESSON,
+    );
 
     expect(TutorSendRequestSchema.safeParse(request.payload).success).toBe(true);
     expect(request.payload.lesson).toEqual(TUTOR_TEST_LESSON);
@@ -67,12 +72,35 @@ describe('Tutor test request and stream state', () => {
     expect(JSON.stringify(request)).not.toContain('scorer');
   });
 
+  it('uses the selected lesson instead of the test fixture', () => {
+    const selectedLesson = {
+      ...TUTOR_TEST_LESSON,
+      id: 'week-5-day-3',
+      week: 5,
+      day: 3,
+      title: 'The Anatomy of an Excellent Prompt',
+    };
+    const request = createTutorTestRequest(
+      'request-selected',
+      'How do I apply this lesson?',
+      [],
+      selectedLesson,
+    );
+
+    expect(request.payload.lesson).toEqual(selectedLesson);
+  });
+
   it('keeps only the latest 100 history messages for the IPC contract', () => {
     const history = Array.from({ length: 101 }, (_, index) =>
       userMessage(`request-${index}`, `Message ${index}`),
     );
 
-    const request = createTutorTestRequest('request-next', 'Next question', history);
+    const request = createTutorTestRequest(
+      'request-next',
+      'Next question',
+      history,
+      TUTOR_TEST_LESSON,
+    );
 
     expect(request.payload.history).toHaveLength(100);
     expect(request.payload.history[0]?.content).toBe('Message 1');

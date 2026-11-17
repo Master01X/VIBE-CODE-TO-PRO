@@ -112,5 +112,53 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
         payload: { sequence: checkpoint.sequence, createdAt: checkpoint.createdAt },
       });
     },
+
+    listCheckpoints(
+      event: LessonStateIpcSenderEvent,
+      request: unknown,
+    ): IpcResponse<'lesson-checkpoints:list'> {
+      assertAuthorized(event);
+      const parsedRequest = validateIpcRequest('lesson-checkpoints:list', request);
+      const lesson = getLesson(parsedRequest.payload.lessonId);
+      const checkpoints = dependencies.repositories.lessonPlayerCheckpoints
+        .listByLesson(lesson.id)
+        .map((checkpoint) => {
+          assertStateMatchesLesson(checkpoint.state, lesson);
+          return {
+            id: checkpoint.id,
+            sequence: checkpoint.sequence,
+            createdAt: checkpoint.createdAt,
+            state: checkpoint.state,
+          };
+        });
+      return validateIpcResponse('lesson-checkpoints:list', parsedRequest, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { checkpoints },
+      });
+    },
+
+    restoreCheckpoint(
+      event: LessonStateIpcSenderEvent,
+      request: unknown,
+    ): IpcResponse<'lesson-checkpoint:restore'> {
+      assertAuthorized(event);
+      const parsedRequest = validateIpcRequest('lesson-checkpoint:restore', request);
+      const lesson = getLesson(parsedRequest.payload.lessonId);
+      const checkpoint = dependencies.repositories.lessonPlayerCheckpoints.getById(
+        parsedRequest.payload.checkpointId,
+      );
+      if (!checkpoint || checkpoint.lessonId !== lesson.id) {
+        throw new Error('The requested checkpoint is not available for this lesson.');
+      }
+      assertStateMatchesLesson(checkpoint.state, lesson);
+      const restored = dependencies.repositories.lessonPlayerStates.save({
+        lessonId: lesson.id,
+        state: checkpoint.state,
+      });
+      return validateIpcResponse('lesson-checkpoint:restore', parsedRequest, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { state: restored.state, updatedAt: restored.updatedAt },
+      });
+    },
   };
 };

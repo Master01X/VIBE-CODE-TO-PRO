@@ -135,7 +135,6 @@ export function PhaseOneTools(props: SpecPackToolScreenProps) {
   return (
     <div className="phase-tools phase-tools-one">
       <header className="phase-tools-heading">
-        <p className="lbl">Phase 1 · Mindset and the AI mental model</p>
         <h1 className="h1">Assumptions, evidence, and your working rules</h1>
       </header>
 

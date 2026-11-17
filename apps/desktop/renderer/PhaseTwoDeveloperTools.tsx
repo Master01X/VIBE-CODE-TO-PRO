@@ -147,7 +147,6 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
   return (
     <div className="phase-tools phase-tools-two">
       <header className="phase-tools-heading">
-        <p className="lbl">Phase 2 · Week 3 · Version control, debugging, data</p>
         <h1 className="h1">Make a safe change, find the cause, inspect the shape</h1>
         <p className="mu">
           Git and API actions are local simulations. No Git command or network request is made.

@@ -23,6 +23,20 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('settings:get', request) as Promise<IpcResponse<'settings:get'>>,
   updateSettings: (request: IpcRequest<'settings:update'>) =>
     ipcRenderer.invoke('settings:update', request) as Promise<IpcResponse<'settings:update'>>,
+  listModels: (request: IpcRequest<'models:list'>) =>
+    ipcRenderer.invoke('models:list', request) as Promise<IpcResponse<'models:list'>>,
+  getWorkspaceFolder: (request: IpcRequest<'workspace:get-folder'>) =>
+    ipcRenderer.invoke('workspace:get-folder', request) as Promise<
+      IpcResponse<'workspace:get-folder'>
+    >,
+  chooseWorkspaceFolder: (request: IpcRequest<'workspace:choose-folder'>) =>
+    ipcRenderer.invoke('workspace:choose-folder', request) as Promise<
+      IpcResponse<'workspace:choose-folder'>
+    >,
+  clearWorkspaceFolder: (request: IpcRequest<'workspace:clear-folder'>) =>
+    ipcRenderer.invoke('workspace:clear-folder', request) as Promise<
+      IpcResponse<'workspace:clear-folder'>
+    >,
   exportBackup: (request: IpcRequest<'settings:export'>) =>
     ipcRenderer.invoke('settings:export', request) as Promise<IpcResponse<'settings:export'>>,
   importBackup: (request: IpcRequest<'settings:import'>) =>
@@ -56,6 +70,14 @@ const api: PreloadApi = Object.freeze({
   createLessonCheckpoint: (request: IpcRequest<'lesson-checkpoint:create'>) =>
     ipcRenderer.invoke('lesson-checkpoint:create', request) as Promise<
       IpcResponse<'lesson-checkpoint:create'>
+    >,
+  listLessonCheckpoints: (request: IpcRequest<'lesson-checkpoints:list'>) =>
+    ipcRenderer.invoke('lesson-checkpoints:list', request) as Promise<
+      IpcResponse<'lesson-checkpoints:list'>
+    >,
+  restoreLessonCheckpoint: (request: IpcRequest<'lesson-checkpoint:restore'>) =>
+    ipcRenderer.invoke('lesson-checkpoint:restore', request) as Promise<
+      IpcResponse<'lesson-checkpoint:restore'>
     >,
   onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => {

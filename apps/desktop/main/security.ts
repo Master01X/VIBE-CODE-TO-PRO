@@ -24,6 +24,8 @@ export const createSecureWindowOptions = (
   height: 800,
   minWidth: 960,
   minHeight: 640,
+  show: false,
+  resizable: true,
   webPreferences: {
     preload: preloadPath,
     contextIsolation: true,

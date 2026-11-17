@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-five-tools.css';
@@ -74,6 +75,7 @@ const handoffText = (data: ToolData) =>
   ].join('\n');
 
 export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
+  const [activeTab, setActiveTab] = useState('phase-five-loop');
   const sessions = content.toolSessions;
   const data = (alias: ToolAlias): ToolData => sessions[TOOL_IDS[alias]] ?? {};
   const update = (
@@ -152,20 +154,22 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
   return (
     <section className="phase-five-tools">
       <header className="phase-five-tools__heading">
-        <p className="sm mu">Phase 5 · Week 6 · The vibe coding workflow</p>
         <h1>Build, review, and hand off</h1>
       </header>
-      <nav className="phase-five-tools__tabs" aria-label="Phase 5 tools">
-        {[
-          ['phase-five-loop', '1 Build loop'],
-          ['phase-five-diff', '2 Diff reviewer'],
-          ['phase-five-handoff', '3 Handoff notes'],
-          ['phase-five-tests', '4 Test writer'],
-        ].map(([id, label], index) => (
+      <nav className="phase-five-tools__tabs" aria-label="Workflow tools">
+        {(
+          [
+            ['phase-five-loop', 'Build loop'],
+            ['phase-five-diff', 'Diff reviewer'],
+            ['phase-five-handoff', 'Handoff notes'],
+            ['phase-five-tests', 'Test writer'],
+          ] as const
+        ).map(([id, label]) => (
           <a
-            className={`phase-five-tools__tab${index === 0 ? ' is-selected' : ''}`}
+            className={`phase-five-tools__tab${activeTab === id ? ' is-selected' : ''}`}
             href={`#${id}`}
             key={id}
+            onClick={() => setActiveTab(id)}
           >
             {label}
           </a>

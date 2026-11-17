@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-six-tools.css';
@@ -59,6 +60,7 @@ const authResult = (data: ToolData) => {
 };
 
 export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
+  const [activeTab, setActiveTab] = useState('phase-six-components');
   const sessions = content.toolSessions;
   const data = (alias: ToolAlias): ToolData => sessions[TOOL_IDS[alias]] ?? {};
   const update = (
@@ -152,23 +154,23 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
   return (
     <section className="phase-six-tools">
       <header className="phase-six-tools__heading">
-        <p className="sm mu">
-          Phase 6 · Full-stack building · Concept, plan, build with AI, review, harden
-        </p>
         <h1>Components, APIs, schema, auth, and payments</h1>
       </header>
-      <nav className="phase-six-tools__tabs" aria-label="Phase 6 tools">
-        {[
-          ['phase-six-components', '1 Components'],
-          ['phase-six-api', '2 API'],
-          ['phase-six-schema', '3 Schema'],
-          ['phase-six-auth', '4 Auth'],
-          ['phase-six-payments', '5 Payments'],
-        ].map(([id, label], index) => (
+      <nav className="phase-six-tools__tabs" aria-label="Full-stack tools">
+        {(
+          [
+            ['phase-six-components', 'Components'],
+            ['phase-six-api', 'API'],
+            ['phase-six-schema', 'Schema'],
+            ['phase-six-auth', 'Auth'],
+            ['phase-six-payments', 'Payments'],
+          ] as const
+        ).map(([id, label]) => (
           <a
-            className={`phase-six-tools__tab${index === 0 ? ' is-selected' : ''}`}
+            className={`phase-six-tools__tab${activeTab === id ? ' is-selected' : ''}`}
             href={`#${id}`}
             key={id}
+            onClick={() => setActiveTab(id)}
           >
             {label}
           </a>

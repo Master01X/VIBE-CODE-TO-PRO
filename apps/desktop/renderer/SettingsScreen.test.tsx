@@ -29,6 +29,10 @@ const createApi = () =>
     getSettings: vi.fn<SettingsScreenApi['getSettings']>(),
     updateSettings: vi.fn<SettingsScreenApi['updateSettings']>(),
     getUsage: vi.fn<SettingsScreenApi['getUsage']>(),
+    listModels: vi.fn<SettingsScreenApi['listModels']>(),
+    getWorkspaceFolder: vi.fn<SettingsScreenApi['getWorkspaceFolder']>(),
+    chooseWorkspaceFolder: vi.fn<SettingsScreenApi['chooseWorkspaceFolder']>(),
+    clearWorkspaceFolder: vi.fn<SettingsScreenApi['clearWorkspaceFolder']>(),
     exportBackup: vi.fn<SettingsScreenApi['exportBackup']>(),
     importBackup: vi.fn<SettingsScreenApi['importBackup']>(),
   }) satisfies SettingsScreenApi;
@@ -39,6 +43,14 @@ const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
 });
 
 describe('SettingsScreen', () => {
+  it.each(['small', 'large'])('keeps the app shell viewport-sized with %s text', (size) => {
+    const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const textSizeRule =
+      appCss.match(new RegExp(`\\.app\\[data-text-size='${size}'\\]\\s*\\{([^}]+)\\}`))?.[1] ?? '';
+
+    expect(textSizeRule).not.toMatch(/\b(?:width|height)\s*:/);
+  });
+
   it('keeps usage warning controls in the compact horizontal settings row', () => {
     const appCss = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
     const warningRow = appCss.match(/\.settings-large-request-warning\s*\{([^}]+)\}/)?.[1] ?? '';
@@ -109,6 +121,21 @@ describe('SettingsScreen', () => {
     expect(markup).toContain('Reduce motion');
     expect(markup).toContain('Announce screen changes to screen readers');
     expect(markup).not.toContain('Tutor API key');
+  });
+
+  it('renders the workspace folder picker instead of a placeholder', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen
+        api={createApi()}
+        onKeyStatusChange={vi.fn()}
+        initialSection="settings-workspace"
+      />,
+    );
+
+    expect(markup).toContain('Workspace folder');
+    expect(markup).toContain('Choose folder');
+    expect(markup).toContain('Local only');
+    expect(markup).not.toContain('Coming later');
   });
 
   it('saves a key only for its selected role and returns masked metadata', async () => {

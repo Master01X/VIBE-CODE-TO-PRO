@@ -33,10 +33,12 @@
   flex: 0 0 auto;
   padding: 8px 12px;
   color: var(--mu);
-  text-decoration: none;
+  font: inherit;
+  background: transparent;
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
+  cursor: pointer;
 }
 
 .phase-four-tools__tab:hover,

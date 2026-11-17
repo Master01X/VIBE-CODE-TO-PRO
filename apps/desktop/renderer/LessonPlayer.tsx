@@ -147,6 +147,7 @@ const PracticeTabContent = ({
   hintCount,
   completedSections,
   totalSections,
+  onScoreRecorded,
 }: {
   lesson: MarkdownLessonContent;
   state: LessonPlayerState;
@@ -154,6 +155,7 @@ const PracticeTabContent = ({
   hintCount: number;
   completedSections: number;
   totalSections: number;
+  onScoreRecorded: () => void;
 }) => {
   const sections = sectionContent(lesson, 'practice');
   return (
@@ -183,6 +185,7 @@ const PracticeTabContent = ({
         hintCount={hintCount}
         completedSections={completedSections}
         totalSections={totalSections}
+        onScoreRecorded={onScoreRecorded}
       />
     </div>
   );
@@ -420,6 +423,7 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
               hintCount={hintVisible && lesson.hint ? 1 : 0}
               completedSections={completedSections}
               totalSections={steps.length}
+              onScoreRecorded={workspace.refreshLessonProgress}
             />
           )}
           {tab === 'quiz' && (

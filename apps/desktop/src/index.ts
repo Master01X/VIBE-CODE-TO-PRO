@@ -1,1 +1,1 @@
-export const appName = 'Learn to Vibe Code';
+export const appName = 'Vibely';

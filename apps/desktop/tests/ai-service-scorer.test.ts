@@ -49,6 +49,21 @@ const messagesFrom = (body: Record<string, unknown>) =>
   body.messages as Array<{ role: string; content: string }>;
 
 describe('Scorer service', () => {
+  it('does not assume the course or learner project is only a demo or prototype', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+
+    await harness.service.submitScore(scorerRequest('req-production-context'));
+
+    const systemPrompt = messagesFrom(harness.mock.calls[0]!.body)[0]?.content ?? '';
+    expect(systemPrompt).toContain('This is a complete learning product, not a demo or prototype.');
+    expect(systemPrompt).toContain(
+      'Do not assume the learner’s project is a demo or prototype; assess only the submitted evidence and rubric.',
+    );
+  });
+
   it('records safe diagnostics for valid and schema-invalid model output', async () => {
     const diagnostics: AiDiagnosticEvent[] = [];
     const harness = await createHarness({

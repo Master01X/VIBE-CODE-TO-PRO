@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
 import { initialKeyStatuses } from './key-status.js';
@@ -8,6 +9,7 @@ import type { SettingsScreenApi } from './settings-preferences.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import type { TutorTestApi } from './tutor-test.js';
+import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 
 const unusedSettingsApi: SettingsScreenApi = {
   setKey: async () => {
@@ -25,8 +27,20 @@ const unusedSettingsApi: SettingsScreenApi = {
   updateSettings: async () => {
     throw new Error('Unexpected settings API call.');
   },
+  listModels: async () => {
+    throw new Error('Unexpected model catalog call.');
+  },
   getUsage: async () => {
     throw new Error('Unexpected usage API call.');
+  },
+  getWorkspaceFolder: async () => {
+    throw new Error('Unexpected workspace folder API call.');
+  },
+  chooseWorkspaceFolder: async () => {
+    throw new Error('Unexpected workspace folder API call.');
+  },
+  clearWorkspaceFolder: async () => {
+    throw new Error('Unexpected workspace folder API call.');
   },
   exportBackup: async () => {
     throw new Error('Unexpected backup API call.');
@@ -64,11 +78,57 @@ const unusedTutorApi: TutorTestApi = {
   onTutorStream: () => () => {},
 };
 
-const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
+const createWorkspace = (
+  hasPassedLesson = true,
+  lesson: MarkdownLessonContent | null = null,
+): LessonWorkspaceModel => ({
+  catalog: [],
+  catalogStatus: 'loading',
+  selectedLessonId: null,
+  lesson,
+  playerState: null,
+  loadStatus: 'ready',
+  loadError: null,
+  saveStatus: 'idle',
+  saveError: null,
+  updatedAt: null,
+  checkpointCount: 0,
+  checkpoints: [],
+  checkpointError: null,
+  lessonProgress: hasPassedLesson
+    ? [
+        {
+          lessonId: 'week-1-day-1',
+          locked: false,
+          passed: true,
+          bestScore: 80,
+          attempts: 1,
+          note: 'Passed with 80 / 100.',
+        },
+      ]
+    : [],
+  lessonProgressStatus: 'ready',
+  lessonProgressError: null,
+  refreshLessonProgress: vi.fn(),
+  selectLesson: vi.fn(async () => true),
+  retryCatalog: vi.fn(),
+  updatePlayerState: vi.fn(),
+  saveNow: vi.fn(async () => true),
+  createCheckpoint: vi.fn(async () => true),
+  restoreCheckpoint: vi.fn(async () => true),
+});
+
+const renderFrame = (
+  state: FrameState,
+  version: 'ready' | 'error' = 'ready',
+  hasPassedLesson = true,
+  lesson: MarkdownLessonContent | null = null,
+) =>
   renderToStaticMarkup(
     <AppFrame
       state={state}
       version={version === 'ready' ? { status: 'ready', version: '0.1.0' } : { status: 'error' }}
+      lessonWorkspace={createWorkspace(hasPassedLesson, lesson)}
       settingsApi={unusedSettingsApi}
       scorerApi={unusedScorerApi}
       specPackApi={unusedSpecPackApi}
@@ -83,6 +143,22 @@ const renderFrame = (state: FrameState, version: 'ready' | 'error' = 'ready') =>
   );
 
 describe('app frame presentation', () => {
+  it('keeps Tools and Spec Pack navigable while their course resources are locked', () => {
+    const tools = renderFrame({ ...initialFrameState, activeNavigation: 'tools' }, 'ready', false);
+    const specPack = renderFrame(
+      { ...initialFrameState, activeNavigation: 'spec-pack' },
+      'ready',
+      false,
+    );
+
+    expect(tools).toContain('aria-label="Tools"');
+    expect(tools).toContain('Checkpoint history');
+    expect(tools).toContain('Locked');
+    expect(specPack).toContain('id="v-spec-pack"');
+    expect(specPack).toContain('aria-label="Project work areas"');
+    expect(specPack).toContain('Loading your Spec Pack');
+  });
+
   it('lets the workspace column fill the lesson row', () => {
     const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
     const prototypeStyles = readFileSync(new URL('./prototype.css', import.meta.url), 'utf8');
@@ -135,6 +211,7 @@ describe('app frame presentation', () => {
     );
 
     expect(rail.match(/aria-label="Settings"/g)).toHaveLength(1);
+    expect(rail).toContain('class="settings-menu-icon"');
     expect(rail).toContain('aria-label="Lesson"');
     expect(rail).toContain('aria-label="Course"');
     expect(rail).toContain('aria-label="Home"');
@@ -178,17 +255,20 @@ describe('app frame presentation', () => {
     expect(markup).toContain('aria-label="Application status"');
   });
 
-  it('routes Tools to the prototype cross-cutting overview without sample data', () => {
+  it('routes Tools to the functional cross-cutting tools without sample data', () => {
     const markup = renderFrame({ ...initialFrameState, activeNavigation: 'tools' });
     expect(markup).toContain('id="v-cross"');
     expect(markup).toContain('Checkpoint history');
     expect(markup).toContain('Prompt Notepad');
     expect(markup).toContain('Build Graveyard');
-    expect(markup).toContain('Spec Pack exporter');
+    expect(markup).toContain('Spec Pack');
     expect(markup).toContain('Secrets Scanner');
-    expect(markup).toContain('Coming later');
+    expect(markup).toContain('Flashcards');
+    expect(markup).toContain('Progress');
+    expect(markup).toContain('Field tips');
     expect(markup).not.toContain('cp3');
     expect(markup).not.toContain('Level 3');
+    expect(markup).not.toContain('not available in this build');
     expect(markup).not.toContain('Scorer test submit');
   });
 
@@ -201,17 +281,17 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Prompt injection');
   });
 
-  it('routes Spec Pack to the prototype phase workspace', () => {
+  it('routes Spec Pack to its project work areas without roadmap labels', () => {
     const markup = renderFrame({ ...initialFrameState, activeNavigation: 'spec-pack' });
     expect(markup).toContain('id="v-spec-pack"');
-    expect(markup).toContain('Interview the AI, then the Week 4 Spec Pack review');
-    expect(markup).toContain('aria-label="Spec Pack phases"');
-    expect(markup).toContain('1 Mindset');
-    expect(markup).toContain('2 Literacy');
-    expect(markup).toContain('3 Stack chooser');
-    expect(markup).toContain('4 Prompting');
-    expect(markup).toContain('5 Workflow');
-    expect(markup).toContain('6 Full-stack');
+    expect(markup).toContain('Turn the problem into a testable product plan');
+    expect(markup).toContain('aria-label="Project work areas"');
+    expect(markup).toContain('AI foundations');
+    expect(markup).toContain('Web &amp; terminal');
+    expect(markup).toContain('Technology choices');
+    expect(markup).toContain('Build workflow');
+    expect(markup).not.toContain('Phase 1 · Week 1');
+    expect(markup).not.toContain('Phase 2 · Weeks');
     expect(markup).toContain('Loading your Spec Pack');
     expect(markup).not.toContain('This area will be available in a later milestone.');
   });
@@ -236,9 +316,26 @@ describe('app frame presentation', () => {
   });
 
   it('connects the Tutor pane to the lesson-scoped coach panel', () => {
-    const markup = renderFrame(initialFrameState);
-    expect(markup).toContain('Test lesson:');
-    expect(markup).toContain('Build a safe file path');
+    const lesson: MarkdownLessonContent = {
+      id: 'week-5-day-3',
+      week: 5,
+      day: 3,
+      title: 'The Anatomy of an Excellent Prompt',
+      estimatedMinutes: 90,
+      learningObjectives: ['Write clear, testable prompts.'],
+      sections: [
+        {
+          id: 'main-lesson',
+          kind: 'lesson',
+          title: 'Prompt anatomy',
+          markdown: 'Write a clear prompt.',
+        },
+      ],
+    };
+    const markup = renderFrame(initialFrameState, 'ready', true, lesson);
+    expect(markup).toContain('Week 5 Day 3:');
+    expect(markup).toContain('The Anatomy of an Excellent Prompt');
+    expect(markup).not.toContain('Build a safe file path');
     expect(markup).not.toContain('Ask about this lesson');
     expect(markup).not.toContain('Send question');
     expect(markup).toContain('Press Enter to send');

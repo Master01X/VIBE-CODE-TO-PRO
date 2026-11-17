@@ -34,6 +34,7 @@ export const lessonProgressMap = (summaries: readonly LessonScoreSummary[]): Les
 export const buildLessonProgress = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   progress: LessonProgressMap,
+  specPackPassed = false,
 ): LessonProgressEntry[] => {
   const flow = lessonFlow(catalog);
 
@@ -42,13 +43,16 @@ export const buildLessonProgress = (
     const summary = progress[lesson.id];
     const bestScore = summary?.bestScore ?? null;
     const passed = summary?.passed === true;
-    const locked = previous !== null && progress[previous.id]?.passed !== true;
+    const specPackLocked = lesson.week === 5 && lesson.day === 1 && !specPackPassed;
+    const locked = specPackLocked || (previous !== null && progress[previous.id]?.passed !== true);
 
-    const note = locked
-      ? `Score ${PASS_MARK} or higher on ${dayLabel(previous)} to unlock.`
-      : passed && bestScore !== null
-        ? `Passed with ${bestScore} / 100.`
-        : `Pass mark ${PASS_MARK}.`;
+    const note = specPackLocked
+      ? 'Complete all eight Spec Pack outputs and pass the project review to unlock.'
+      : locked && previous
+        ? `Score ${PASS_MARK} or higher on ${dayLabel(previous)} to unlock.`
+        : passed && bestScore !== null
+          ? `Passed with ${bestScore} / 100.`
+          : `Pass mark ${PASS_MARK}.`;
 
     return {
       lessonId: lesson.id,

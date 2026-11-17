@@ -17,7 +17,7 @@ import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
 import './lesson-player.css';
 import { LessonBrief } from './LessonBrief.js';
 import { LessonPlayer } from './LessonPlayer.js';
-import { useLessonWorkspace } from './useLessonWorkspace.js';
+import { useLessonWorkspace, type LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CurriculumScreen, type CurriculumPhaseId } from './CurriculumScreen.js';
 import { ToolsScreen } from './ToolsScreen.js';
 import { SpecPackScreen } from './SpecPackScreen.js';
@@ -26,6 +26,8 @@ import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { useUiMemory } from './ui-memory.js';
+import { getCourseUnlocksForLesson } from './course-resource-unlocks.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -33,6 +35,7 @@ export type VersionStatus =
 interface AppFrameProps {
   state: FrameState;
   version: VersionStatus;
+  lessonWorkspace: LessonWorkspaceModel;
   settingsApi: SettingsScreenApi;
   scorerApi: ScorerTestApi;
   specPackApi: SpecPackApi;
@@ -134,12 +137,15 @@ const numberedSideMenuGroups = sideMenuGroups.map((group) => ({
 }));
 
 const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
-  const paths: Record<NavigationIconItem, string> = {
+  if (item === 'settings') {
+    return <span className="settings-menu-icon" aria-hidden="true" />;
+  }
+
+  const paths: Record<Exclude<NavigationIconItem, 'settings'>, string> = {
     workspace: 'M3 11l9-8 9 8M5 10v10h14V10',
     curriculum: 'M4 6h16M4 12h16M4 18h10',
     tools: 'M6 3h9l4 4v14H6zM14 3v5h5',
     scorer: 'M6 3h9l4 4v14H6zM14 3v5h5',
-    settings: 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
     home: 'M3 11l9-8 9 8M5 10v10h14V10',
     lesson: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v16.5M8 7h8M8 11h8',
     spec: 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
@@ -157,7 +163,6 @@ const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {item === 'settings' && <circle cx="12" cy="12" r="3" />}
       <path d={paths[item]} />
     </svg>
   );
@@ -353,6 +358,7 @@ const CommandPalette = ({
 const AppFrame = ({
   state,
   version,
+  lessonWorkspace,
   settingsApi,
   scorerApi,
   specPackApi,
@@ -365,12 +371,17 @@ const AppFrame = ({
   onKeyStatusChange,
   rootRef,
 }: AppFrameProps) => {
-  const lessonWorkspace = useLessonWorkspace();
+  const memory = useUiMemory();
   const appearance = useAppearanceSettings();
   const [screenAnnouncement, setScreenAnnouncement] = useState('');
+  const [unlockNotice, setUnlockNotice] = useState<{
+    lessonTitle: string;
+    resources: string[];
+  } | null>(null);
+  const previousPassedLessons = useRef<Set<string> | null>(null);
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [curriculumPhase, setCurriculumPhase] = useState<CurriculumPhaseId | null>(null);
+  const curriculumPhase = memory.memory.curriculumPhase;
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
   const title =
     selectedNavigation?.label ??
@@ -422,6 +433,33 @@ const AppFrame = ({
   ]);
 
   useEffect(() => {
+    if (lessonWorkspace.lessonProgressStatus !== 'ready') return;
+    const passedLessons = new Set(
+      lessonWorkspace.lessonProgress.filter((entry) => entry.passed).map((entry) => entry.lessonId),
+    );
+    const previous = previousPassedLessons.current;
+    previousPassedLessons.current = passedLessons;
+    if (previous === null) return;
+    const newlyPassed = [...passedLessons].find((lessonId) => !previous.has(lessonId));
+    if (newlyPassed === undefined) return;
+
+    const lesson = lessonWorkspace.catalog.find((entry) => entry.id === newlyPassed);
+    if (!lesson) return;
+    const orderedCatalog = [...lessonWorkspace.catalog].sort(
+      (left, right) => left.week - right.week || left.day - right.day,
+    );
+    const lessonIndex = orderedCatalog.findIndex((entry) => entry.id === newlyPassed);
+    const nextLesson = orderedCatalog[lessonIndex + 1];
+    const resources = getCourseUnlocksForLesson(newlyPassed, lessonWorkspace.catalog);
+    if (nextLesson) resources.unshift(`Course · ${nextLesson.title}`);
+    setUnlockNotice({ lessonTitle: lesson.title, resources });
+  }, [
+    lessonWorkspace.catalog,
+    lessonWorkspace.lessonProgress,
+    lessonWorkspace.lessonProgressStatus,
+  ]);
+
+  useEffect(() => {
     if (!menuOpen) return;
     const onEscape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -430,10 +468,19 @@ const AppFrame = ({
     return () => window.removeEventListener('keydown', onEscape);
   }, [menuOpen]);
 
-  const selectNavigation = (item: NavigationItem, phase: CurriculumPhaseId | null = null): void => {
+  const selectNavigation = (item: NavigationItem, phase?: CurriculumPhaseId): void => {
     setMenuOpen(false);
-    if (item === 'curriculum') setCurriculumPhase(phase);
+    memory.update({
+      activeNavigation: item,
+      ...(item === 'curriculum' && phase !== undefined && { curriculumPhase: phase }),
+    });
     onSelectNavigation(item);
+  };
+
+  const openCourseLesson = (lessonId: string): void => {
+    void lessonWorkspace.selectLesson(lessonId).then((opened) => {
+      if (opened) selectNavigation('workspace');
+    });
   };
 
   const openWorkspaceAt = (tab?: LessonTabId): void => {
@@ -623,10 +670,11 @@ const AppFrame = ({
                     data-go={entry.item}
                     aria-current={active ? 'page' : undefined}
                     aria-disabled={disabled || undefined}
+                    title={disabled ? 'Coming later' : undefined}
                     disabled={disabled}
                     onClick={(event) => {
                       if (entry.item !== undefined) {
-                        selectNavigation(entry.item, entry.phase ?? null);
+                        selectNavigation(entry.item, entry.phase);
                       } else if (entry.action === 'command-palette') {
                         setMenuOpen(false);
                         onToggleCommandPalette(event.currentTarget);
@@ -660,6 +708,38 @@ const AppFrame = ({
           aria-label={`${title} screen`}
           inert={modalPane !== null || state.commandPaletteOpen}
         >
+          {unlockNotice && (
+            <section className="pn course-unlock-notice" aria-label="Course resources unlocked">
+              <div className="pb">
+                <p className="course-unlock-copy" role="status" aria-live="polite">
+                  <strong>Congratulations!</strong> You passed {unlockNotice.lessonTitle}.
+                  {unlockNotice.resources.length > 0
+                    ? ` Unlocked: ${unlockNotice.resources.join(', ')}.`
+                    : ' Your course progress is saved.'}
+                </p>
+                <div className="course-unlock-actions">
+                  <button className="bt sm" type="button" onClick={() => selectNavigation('tools')}>
+                    Open Tools
+                  </button>
+                  <button
+                    className="bt sm"
+                    type="button"
+                    onClick={() => selectNavigation('spec-pack')}
+                  >
+                    Open Spec Pack
+                  </button>
+                  <button
+                    className="bt sm"
+                    type="button"
+                    aria-label="Dismiss lesson unlock message"
+                    onClick={() => setUnlockNotice(null)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
           {selectedIsHome ? (
             <HomeScreen
               workspace={lessonWorkspace}
@@ -757,7 +837,11 @@ const AppFrame = ({
                       </button>
                     )}
                   </div>
-                  <TutorPanel api={tutorApi} />
+                  <TutorPanel
+                    key={lessonWorkspace.lesson?.id ?? 'no-selected-lesson'}
+                    api={tutorApi}
+                    lesson={lessonWorkspace.lesson}
+                  />
                 </aside>
                 {modalPane !== null && (
                   <button
@@ -779,13 +863,22 @@ const AppFrame = ({
               onOpenWorkspace={() => openWorkspaceAt()}
               onOpenLessonTab={openWorkspaceAt}
               onOpenSpecPack={() => selectNavigation('spec-pack')}
+              onOpenLesson={openCourseLesson}
             />
           ) : selectedIsScorer ? (
             <section className="view" id="v-score" aria-label="Scorer result">
               <ScorerScreen api={scorerApi} />
             </section>
           ) : selectedIsSpecPack ? (
-            <SpecPackScreen api={specPackApi} />
+            <SpecPackScreen
+              api={specPackApi}
+              tutorApi={tutorApi}
+              scorerApi={scorerApi}
+              onCompleted={lessonWorkspace.refreshLessonProgress}
+              catalog={lessonWorkspace.catalog}
+              lessonProgress={lessonWorkspace.lessonProgress}
+              onOpenLesson={openCourseLesson}
+            />
           ) : (
             <CurriculumScreen
               workspace={lessonWorkspace}
@@ -797,6 +890,11 @@ const AppFrame = ({
       </div>
 
       <footer className="sbar" aria-label="Application status" inert={state.commandPaletteOpen}>
+        {memory.error && (
+          <span className="sm er" role="alert">
+            {memory.error}
+          </span>
+        )}
         <span className="r">
           <span className="dot ok" aria-hidden="true" />
           All data stays on this PC
@@ -825,6 +923,8 @@ const AppFrame = ({
             type="button"
             data-go={entry.item}
             aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
+            aria-label={entry.label}
+            title={entry.label}
             onClick={() => selectNavigation(entry.item)}
           >
             <NavigationIcon item={entry.icon} />
@@ -845,7 +945,12 @@ const AppFrame = ({
 };
 
 export const App = () => {
-  const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
+  const memory = useUiMemory();
+  const lessonWorkspace = useLessonWorkspace();
+  const [frameState, dispatch] = useReducer(transitionFrame, {
+    ...initialFrameState,
+    activeNavigation: memory.memory.activeNavigation,
+  });
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
   const [keyStatuses, setKeyStatuses] = useState(initialKeyStatuses);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1018,6 +1123,7 @@ export const App = () => {
     <AppFrame
       state={frameState}
       version={version}
+      lessonWorkspace={lessonWorkspace}
       settingsApi={window.learnToVibeCode}
       scorerApi={window.learnToVibeCode}
       specPackApi={window.learnToVibeCode}
