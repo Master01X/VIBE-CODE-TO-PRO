@@ -20,33 +20,3 @@ export const achievementDescriptions: Record<AchievementCode, string> = {
   [ACHIEVEMENT_CODES.LESSON_MASTER]: 'Complete all lessons in a week',
   [ACHIEVEMENT_CODES.WEEK_COMPLETE]: 'Complete all lessons in a phase week',
 };
-
-export const AchievementAwarder = {
-  awardFirstSubmission(): Promise<never> {
-    throw new Error('DB not initialized');
-  },
-
-  awardFirstPass(): Promise<never> {
-    throw new Error('DB not initialized');
-  },
-
-  awardThreePasses(): void {
-    throw new Error('DB not initialized');
-  },
-
-  awardPerfectScore(): void {
-    throw new Error('DB not initialized');
-  },
-
-  awardSpecPackComplete(): void {
-    throw new Error('DB not initialized');
-  },
-
-  awardLessonMaster(): void {
-    throw new Error('DB not initialized');
-  },
-
-  awardWeekComplete(): void {
-    throw new Error('DB not initialized');
-  },
-};
