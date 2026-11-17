@@ -23,7 +23,6 @@ import {
   runBackupImport,
   type BackupActionStatus,
 } from './settings-backup.js';
-import { ComingLaterRow } from './ComingLater.js';
 
 const roles: {
   readonly role: AiRole;
@@ -252,7 +251,6 @@ const sections = [
 
 type SettingsSectionId = (typeof sections)[number][0];
 
-const ComingLater = ({ label }: { readonly label: string }) => <ComingLaterRow label={label} />;
 
 export const SettingsScreen = ({
   api,
@@ -324,9 +322,6 @@ export const SettingsScreen = ({
                   <span className="tag lock">Coming later</span>
                 </div>
                 <div className="pb">
-                  <ComingLater label="Workspace folder" />
-                  <ComingLater label="Confirm destructive commands" />
-                  <ComingLater label="Block paths outside the workspace" />
                 </div>
               </section>
             </div>
@@ -351,8 +346,6 @@ export const SettingsScreen = ({
                   <span className="sp">Toggle Brief</span>
                   <span className="kb">Ctrl B</span>
                 </div>
-                <ComingLater label="Submit for scoring" />
-                <ComingLater label="Vim-style keys in editors" />
               </div>
             </section>
           </div>
@@ -442,8 +435,6 @@ export const SettingsScreen = ({
               </div>
               <div className="pb">
                 <SettingsBackup api={api} />
-                <ComingLater label="Share anonymous usage data" />
-                <ComingLater label="Delete all app data" />
                 <span className="mu sm">No telemetry is sent by this app.</span>
               </div>
             </section>
@@ -457,7 +448,6 @@ export const SettingsScreen = ({
                 <span className="tag lock">Coming later</span>
               </div>
               <div className="pb">
-                <ComingLater label="Check for updates" />
                 <p className="mu sm">
                   The application version is shown in the status bar. Update controls are not
                   available in this build.
