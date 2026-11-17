@@ -23,6 +23,7 @@ import {
   runBackupImport,
   type BackupActionStatus,
 } from './settings-backup.js';
+import { ComingLaterRow } from './ComingLater.js';
 
 const roles: {
   readonly role: AiRole;
@@ -251,13 +252,7 @@ const sections = [
 
 type SettingsSectionId = (typeof sections)[number][0];
 
-const ComingLater = ({ label }: { readonly label: string }) => (
-  <div className="r" aria-disabled="true">
-    <button className="tg lock" type="button" disabled aria-label={`${label}: Coming later`} />
-    <span className="sp">{label}</span>
-    <span className="tag lock">Coming later</span>
-  </div>
-);
+const ComingLater = ({ label }: { readonly label: string }) => <ComingLaterRow label={label} />;
 
 export const SettingsScreen = ({
   api,

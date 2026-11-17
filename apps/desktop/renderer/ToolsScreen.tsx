@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { LessonTabId } from '@learn-to-vibe-code/shared';
+import { ComingLaterCard } from './ComingLater.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import './tools-screen.css';
 
@@ -11,15 +12,7 @@ interface ToolsScreenProps {
 }
 
 const PlannedTool = ({ title, detail }: { title: string; detail: string }) => (
-  <section className="pn tools-card" aria-label={title}>
-    <header className="ph">
-      <h2 className="h2">{title}</h2>
-      <span className="tag">Coming later</span>
-    </header>
-    <div className="pb">
-      <p className="mu">{detail}</p>
-    </div>
-  </section>
+  <ComingLaterCard title={title} detail={detail} />
 );
 
 export const ToolsScreen = ({
