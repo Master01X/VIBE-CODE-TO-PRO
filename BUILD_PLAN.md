@@ -1,7 +1,6 @@
 # BUILD_PLAN.md: Learn to Vibe Code (Windows Desktop App)
 
-**Lead:** GitHub Copilot · **Workers:** Cline (UI lane), OpenCode (Service lane) · **Workspace:** Orca, one worktree per task
-**Read with:** `AGENTS.md` (rules), `TASK_MANAGEMENT.md` (workflow), `TASKS.md` (board)
+**Workspace:** one branch or worktree per task, merged through pull requests.
 
 ---
 
@@ -47,9 +46,8 @@ Copy these into `reference/` in the repo (read-only; never edited by workers).
 
 ```
 vibe-code-app/
-  AGENTS.md  BUILD_PLAN.md  TASK_MANAGEMENT.md  TASKS.md
-  tasks/                    # one brief per task (Lead writes)
-  docs/adr/  docs/handoff/  docs/status.md
+  BUILD_PLAN.md  README.md
+  docs/adr/  docs/contracts.md  docs/design/  docs/audits/
   reference/                # prototype, UI board, course plan (read-only)
   packages/
     shared/                 # types, zod schemas, IPC contract, Score JSON schema   [Lead-owned]
@@ -92,17 +90,14 @@ The Lead drafts each ADR with options and a recommendation. **The Owner decides.
 3. Obtain two NVIDIA API keys for **your own** testing. Keep them in your password manager. **Never give them to an agent.** The app tests use fake keys; you test real keys by hand at gates.
 4. Copy this kit into the repo root; copy the reference assets into `reference/`.
 
-### Step 1: Agent setup (Lead + Owner, about 1 hour)
-1. Make `AGENTS.md` the single source of truth. Add one-line pointer files so every tool reads it:
-   - `.github/copilot-instructions.md` → "Read and follow `/AGENTS.md` before any action."
-   - `.clinerules` → same line.
-   - OpenCode reads `AGENTS.md` directly; confirm it loads it on first run.
-2. In Orca, open three terminals: Lead (Copilot), Worker UI (Cline), Worker Service (OpenCode). Confirm each can see the repo and read `AGENTS.md` (ask it to summarize the rules back).
-3. Run the **Lead kickoff prompt** (`TASK_MANAGEMENT.md` §10). Lead returns: ADR drafts, the `M0-00` brief, and a list of plan ambiguities.
-4. Owner answers ADR-001 to 004 and any ambiguities. Lead updates `TASKS.md`.
+### Step 1: Repo and tool setup
+1. Create the GitHub repo (private). Enable branch protection on `main`: PR required, status checks required, no force-push.
+2. Install the toolchain: Node.js 24.21.0, Corepack, pnpm, Git, and PowerShell.
+3. Obtain two NVIDIA API keys for **your own** testing. Keep them in your password manager. **Never commit them.** The app tests use fake keys; you test real keys by hand at gates.
+4. Copy the reference assets into `reference/` and the course plan into the repo root.
 
 ### Step 2: Run each milestone the same way
-For each milestone **M0 to M8**: Lead does milestone planning (`TASK_MANAGEMENT.md` §4.1) → contract task `M<n>-00` merges first → workers take tasks in parallel by lane → Lead reviews and merges → gate (§8) → tag.
+For each milestone **M0 to M8**: contract task `M<n>-00` merges first → remaining tasks proceed in parallel by lane → review and merge through pull requests → gate (§8) → tag.
 
 ### Milestone M0: Foundations
 **Goal:** a learner can add two keys in Settings, and a test Tutor chat and a test Scorer call both work.
@@ -192,13 +187,13 @@ Weeks 2 to 12 are written in the **Week 1 format**. Each day is one task (`C<wee
 
 ---
 
-## 8. Milestone gate checklist (the Lead copies this into `docs/gates/m<n>.md`)
+## 8. Milestone gate checklist
 
-- [ ] All tasks for the milestone are `Done` on the board
+- [ ] All tasks for the milestone are complete
 - [ ] `main` is green on Windows CI (lint, typecheck, test, build, e2e)
 - [ ] The milestone's gate statement (above) is demonstrated, with a short demo script
 - [ ] No open security findings; keys absent from logs and exports (spot-checked)
-- [ ] Docs and ADRs are current; `docs/status.md` updated
+- [ ] Docs and ADRs are current
 - [ ] Owner approval recorded (name, date)
 - [ ] Tag created: `m<n>-<slug>`
 - [ ] Retro: 3 bullets (keep, drop, change)

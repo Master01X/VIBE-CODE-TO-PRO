@@ -10,16 +10,5 @@ apps/desktop/renderer/prototype-inline.css
 docs/design/inline-style-map.json
 packages/content/lessons/
 pnpm-lock.yaml
-.github/copilot-instructions.md
-AGENTS.md
 BUILD_PLAN.md
-TASK_MANAGEMENT.md
-TASKS.md
 docs/adr/
-docs/BRANCH_PROTECTION_SETUP.md
-docs/handoff/C2-*.md
-docs/handoff/C3-*.md
-docs/handoff/task_*.md
-docs/handoff/ui-skeleton.md
-docs/handoff/X-01.md
-tasks/X-01-build-kit-reference-assets.md

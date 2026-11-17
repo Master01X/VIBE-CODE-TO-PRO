@@ -2,7 +2,7 @@
  * Fixed NVIDIA NIM chat-completions adapter.
  *
  * Endpoint, model IDs, streaming format, and image content parts were verified
- * against the official NVIDIA API documentation (see docs/handoff/M0-06.md).
+ * against the official NVIDIA API documentation.
  * The host is deliberately hard-coded: there is no user-configurable URL and
  * therefore no SSRF path through Settings or IPC.
  */
