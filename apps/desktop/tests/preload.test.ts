@@ -45,6 +45,7 @@ describe('preload API boundary', () => {
       'exportSpecPack',
       'getAppVersion',
       'getLesson',
+      'getLessonScore',
       'getLessonState',
       'getSettings',
       'getSpecPack',
@@ -110,6 +111,11 @@ describe('preload API boundary', () => {
     });
     await api?.getLesson?.({ schemaVersion: 4, payload: { lessonId: 'week-1-day-1' } });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lessons:get', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.getLessonScore?.({ schemaVersion: 4, payload: { lessonId: 'week-1-day-1' } });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-score:get', {
       schemaVersion: 4,
       payload: { lessonId: 'week-1-day-1' },
     });

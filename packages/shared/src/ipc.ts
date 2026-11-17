@@ -210,6 +210,18 @@ export const ScorerSubmitRequestSchema = z
   })
   .strict();
 
+export const LessonScoreSummarySchema = z
+  .object({
+    lessonId: SlugSchema,
+    bestScore: z.number().int().min(0).max(100).nullable(),
+    passed: z.boolean(),
+    attempts: z.number().int().nonnegative(),
+    lastSubmittedAt: z.iso.datetime().nullable(),
+  })
+  .strict();
+
+export type LessonScoreSummary = z.infer<typeof LessonScoreSummarySchema>;
+
 export const createScorerSubmitResponseSchemaForRubric = (rubric: PublicRubric) =>
   z.discriminatedUnion('status', [
     z
@@ -266,6 +278,12 @@ const LessonStatePayloadSchema = z
   });
 const LessonStateSaveRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
 const LessonCheckpointCreateRequestSchema = VersionedRequestSchema(LessonStatePayloadSchema);
+const LessonScoreGetRequestSchema = VersionedRequestSchema(
+  z.object({ lessonId: SlugSchema }).strict(),
+);
+const LessonScoreGetResponseSchema = VersionedRequestSchema(
+  z.object({ summary: LessonScoreSummarySchema }).strict(),
+);
 const BackupExportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const BackupImportRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SpecPackGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
@@ -389,6 +407,10 @@ export const IpcContracts = {
       VersionedRequestSchema(z.object({ lesson: MarkdownLessonContentSchema.nullable() }).strict()),
     ),
   },
+  'lesson-score:get': {
+    request: LessonScoreGetRequestSchema,
+    response: staticResponse(LessonScoreGetResponseSchema),
+  },
   'lesson-state:get': {
     request: LessonStateGetRequestSchema,
     response: staticResponse(
@@ -501,6 +523,7 @@ export interface PreloadApi {
   getUsage(request: IpcRequest<'usage:get'>): Promise<IpcResponse<'usage:get'>>;
   listLessons(request: IpcRequest<'lessons:list'>): Promise<IpcResponse<'lessons:list'>>;
   getLesson(request: IpcRequest<'lessons:get'>): Promise<IpcResponse<'lessons:get'>>;
+  getLessonScore(request: IpcRequest<'lesson-score:get'>): Promise<IpcResponse<'lesson-score:get'>>;
   getLessonState(request: IpcRequest<'lesson-state:get'>): Promise<IpcResponse<'lesson-state:get'>>;
   saveLessonState(
     request: IpcRequest<'lesson-state:save'>,

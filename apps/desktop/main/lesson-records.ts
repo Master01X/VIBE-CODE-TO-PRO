@@ -1,0 +1,91 @@
+import type { Repositories, StoredScore } from '@learn-to-vibe-code/db';
+import {
+  PASS_MARK,
+  buildLessonRecord,
+  type LessonScoreSummary,
+  type MarkdownLessonContent,
+  type Score,
+} from '@learn-to-vibe-code/shared';
+import { LOCAL_COURSE_ID, LOCAL_USER_ID, ensureLocalLearner } from './local-records.js';
+
+type LessonRepositories = Pick<
+  Repositories,
+  'users' | 'courses' | 'phases' | 'lessons' | 'submissions' | 'scores'
+>;
+
+export interface LessonScoreInput {
+  readonly lesson: MarkdownLessonContent;
+  readonly submission: string;
+  readonly score: Score;
+}
+
+export interface LessonRecords {
+  /** Makes sure the stored lesson row and its parents exist before it is referenced. */
+  ensureLesson(lesson: MarkdownLessonContent): void;
+  recordScore(input: LessonScoreInput): StoredScore;
+  getSummary(lessonId: string): LessonScoreSummary;
+}
+
+export const lessonPhaseId = (week: number): string =>
+  `${LOCAL_COURSE_ID}-week-${String(week).padStart(2, '0')}`;
+
+export const createLessonRecords = (repositories: LessonRepositories): LessonRecords => {
+  const ensureLesson = (lesson: MarkdownLessonContent): void => {
+    ensureLocalLearner(repositories);
+
+    const phaseId = lessonPhaseId(lesson.week);
+    if (!repositories.phases.getById(phaseId)) {
+      repositories.phases.create({
+        id: phaseId,
+        courseId: LOCAL_COURSE_ID,
+        title: `Week ${lesson.week}`,
+        position: lesson.week,
+      });
+    }
+
+    const record = buildLessonRecord(lesson);
+    if (repositories.lessons.getById(lesson.id)) {
+      // Lesson content can be revised between app versions. Refresh the stored
+      // rubric so persisted scores are always checked against the current one.
+      repositories.lessons.update(lesson.id, { position: lesson.day, lesson: record });
+      return;
+    }
+
+    repositories.lessons.create({
+      phaseId,
+      position: lesson.day,
+      lesson: record,
+    });
+  };
+
+  return {
+    ensureLesson,
+
+    recordScore(input: LessonScoreInput): StoredScore {
+      ensureLesson(input.lesson);
+      const submission = repositories.submissions.create({
+        userId: LOCAL_USER_ID,
+        lessonId: input.lesson.id,
+        content: input.submission,
+      });
+      return repositories.scores.create({
+        submissionId: submission.id,
+        score: input.score,
+      });
+    },
+
+    getSummary(lessonId: string): LessonScoreSummary {
+      const submissions = repositories.submissions.listByLesson(LOCAL_USER_ID, lessonId);
+      const best = repositories.scores.getBestForLesson(LOCAL_USER_ID, lessonId);
+      const bestScore = best?.score.overallScore ?? null;
+
+      return {
+        lessonId,
+        bestScore,
+        passed: bestScore !== null && bestScore >= PASS_MARK,
+        attempts: submissions.length,
+        lastSubmittedAt: submissions[submissions.length - 1]?.createdAt ?? null,
+      };
+    },
+  };
+};

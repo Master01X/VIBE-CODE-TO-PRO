@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { createInMemoryDatabase } from '@learn-to-vibe-code/db';
+import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
+import { LESSON_IPC_UNAUTHORIZED_MESSAGE } from '../main/lesson-ipc.js';
+import { createLessonRecords } from '../main/lesson-records.js';
+import { createLessonScoreIpcHandlers } from '../main/lesson-score-ipc.js';
+import { TEST_LESSON, TEST_SUBMISSION, createTestScore } from './support/lesson-fixture.js';
+
+const rendererUrl = 'file:///app/index.html';
+const authorizedEvent = { senderFrame: { url: rendererUrl } };
+const request = (lessonId: string) => ({
+  schemaVersion: IPC_SCHEMA_VERSION,
+  payload: { lessonId },
+});
+
+describe('lesson score IPC handlers', () => {
+  let database: ReturnType<typeof createInMemoryDatabase> | undefined;
+
+  afterEach(() => {
+    database?.close();
+    database = undefined;
+  });
+
+  const createHarness = () => {
+    const opened = createInMemoryDatabase();
+    database = opened;
+    const records = createLessonRecords(opened.repositories);
+    return {
+      records,
+      handlers: createLessonScoreIpcHandlers({ records, expectedRendererUrl: rendererUrl }),
+    };
+  };
+
+  it('rejects unauthorized senders before reading the database', () => {
+    const { handlers } = createHarness();
+
+    expect(() =>
+      handlers.get({ senderFrame: { url: 'https://example.invalid/' } }, request(TEST_LESSON.id)),
+    ).toThrow(LESSON_IPC_UNAUTHORIZED_MESSAGE);
+  });
+
+  it('returns an empty summary for an unscored lesson', () => {
+    const { handlers } = createHarness();
+
+    expect(handlers.get(authorizedEvent, request(TEST_LESSON.id)).payload.summary).toEqual({
+      lessonId: TEST_LESSON.id,
+      bestScore: null,
+      passed: false,
+      attempts: 0,
+      lastSubmittedAt: null,
+    });
+  });
+
+  it('returns the best saved score and attempt count', () => {
+    const { records, handlers } = createHarness();
+    records.recordScore({
+      lesson: TEST_LESSON,
+      submission: TEST_SUBMISSION,
+      score: createTestScore(80),
+    });
+
+    const summary = handlers.get(authorizedEvent, request(TEST_LESSON.id)).payload.summary;
+
+    expect(summary).toMatchObject({
+      lessonId: TEST_LESSON.id,
+      bestScore: 80,
+      passed: true,
+      attempts: 1,
+    });
+    expect(summary.lastSubmittedAt).toEqual(expect.any(String));
+  });
+
+  it('rejects malformed lesson identifiers', () => {
+    const { handlers } = createHarness();
+
+    expect(() => handlers.get(authorizedEvent, request('Not A Slug'))).toThrow();
+  });
+});

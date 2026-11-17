@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
+  buildLessonRubric,
   computeScore,
   type AiRole,
+  type ScorerSubmitRequest,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
-import { createAiIpcHandlers, type AiIpcSenderEvent } from '../main/ai-ipc.js';
+import {
+  LESSON_SCORE_SAVE_FAILED_MESSAGE,
+  createAiIpcHandlers,
+  type AiIpcSenderEvent,
+} from '../main/ai-ipc.js';
 import { TUTOR_REQUEST_ID_IN_USE_MESSAGE, type AiServicePort } from '../main/ai-service.js';
 import { UNAUTHORIZED_IPC_MESSAGE } from '../main/key-ipc.js';
 import {
@@ -18,6 +24,7 @@ import {
   tutorRequest,
   type AiHarness,
 } from './support/ai-harness.js';
+import { TEST_LESSON, TEST_SUBMISSION, createTestScore } from './support/lesson-fixture.js';
 
 const harnesses: AiHarness[] = [];
 
@@ -399,5 +406,132 @@ describe('AI IPC handlers', () => {
       }),
     ).rejects.toThrow();
     expect(submitScore).not.toHaveBeenCalled();
+  });
+
+  it('grades catalog lessons against the authored rubric and records the score', async () => {
+    const harness = await createHarness();
+    const received: ScorerSubmitRequest[] = [];
+    const score = createTestScore(80);
+    const record = vi.fn();
+    const handlers = createAiIpcHandlers({
+      service: createService({
+        submitScore: async (request) => {
+          received.push(request);
+          return { status: 'scored', requestId: request.requestId, score };
+        },
+      }),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+      lessonScores: { lessons: [TEST_LESSON], record },
+    });
+    const { event } = createSender();
+
+    const response = await handlers.scorerSubmit(event, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        requestId: 'req-lesson-score',
+        lessonId: TEST_LESSON.id,
+        submission: TEST_SUBMISSION,
+        // A stale or altered rubric must never drive grading.
+        rubric: RUBRIC,
+        evidence: { hintCount: 0, timeSpentSeconds: 60, toolChecks: [] },
+      },
+    });
+
+    expect(received[0]?.rubric).toEqual(buildLessonRubric(TEST_LESSON));
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith({
+      lesson: TEST_LESSON,
+      submission: TEST_SUBMISSION,
+      score,
+    });
+    expect(response.payload).toEqual({ status: 'scored', requestId: 'req-lesson-score', score });
+  });
+
+  it('leaves scoring untouched for lessons outside the catalog', async () => {
+    const harness = await createHarness();
+    const received: ScorerSubmitRequest[] = [];
+    const record = vi.fn();
+    const request = scorerRequest('req-test-lesson');
+    const score = computeScore(VALID_SCORE_OUTPUT, RUBRIC, SCORER_SUBMISSION);
+    const handlers = createAiIpcHandlers({
+      service: createService({
+        submitScore: async (scorerRequestInput) => {
+          received.push(scorerRequestInput);
+          return { status: 'scored', requestId: scorerRequestInput.requestId, score };
+        },
+      }),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+      lessonScores: { lessons: [TEST_LESSON], record },
+    });
+    const { event } = createSender();
+
+    await handlers.scorerSubmit(event, { schemaVersion: IPC_SCHEMA_VERSION, payload: request });
+
+    expect(received[0]?.rubric).toEqual(RUBRIC);
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('does not record a submission while scoring is pending', async () => {
+    const harness = await createHarness();
+    const record = vi.fn();
+    const handlers = createAiIpcHandlers({
+      service: createService(),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+      lessonScores: { lessons: [TEST_LESSON], record },
+    });
+    const { event } = createSender();
+
+    const response = await handlers.scorerSubmit(event, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        requestId: 'req-pending',
+        lessonId: TEST_LESSON.id,
+        submission: TEST_SUBMISSION,
+        rubric: buildLessonRubric(TEST_LESSON),
+        evidence: { hintCount: 0, timeSpentSeconds: 60, toolChecks: [] },
+      },
+    });
+
+    expect(response.payload).toMatchObject({ status: 'pending', requestId: 'req-pending' });
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('reports a clear failure when a graded submission cannot be saved', async () => {
+    const harness = await createHarness();
+    const score = createTestScore(80);
+    const handlers = createAiIpcHandlers({
+      service: createService({
+        submitScore: async (request) => ({
+          status: 'scored',
+          requestId: request.requestId,
+          score,
+        }),
+      }),
+      state: harness.state,
+      expectedRendererUrl: RENDERER_URL,
+      lessonScores: {
+        lessons: [TEST_LESSON],
+        record: () => {
+          throw new Error('database is locked');
+        },
+      },
+    });
+    const { event } = createSender();
+
+    await expect(
+      handlers.scorerSubmit(event, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {
+          requestId: 'req-save-fails',
+          lessonId: TEST_LESSON.id,
+          submission: TEST_SUBMISSION,
+          rubric: buildLessonRubric(TEST_LESSON),
+          evidence: { hintCount: 0, timeSpentSeconds: 60, toolChecks: [] },
+        },
+      }),
+    ).rejects.toThrow(LESSON_SCORE_SAVE_FAILED_MESSAGE);
   });
 });

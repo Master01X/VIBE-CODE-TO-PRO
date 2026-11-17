@@ -9,6 +9,7 @@ import {
   type SpecPackContent,
 } from '@learn-to-vibe-code/shared';
 import { isTrustedRendererUrl } from './security.js';
+import { LOCAL_COURSE_ID, LOCAL_USER_ID, ensureLocalLearner } from './local-records.js';
 
 export const SPEC_PACK_IPC_UNAUTHORIZED_MESSAGE = 'Unauthorized IPC sender.';
 
@@ -24,9 +25,6 @@ export interface SpecPackIpcDependencies {
     writeText: (filePath: string, text: string) => Promise<void>;
   };
 }
-
-const LOCAL_USER_ID = 'learn-to-vibe-code-local-user';
-const LOCAL_COURSE_ID = 'learn-to-vibe-code-course';
 
 const toJsonValue = (content: SpecPackContent): JsonValue => {
   const toolSessions: Record<string, JsonValue> = {};
@@ -61,19 +59,7 @@ export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies)
   };
 
   const ensureLocalRecords = (): void => {
-    if (!dependencies.repositories.users.getById(LOCAL_USER_ID)) {
-      dependencies.repositories.users.create({
-        id: LOCAL_USER_ID,
-        displayName: 'Local learner',
-      });
-    }
-    if (!dependencies.repositories.courses.getById(LOCAL_COURSE_ID)) {
-      dependencies.repositories.courses.create({
-        id: LOCAL_COURSE_ID,
-        title: 'Learn to Vibe Code',
-        version: '1',
-      });
-    }
+    ensureLocalLearner(dependencies.repositories);
   };
 
   const publicPack = (pack: NonNullable<ReturnType<Repositories['specPacks']['getByCourse']>>) => ({

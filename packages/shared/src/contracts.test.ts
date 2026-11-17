@@ -678,4 +678,29 @@ describe('shared contracts', () => {
       ),
     ).toThrow();
   });
+
+  it('validates lesson score summary IPC envelopes', () => {
+    const request = validateIpcRequest('lesson-score:get', envelope({ lessonId: 'week-1-day-1' }));
+    const summary = {
+      lessonId: 'week-1-day-1',
+      bestScore: 80,
+      passed: true,
+      attempts: 2,
+      lastSubmittedAt: '2026-11-16T12:00:00.000Z',
+    };
+
+    expect(
+      validateIpcResponse('lesson-score:get', request, envelope({ summary })).payload.summary,
+    ).toEqual(summary);
+    expect(() =>
+      validateIpcResponse(
+        'lesson-score:get',
+        request,
+        envelope({ summary: { ...summary, bestScore: 101 } }),
+      ),
+    ).toThrow();
+    expect(() =>
+      validateIpcRequest('lesson-score:get', envelope({ lessonId: 'Week One' })),
+    ).toThrow();
+  });
 });

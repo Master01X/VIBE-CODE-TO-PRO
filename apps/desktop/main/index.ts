@@ -23,6 +23,8 @@ import { writeBackupAtomically } from './backup-files.js';
 import { createKeyIpcHandlers } from './key-ipc.js';
 import { KeyVault } from './key-vault.js';
 import { createLessonIpcHandlers } from './lesson-ipc.js';
+import { createLessonRecords } from './lesson-records.js';
+import { createLessonScoreIpcHandlers } from './lesson-score-ipc.js';
 import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
 import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
@@ -94,6 +96,14 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     );
 
     database = openUserDatabase(app.getPath('userData'));
+    const lessonRecords = createLessonRecords(database.repositories);
+    const lessonScoreHandlers = createLessonScoreIpcHandlers({
+      records: lessonRecords,
+      expectedRendererUrl,
+    });
+    ipcMain.handle('lesson-score:get', (event, request: unknown) =>
+      lessonScoreHandlers.get(event, request),
+    );
     const specPackHandlers = createSpecPackIpcHandlers({
       repositories: database.repositories,
       expectedRendererUrl,
@@ -147,7 +157,17 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       expectedRendererUrl,
       testConnection: (input) => service.testKey(input),
     });
-    const aiHandlers = createAiIpcHandlers({ service, state, expectedRendererUrl });
+    const aiHandlers = createAiIpcHandlers({
+      service,
+      state,
+      expectedRendererUrl,
+      lessonScores: {
+        lessons,
+        record: (input) => {
+          lessonRecords.recordScore(input);
+        },
+      },
+    });
     const backupHandlers = createBackupIpcHandlers({
       backup: database.backup,
       vault,

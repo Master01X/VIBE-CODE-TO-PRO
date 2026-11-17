@@ -1,10 +1,13 @@
 import {
   IPC_SCHEMA_VERSION,
   IpcEventSchemas,
+  buildLessonRubric,
   createSafeAiError,
   validateIpcRequest,
   validateIpcResponse,
   type IpcResponse,
+  type MarkdownLessonContent,
+  type Score,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import { UNAUTHORIZED_IPC_MESSAGE } from './key-ipc.js';
@@ -27,7 +30,20 @@ export interface AiIpcDependencies {
   readonly state: AiStatePort;
   /** Base `file://` URL of the local renderer; hash routes are allowed. */
   readonly expectedRendererUrl: string;
+  /**
+   * When wired, scored submissions for catalog lessons are stored so the
+   * learner's best score and progress survive restarts.
+   */
+  readonly lessonScores?: LessonScoreRecording;
 }
+
+export interface LessonScoreRecording {
+  readonly lessons: readonly MarkdownLessonContent[];
+  record(input: { lesson: MarkdownLessonContent; submission: string; score: Score }): void;
+}
+
+export const LESSON_SCORE_SAVE_FAILED_MESSAGE =
+  'The submission was graded but its score could not be saved. Try again.';
 
 interface ActiveTutorRequest {
   readonly requestId: string;
@@ -203,12 +219,38 @@ export const createAiIpcHandlers = (dependencies: AiIpcDependencies) => {
     ): Promise<IpcResponse<'scorer:submit'>> {
       assertAuthorized(event);
       const parsedRequest = validateIpcRequest('scorer:submit', request);
-      const payload = await dependencies.service.submitScore(parsedRequest.payload);
+      const lessonScores = dependencies.lessonScores;
+      const lesson = lessonScores?.lessons.find(
+        (candidate) => candidate.id === parsedRequest.payload.lessonId,
+      );
+      // For a catalog lesson, grade against the rubric that ships with the
+      // lesson rather than whatever rubric the renderer happens to send.
+      const scoringPayload =
+        lesson === undefined
+          ? parsedRequest.payload
+          : { ...parsedRequest.payload, rubric: buildLessonRubric(lesson) };
+      const payload = await dependencies.service.submitScore(scoringPayload);
 
-      return validateIpcResponse('scorer:submit', parsedRequest, {
-        schemaVersion: IPC_SCHEMA_VERSION,
-        payload,
-      });
+      if (lesson !== undefined && lessonScores !== undefined && payload.status === 'scored') {
+        try {
+          lessonScores.record({
+            lesson,
+            submission: scoringPayload.submission,
+            score: payload.score,
+          });
+        } catch {
+          throw new Error(LESSON_SCORE_SAVE_FAILED_MESSAGE);
+        }
+      }
+
+      return validateIpcResponse(
+        'scorer:submit',
+        { ...parsedRequest, payload: scoringPayload },
+        {
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload,
+        },
+      );
     },
   };
 };
