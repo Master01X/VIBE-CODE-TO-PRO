@@ -70,6 +70,7 @@ const createWorkspace = (overrides: Partial<LessonWorkspaceModel> = {}): LessonW
   checkpoints: [],
   checkpointError: null,
   lessonProgress: [],
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),

@@ -19,8 +19,6 @@ export const COURSE_TOOL_TABS = [
   { id: 'secrets', label: 'Secrets Scanner', unlock: { week: 9, day: 2 } },
   { id: 'notes', label: 'Notes', unlock: { week: 1, day: 1 } },
   { id: 'flashcards', label: 'Flashcards', unlock: { week: 1, day: 7 } },
-  { id: 'progress', label: 'Progress', unlock: null },
-  { id: 'field-tips', label: 'Field tips', unlock: null },
 ] as const;
 
 export type ToolTabId = (typeof COURSE_TOOL_TABS)[number]['id'];

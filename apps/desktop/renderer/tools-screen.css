@@ -86,8 +86,7 @@
 
 .checkpoint-list,
 .prompt-list,
-.graveyard-list,
-.level-list {
+.graveyard-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -271,58 +270,6 @@
   flex: 1 1 220px;
 }
 
-.progress-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 12px;
-  border: 1px solid var(--ln);
-  border-radius: 7px;
-}
-
-.progress-summary > div {
-  display: flex;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.progress-track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--p2);
-}
-
-.progress-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ac);
-  transition: width 180ms ease-out;
-}
-
-.level-row {
-  display: grid;
-  grid-template-columns: minmax(130px, 0.7fr) minmax(0, 1.3fr) minmax(140px, 0.7fr);
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 9px;
-  border-bottom: 1px solid var(--ln);
-}
-
-.level-row.current {
-  border-radius: 6px;
-  background: var(--p2);
-}
-
-.level-row > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 720px) {
   .tools-screen-body {
     padding: 0 16px 16px;
@@ -338,8 +285,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .checkpoint-diff-row,
-  .level-row {
+  .checkpoint-diff-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }

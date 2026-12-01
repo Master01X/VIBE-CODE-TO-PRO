@@ -4,6 +4,7 @@ import {
   type LessonPlayerState,
   type MarkdownLessonCatalogEntry,
   type MarkdownLessonContent,
+  type SpecPackContent,
 } from '@learn-to-vibe-code/shared';
 import {
   buildLessonProgress,
@@ -38,6 +39,7 @@ export interface LessonWorkspaceModel {
   checkpointError: string | null;
   /** Course order with lock, pass and best-score state per lesson. */
   lessonProgress: LessonProgressEntry[];
+  specPackContent: SpecPackContent | null;
   lessonProgressStatus: LoadStatus;
   lessonProgressError: string | null;
   refreshLessonProgress: () => void;
@@ -118,6 +120,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   const [checkpoints, setCheckpoints] = useState<LessonCheckpointSummary[]>([]);
   const [checkpointError, setCheckpointError] = useState<string | null>(null);
   const [lessonProgress, setLessonProgress] = useState<LessonProgressEntry[]>([]);
+  const [specPackContent, setSpecPackContent] = useState<SpecPackContent | null>(null);
   const [lessonProgressStatus, setLessonProgressStatus] = useState<LoadStatus>('loading');
   const [lessonProgressError, setLessonProgressError] = useState<string | null>(null);
   const [lessonProgressAttempt, setLessonProgressAttempt] = useState(0);
@@ -235,6 +238,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   useEffect(() => {
     if (catalogStatus === 'error') {
       setLessonProgress([]);
+      setSpecPackContent(null);
       setLessonProgressStatus('error');
       return;
     }
@@ -244,6 +248,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     }
     if (catalog.length === 0) {
       setLessonProgress([]);
+      setSpecPackContent(null);
       setLessonProgressStatus('ready');
       return;
     }
@@ -260,6 +265,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
         const passedAt =
           specPackResponse.payload.pack?.content.toolSessions['spec-pack-review']?.passedAt;
         const specPackPassed = typeof passedAt === 'string' && passedAt.trim().length > 0;
+        setSpecPackContent(specPackResponse.payload.pack?.content ?? null);
         setLessonProgress(
           buildLessonProgress(
             catalog,
@@ -272,6 +278,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
       .catch(() => {
         if (!active) return;
         setLessonProgress([]);
+        setSpecPackContent(null);
         setLessonProgressStatus('error');
         setLessonProgressError('Course progress could not be loaded.');
       });
@@ -478,6 +485,7 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
     checkpoints,
     checkpointError,
     lessonProgress,
+    specPackContent,
     lessonProgressStatus,
     lessonProgressError,
     refreshLessonProgress,
