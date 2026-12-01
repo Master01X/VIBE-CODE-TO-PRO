@@ -203,29 +203,38 @@ This branch contains 80 lesson files. The task's 84-lesson target is therefore r
 
 ## Bridge approval checklist
 
-- [ ] BRIDGE-1 — Add **Prompt Notepad** directions in W5D3; target tool unlocks at W5D3.
-- [ ] BRIDGE-2 — Add **Assumption Hunter** practice in W1D6; target tool unlocks at W1D7, which is after the target lesson. **Blocked by unlock timing; do not add until the unlock is changed or this target is moved.**
-- [ ] BRIDGE-3 — Add **Hallucination Spotter** practice in W1D4; target tool unlocks at W1D7. **Blocked by unlock timing; do not add until unlocked.**
-- [ ] BRIDGE-4 — Add **Manifesto Editor** practice in W1D7; target tool unlocks at W1D7.
-- [ ] BRIDGE-5 — Add **Git Playground** practice in W3D7; target tool unlocks at W3D7.
-- [ ] BRIDGE-6 — Add **Debug Lab** practice in W3D7; target tool unlocks at W3D7.
-- [ ] BRIDGE-7 — Add **Data and API Lab** practice in W3D7; target tool unlocks at W3D7.
-- [ ] BRIDGE-8 — Add **Checkpoint history** directions in W6D3; target tool unlocks at W6D3.
-- [ ] BRIDGE-9 — Add **Build Loop Tracker** practice in W6D5; target tool unlocks at W6D5.
-- [ ] BRIDGE-10 — Add **Diff Reviewer** practice in W6D5; target tool unlocks at W6D5.
-- [ ] BRIDGE-11 — Add **Handoff Notes Generator** practice in W6D5; target tool unlocks at W6D5.
-- [ ] BRIDGE-12 — Add **Test Writer** practice in W6D5; target tool unlocks at W6D5.
-- [ ] BRIDGE-13 — Add **Secrets Scanner** practice in W9D2; target tool unlocks at W9D2.
-- [ ] BRIDGE-14 — Add **Spec Pack** directions in W5D2; tool is always unlocked.
-- [ ] BRIDGE-15 — Add **Full-stack design** bridge to W8D7; the phase unlock point is W8D7.
+- [x] BRIDGE-1 — Add **Prompt Notepad** directions in W5D3; target tool unlocks at W5D3.
+- [x] BRIDGE-2 — Add **Assumption Hunter** reuse practice in **W1D7** (owner note: retargeted from W1D6 to W1D7, where the tool unlocks; no unlock change).
+- [x] BRIDGE-3 — Add **Hallucination Spotter** practice in **W1D7** (owner note: retargeted from W1D4 to W1D7, where the tool unlocks; no unlock change).
+- [x] BRIDGE-4 — Add **Manifesto Editor** practice in W1D7; target tool unlocks at W1D7.
+- [x] BRIDGE-5 — Add **Git Playground** practice in W3D7; target tool unlocks at W3D7.
+- [x] BRIDGE-6 — Add **Debug Lab** practice in W3D7; target tool unlocks at W3D7.
+- [x] BRIDGE-7 — Add **Data and API Lab** practice in W3D7; target tool unlocks at W3D7.
+- [x] BRIDGE-8 — Add **Checkpoint history** directions in W6D3; target tool unlocks at W6D3.
+- [x] BRIDGE-9 — Add **Build Loop Tracker** practice in W6D5; target tool unlocks at W6D5.
+- [x] BRIDGE-10 — Add **Diff Reviewer** practice in W6D5; target tool unlocks at W6D5.
+- [x] BRIDGE-11 — Add **Handoff Notes Generator** practice in W6D5; target tool unlocks at W6D5.
+- [x] BRIDGE-12 — Add **Test Writer** practice in W6D5; target tool unlocks at W6D5.
+- [x] BRIDGE-13 — Add **Secrets Scanner** practice in W9D2; target tool unlocks at W9D2.
+- [x] BRIDGE-14 — Add **Spec Pack** directions in W5D2; tool is always unlocked.
+- [x] BRIDGE-15 — Add **Full-stack design** bridge to W8D7; the phase unlock point is W8D7.
 
 ## Topic approval checklist
 
-- [ ] TOPIC-1 — Logs, alerts, and incident diagnosis
-- [ ] TOPIC-2 — Test an AI-written change
-- [ ] TOPIC-3 — Read and repair an existing codebase
-- [ ] TOPIC-4 — AI costs, rate limits, and token budgets
-- [ ] TOPIC-5 — Accessibility verification for AI-generated UI
-- [ ] TOPIC-6 — Maintain, back up, and retire a shipped app
-- [ ] TOPIC-7 — Choose and switch AI tools by task
-- [ ] TOPIC-8 — Human collaboration and handoff
+- [x] TOPIC-1 — Logs, alerts, and incident diagnosis
+- [x] TOPIC-2 — Test an AI-written change
+- [x] TOPIC-3 — Read and repair an existing codebase
+- [x] TOPIC-4 — AI costs, rate limits, and token budgets
+- [x] TOPIC-5 — Accessibility verification for AI-generated UI
+- [x] TOPIC-6 — Maintain, back up, and retire a shipped app
+- [x] TOPIC-7 — Choose and switch AI tools by task
+- [x] TOPIC-8 — Human collaboration and handoff
+
+## Owner approval
+
+Approved on 2026-12-01.
+
+- Topics approved: TOPIC-1 to TOPIC-8 (all). Placement mechanism: option A, optional lessons inside the suggested week that never gate later lessons (see docs/decision-log.md).
+- Bridges approved: BRIDGE-1 to BRIDGE-15 (all). BRIDGE-2 and BRIDGE-3 retargeted to W1D7 by owner choice. No "open tool" link was approved: bridges use plain-text directions only.
+- Not approved: none.
+- Lesson count correction: `main` has 80 lesson files (weeks 6 and 7 have days 1-5 only), not the 84 the plan assumed.

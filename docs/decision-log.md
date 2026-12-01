@@ -2,6 +2,20 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-09 topic and bridge approval
+
+- Task: T-09
+- Decision: Approved topics (all optional lessons, option A placement, never gating later lessons): TOPIC-1 Logs, alerts, and incident diagnosis (W11, after day 7); TOPIC-2 Test an AI-written change (W6, after day 5); TOPIC-3 Read and repair an existing codebase (W10, after day 7); TOPIC-4 AI costs, rate limits, and token budgets (W9, after day 7); TOPIC-5 Accessibility verification for AI-generated UI (W7, after day 5); TOPIC-6 Maintain, back up, and retire a shipped app (W11, after day 7); TOPIC-7 Choose and switch AI tools by task (W12, after day 2); TOPIC-8 Human collaboration and handoff (W12, after day 5). Approved bridges: BRIDGE-1 to BRIDGE-15 as listed in docs/course-gap-scan.md, with BRIDGE-2 (Assumption Hunter) and BRIDGE-3 (Hallucination Spotter) retargeted to W1D7, where both unlock. Not approved: none. No "open tool" link: plain-text directions only.
+- Why: Owner chose "All 8 topics" and "All 13 + move 2,3".
+- Decided by: owner
+
+## 2026-12-01: Original lesson count is 80, not 84
+
+- Task: T-08, T-10, T-12
+- Decision: The protected set of original lessons is the 80 files on `main` at `1630b69` (weeks 6 and 7 have days 1-5 only). T-10 and T-12 checks use 80 wherever the plan says 84.
+- Why: Verified with `git ls-tree` on `main`; found by the T-08 scan.
+- Decided by: agent (technical, within rules)
+
 ## 2026-12-01: T-01 terminal error and cancellation presentation
 
 - Task: T-01
