@@ -135,6 +135,120 @@ describe('Tutor test request and stream state', () => {
     expect(complete.messages.at(-1)?.content).toBe('It joins path parts safely.');
   });
 
+  it('clears a streamed partial reply when the active request errors', () => {
+    const started = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-error',
+      message: userMessage('request-error', 'Explain path.join.'),
+    });
+    const streaming = tutorTestReducer(started, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-error', chunk: 'Partial reply' },
+    });
+    const failed = tutorTestReducer(streaming, {
+      type: 'stream-event',
+      event: {
+        type: 'error',
+        requestId: 'request-error',
+        error: createSafeAiError('provider_error'),
+      },
+    });
+    const lateChunk = tutorTestReducer(failed, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-error', chunk: 'Late text' },
+    });
+
+    expect(failed.status).toBe('error');
+    expect(failed.requestId).toBeNull();
+    expect(failed.partialReply).toBe('');
+    expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+    expect(lateChunk).toBe(failed);
+  });
+
+  it('ignores late chunks and duplicate terminal events after done', () => {
+    const started = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-done',
+      message: userMessage('request-done', 'Explain path.join.'),
+    });
+    const completed = tutorTestReducer(started, {
+      type: 'stream-event',
+      event: {
+        type: 'done',
+        requestId: 'request-done',
+        message: {
+          ...userMessage('request-done', 'It joins path parts safely.'),
+          id: 'request-done',
+          role: 'assistant',
+        },
+      },
+    });
+    const lateChunk = tutorTestReducer(completed, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-done', chunk: 'Late text' },
+    });
+    const duplicateDone = tutorTestReducer(lateChunk, {
+      type: 'stream-event',
+      event: {
+        type: 'done',
+        requestId: 'request-done',
+        message: {
+          ...userMessage('request-done', 'Duplicate reply.'),
+          id: 'request-done:duplicate',
+          role: 'assistant',
+        },
+      },
+    });
+
+    expect(lateChunk).toBe(completed);
+    expect(duplicateDone).toBe(completed);
+    expect(duplicateDone.messages).toHaveLength(2);
+  });
+
+  it('keeps rapid follow-up replies in order under their questions', () => {
+    const firstStarted = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-first',
+      message: userMessage('request-first', 'First question'),
+    });
+    const firstDone = tutorTestReducer(firstStarted, {
+      type: 'stream-event',
+      event: {
+        type: 'done',
+        requestId: 'request-first',
+        message: {
+          ...userMessage('request-first', 'First reply'),
+          id: 'request-first',
+          role: 'assistant',
+        },
+      },
+    });
+    const secondStarted = tutorTestReducer(firstDone, {
+      type: 'start',
+      requestId: 'request-second',
+      message: userMessage('request-second', 'Second question'),
+    });
+    const secondDone = tutorTestReducer(secondStarted, {
+      type: 'stream-event',
+      event: {
+        type: 'done',
+        requestId: 'request-second',
+        message: {
+          ...userMessage('request-second', 'Second reply'),
+          id: 'request-second',
+          role: 'assistant',
+        },
+      },
+    });
+
+    expect(secondDone.messages.map(({ role, content }) => [role, content])).toEqual([
+      ['user', 'First question'],
+      ['assistant', 'First reply'],
+      ['user', 'Second question'],
+      ['assistant', 'Second reply'],
+    ]);
+  });
+
   it('ignores a prior request after cancellation and keeps safe errors fixed', () => {
     const firstStarted = tutorTestReducer(initialTutorTestState, {
       type: 'start',
@@ -181,6 +295,37 @@ describe('Tutor test request and stream state', () => {
     expect(staleChunk).toBe(secondStarted);
     expect(failed.status).toBe('error');
     expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+  });
+
+  it('keeps cancelled partial text but clears it when a new question starts', () => {
+    const started = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-cancelled',
+      message: userMessage('request-cancelled', 'First question'),
+    });
+    const streaming = tutorTestReducer(started, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-cancelled', chunk: 'Partial reply' },
+    });
+    const cancelled = tutorTestReducer(streaming, {
+      type: 'cancel-confirmed',
+      requestId: 'request-cancelled',
+    });
+    const nextStarted = tutorTestReducer(cancelled, {
+      type: 'start',
+      requestId: 'request-next',
+      message: userMessage('request-next', 'Next question'),
+    });
+    const lateChunk = tutorTestReducer(cancelled, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-cancelled', chunk: 'Late text' },
+    });
+
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.requestId).toBeNull();
+    expect(cancelled.partialReply).toBe('Partial reply');
+    expect(nextStarted.partialReply).toBe('');
+    expect(lateChunk).toBe(cancelled);
   });
 
   it('adds local command replies and resets the conversation', () => {

@@ -2,6 +2,16 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-01 terminal error and cancellation presentation
+
+- Task: T-01
+- Decision: Clear partial reply text on terminal error; keep already-shown partial text on cancellation but label it as stopped, and clear it when a new question starts.
+- Why: The owner delegated pending sign-offs to the agent's recommendation (release/vibely-update
+  decision-log entry "Owner delegates pending sign-offs to the agent's recommendation"). This meets
+  T-01 4.5 without misrepresenting terminal states.
+- Decided by: owner (delegated to agent recommendation)
+- Alternatives considered: Clear partial text on cancellation; leave current labels unchanged.
+
 ## 2026-12-01: Owner delegates pending sign-offs to the agent's recommendation
 
 - Task: T-06, T-10

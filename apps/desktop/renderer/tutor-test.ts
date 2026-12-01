@@ -238,6 +238,7 @@ export const tutorTestReducer = (
             ...state,
             status: 'error',
             requestId: null,
+            partialReply: '',
             errorMessage: SAFE_AI_ERROR_MESSAGES[event.error.code],
           };
         case 'cancel':
