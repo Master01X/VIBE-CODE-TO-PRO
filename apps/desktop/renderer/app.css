@@ -1418,6 +1418,12 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 0;
   overflow: visible;
   font: inherit;
+  /* Rendered markdown: the bubble's pre-wrap would turn the newlines between
+     block elements into extra blank lines. Code blocks keep their own pre. */
+  white-space: normal;
+}
+.tutor-messages .tutor-message-content > :first-child {
+  margin-top: 0;
 }
 .tutor-messages .tutor-message-content p {
   margin: 4px 0;

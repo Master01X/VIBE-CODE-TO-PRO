@@ -18,4 +18,11 @@ describe('Tutor panel styles', () => {
     expect(listRule?.[1] ?? '').toMatch(/margin\s*:\s*4px\s+0/);
     expect(listParagraphRule?.[1] ?? '').toMatch(/margin\s*:\s*0\s*;/);
   });
+
+  it('does not let the bubble pre-wrap turn newlines between rendered blocks into blank lines', () => {
+    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const contentRule = appStyles.match(/\.tutor-messages\s+\.tutor-message-content\s*\{([^}]*)\}/);
+
+    expect(contentRule?.[1] ?? '').toMatch(/white-space\s*:\s*normal\s*;/);
+  });
 });
