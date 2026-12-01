@@ -1,6 +1,6 @@
 # Week 6 · Day 5: Integration Milestone — Ship Version 0.1 with the Full Vibe Coding Workflow
 
-**Study time:** ~2.5 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~30 min  |  **Milestone practice:** ~60 min  |  **Quiz + review:** ~15 min
+**Study time:** ~2.85 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~30 min  |  **Milestone practice:** ~80 min  |  **Quiz + review:** ~15 min
 
 ## What you'll learn today
 - How to use the full Week 6 vibe coding loop as one connected workflow: plan, prompt, review, test, commit, and hand off
@@ -230,6 +230,26 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 | Safety and privacy | No secrets/credentials/personal data; no out-of-scope installs/deployments/network actions | Notes/review confirmation |
 
 ---
+
+### Use the Build Loop Tracker
+
+1. Open **Build Loop Tracker** in the Spec Pack's Build workflow tools.
+2. Record the plan, check, and next fix for one milestone step.
+
+### Use Diff Reviewer
+
+1. Open **Diff Reviewer** in the Spec Pack's Build workflow tools.
+2. Review a small proposed change and identify one unrelated edit to reject.
+
+### Use Handoff Notes Generator
+
+1. Open **Handoff Notes Generator** in the Spec Pack's Build workflow tools.
+2. Draft a concise status with evidence, open risks, and the next owner; remove unsupported claims.
+
+### Use Test Writer
+
+1. Open **Test Writer** in the Spec Pack's Build workflow tools.
+2. Turn one acceptance criterion into a focused check and name its expected result.
 
 ## 8. Privacy and scope safety
 

@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildLessonRubric } from '@learn-to-vibe-code/shared';
+import { buildLessonRubric, SPEC_PACK_PHASES, SPEC_PACK_TOOLS } from '@learn-to-vibe-code/shared';
 import {
   COURSE_TOOL_TABS,
   HTML_CSS_REFERENCE_UNLOCK,
@@ -56,6 +56,40 @@ const expectedSpecPackUnlocks = [
   ['workflow', { week: 6, day: 5 }],
   ['full-stack', { week: 8, day: 7 }],
 ];
+const approvedBridges = [
+  { id: 'BRIDGE-1', lessonId: 'week-5-day-3', tool: 'Prompt Notepad' },
+  { id: 'BRIDGE-2', lessonId: 'week-1-day-7', tool: 'Assumption Hunter' },
+  { id: 'BRIDGE-3', lessonId: 'week-1-day-7', tool: 'Hallucination Spotter' },
+  { id: 'BRIDGE-4', lessonId: 'week-1-day-7', tool: 'Manifesto Editor' },
+  { id: 'BRIDGE-5', lessonId: 'week-3-day-7', tool: 'Git Playground' },
+  { id: 'BRIDGE-6', lessonId: 'week-3-day-7', tool: 'Debug Lab' },
+  { id: 'BRIDGE-7', lessonId: 'week-3-day-7', tool: 'Data and API Lab' },
+  { id: 'BRIDGE-8', lessonId: 'week-6-day-3', tool: 'Checkpoint history' },
+  { id: 'BRIDGE-9', lessonId: 'week-6-day-5', tool: 'Build Loop Tracker' },
+  { id: 'BRIDGE-10', lessonId: 'week-6-day-5', tool: 'Diff Reviewer' },
+  { id: 'BRIDGE-11', lessonId: 'week-6-day-5', tool: 'Handoff Notes Generator' },
+  { id: 'BRIDGE-12', lessonId: 'week-6-day-5', tool: 'Test Writer' },
+  { id: 'BRIDGE-13', lessonId: 'week-9-day-2', tool: 'Secrets Scanner' },
+  { id: 'BRIDGE-14', lessonId: 'week-5-day-2', tool: 'Spec Pack' },
+  { id: 'BRIDGE-15', lessonId: 'week-8-day-7', tool: 'Full-stack design' },
+] as const;
+
+const unlockForBridgeTool = (toolTitle: string) => {
+  const toolTab = COURSE_TOOL_TABS.find((tool) => tool.label === toolTitle);
+  if (toolTab) return { found: true, target: toolTab.unlock };
+
+  const specPackTool = SPEC_PACK_TOOLS.find((tool) => tool.title === toolTitle);
+  if (specPackTool) {
+    return { found: true, target: SPEC_PACK_PHASE_UNLOCKS[specPackTool.phase] };
+  }
+
+  const specPackPhase = SPEC_PACK_PHASES.find((phase) => phase.label === toolTitle);
+  if (specPackPhase) {
+    return { found: true, target: SPEC_PACK_PHASE_UNLOCKS[specPackPhase.id] };
+  }
+
+  return { found: false, target: null };
+};
 
 const fakeScore = (sample: string, rubric: ReturnType<typeof buildLessonRubric>) => ({
   rubricId: rubric.id,
@@ -115,6 +149,33 @@ describe('real lesson catalog', () => {
       );
       expect(score.dimensions.every((dimension) => dimension.score >= 70)).toBe(true);
       for (const tool of expected.relatedTools) expect(markdown).toContain(tool);
+    }
+  });
+
+  it('includes every approved bridge with an exact label unlocked by that lesson', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const byId = new Map(catalog.map((lesson) => [lesson.id, lesson]));
+
+    expect(approvedBridges).toHaveLength(15);
+    for (const bridge of approvedBridges) {
+      const lesson = byId.get(bridge.lessonId);
+      expect(lesson, bridge.id).toBeDefined();
+      if (!lesson) continue;
+
+      const markdown = lesson.sections.map((section) => section.markdown).join('\n');
+      const unlock = unlockForBridgeTool(bridge.tool);
+      const rubric = buildLessonRubric(lesson);
+
+      expect(markdown, bridge.id).toContain(bridge.tool);
+      expect(unlock.found, bridge.id).toBe(true);
+      expect(
+        unlock.target === null ||
+          lesson.week > unlock.target.week ||
+          (lesson.week === unlock.target.week && lesson.day >= unlock.target.day),
+        bridge.id,
+      ).toBe(true);
+      expect(rubric.dimensions.length, bridge.id).toBeGreaterThanOrEqual(4);
+      expect(rubric.dimensions.length, bridge.id).toBeLessThanOrEqual(6);
     }
   });
 

@@ -1,6 +1,6 @@
 # Week 1 · Day 7: Review, Quiz and Your Manifesto
 
-**Study time:** ~1.5 hrs  |  **Review:** ~25 min  |  **Quiz:** ~20 min  |  **Manifesto:** ~35 min  |  **Self-check:** ~10 min
+**Study time:** ~1.75 hrs  |  **Review:** ~25 min  |  **Quiz:** ~20 min  |  **Manifesto:** ~40 min  |  **Self-check:** ~20 min
 
 ---
 
@@ -118,6 +118,11 @@ A one-page personal document: **"How I'll Work With AI."** You'll reread it in W
 - Ask the AI for feedback: *"Where is this vague? What rule am I missing?"* **You** decide which changes to accept.
 - Save it somewhere you'll find it again.
 
+### Use the Manifesto Editor
+
+1. Open **Manifesto Editor** from the Spec Pack's AI foundations tools.
+2. Save your personal directive, then compare it with the manifesto draft in your notes.
+
 ---
 
 ## Part 4: Self-check
@@ -133,6 +138,8 @@ A one-page personal document: **"How I'll Work With AI."** You'll reread it in W
 | Find assumptions in a vague AI-built app | |
 
 Any "Not yet"? Reopen the matching day and reread that section before Week 2.
+
+Revisit **Assumption Hunter** in Tools with one rule from your manifesto; add the hidden assumption and a check to your table. Revisit **Hallucination Spotter** in Tools with one claim from your learning notes; record what source would verify it.
 
 ---
 
