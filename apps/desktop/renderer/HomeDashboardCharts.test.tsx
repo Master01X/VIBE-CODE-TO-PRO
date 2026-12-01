@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CourseProgressRing, LessonScoresChart, WeekProgressChart } from './HomeDashboardCharts.js';
+import {
+  CourseProgressRing,
+  LessonScoresChart,
+  SCORE_CHART_MAX_BARS,
+  WeekProgressChart,
+} from './HomeDashboardCharts.js';
 
 afterEach(cleanup);
 
@@ -47,6 +52,22 @@ describe('Home dashboard charts', () => {
     expect(screen.getByRole('img', { name: /Pass mark 70/ })).toBeTruthy();
     expect(screen.getByRole('table').textContent).toContain('Second lesson');
     expect(screen.getByRole('table').textContent).toContain('70');
+  });
+
+  it('draws bars for the latest scored lessons only, marks below-pass scores, and keeps every score in the table', () => {
+    const scores = Array.from({ length: SCORE_CHART_MAX_BARS + 3 }, (_, index) => ({
+      lessonId: `week-1-day-${index + 1}`,
+      title: `Lesson ${index + 1}`,
+      week: 1,
+      day: index + 1,
+      score: index === SCORE_CHART_MAX_BARS + 2 ? 55 : 80,
+    }));
+    const { container } = render(<LessonScoresChart scores={scores} />);
+
+    expect(container.querySelectorAll('.home-score-point')).toHaveLength(SCORE_CHART_MAX_BARS);
+    expect(container.querySelectorAll('.home-score-point.below')).toHaveLength(1);
+    expect(container.textContent).toContain('Latest 8 of 11 lessons');
+    expect(screen.getByRole('table').querySelectorAll('tbody tr')).toHaveLength(scores.length);
   });
 
   it('renders a course progress ring with a plain-language summary', () => {

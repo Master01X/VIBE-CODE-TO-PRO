@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { PASS_MARK } from '@learn-to-vibe-code/shared';
 import type { HomeLessonScore, HomeWeekProgress } from './home-dashboard.js';
 
@@ -143,19 +144,12 @@ export const WeekProgressChart = ({ weeks }: { weeks: readonly HomeWeekProgress[
   );
 };
 
+/** Most recent scored lessons shown as bars; older ones stay in the accessible table. */
+export const SCORE_CHART_MAX_BARS = 8;
+
 export const LessonScoresChart = ({ scores }: { scores: readonly HomeLessonScore[] }) => {
-  const width = 640;
-  const height = 220;
-  const left = 34;
-  const right = 14;
-  const top = 14;
-  const bottom = 38;
-  const plotHeight = height - top - bottom;
-  const plotWidth = width - left - right;
-  const xFor = (index: number): number =>
-    scores.length < 2 ? left + plotWidth / 2 : left + (index / (scores.length - 1)) * plotWidth;
-  const yFor = (score: number): number => top + ((100 - score) / 100) * plotHeight;
-  const points = scores.map((score, index) => `${xFor(index)},${yFor(score.score)}`).join(' ');
+  const visible = scores.slice(-SCORE_CHART_MAX_BARS);
+  const hidden = scores.length - visible.length;
   const summary =
     scores.length === 0
       ? 'No passed lesson scores yet.'
@@ -167,69 +161,45 @@ export const LessonScoresChart = ({ scores }: { scores: readonly HomeLessonScore
           .join('. ');
 
   return (
-    <div className="home-chart">
-      <svg
-        className="home-score-chart-svg"
-        viewBox={`0 0 ${width} ${height}`}
+    <div className="home-chart home-score-chart">
+      <div
+        className="home-score-bars"
         role="img"
         aria-label={`Best score by passed lesson in course order. Pass mark ${PASS_MARK}. ${summary}`}
+        style={{ '--home-pass-mark': `${PASS_MARK}%` } as CSSProperties}
       >
-        <title>Best score by passed lesson</title>
-        {[0, PASS_MARK, 100].map((score) => (
-          <g key={score}>
-            <line
-              x1={left}
-              y1={yFor(score)}
-              x2={width - right}
-              y2={yFor(score)}
-              stroke={score === PASS_MARK ? 'var(--ac)' : 'var(--ln)'}
-              strokeDasharray={score === PASS_MARK ? '5 4' : undefined}
-              strokeWidth="1"
-            />
-            <text x={left - 7} y={yFor(score) + 4} textAnchor="end" className="home-chart-axis">
-              {score}
-            </text>
-          </g>
-        ))}
-        {scores.length > 1 && (
-          <polyline
-            points={points}
-            fill="none"
-            stroke="var(--ac)"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
+        {visible.length === 0 ? (
+          <p className="mu sm home-score-empty">Your first passing score will appear here.</p>
+        ) : (
+          visible.map((score) => (
+            <div className="home-score-row" key={score.lessonId}>
+              <span className="home-score-label">
+                W{score.week}·D{score.day}
+              </span>
+              <span className="home-score-track">
+                <span
+                  className={`home-score-point${score.score >= PASS_MARK ? ' pass' : ' below'}`}
+                  style={{ width: `${Math.max(0, Math.min(100, score.score))}%` }}
+                  title={`Week ${score.week} Day ${score.day}: ${score.title}, best score ${score.score} out of 100`}
+                />
+              </span>
+              <span className="home-score-value">{score.score}</span>
+            </div>
+          ))
         )}
-        {scores.map((score, index) => (
-          <circle
-            key={score.lessonId}
-            className="home-score-point"
-            cx={xFor(index)}
-            cy={yFor(score.score)}
-            r="4"
-            fill="var(--ac)"
-            stroke="var(--bg)"
-            strokeWidth="1.5"
-          >
-            <title>
-              {`Week ${score.week} Day ${score.day}: ${score.title}, best score ${score.score} out of 100`}
-            </title>
-          </circle>
-        ))}
-        <text x={left + 6} y={yFor(PASS_MARK) - 7} className="home-chart-pass-label">
+      </div>
+      <div className="home-chart-legend" aria-hidden="true">
+        <span>
+          <i className="home-legend-pass-mark" />
           Pass mark {PASS_MARK}
-        </text>
-        <text x={left} y={height - 10} className="home-chart-axis">
-          Earlier
-        </text>
-        <text x={width - right} y={height - 10} textAnchor="end" className="home-chart-axis">
-          Later lessons
-        </text>
-      </svg>
-      {scores.length === 0 ? (
-        <p className="mu sm">Your first passing score will appear here.</p>
-      ) : (
+        </span>
+        {hidden > 0 && (
+          <span>
+            Latest {visible.length} of {scores.length} lessons
+          </span>
+        )}
+      </div>
+      {scores.length > 0 && (
         <table className="sr-only">
           <caption>Best scores for passed lessons in course order</caption>
           <thead>

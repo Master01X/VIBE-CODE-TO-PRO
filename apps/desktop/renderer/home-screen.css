@@ -242,8 +242,7 @@
   gap: 8px;
 }
 
-.home-screen .home-week .home-chart svg,
-.home-screen .home-scores .home-chart svg {
+.home-screen .home-week .home-chart svg {
   flex: 1;
   min-height: 0;
   height: 100%;
@@ -352,8 +351,7 @@
     grid-column: span 6;
   }
 
-  .home-screen .home-week .home-chart svg,
-  .home-screen .home-scores .home-chart svg {
+  .home-screen .home-week .home-chart svg {
     height: auto;
   }
 
@@ -465,4 +463,78 @@
   fill: var(--mu);
   font-family: Inter, system-ui, sans-serif;
   font-size: 10px;
+}
+
+/* Best scores: horizontal bars, one row per recent scored lesson, with a pass-mark line. */
+.home-score-bars {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.home-score-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-score-label,
+.home-score-value {
+  color: var(--mu);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-score-value {
+  color: var(--tx);
+  font-weight: 650;
+  text-align: right;
+}
+
+.home-score-track {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--p2);
+}
+
+.home-score-track::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--home-pass-mark);
+  border-left: 1px dashed var(--ac);
+}
+
+.home-score-point {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.home-score-point.pass {
+  background: var(--ac);
+}
+
+.home-score-point.below {
+  background: repeating-linear-gradient(45deg, var(--er) 0 3px, transparent 3px 6px);
+  border: 1px solid var(--er);
+}
+
+.home-score-empty {
+  margin: 0;
+  text-align: center;
+}
+
+.home-legend-pass-mark {
+  border: 0 !important;
+  border-left: 2px dashed var(--ac) !important;
+  border-radius: 0 !important;
+  width: 0 !important;
 }
