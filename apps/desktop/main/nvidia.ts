@@ -82,6 +82,11 @@ export interface NvidiaResponseShape {
   readonly usageFields: readonly { readonly name: string; readonly type: string }[];
   readonly contentType: string | null;
   readonly reasoningContentType: string | null;
+  readonly rawContentLength?: number | null;
+  readonly reasoningContentLength?: number | null;
+  readonly thinkTagPresent?: boolean;
+  readonly codeFencePresent?: boolean;
+  readonly leadingProsePresent?: boolean;
   readonly finishReason: string | null;
   readonly contentLength: number | null;
   readonly contentEmpty: boolean | null;
@@ -130,6 +135,7 @@ export interface NvidiaChatRequest {
   readonly temperature: number;
   readonly top_p: number;
   readonly max_tokens: number;
+  readonly reasoning_budget?: number;
   readonly stream: boolean;
   readonly stream_options?: { readonly include_usage: boolean };
   readonly chat_template_kwargs?: { readonly enable_thinking: boolean };
@@ -388,12 +394,26 @@ export const stripThinkBlocks = (content: string): string => {
   }
 };
 
+const hasLeadingProse = (content: string): boolean => {
+  const visible = stripThinkBlocks(content)
+    .replace(/```[A-Za-z0-9_-]*[ \t]*(?:\r?\n)?|```/g, '')
+    .trimStart();
+  const firstObject = visible.indexOf('{');
+  return (
+    visible.length > 0 && (firstObject === -1 || visible.slice(0, firstObject).trim().length > 0)
+  );
+};
+
 const responseShape = (payload: unknown, content?: string): NvidiaResponseShape => {
   const choices = isRecord(payload) && Array.isArray(payload.choices) ? payload.choices : [];
   const first = choices[0];
   const message = isRecord(first) && isRecord(first.message) ? first.message : undefined;
   const usage = isRecord(payload) ? payload.usage : undefined;
   const rawContent = message?.content;
+  const rawContentText = contentText(rawContent);
+  const sourceContent = content ?? rawContentText;
+  const reasoningContent =
+    message?.reasoning_content === undefined ? undefined : contentText(message.reasoning_content);
   const finalContent = content === undefined ? undefined : stripThinkBlocks(content);
 
   return {
@@ -405,6 +425,16 @@ const responseShape = (payload: unknown, content?: string): NvidiaResponseShape 
     contentType: rawContent === undefined ? null : jsonType(rawContent),
     reasoningContentType:
       message?.reasoning_content === undefined ? null : jsonType(message.reasoning_content),
+    rawContentLength: rawContentText === undefined ? null : rawContentText.length,
+    reasoningContentLength:
+      message?.reasoning_content === undefined
+        ? null
+        : reasoningContent === undefined
+          ? null
+          : reasoningContent.length,
+    thinkTagPresent: sourceContent === undefined ? false : /<\/?think\b/i.test(sourceContent),
+    codeFencePresent: sourceContent === undefined ? false : /```/u.test(sourceContent),
+    leadingProsePresent: sourceContent === undefined ? false : hasLeadingProse(sourceContent),
     finishReason:
       isRecord(first) && typeof first.finish_reason === 'string' ? first.finish_reason : null,
     contentLength: finalContent === undefined ? null : finalContent.length,
@@ -418,7 +448,7 @@ export const readBoundedResponseText = async (
   maxChars: number,
   signal?: AbortSignal,
 ): Promise<string> => {
-  if (!response.body) throw new NvidiaInvalidOutputFailure();
+  if (!response.body) throw new NvidiaInvalidOutputFailure('missing_content');
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
