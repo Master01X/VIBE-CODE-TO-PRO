@@ -51,6 +51,9 @@ export const SCORER_TIMEOUT_MESSAGE =
 export const SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE =
   'This answer is larger than the Scorer daily token limit, so it cannot be scored. Raise the Scorer daily token limit in Settings.';
 
+export const SCORER_INVALID_OUTPUT_MESSAGE =
+  'The scoring model sent back an answer Vibely could not read. Try again, or choose a different Scorer model in Settings.';
+
 export const SafeAiErrorSchema = z.discriminatedUnion('code', [
   z
     .object({

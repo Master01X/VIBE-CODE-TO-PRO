@@ -1,8 +1,34 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NVIDIA_API_HOST, type NvidiaResponseShape } from './nvidia.js';
+import { redact } from './redact.js';
 
 export type AiDiagnosticPath = '/v1/chat/completions' | '/v1/models';
+export type AiScorerOutputStage =
+  | 'empty_content'
+  | 'json_not_found'
+  | 'json_parse'
+  | 'schema'
+  | 'evidence_not_excerpt'
+  | 'truncated';
+
+export interface AiScorerOutputIssue {
+  readonly path: string;
+  readonly code: string;
+}
+
+export interface AiScorerOutputDiagnostic {
+  readonly stage: AiScorerOutputStage;
+  readonly issues: readonly AiScorerOutputIssue[];
+  readonly finishReason: string | null;
+  readonly contentLength: number | null;
+  readonly reasoningContentLength: number | null;
+  readonly thinkTagPresent: boolean;
+  readonly codeFencePresent: boolean;
+  readonly leadingProsePresent: boolean;
+  readonly droppedEvidenceCount: number;
+}
+
 export type AiDiagnosticCode =
   | 'ok'
   | 'invalid_key'
@@ -26,6 +52,7 @@ export interface AiDiagnosticEvent {
   readonly path: AiDiagnosticPath;
   readonly model: string;
   readonly responseShape?: NvidiaResponseShape;
+  readonly scorerOutput?: AiScorerOutputDiagnostic;
 }
 
 export type AiDiagnosticWriter = (event: AiDiagnosticEvent) => void | Promise<void>;
@@ -60,6 +87,53 @@ const SAFE_FINISH_REASONS = new Set([
   'stop',
   'tool_calls',
 ]);
+const SAFE_SCORER_OUTPUT_STAGES = new Set<AiScorerOutputStage>([
+  'empty_content',
+  'json_not_found',
+  'json_parse',
+  'schema',
+  'evidence_not_excerpt',
+  'truncated',
+]);
+const SAFE_ZOD_ISSUE_CODES = new Set([
+  'invalid_element',
+  'invalid_format',
+  'invalid_key',
+  'invalid_type',
+  'invalid_union',
+  'not_multiple_of',
+  'too_big',
+  'too_small',
+  'unrecognized_keys',
+  'custom',
+]);
+
+const safeLength = (value: number | null): number | null =>
+  Number.isSafeInteger(value) && value !== null && value >= 0 ? value : null;
+
+const sanitizeScorerOutput = (diagnostic: AiScorerOutputDiagnostic): AiScorerOutputDiagnostic => ({
+  stage: SAFE_SCORER_OUTPUT_STAGES.has(diagnostic.stage) ? diagnostic.stage : 'json_parse',
+  issues: diagnostic.issues.slice(0, 20).map(({ path, code }) => {
+    const safePath = redact(path)
+      .replace(/[^A-Za-z0-9_.-]/g, '')
+      .slice(0, 160);
+    const safeCode = redact(code);
+    return {
+      path: safePath,
+      code: SAFE_ZOD_ISSUE_CODES.has(safeCode) ? safeCode : 'custom',
+    };
+  }),
+  finishReason:
+    diagnostic.finishReason !== null && SAFE_FINISH_REASONS.has(diagnostic.finishReason)
+      ? redact(diagnostic.finishReason)
+      : null,
+  contentLength: safeLength(diagnostic.contentLength),
+  reasoningContentLength: safeLength(diagnostic.reasoningContentLength),
+  thinkTagPresent: diagnostic.thinkTagPresent === true,
+  codeFencePresent: diagnostic.codeFencePresent === true,
+  leadingProsePresent: diagnostic.leadingProsePresent === true,
+  droppedEvidenceCount: safeLength(diagnostic.droppedEvidenceCount) ?? 0,
+});
 
 const sanitizeFieldSummaries = (
   fields: NvidiaResponseShape['rootFields'],
@@ -87,6 +161,11 @@ const sanitizeResponseShape = (shape: NvidiaResponseShape): SanitizedAiResponseS
     shape.finishReason !== null && SAFE_FINISH_REASONS.has(shape.finishReason)
       ? shape.finishReason
       : null,
+  rawContentLength: safeLength(shape.rawContentLength ?? null),
+  reasoningContentLength: safeLength(shape.reasoningContentLength ?? null),
+  thinkTagPresent: shape.thinkTagPresent === true,
+  codeFencePresent: shape.codeFencePresent === true,
+  leadingProsePresent: shape.leadingProsePresent === true,
   contentLength:
     Number.isSafeInteger(shape.contentLength) &&
     shape.contentLength !== null &&
@@ -115,6 +194,9 @@ export const createAiDiagnosticWriter = (
       ...(options.includeResponseShape && event.responseShape !== undefined
         ? { responseShape: sanitizeResponseShape(event.responseShape) }
         : {}),
+      ...(event.scorerOutput === undefined
+        ? {}
+        : { scorerOutput: sanitizeScorerOutput(event.scorerOutput) }),
     };
 
     await mkdir(directory, { recursive: true });
@@ -130,7 +212,20 @@ export const writeAiDiagnosticSafely = async (
   event: AiDiagnosticEvent,
 ): Promise<void> => {
   try {
-    await writer?.(event);
+    await writer?.({
+      ...event,
+      ...(event.responseShape === undefined
+        ? {}
+        : {
+            responseShape: {
+              ...sanitizeResponseShape(event.responseShape),
+              contentPreview: null,
+            },
+          }),
+      ...(event.scorerOutput === undefined
+        ? {}
+        : { scorerOutput: sanitizeScorerOutput(event.scorerOutput) }),
+    });
   } catch {
     console.error('AI diagnostic log write failed.');
   }

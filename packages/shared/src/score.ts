@@ -78,18 +78,28 @@ export const shortenScoreModelOutputFields = (output: unknown): unknown => {
   return shortened;
 };
 
-const normalizeEvidenceText = (text: string): string =>
+export const normalizeEvidenceText = (text: string): string =>
   text
     .replace(/[“”„‟]/g, '"')
     .replace(/[‘’‚‛]/g, "'")
+    .replace(/[‐‑‒–—―−]/g, '-')
     .replace(/\s+/gu, ' ')
-    .trim();
+    .trim()
+    .replace(/^[\s"'`….]+|[\s"'`….]+$/gu, '')
+    .toLowerCase();
+
+export const isExactEvidenceExcerpt = (submission: string, evidence: string): boolean => {
+  const normalizedEvidence = normalizeEvidenceText(evidence);
+  return (
+    normalizedEvidence.length > 0 && normalizeEvidenceText(submission).includes(normalizedEvidence)
+  );
+};
 
 export const ScoreDimensionSchema = z
   .object({
     dimensionId: SlugSchema,
     score: ScoreValueSchema,
-    evidence: z.string().trim().min(1).max(MAX_EVIDENCE_LENGTH),
+    evidence: z.string().trim().max(MAX_EVIDENCE_LENGTH),
   })
   .strict();
 
@@ -152,7 +162,6 @@ export const createModelScoreOutputSchemaForRubric = (
   const rubric = PublicRubricSchema.parse(rubricInput);
 
   return ModelScoreOutputSchema.superRefine((output, context) => {
-    const normalizedSubmission = normalizeEvidenceText(submission);
     const expectedIds = rubric.dimensions.map((dimension) => dimension.id);
     const actualIds = output.dimensions.map((dimension) => dimension.dimensionId);
     if (
@@ -167,7 +176,10 @@ export const createModelScoreOutputSchemaForRubric = (
     }
 
     output.dimensions.forEach((dimension, index) => {
-      if (!normalizedSubmission.includes(normalizeEvidenceText(dimension.evidence))) {
+      if (
+        dimension.evidence.length > 0 &&
+        !isExactEvidenceExcerpt(submission, dimension.evidence)
+      ) {
         context.addIssue({
           code: 'custom',
           message: 'Evidence must be an exact excerpt from the learner submission.',

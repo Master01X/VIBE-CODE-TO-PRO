@@ -41,6 +41,7 @@ import {
   completionResponse,
   createAiHarness,
   httpError,
+  jsonResponse,
   scorerRequest,
   type AiHarness,
   type HarnessOptions,
@@ -62,7 +63,53 @@ afterEach(() => {
 const messagesFrom = (body: Record<string, unknown>) =>
   body.messages as Array<{ role: string; content: string }>;
 
+const completionWithMetadata = (
+  content: string,
+  options: { finishReason?: string; reasoningContent?: string } = {},
+) =>
+  jsonResponse({
+    choices: [
+      {
+        message: {
+          content,
+          ...(options.reasoningContent === undefined
+            ? {}
+            : { reasoning_content: options.reasoningContent }),
+        },
+        finish_reason: options.finishReason ?? 'stop',
+      },
+    ],
+  });
+
 describe('Scorer service', () => {
+  it('disables Lightning reasoning with its supported system-prompt switch', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+
+    await harness.service.submitScore(scorerRequest('req-lightning-no-think'));
+
+    expect(messagesFrom(harness.mock.calls[0]!.body)[0]?.content).toContain('/no_think');
+    expect(harness.mock.calls[0]?.body).toMatchObject({
+      max_tokens: MAX_SCORER_OUTPUT_TOKENS,
+      reasoning_budget: 0,
+    });
+  });
+
+  it('does not add the Nemotron thinking switch to other scorer models', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+    await harness.state.updateSettings({ models: { scorer: 'nvidia/other-supported-model' } });
+
+    await harness.service.submitScore(scorerRequest('req-other-model-thinking'));
+
+    expect(messagesFrom(harness.mock.calls[0]!.body)[0]?.content).not.toContain('/no_think');
+    expect(harness.mock.calls[0]?.body).not.toHaveProperty('reasoning_budget');
+  });
+
   it('does not assume the course or learner project is only a demo or prototype', async () => {
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
@@ -160,12 +207,16 @@ describe('Scorer service', () => {
   });
 
   it('makes exactly one repair attempt after invalid JSON', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
       responses: [
         completionResponse('not json at all'),
         completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
       ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
     });
 
     const response = await harness.service.submitScore(scorerRequest('req-repair-json'));
@@ -180,8 +231,33 @@ describe('Scorer service', () => {
       content: 'not json at all',
     });
     expect(repairMessages[3]?.content).toContain('did not match the required JSON schema');
+    expect(diagnostics[0]).toMatchObject({
+      scorerOutput: { stage: 'json_not_found', contentLength: 'not json at all'.length },
+    });
 
     expect((await harness.state.getUsage()).byRole.scorer.requests).toBe(2);
+  });
+
+  it('records malformed balanced JSON as a parse failure and repairs once', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse('Provider result: {"dimensions": undefined}'),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-json-parse-diagnostic'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+    expect(diagnostics[0]).toMatchObject({
+      scorerOutput: { stage: 'json_parse', leadingProsePresent: true },
+    });
   });
 
   it('escapes prompt-injection text inside the learner-data boundary', async () => {
@@ -219,6 +295,45 @@ describe('Scorer service', () => {
     expect(harness.mock.calls).toHaveLength(1);
   });
 
+  it('ignores a valid-looking JSON object inside a think block', async () => {
+    const lowerScore = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension) => ({
+        ...dimension,
+        score: 60,
+      })),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(
+          `<think>${JSON.stringify(VALID_SCORE_OUTPUT)}</think>\n${JSON.stringify(lowerScore)}`,
+        ),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-ignore-think-json'));
+
+    expect(response.status).toBe('scored');
+    if (response.status === 'scored') expect(response.score.overallScore).toBe(60);
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('repairs an unclosed think block instead of treating its reasoning as a score', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(`<think>${JSON.stringify(VALID_SCORE_OUTPUT)}`),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-unclosed-think'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+  });
+
   it('repairs a schema-invalid score once and recomputes the total', async () => {
     const invalidOutput = {
       ...VALID_SCORE_OUTPUT,
@@ -245,7 +360,7 @@ describe('Scorer service', () => {
     );
   });
 
-  it('repairs evidence that is not an exact submission excerpt', async () => {
+  it('drops evidence that is not an exact submission excerpt without discarding the score', async () => {
     const invalidOutput = {
       ...VALID_SCORE_OUTPUT,
       dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension, index) =>
@@ -254,19 +369,197 @@ describe('Scorer service', () => {
     };
     const harness = await createHarness({
       scorerKey: SCORER_KEY,
-      responses: [
-        completionResponse(JSON.stringify(invalidOutput)),
-        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
-      ],
+      responses: [completionResponse(JSON.stringify(invalidOutput))],
     });
 
     const response = await harness.service.submitScore(scorerRequest('req-repair-evidence'));
 
     expect(response.status).toBe('scored');
+    if (response.status === 'scored') {
+      expect(response.score.overallScore).toBe(80);
+      expect(response.score.dimensions[0]?.evidence).toBe('');
+    }
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('drops non-excerpt evidence and keeps the model score with a safe diagnostic', async () => {
+    const privacyMarker = 'PRIVATE-SUBMISSION-MARKER-DO-NOT-LOG';
+    const invalidOutput = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension, index) =>
+        index === 0 ? { ...dimension, evidence: 'this quote is not in the submission' } : dimension,
+      ),
+    };
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(invalidOutput))],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-drop-invalid-evidence'),
+      submission: `${SCORER_SUBMISSION} ${privacyMarker}`,
+    });
+
+    expect(response.status).toBe('scored');
+    if (response.status === 'scored') {
+      expect(response.score.overallScore).toBe(80);
+      expect(response.score.dimensions[0]?.evidence).toBe('');
+    }
+    expect(harness.mock.calls).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      scorerOutput: { stage: 'evidence_not_excerpt', droppedEvidenceCount: 1 },
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain(privacyMarker);
+  });
+
+  it('normalizes case, whitespace, smart quotes, dashes, and surrounding ellipses for evidence', async () => {
+    const submission = `${SCORER_SUBMISSION} I chose a small slice—then tested it…`;
+    const output = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension, index) =>
+        index === 0
+          ? {
+              ...dimension,
+              evidence: '  “I CHOSE A SMALL SLICE - THEN TESTED IT…”  ',
+            }
+          : dimension,
+      ),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(output))],
+    });
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-normalized-evidence'),
+      submission,
+    });
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(1);
+  });
+
+  it('repairs once when finish_reason is length, even if the body happens to be valid JSON', async () => {
+    const lowerScore = {
+      ...VALID_SCORE_OUTPUT,
+      dimensions: VALID_SCORE_OUTPUT.dimensions.map((dimension) => ({
+        ...dimension,
+        score: 60,
+      })),
+    };
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionWithMetadata(JSON.stringify(VALID_SCORE_OUTPUT), { finishReason: 'length' }),
+        completionResponse(JSON.stringify(lowerScore)),
+      ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-length-finish'));
+
+    expect(response.status).toBe('scored');
+    if (response.status === 'scored') expect(response.score.overallScore).toBe(60);
     expect(harness.mock.calls).toHaveLength(2);
-    expect(messagesFrom(harness.mock.calls[1]!.body)[3]?.content).toContain(
-      'Evidence must be an exact excerpt from the learner submission.',
-    );
+    expect(diagnostics[0]).toMatchObject({ scorerOutput: { stage: 'truncated' } });
+  });
+
+  it('records schema diagnostics without submission text or issue values', async () => {
+    const privacyMarker = 'PRIVATE-DIAGNOSTIC-MARKER-DO-NOT-LOG';
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionWithMetadata(
+          `<think>private thought</think>\nHere is the score:\n\`\`\`json\n{"unexpected":"provider text"}\n\`\`\``,
+          {
+            finishReason: 'stop',
+            reasoningContent: `private reasoning ${privacyMarker}`,
+          },
+        ),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-schema-diagnostic-safe'),
+      submission: `${SCORER_SUBMISSION} ${privacyMarker}`,
+    });
+
+    expect(response.status).toBe('scored');
+    expect(diagnostics[0]).toMatchObject({
+      scorerOutput: {
+        stage: 'schema',
+        finishReason: 'stop',
+        reasoningContentLength: `private reasoning ${privacyMarker}`.length,
+        thinkTagPresent: true,
+        codeFencePresent: true,
+        leadingProsePresent: true,
+        droppedEvidenceCount: 0,
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: 'dimensions', code: 'invalid_type' }),
+        ]),
+      },
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain(privacyMarker);
+  });
+
+  it('keeps reasoning_content out of the answer and records the empty-content diagnostic', async () => {
+    const privacyMarker = 'PRIVATE-REASONING-MARKER-DO-NOT-LOG';
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionWithMetadata('', {
+          finishReason: 'stop',
+          reasoningContent: `${JSON.stringify(VALID_SCORE_OUTPUT)} ${privacyMarker}`,
+        }),
+        completionResponse(JSON.stringify(VALID_SCORE_OUTPUT)),
+      ],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-reasoning-only'));
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+    expect(diagnostics[0]).toMatchObject({
+      scorerOutput: {
+        stage: 'empty_content',
+        finishReason: 'stop',
+        contentLength: 0,
+        reasoningContentLength: `${JSON.stringify(VALID_SCORE_OUTPUT)} ${privacyMarker}`.length,
+      },
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain(privacyMarker);
+  });
+
+  it('records a missing scorer response body as empty content, not truncation', async () => {
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [() => new Response(null), completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+
+    const response = await harness.service.submitScore(scorerRequest('req-empty-body'));
+
+    expect(response.status).toBe('scored');
+    expect(diagnostics[0]?.scorerOutput).toMatchObject({ stage: 'empty_content' });
   });
 
   it('accepts a longer exact evidence excerpt from a detailed practice submission', async () => {

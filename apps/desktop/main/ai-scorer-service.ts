@@ -2,15 +2,23 @@ import {
   computeScore,
   createModelScoreOutputSchemaForRubric,
   createSafeAiError,
+  DEFAULT_SCORER_MODEL,
+  isExactEvidenceExcerpt,
   SAFE_AI_ERROR_MESSAGES,
   SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_INVALID_OUTPUT_MESSAGE,
   SCORER_TIMEOUT_MESSAGE,
   shortenScoreModelOutputFields,
   type SafeAiErrorCode,
   type ScorerSubmitRequest,
   type ScorerSubmitResponse,
 } from '@learn-to-vibe-code/shared';
-import { writeAiDiagnosticSafely } from './ai-diagnostics.js';
+import {
+  writeAiDiagnosticSafely,
+  type AiScorerOutputDiagnostic,
+  type AiScorerOutputIssue,
+  type AiScorerOutputStage,
+} from './ai-diagnostics.js';
 import type { AiServiceDependencies } from './ai-service.js';
 import type { TokenReservation } from './ai-state.js';
 import {
@@ -29,14 +37,14 @@ import {
   estimateScorerPromptTokens,
   requestNvidiaText,
   retryDelayMs,
+  stripThinkBlocks,
   type NvidiaChatRequest,
   type NvidiaMessage,
   type NvidiaResponseShape,
 } from './nvidia.js';
 import { readKey, recordReservedUsage, recordUsage } from './ai-service-usage.js';
 
-export const SCORER_INVALID_OUTPUT_MESSAGE =
-  'The scoring service returned an invalid result. Try again later.';
+export { SCORER_INVALID_OUTPUT_MESSAGE };
 
 export { SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE, SCORER_TIMEOUT_MESSAGE };
 
@@ -68,18 +76,24 @@ const buildScorerUserContent = (request: ScorerSubmitRequest): string =>
     `<learner_submission>${escapePromptData(request.submission)}</learner_submission>`,
   ].join('\n\n');
 
-const buildScorerMessages = (request: ScorerSubmitRequest): NvidiaMessage[] => [
-  { role: 'system', content: SCORER_SYSTEM_PROMPT },
+const supportsNoThinkSwitch = (model: string): boolean => model === DEFAULT_SCORER_MODEL;
+
+const systemPromptForModel = (model: string): string =>
+  supportsNoThinkSwitch(model) ? `${SCORER_SYSTEM_PROMPT} /no_think` : SCORER_SYSTEM_PROMPT;
+
+const buildScorerMessages = (request: ScorerSubmitRequest, model: string): NvidiaMessage[] => [
+  { role: 'system', content: systemPromptForModel(model) },
   { role: 'user', content: buildScorerUserContent(request) },
 ];
 
 const buildRepairMessages = (
   request: ScorerSubmitRequest,
+  model: string,
   previousContent: string | undefined,
   validationFeedback: string,
 ): NvidiaMessage[] => {
   const messages: NvidiaMessage[] = [
-    { role: 'system', content: SCORER_SYSTEM_PROMPT },
+    { role: 'system', content: systemPromptForModel(model) },
     { role: 'user', content: buildScorerUserContent(request) },
   ];
 
@@ -100,13 +114,10 @@ const buildRepairMessages = (
   return messages;
 };
 
-const extractJsonObjects = (content: string): string[] => {
-  const candidates: string[] = [];
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/gi;
-  for (const match of content.matchAll(fenced)) {
-    if (match[1] !== undefined) candidates.push(match[1].trim());
-  }
+const stripCodeFences = (content: string): string =>
+  content.replace(/```[A-Za-z0-9_-]*[ \t]*(?:\r?\n)?|```/g, '');
 
+const extractFirstJsonObject = (content: string): string | undefined => {
   for (let start = content.indexOf('{'); start !== -1; start = content.indexOf('{', start + 1)) {
     let depth = 0;
     let insideString = false;
@@ -123,15 +134,12 @@ const extractJsonObjects = (content: string): string[] => {
       else if (character === '{') depth += 1;
       else if (character === '}') {
         depth -= 1;
-        if (depth === 0) {
-          candidates.push(content.slice(start, index + 1));
-          break;
-        }
+        if (depth === 0) return content.slice(start, index + 1);
       }
     }
   }
 
-  return [...new Set(candidates)];
+  return undefined;
 };
 
 const formatValidationFeedback = (
@@ -152,36 +160,144 @@ const formatValidationFeedback = (
     })
     .join(' ');
 
-/** Shortens over-long evidence and feedback, then validates the rest against the schema. */
+const dropUnverifiedEvidence = (
+  output: unknown,
+  submission: string,
+): { output: unknown; droppedEvidenceCount: number } => {
+  if (
+    typeof output !== 'object' ||
+    output === null ||
+    !('dimensions' in output) ||
+    !Array.isArray(output.dimensions)
+  ) {
+    return { output, droppedEvidenceCount: 0 };
+  }
+
+  let droppedEvidenceCount = 0;
+  const dimensions = output.dimensions.map((dimension) => {
+    if (
+      typeof dimension !== 'object' ||
+      dimension === null ||
+      !('evidence' in dimension) ||
+      typeof dimension.evidence !== 'string' ||
+      dimension.evidence.trim().length === 0 ||
+      isExactEvidenceExcerpt(submission, dimension.evidence)
+    ) {
+      return dimension;
+    }
+
+    droppedEvidenceCount += 1;
+    return { ...dimension, evidence: '' };
+  });
+
+  return { output: { ...output, dimensions }, droppedEvidenceCount };
+};
+
+const toDiagnosticIssues = (
+  issues: readonly { readonly path: readonly PropertyKey[]; readonly code: string }[],
+): AiScorerOutputIssue[] =>
+  issues.map((issue) => ({
+    path: issue.path
+      .map((part) =>
+        String(part)
+          .replace(/[^A-Za-z0-9_.-]/g, '')
+          .slice(0, 40),
+      )
+      .filter((part) => part.length > 0)
+      .join('.'),
+    code: issue.code,
+  }));
+
+const scorerOutputDiagnostic = (
+  stage: AiScorerOutputStage,
+  responseShape: NvidiaResponseShape | undefined,
+  issues: readonly AiScorerOutputIssue[] = [],
+  droppedEvidenceCount = 0,
+): AiScorerOutputDiagnostic => ({
+  stage,
+  issues,
+  finishReason: responseShape?.finishReason ?? null,
+  contentLength: responseShape?.rawContentLength ?? responseShape?.contentLength ?? null,
+  reasoningContentLength: responseShape?.reasoningContentLength ?? null,
+  thinkTagPresent: responseShape?.thinkTagPresent === true,
+  codeFencePresent: responseShape?.codeFencePresent === true,
+  leadingProsePresent: responseShape?.leadingProsePresent === true,
+  droppedEvidenceCount,
+});
+
+const stageForTransportFailure = (error: NvidiaInvalidOutputFailure): AiScorerOutputStage => {
+  if (error.diagnosticCode === 'missing_content') return 'empty_content';
+  if (error.diagnosticCode === 'invalid_json') return 'json_parse';
+  if (error.responseShape?.finishReason === 'length' || error.responseShape === undefined) {
+    return 'truncated';
+  }
+  return 'json_not_found';
+};
+
+/** Shortens fields, drops unverified quotes, then validates the remaining score. */
 const parseScoreModelOutput = (
   request: ScorerSubmitRequest,
   content: string,
-): { output?: unknown; feedback: string } => {
+): {
+  output?: unknown;
+  feedback: string;
+  stage: AiScorerOutputStage | null;
+  issues: AiScorerOutputIssue[];
+  droppedEvidenceCount: number;
+} => {
   const schema = createModelScoreOutputSchemaForRubric(request.rubric, request.submission);
-  let latestFeedback = 'Return valid JSON matching the required score schema.';
-  let fewestIssues = Number.POSITIVE_INFINITY;
-  let parsedAnyJson = false;
-  for (const candidate of extractJsonObjects(content)) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(candidate);
-      parsedAnyJson = true;
-    } catch {
-      continue;
-    }
+  const visibleContent = stripThinkBlocks(content).trim();
+  if (visibleContent.length === 0) {
+    return {
+      feedback: 'Return valid JSON matching the required score schema.',
+      stage: 'empty_content',
+      issues: [],
+      droppedEvidenceCount: 0,
+    };
+  }
 
-    const result = schema.safeParse(shortenScoreModelOutputFields(parsed));
-    if (result.success) return { output: result.data, feedback: '' };
-    if (result.error.issues.length < fewestIssues) {
-      fewestIssues = result.error.issues.length;
-      latestFeedback = formatValidationFeedback(result.error.issues);
-    }
+  const candidate = extractFirstJsonObject(stripCodeFences(visibleContent));
+  if (candidate === undefined) {
+    return {
+      feedback:
+        'Return valid JSON matching the required score schema with no prose or code fences.',
+      stage: 'json_not_found',
+      issues: [],
+      droppedEvidenceCount: 0,
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(candidate);
+  } catch {
+    return {
+      feedback:
+        'Return valid JSON matching the required score schema with no prose or code fences.',
+      stage: 'json_parse',
+      issues: [],
+      droppedEvidenceCount: 0,
+    };
+  }
+
+  const shortened = shortenScoreModelOutputFields(parsed);
+  const evidenceResult = dropUnverifiedEvidence(shortened, request.submission);
+  const result = schema.safeParse(evidenceResult.output);
+  if (result.success) {
+    return {
+      output: result.data,
+      feedback: '',
+      stage: evidenceResult.droppedEvidenceCount > 0 ? 'evidence_not_excerpt' : null,
+      issues: [],
+      droppedEvidenceCount: evidenceResult.droppedEvidenceCount,
+    };
   }
 
   return {
-    feedback: parsedAnyJson
-      ? `Fix these schema validation errors: ${latestFeedback}`
-      : 'Return valid JSON matching the required score schema with no prose or code fences.',
+    feedback: `Fix these schema validation errors: ${formatValidationFeedback(result.error.issues)}`,
+    stage: 'schema',
+    issues: toDiagnosticIssues(result.error.issues),
+    droppedEvidenceCount: evidenceResult.droppedEvidenceCount,
   };
 };
 
@@ -300,6 +416,14 @@ const callScorer = async (
           error.responseShape !== undefined
             ? { responseShape: error.responseShape }
             : {}),
+          ...(error instanceof NvidiaInvalidOutputFailure
+            ? {
+                scorerOutput: scorerOutputDiagnostic(
+                  stageForTransportFailure(error),
+                  error.responseShape,
+                ),
+              }
+            : {}),
         });
       }
 
@@ -396,7 +520,7 @@ export const submitScore = async (
     }
   };
 
-  const messages = buildScorerMessages(request);
+  const messages = buildScorerMessages(request, model);
   const promptChars = JSON.stringify(messages).length;
   if (promptChars > MAX_SCORER_PROMPT_CHARS) {
     throw new Error(createSafeAiError('provider_error').message);
@@ -412,6 +536,7 @@ export const submitScore = async (
     max_tokens: MAX_SCORER_OUTPUT_TOKENS,
     stream: false,
     chat_template_kwargs: { enable_thinking: false },
+    ...(supportsNoThinkSwitch(model) ? { reasoning_budget: 0 } : {}),
   };
 
   let firstContent: string | undefined;
@@ -419,20 +544,42 @@ export const submitScore = async (
   try {
     const first = await callScorer(dependencies, firstRequest, key, estimatedPromptTokens);
     firstContent = first.content;
-    const parsed = parseScoreModelOutput(request, first.content);
+    const firstParsed = parseScoreModelOutput(request, first.content);
+    const parsed =
+      first.responseShape.finishReason === 'length'
+        ? {
+            ...firstParsed,
+            output: undefined,
+            feedback:
+              'The provider stopped output at the token limit. Return a complete JSON score.',
+            stage: 'truncated' as const,
+          }
+        : firstParsed;
     await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
       role: 'scorer',
       httpStatus: first.httpStatus,
       code:
         parsed.output !== undefined
           ? 'ok'
-          : parsed.feedback.startsWith('Fix these schema validation errors:')
-            ? 'invalid_output'
-            : 'invalid_json',
+          : parsed.stage === 'json_not_found' ||
+              parsed.stage === 'json_parse' ||
+              parsed.stage === 'empty_content'
+            ? 'invalid_json'
+            : 'invalid_output',
       host: NVIDIA_API_HOST,
       path: '/v1/chat/completions',
       model,
       ...(dependencies.captureResponseShape ? { responseShape: first.responseShape } : {}),
+      ...(parsed.stage === null
+        ? {}
+        : {
+            scorerOutput: scorerOutputDiagnostic(
+              parsed.stage,
+              first.responseShape,
+              parsed.issues,
+              parsed.droppedEvidenceCount,
+            ),
+          }),
     });
     if (parsed.output !== undefined) return toScorerResponse(request, parsed.output);
     validationFeedback = parsed.feedback;
@@ -443,7 +590,7 @@ export const submitScore = async (
     if (!(error instanceof NvidiaInvalidOutputFailure)) throw error;
   }
 
-  const repairMessages = buildRepairMessages(request, firstContent, validationFeedback);
+  const repairMessages = buildRepairMessages(request, model, firstContent, validationFeedback);
   const repairPromptChars = JSON.stringify(repairMessages).length;
   if (repairPromptChars > MAX_SCORER_PROMPT_CHARS) {
     throw new Error(SCORER_INVALID_OUTPUT_MESSAGE);
@@ -457,20 +604,42 @@ export const submitScore = async (
 
   try {
     const repaired = await callScorer(dependencies, repairRequest, key, estimatedRepairTokens);
-    const output = parseScoreModelOutput(request, repaired.content);
+    const repairedParsed = parseScoreModelOutput(request, repaired.content);
+    const output =
+      repaired.responseShape.finishReason === 'length'
+        ? {
+            ...repairedParsed,
+            output: undefined,
+            feedback:
+              'The provider stopped output at the token limit. Return a complete JSON score.',
+            stage: 'truncated' as const,
+          }
+        : repairedParsed;
     await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
       role: 'scorer',
       httpStatus: repaired.httpStatus,
       code:
         output.output !== undefined
           ? 'ok'
-          : output.feedback.startsWith('Fix these schema validation errors:')
-            ? 'invalid_output'
-            : 'invalid_json',
+          : output.stage === 'json_not_found' ||
+              output.stage === 'json_parse' ||
+              output.stage === 'empty_content'
+            ? 'invalid_json'
+            : 'invalid_output',
       host: NVIDIA_API_HOST,
       path: '/v1/chat/completions',
       model,
       ...(dependencies.captureResponseShape ? { responseShape: repaired.responseShape } : {}),
+      ...(output.stage === null
+        ? {}
+        : {
+            scorerOutput: scorerOutputDiagnostic(
+              output.stage,
+              repaired.responseShape,
+              output.issues,
+              output.droppedEvidenceCount,
+            ),
+          }),
     });
     if (output.output === undefined) throw new Error(SCORER_INVALID_OUTPUT_MESSAGE);
     return toScorerResponse(request, output.output);
