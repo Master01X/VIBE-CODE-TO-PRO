@@ -1,5 +1,6 @@
 import type { LessonPlayerState } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
+import { LessonStepList } from './LessonStepList.js';
 
 const currentState = (workspace: LessonWorkspaceModel): LessonPlayerState | null =>
   workspace.playerState?.activeLessonId === workspace.lesson?.id ? workspace.playerState : null;
@@ -42,6 +43,7 @@ export const LessonBrief = ({ workspace }: { workspace: LessonWorkspaceModel }) 
           </ul>
         </>
       )}
+      <LessonStepList lesson={lesson} state={state} onSelect={workspace.updatePlayerState} />
       {lesson.keyIdea?.trim() && (
         <>
           <h3 className="lbl">Key idea</h3>

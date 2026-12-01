@@ -94,29 +94,6 @@ const LessonPlayerHarness = ({ activeTab }: { activeTab: LessonPlayerState['acti
 };
 
 describe('LessonPlayer editor interactions', () => {
-  it('lists every step and jumps to a step without marking it complete', () => {
-    const { container } = render(<LessonPlayerHarness activeTab="lesson" />);
-    const stepper = within(container.querySelector('.lesson-stepper') as HTMLElement);
-
-    expect(stepper.getAllByRole('button')).toHaveLength(2);
-    expect(
-      stepper.getByRole('button', { name: /The core idea/ }).getAttribute('aria-current'),
-    ).toBe('step');
-
-    fireEvent.click(stepper.getByRole('button', { name: /Second idea/ }));
-
-    expect(within(container).getByRole('heading', { name: 'Second idea' })).toBeTruthy();
-    expect(stepper.getByRole('button', { name: /Second idea/ }).getAttribute('aria-current')).toBe(
-      'step',
-    );
-    expect(container.querySelector('.lesson-stepper-item.done')).toBeNull();
-    expect(
-      within(container)
-        .getByRole('progressbar', { name: 'Lesson progress' })
-        .getAttribute('aria-valuenow'),
-    ).toBe('0');
-  });
-
   it('updates practice word count and keeps the scoring button compact', () => {
     const { container } = render(<LessonPlayerHarness activeTab="practice" />);
     const panel = within(container.querySelector('#lesson-panel-practice') as HTMLElement);

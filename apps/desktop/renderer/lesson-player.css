@@ -129,10 +129,12 @@
 
 /* Lesson tab: a step list on the left uses the space beside the reading card, and the
    card fills the rest of the column so nothing floats in empty margins. */
+/* The Lesson tab is one full-width card filling the panel: header with a thin progress bar,
+   scrolling step text, and Back/Next pinned to the bottom edge. The step outline lives in
+   the Brief pane (LessonStepList). */
 .lesson-player .lesson-step-layout {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 0;
   width: 100%;
   overflow: hidden;
@@ -141,106 +143,9 @@
   background: var(--p1);
 }
 
-/* Step list: the left column of the lesson card, scrolling on its own when long. */
-.lesson-player .lesson-stepper {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 14px;
-  overflow: auto;
-  border-right: 1px solid var(--ln);
-  background: var(--bg2);
-}
-
-.lesson-player .lesson-stepper-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.lesson-player .lesson-stepper-bar {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--p2);
-}
-
-.lesson-player .lesson-stepper-bar > i {
-  display: block;
-  height: 100%;
-  background: var(--ac);
-}
-
-.lesson-player .lesson-stepper-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lesson-player .lesson-stepper-item {
-  display: flex;
-  width: 100%;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--mu);
-  font: inherit;
-  font-size: 12.5px;
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-
-.lesson-player .lesson-stepper-item:hover {
-  background: var(--p2);
-  color: var(--tx);
-}
-
-.lesson-player .lesson-stepper-item:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 1px;
-}
-
-.lesson-player .lesson-stepper-item.current {
-  background: color-mix(in srgb, var(--ac) 12%, transparent);
-  color: var(--tx);
-  font-weight: 600;
-}
-
-.lesson-player .lesson-stepper-mark {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--ln);
-  border-radius: 50%;
-  font-size: 10.5px;
-  font-weight: 650;
-}
-
-.lesson-player .lesson-stepper-item.done .lesson-stepper-mark {
-  border-color: var(--ac);
-  background: var(--ac);
-  color: var(--oa);
-}
-
-.lesson-player .lesson-stepper-item.current .lesson-stepper-mark {
-  border: 2px solid var(--ac);
-  background: transparent;
-  color: var(--ac);
-}
-
 .lesson-player .lesson-step-card {
   display: flex;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
@@ -249,8 +154,28 @@
 .lesson-player .lesson-step-card-header {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 18px 24px 0;
+  gap: 8px;
+  padding: 18px 28px 0;
+}
+
+.lesson-player .lesson-step-card-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lesson-player .lesson-step-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--p2);
+}
+
+.lesson-player .lesson-step-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ac);
 }
 
 .lesson-player .lesson-step-card-header h2 {
@@ -264,7 +189,7 @@
 .lesson-player .lesson-step-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 14px 24px 18px;
+  padding: 14px 28px 20px;
   overflow: auto;
 }
 
@@ -873,23 +798,75 @@
   animation: none;
 }
 
-@media (max-width: 1100px) {
-  .lesson-player .lesson-step-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
+/* Brief pane step outline: quiet text list, a thin accent bar marks the current step. */
+.lesson-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
 
-  .lesson-player .lesson-stepper {
-    max-height: 132px;
-    border-right: 0;
-    border-bottom: 1px solid var(--ln);
-  }
+.lesson-step-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 
-  .lesson-player .lesson-stepper-list {
-    flex-flow: row wrap;
-  }
+.lesson-step-list-head .lbl {
+  margin: 0;
+}
 
-  .lesson-player .lesson-stepper-item {
-    width: auto;
-  }
+.lesson-step-list ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-step-list-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px 5px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lesson-step-list-item:hover {
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-step-list-item:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+
+.lesson-step-list-item.current {
+  border-left-color: var(--ac);
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-step-list-num {
+  color: var(--mu);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-step-list-done {
+  color: var(--mu);
+  font-size: 11px;
 }
