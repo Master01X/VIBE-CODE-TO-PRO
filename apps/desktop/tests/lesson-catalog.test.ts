@@ -230,7 +230,7 @@ describe('real lesson catalog', () => {
 
   it('rejects a malformed lesson instead of silently skipping it', async () => {
     await expect(loadLessonCatalog(malformedLessonDirectory)).rejects.toThrow(
-      'missing \"**Study time:**\" metadata.',
+      'missing "**Study time:**" metadata.',
     );
   });
 
