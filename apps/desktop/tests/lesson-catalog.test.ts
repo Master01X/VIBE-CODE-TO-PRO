@@ -150,8 +150,6 @@ const main1630b69ToolUnlocks = [
   ['secrets', { week: 9, day: 2 }],
   ['notes', { week: 1, day: 1 }],
   ['flashcards', { week: 1, day: 7 }],
-  ['progress', null],
-  ['field-tips', null],
 ];
 const main1630b69SpecPackUnlocks = [
   ['mindset', { week: 1, day: 7 }],
@@ -326,8 +324,6 @@ describe('real lesson catalog', () => {
       ['secrets', 'week-9-day-2'],
       ['notes', 'week-1-day-1'],
       ['flashcards', 'week-1-day-7'],
-      ['progress', null],
-      ['field-tips', null],
     ]);
     expect(phaseUnlocks).toEqual([
       ['mindset', 'week-1-day-7'],

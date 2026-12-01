@@ -282,8 +282,8 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Spec Pack');
     expect(markup).toContain('Secrets Scanner');
     expect(markup).toContain('Flashcards');
-    expect(markup).toContain('Progress');
-    expect(markup).toContain('Field tips');
+    expect(markup).not.toContain('tools-tab-progress');
+    expect(markup).not.toContain('tools-tab-field-tips');
     expect(markup).not.toContain('cp3');
     expect(markup).not.toContain('Level 3');
     expect(markup).not.toContain('not available in this build');

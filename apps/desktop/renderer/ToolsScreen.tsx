@@ -1,15 +1,7 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type Dispatch,
-  type FormEvent,
-  type SetStateAction,
-} from 'react';
+import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import type { LessonTabId } from '@learn-to-vibe-code/shared';
 import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
-import { FieldTipsPanel } from './FieldTipsPanel.js';
 import {
   COURSE_TOOL_TABS,
   isCourseResourceUnlocked,
@@ -31,21 +23,6 @@ import {
 import './tools-screen.css';
 
 const TOOL_TAB_STORAGE_KEY = 'learn-to-vibe-code:tools:active-tab:v1';
-
-const levelMilestones = [
-  { level: 1, title: 'Prompter', throughWeek: 3, description: 'Complete Phases 1 and 2.' },
-  { level: 2, title: 'Builder', throughWeek: 4, description: 'Pass the Version 0.1 build block.' },
-  {
-    level: 3,
-    title: 'Architect',
-    throughWeek: 8,
-    description: 'Pass the spec and full-stack blocks.',
-  },
-  { level: 4, title: 'Guardian', throughWeek: 9, description: 'Pass the security block.' },
-  { level: 5, title: 'Untangler', throughWeek: 10, description: 'Pass the rescue block.' },
-  { level: 6, title: 'Shipper', throughWeek: 11, description: 'Pass the launch block.' },
-  { level: 7, title: 'Pro', throughWeek: 12, description: 'Pass the capstone block.' },
-];
 
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -191,7 +168,6 @@ export const ToolsScreen = ({
               <span className="tag ac">{data.flashcards.length} cards</span>
             )}
             {activeTab === 'secrets' && <span className="tag">Local scan</span>}
-            {activeTab === 'field-tips' && <span className="tag">Open anytime</span>}
           </div>
           <div className="pb tools-panel-body">
             {!activeToolUnlocked && activeTool?.unlock ? (
@@ -257,14 +233,6 @@ export const ToolsScreen = ({
                       workspace.lesson?.sections.some((section) => section.kind === 'quiz'),
                     )}
                     onOpenLessonTab={onOpenLessonTab}
-                  />
-                )}
-                {activeTab === 'progress' && <ProgressPanel workspace={workspace} />}
-                {activeTab === 'field-tips' && (
-                  <FieldTipsPanel
-                    catalog={workspace.catalog}
-                    lessonProgress={workspace.lessonProgress}
-                    onOpenLesson={onOpenLesson}
                   />
                 )}
               </>
@@ -1200,101 +1168,6 @@ const FlashcardPanel = ({
           </>
         )}
       </section>
-    </div>
-  );
-};
-
-const ProgressPanel = ({ workspace }: { workspace: LessonWorkspaceModel }) => {
-  const passedById = useMemo(
-    () => new Map(workspace.lessonProgress.map((entry) => [entry.lessonId, entry.passed])),
-    [workspace.lessonProgress],
-  );
-  const passedCount = workspace.lessonProgress.filter((entry) => entry.passed).length;
-  const coursePercent =
-    workspace.catalog.length > 0 ? Math.round((passedCount / workspace.catalog.length) * 100) : 0;
-  const completedThroughWeek = (week: number): boolean => {
-    const requiredLessons = workspace.catalog.filter((lesson) => lesson.week <= week);
-    return (
-      requiredLessons.length > 0 &&
-      requiredLessons.every((lesson) => passedById.get(lesson.id) === true)
-    );
-  };
-  const currentLevel = levelMilestones
-    .filter((milestone) => completedThroughWeek(milestone.throughWeek))
-    .at(-1);
-  const nextLevel = levelMilestones.find(
-    (milestone) => !completedThroughWeek(milestone.throughWeek),
-  );
-
-  return (
-    <div className="tools-column">
-      {workspace.lessonProgressError && (
-        <div className="sm er" role="alert">
-          <p>{workspace.lessonProgressError}</p>
-          <button className="bt sm" type="button" onClick={workspace.refreshLessonProgress}>
-            Retry progress
-          </button>
-        </div>
-      )}
-      {workspace.catalog.length === 0 || workspace.lessonProgressError ? (
-        <p className="mu">Course progress is unavailable until lesson scores can be loaded.</p>
-      ) : (
-        <>
-          <div className="progress-summary">
-            <div>
-              <span className="lbl">Course progress</span>
-              <strong>
-                {passedCount} / {workspace.catalog.length} passed
-              </strong>
-            </div>
-            <div>
-              <span className="lbl">Current level</span>
-              <strong>
-                {currentLevel
-                  ? `${currentLevel.level} · ${currentLevel.title}`
-                  : 'No level unlocked yet'}
-              </strong>
-            </div>
-            <span className="tag ac">{coursePercent}%</span>
-          </div>
-          <div
-            className="progress-track"
-            role="progressbar"
-            aria-label="Course progress"
-            aria-valuenow={coursePercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${coursePercent}%` }} />
-          </div>
-          {nextLevel && (
-            <p className="sm mu">
-              Next: Level {nextLevel.level} {nextLevel.title} — {nextLevel.description}
-            </p>
-          )}
-          <div className="level-list" aria-label="Progression levels">
-            {levelMilestones.map((milestone) => {
-              const unlocked = completedThroughWeek(milestone.throughWeek);
-              const current = currentLevel?.level === milestone.level;
-              return (
-                <div className={`level-row${current ? ' current' : ''}`} key={milestone.level}>
-                  <span className={`tag${unlocked ? ' ok' : ''}`}>
-                    {milestone.level} · {milestone.title}
-                  </span>
-                  <span className="sm">{milestone.description}</span>
-                  <span className={`sm${unlocked ? ' ok' : ' mu'}`}>
-                    {unlocked ? 'Unlocked' : `Pass through Week ${milestone.throughWeek}`}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="sm mu">
-            Levels use passed lesson scores as progress evidence. External launch or portfolio
-            evidence is not tracked by this dashboard.
-          </p>
-        </>
-      )}
     </div>
   );
 };
