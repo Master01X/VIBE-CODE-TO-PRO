@@ -2,6 +2,14 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-05 root cause: a long scorer request is retried on timeout and repaired in full
+
+- Task: T-05
+- Decision: The long-input failure is reproduced and its cause recorded, with no limit, timeout, retry count or cap changed. Cause 1: a request timeout is treated as retryable. `requestNvidiaText` raises `NvidiaTransientFailure('provider_error', undefined, 'timeout')`, `callScorer` retries it up to `MAX_TRANSIENT_RETRIES` (2) with 300 ms and 600 ms backoff, and the third failure becomes `SafeAiFailure('provider_error')`, which `mapScorerFailure` throws as the generic provider error. Cause 2: a reply rejected only for length still triggers the full-submission repair. Evidence (tests R1-R6 in `apps/desktop/tests/ai-service-scorer.test.ts`, fake timers and a 200 ms injected timeout): a 50,081-character submission makes 3 attempts with diagnostics `timeout, timeout, timeout` and a 52,591-character prompt, which is 180,900 ms of waiting with the 60 s production timeout. A 1,001-character evidence field (limit 1,000) and a truncated reply each cause a second request that resends the whole submission: the 300,094-character submission produces a 300,753-character prompt twice. A repair that then times out adds 3 more attempts (diagnostics `invalid_output, timeout, timeout, timeout`, 150,000 ms simulated), so the worst case is 6 attempts and about 362 s. Queue check: a `provider_error` never enters the pending-score queue; `startScoreAttempt` deletes the entry and rethrows. Separate finding, not fixed: with the default limits (daily token cap 100,000, prompt estimate in bytes, about one token per character) a 50,000-character submission is allowed one attempt and then returns `pending`/`usage_limit_reached`, and a 300,000-character submission sends no request at all; those pending responses are auto-queued and retried by `ai-service.ts`, which can spin instead of showing an error.
+- Why: T-05 must reproduce and diagnose before any limit changes (owner rule 4.1, T-05 section 4). Tests R1 and R4 fail as intended where they assert the desired behaviour.
+- Decided by: agent (technical, within rules)
+- Alternatives considered: changing a timeout now (deferred to T-06 so the fix follows the evidence); treating the token-estimate/cap interaction as the only cause (rejected: the timeout path reproduces with limits lifted, and the cap interaction is a separate guard to raise with the owner).
+
 ## 2026-12-01: Worker worktrees may live outside the repository folder
 
 - Task: all
