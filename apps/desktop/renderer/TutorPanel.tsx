@@ -295,7 +295,7 @@ export const TutorPanel = ({
         {lesson && <strong>{lesson.title}</strong>}
       </p>
       {lesson && (
-        <p className="sm mu">
+        <p className="sm mu tutor-history-note">
           This conversation is saved on this device for this lesson. The latest 100 messages are
           kept.
         </p>

@@ -203,6 +203,12 @@ describe('Tutor test panel', () => {
     expect(getTutorPartialReplyLabel('streaming')).toBe('Tutor response in progress');
   });
 
+  it('keeps the saved-history note within the Tutor pane layout', () => {
+    const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
+    expect(markup).toContain('class="sm mu tutor-history-note"');
+    expect(markup).toContain('This conversation is saved on this device for this lesson.');
+  });
+
   it('sends then done renders the reply and transitions from loading to success', async () => {
     const harness = createFakeApi();
     render(<TutorPanel api={harness.api} lesson={selectedLesson} />);

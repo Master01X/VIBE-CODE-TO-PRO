@@ -97,53 +97,56 @@ export const LessonScoringPanel = ({
 
   return (
     <section className="lesson-score-panel" aria-label="Lesson scoring">
-      <div className="lesson-score-heading">
-        <h3>Submit your practice for scoring</h3>
-        {summary && summary.bestScore !== null && (
-          <span className={`tag ${summary.passed ? 'ok' : 'ac'}`}>
-            {summary.passed ? 'Passed' : 'Needs revision'}
-          </span>
-        )}
+      <div className="lesson-score-row">
+        <div className="lesson-score-status">
+          <h3 className="lesson-score-title">Submit your practice for scoring</h3>
+          {summary && summary.bestScore !== null && (
+            <span className={`tag ${summary.passed ? 'ok' : 'ac'}`}>
+              {summary.passed ? 'Passed' : 'Needs revision'}
+            </span>
+          )}
+          {summary && summary.bestScore !== null ? (
+            <p className="lesson-score-summary">
+              Best score {summary.bestScore} / 100 · {summary.attempts}{' '}
+              {summary.attempts === 1 ? 'attempt' : 'attempts'} · Pass mark {PASS_MARK}
+            </p>
+          ) : (
+            <>
+              <span className="tag">Not scored</span>
+              <p className="lesson-score-summary">
+                Not scored yet. Pass mark {PASS_MARK}. You can resubmit as many times as you like.
+              </p>
+            </>
+          )}
+        </div>
+
+        <details className="lesson-score-rubric">
+          <summary>How this is scored</summary>
+          <ul>
+            {rubric.dimensions.map((dimension) => (
+              <li key={dimension.id}>
+                <strong>
+                  {dimension.name} ({dimension.weight}%)
+                </strong>
+                : {dimension.description}
+              </li>
+            ))}
+          </ul>
+        </details>
+
+        <button
+          type="button"
+          className="bt pr lesson-score-submit"
+          disabled={busy || !hasSubmission}
+          onClick={() => void scoreSubmission()}
+        >
+          {busy ? 'Scoring…' : 'Submit for scoring'}
+        </button>
       </div>
-
-      {summary && summary.bestScore !== null ? (
-        <p className="mu sm lesson-score-summary">
-          Best score {summary.bestScore} / 100 · {summary.attempts}{' '}
-          {summary.attempts === 1 ? 'attempt' : 'attempts'} · Pass mark {PASS_MARK}
-        </p>
-      ) : (
-        <p className="mu sm lesson-score-summary">
-          Not scored yet. Pass mark {PASS_MARK}. You can resubmit as many times as you like.
-        </p>
-      )}
-
-      <p className="mu sm">
+      <p className="lesson-score-privacy">
         Your practice notes are the submission. Only the notes, the rubric below, and lesson
         progress are sent to the Scorer.
       </p>
-
-      <details className="lesson-score-rubric">
-        <summary>How this is scored</summary>
-        <ul>
-          {rubric.dimensions.map((dimension) => (
-            <li key={dimension.id}>
-              <strong>
-                {dimension.name} ({dimension.weight}%)
-              </strong>
-              : {dimension.description}
-            </li>
-          ))}
-        </ul>
-      </details>
-
-      <button
-        type="button"
-        className="bt pr"
-        disabled={busy || !hasSubmission}
-        onClick={() => void scoreSubmission()}
-      >
-        {busy ? 'Scoring…' : 'Submit for scoring'}
-      </button>
       {!hasSubmission && <p className="mu sm">Write your practice notes first.</p>}
 
       {state.status === 'error' && (
