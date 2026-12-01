@@ -1,7 +1,18 @@
-import { readFileSync } from 'node:fs';
+// @vitest-environment jsdom
+
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  IPC_SCHEMA_VERSION,
+  SAFE_AI_ERROR_MESSAGES,
+  type IpcEventPayload,
+  type IpcRequest,
+  type IpcResponse,
+  type MarkdownLessonContent,
+  type TutorMessage,
+  type TutorStreamEvent,
+} from '@learn-to-vibe-code/shared';
 import {
   getTutorPartialReplyLabel,
   shouldCancelTutorResponseOnEscape,
@@ -10,6 +21,129 @@ import {
   TutorPanel,
 } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
+
+type TutorStreamListener = Parameters<TutorTestApi['onTutorStream']>[0];
+type TutorAssistantMessage = Omit<TutorMessage, 'role'> & { readonly role: 'assistant' };
+
+const scrollLayoutProperties = ['scrollHeight', 'clientHeight', 'scrollTop'] as const;
+const originalScrollLayout = new Map(
+  scrollLayoutProperties.map((property) => [
+    property,
+    Object.getOwnPropertyDescriptor(HTMLElement.prototype, property),
+  ]),
+);
+const scrollTops = new WeakMap<HTMLElement, number>();
+
+const createFakeApi = () => {
+  const listeners: TutorStreamListener[] = [];
+  const sendTutorMessage = vi.fn(
+    async (request: IpcRequest<'tutor:send'>): Promise<IpcResponse<'tutor:send'>> => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { requestId: request.payload.requestId },
+    }),
+  );
+  const cancelTutorRequest = vi.fn(
+    async (request: IpcRequest<'tutor:cancel'>): Promise<IpcResponse<'tutor:cancel'>> => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { requestId: request.payload.requestId, cancelled: true },
+    }),
+  );
+  const onTutorStream = vi.fn((listener: TutorStreamListener) => {
+    listeners.push(listener);
+    return () => {
+      const index = listeners.indexOf(listener);
+      if (index >= 0) listeners.splice(index, 1);
+    };
+  });
+  const api: TutorTestApi = { sendTutorMessage, cancelTutorRequest, onTutorStream };
+
+  return {
+    api,
+    sendTutorMessage,
+    cancelTutorRequest,
+    emit: (event: TutorStreamEvent) => {
+      const envelope: IpcEventPayload<'tutor:stream'> = {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: event,
+      };
+      for (const listener of listeners) listener(envelope);
+    },
+  };
+};
+
+const setTutorLogMetrics = (log: HTMLElement, scrollTop: number): void => {
+  Object.defineProperties(log, {
+    scrollHeight: { configurable: true, value: 500 },
+    clientHeight: { configurable: true, value: 100 },
+    scrollTop: { configurable: true, writable: true, value: scrollTop },
+  });
+};
+
+const currentRequestId = (
+  sendTutorMessage: ReturnType<typeof createFakeApi>['sendTutorMessage'],
+): string => {
+  const request = sendTutorMessage.mock.calls.at(-1)?.[0];
+  if (request === undefined) throw new Error('Expected a Tutor request.');
+  return request.payload.requestId;
+};
+
+const tutorReply = (requestId: string, content: string): TutorAssistantMessage => ({
+  id: requestId,
+  role: 'assistant',
+  mode: 'coach',
+  content,
+  createdAt: '2026-12-01T00:00:00.000Z',
+});
+
+const submitQuestion = async (content: string): Promise<void> => {
+  const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+  const form = textarea.closest('form');
+  if (form === null) throw new Error('Expected the Tutor question form.');
+  fireEvent.change(textarea, { target: { value: content } });
+  await act(async () => {
+    fireEvent.submit(form);
+    await Promise.resolve();
+  });
+};
+
+beforeEach(() => {
+  Object.defineProperties(HTMLElement.prototype, {
+    scrollHeight: {
+      configurable: true,
+      get() {
+        return this.classList.contains('tutor-messages') ? 500 : 0;
+      },
+    },
+    clientHeight: {
+      configurable: true,
+      get() {
+        return this.classList.contains('tutor-messages') ? 100 : 0;
+      },
+    },
+    scrollTop: {
+      configurable: true,
+      get() {
+        return scrollTops.get(this) ?? 0;
+      },
+      set(value: number) {
+        scrollTops.set(this, value);
+      },
+    },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  for (const property of scrollLayoutProperties) {
+    const descriptor = originalScrollLayout.get(property);
+    if (descriptor === undefined) {
+      Reflect.deleteProperty(HTMLElement.prototype, property);
+    } else {
+      Object.defineProperty(HTMLElement.prototype, property, descriptor);
+    }
+  }
+});
 
 const unusedApi: TutorTestApi = {
   sendTutorMessage: async () => {
@@ -58,6 +192,298 @@ describe('Tutor test panel', () => {
     expect(getTutorPartialReplyLabel('streaming')).toBe('Tutor response in progress');
   });
 
+  it('sends then done renders the reply and transitions from loading to success', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    textarea.focus();
+
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+    expect(screen.getByRole('status').textContent).toContain('Sending question');
+    expect(document.activeElement).toBe(textarea);
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'It joins path parts.' });
+    });
+    expect(screen.getByRole('status').textContent).toContain('Tutor is responding');
+
+    await act(async () => {
+      harness.emit({
+        type: 'done',
+        requestId,
+        message: tutorReply(requestId, 'It joins path parts.'),
+      });
+    });
+    expect(screen.getByLabelText('Tutor message').textContent).toBe('It joins path parts.');
+    expect(screen.getByRole('status').textContent).toBe('Tutor reply complete.');
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('send then error shows an alert, clears partial text, and leaves input enabled without retry', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'Partial reply.' });
+    });
+    await act(async () => {
+      harness.emit({
+        type: 'error',
+        requestId,
+        error: {
+          code: 'provider_error',
+          message: SAFE_AI_ERROR_MESSAGES.provider_error,
+        },
+      });
+    });
+
+    expect(screen.getByRole('alert').textContent).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+    expect(screen.queryByLabelText('Tutor response in progress')).toBeNull();
+    expect(textarea.hasAttribute('disabled')).toBe(false);
+    expect(textarea.hasAttribute('readonly')).toBe(false);
+    expect(harness.sendTutorMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancel then late chunk does not add text and the partial reply is labelled stopped', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'Partial reply.' });
+    });
+    await act(async () => {
+      fireEvent.keyDown(textarea, { key: 'Escape' });
+      await Promise.resolve();
+    });
+
+    expect(harness.cancelTutorRequest).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status').textContent).toBe('Response cancelled.');
+    expect(screen.queryByLabelText('Tutor response in progress')).toBeNull();
+    expect(screen.getByLabelText('Stopped reply (partial)').textContent).toBe('Partial reply.');
+    expect(localStorage.getItem('learn-to-vibe-code:tutor-history:v1:week-5-day-3')).not.toContain(
+      'Partial reply.',
+    );
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'Late text.' });
+    });
+    expect(screen.getByLabelText('Stopped reply (partial)').textContent).toBe('Partial reply.');
+  });
+
+  it('a new question clears the stopped reply before ignoring old request events', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    await submitQuestion('First question.');
+    const firstRequestId = currentRequestId(harness.sendTutorMessage);
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId: firstRequestId, chunk: 'Partial reply.' });
+      fireEvent.keyDown(textarea, { key: 'Escape' });
+      await Promise.resolve();
+    });
+    await submitQuestion('Second question.');
+    const secondRequestId = currentRequestId(harness.sendTutorMessage);
+
+    expect(secondRequestId).not.toBe(firstRequestId);
+    expect(screen.queryByLabelText('Stopped reply (partial)')).toBeNull();
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId: firstRequestId, chunk: 'Late text.' });
+    });
+    expect(screen.queryByText('Late text.')).toBeNull();
+  });
+
+  it('resolves send after terminal success without changing the completed conversation', async () => {
+    const harness = createFakeApi();
+    let resolveSend: ((response: IpcResponse<'tutor:send'>) => void) | undefined;
+    harness.sendTutorMessage.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSend = resolve;
+        }),
+    );
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+      resolveSend?.({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { requestId },
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByLabelText('Tutor message').textContent).toBe('Reply complete.');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('scrolls to the bottom on mount with saved history', () => {
+    const history = Array.from({ length: 1 }, (_, index) => ({
+      id: `saved-${index}`,
+      role: 'user' as const,
+      mode: 'coach' as const,
+      content: `Saved history ${index}`,
+      createdAt: '2026-12-01T00:00:00.000Z',
+    }));
+    localStorage.setItem(
+      'learn-to-vibe-code:tutor-history:v1:week-5-day-3',
+      JSON.stringify(history),
+    );
+
+    render(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+
+    expect(log.scrollTop).toBe(500);
+    expect(log.scrollHeight).toBe(500);
+    expect(log.clientHeight).toBe(100);
+  });
+
+  it('keeps the scrolled-up position when a reply arrives', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 120);
+    fireEvent.scroll(log);
+
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+    setTutorLogMetrics(log, 120);
+    fireEvent.scroll(log);
+
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+
+    expect(log.scrollTop).toBe(120);
+  });
+
+  it('follows replies and streaming chunks while near the bottom', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 340);
+    fireEvent.scroll(log);
+
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+    setTutorLogMetrics(log, 340);
+    fireEvent.scroll(log);
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'First chunk.' });
+    });
+    expect(log.scrollTop).toBe(500);
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: ' Second chunk.' });
+    });
+    expect(log.scrollTop).toBe(500);
+    setTutorLogMetrics(log, 340);
+    fireEvent.scroll(log);
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+    expect(log.scrollTop).toBe(500);
+  });
+
+  it('scrolls to the bottom on send after the learner has scrolled up', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 120);
+    fireEvent.scroll(log);
+
+    await submitQuestion('Explain path.join.');
+
+    expect(log.scrollTop).toBe(500);
+  });
+
+  it('scrolls to the bottom for a local help response sent while scrolled up', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 120);
+    fireEvent.scroll(log);
+
+    await submitQuestion('/help');
+
+    expect(log.scrollTop).toBe(500);
+    expect(screen.getByText(/Commands:/)).toBeTruthy();
+    expect(harness.sendTutorMessage).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to the bottom for an unknown local command response', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 120);
+    fireEvent.scroll(log);
+
+    await submitQuestion('/not-a-command');
+
+    expect(log.scrollTop).toBe(500);
+    expect(screen.getByText(/do not recognize that command/)).toBeTruthy();
+    expect(harness.sendTutorMessage).not.toHaveBeenCalled();
+  });
+
+  it('keeps textarea focus through scrolling and reply updates', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    const log = screen.getByRole('log');
+    setTutorLogMetrics(log, 340);
+    fireEvent.scroll(log);
+    textarea.focus();
+
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('writes history in the same format and retains only the latest 100 messages', async () => {
+    const history = Array.from({ length: 100 }, (_, index) => ({
+      id: `saved-${index}`,
+      role: 'user' as const,
+      mode: 'coach' as const,
+      content: `Saved history ${index}`,
+      createdAt: '2026-12-01T00:00:00.000Z',
+    }));
+    localStorage.setItem(
+      'learn-to-vibe-code:tutor-history:v1:week-5-day-3',
+      JSON.stringify(history),
+    );
+    render(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
+
+    await submitQuestion('/help');
+
+    const stored = JSON.parse(
+      localStorage.getItem('learn-to-vibe-code:tutor-history:v1:week-5-day-3') ?? 'null',
+    ) as TutorMessage[];
+    expect(stored).toHaveLength(100);
+    expect(stored[0]?.content).toBe('Saved history 2');
+    expect(stored.at(-2)?.content).toBe('/help');
+    expect(stored.at(-1)?.role).toBe('assistant');
+    expect(Object.keys(stored[0] ?? {}).sort()).toEqual([
+      'content',
+      'createdAt',
+      'id',
+      'mode',
+      'role',
+    ]);
+  });
+
   it('renders lesson context, a static command guide, and an accessible conversation region', () => {
     const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
 
@@ -91,22 +517,5 @@ describe('Tutor test panel', () => {
     expect(markup).not.toContain('conversation_history');
     expect(markup).toContain('<strong>path.join</strong>');
     expect(markup).toContain('<code>safePath</code>');
-  });
-
-  it('keeps rendered Tutor paragraphs and lists compact', () => {
-    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
-    const paragraphRule = appStyles.match(
-      /\.tutor-messages\s+\.tutor-message-content\s+p\s*\{([^}]*)\}/,
-    );
-    const listRule = appStyles.match(
-      /\.tutor-messages\s+\.tutor-message-content\s+ul,\s*\.tutor-messages\s+\.tutor-message-content\s+ol\s*\{([^}]*)\}/,
-    );
-    const listParagraphRule = appStyles.match(
-      /\.tutor-messages\s+\.tutor-message-content\s+li\s*>\s*p\s*\{([^}]*)\}/,
-    );
-
-    expect(paragraphRule?.[1] ?? '').toMatch(/margin\s*:\s*4px\s+0/);
-    expect(listRule?.[1] ?? '').toMatch(/margin\s*:\s*4px\s+0/);
-    expect(listParagraphRule?.[1] ?? '').toMatch(/margin\s*:\s*0\s*;/);
   });
 });

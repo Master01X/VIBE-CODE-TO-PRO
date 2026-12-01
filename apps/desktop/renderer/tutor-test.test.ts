@@ -153,11 +153,16 @@ describe('Tutor test request and stream state', () => {
         error: createSafeAiError('provider_error'),
       },
     });
+    const lateChunk = tutorTestReducer(failed, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-error', chunk: 'Late text' },
+    });
 
     expect(failed.status).toBe('error');
     expect(failed.requestId).toBeNull();
     expect(failed.partialReply).toBe('');
     expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+    expect(lateChunk).toBe(failed);
   });
 
   it('ignores late chunks and duplicate terminal events after done', () => {
