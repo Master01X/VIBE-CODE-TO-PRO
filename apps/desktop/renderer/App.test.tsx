@@ -48,6 +48,15 @@ const unusedSettingsApi: SettingsScreenApi = {
   importBackup: async () => {
     throw new Error('Unexpected backup API call.');
   },
+  getAppVersion: async () => {
+    throw new Error('Unexpected app version API call.');
+  },
+  checkForUpdates: async () => {
+    throw new Error('Unexpected update check API call.');
+  },
+  openUpdateUrl: async () => {
+    throw new Error('Unexpected update URL API call.');
+  },
 };
 
 const unusedScorerApi: ScorerTestApi = {

@@ -2,6 +2,13 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: Owner-requested manual GitHub release check
+
+- Task: owner-requested Job B
+- Decision: Add a manual Settings update check against the repository's latest GitHub release, using a main-process-only request with no token, telemetry, polling, automatic installation or new dependency. Opening a download is restricted to this repository's HTTPS GitHub release URLs.
+- Why: The owner requested a safe manual release check and explicitly ruled out `electron-updater` and automatic installation.
+- Decided by: owner
+
 ## 2026-12-01: T-06 scorer fix: 120 s Scorer timeout, no timeout retry, local shortening, 4-chars-per-token reservation estimate
 
 - Task: T-06

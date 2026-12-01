@@ -35,6 +35,9 @@ const createApi = () =>
     clearWorkspaceFolder: vi.fn<SettingsScreenApi['clearWorkspaceFolder']>(),
     exportBackup: vi.fn<SettingsScreenApi['exportBackup']>(),
     importBackup: vi.fn<SettingsScreenApi['importBackup']>(),
+    getAppVersion: vi.fn<SettingsScreenApi['getAppVersion']>(),
+    checkForUpdates: vi.fn<SettingsScreenApi['checkForUpdates']>(),
+    openUpdateUrl: vi.fn<SettingsScreenApi['openUpdateUrl']>(),
   }) satisfies SettingsScreenApi;
 
 const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
