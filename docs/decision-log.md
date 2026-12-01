@@ -2,6 +2,19 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-06 scope from the T-05 evidence
+
+- Task: T-06
+- Decision:
+  1. Add `SCORER_REQUEST_TIMEOUT_MS = 120_000` for the first and repair scorer requests (still overridable). `REQUEST_TIMEOUT_MS` (tutor) is unchanged. A live check with the owner's own key is listed for T-13 as "owner to verify".
+  2. A scorer `timeout` is not retried. Network, 408, 429 and 5xx retries are unchanged.
+  3. Learner-facing timeout message: "Scoring took longer than 2 minutes and was stopped. Your answer was not shortened. Please try again in a moment." Use the smaller change (scorer-specific mapping or a new `timeout` safe code) that keeps tutor handling unchanged.
+  4. Over-long evidence and feedback are shortened locally before validation (T-06 section 5); length-only failures never trigger the full-submission repair.
+  5. Token estimate vs daily cap: the scorer's pre-request reservation must not stop a submission under the 320,000-character cap from being scored with default settings. T-06 replaces the about-one-token-per-character reservation estimate with a documented, conservative characters-to-tokens estimate for reservation only (recorded usage still comes from the provider's reported usage), keeps the daily caps and warnings working, and when one request can never fit inside the configured daily cap it fails at once with a specific message instead of being queued and retried. A request that only exceeds today's remaining allowance keeps the existing pending/queue behaviour, and the learner sees a clear pending state, not an endless spinner.
+- Why: T-05 evidence (R1 to R6 and the queue check). The owner delegated these sign-offs to the agent's recommendation.
+- Decided by: owner (delegated to agent recommendation)
+- Alternatives considered: raise the default daily token cap (more spend exposure); keep the timeout at 60 s (long prompts already exceed it).
+
 ## 2026-12-01: T-09 topic and bridge approval
 
 - Task: T-09
@@ -40,6 +53,14 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
 - Decision: At most one Copilot worker runs at once. Other parallel work uses a different agent.
 - Why: Owner: "you cant use 2 copilot at once".
 - Decided by: owner
+
+## 2026-12-01: T-05 root cause: a long scorer request is retried on timeout and repaired in full
+
+- Task: T-05
+- Decision: The long-input failure is reproduced and its cause recorded, with no limit, timeout, retry count or cap changed. Cause 1: a request timeout is treated as retryable. `requestNvidiaText` raises `NvidiaTransientFailure('provider_error', undefined, 'timeout')`, `callScorer` retries it up to `MAX_TRANSIENT_RETRIES` (2) with 300 ms and 600 ms backoff, and the third failure becomes `SafeAiFailure('provider_error')`, which `mapScorerFailure` throws as the generic provider error. Cause 2: a reply rejected only for length still triggers the full-submission repair. Evidence (tests R1-R6 in `apps/desktop/tests/ai-service-scorer.test.ts`, fake timers and a 200 ms injected timeout): a 50,081-character submission makes 3 attempts with diagnostics `timeout, timeout, timeout` and a 52,591-character prompt, which is 180,900 ms of waiting with the 60 s production timeout. A 1,001-character evidence field (limit 1,000) and a truncated reply each cause a second request that resends the whole submission: the 300,094-character submission produces a 300,753-character prompt twice. A repair that then times out adds 3 more attempts (diagnostics `invalid_output, timeout, timeout, timeout`, 150,000 ms simulated), so the worst case is 6 attempts and about 362 s. Queue check: a `provider_error` never enters the pending-score queue; `startScoreAttempt` deletes the entry and rethrows. Separate finding, not fixed: with the default limits (daily token cap 100,000, prompt estimate in bytes, about one token per character) a 50,000-character submission is allowed one attempt and then returns `pending`/`usage_limit_reached`, and a 300,000-character submission sends no request at all; those pending responses are auto-queued and retried by `ai-service.ts`, which can spin instead of showing an error.
+- Why: T-05 must reproduce and diagnose before any limit changes (owner rule 4.1, T-05 section 4). Tests R1 and R4 fail as intended where they assert the desired behaviour.
+- Decided by: agent (technical, within rules)
+- Alternatives considered: changing a timeout now (deferred to T-06 so the fix follows the evidence); treating the token-estimate/cap interaction as the only cause (rejected: the timeout path reproduces with limits lifted, and the cap interaction is a separate guard to raise with the owner).
 
 ## 2026-12-01: Worker worktrees may live outside the repository folder
 
