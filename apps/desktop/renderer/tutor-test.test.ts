@@ -292,6 +292,37 @@ describe('Tutor test request and stream state', () => {
     expect(failed.errorMessage).toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
   });
 
+  it('keeps cancelled partial text but clears it when a new question starts', () => {
+    const started = tutorTestReducer(initialTutorTestState, {
+      type: 'start',
+      requestId: 'request-cancelled',
+      message: userMessage('request-cancelled', 'First question'),
+    });
+    const streaming = tutorTestReducer(started, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-cancelled', chunk: 'Partial reply' },
+    });
+    const cancelled = tutorTestReducer(streaming, {
+      type: 'cancel-confirmed',
+      requestId: 'request-cancelled',
+    });
+    const nextStarted = tutorTestReducer(cancelled, {
+      type: 'start',
+      requestId: 'request-next',
+      message: userMessage('request-next', 'Next question'),
+    });
+    const lateChunk = tutorTestReducer(cancelled, {
+      type: 'stream-event',
+      event: { type: 'chunk', requestId: 'request-cancelled', chunk: 'Late text' },
+    });
+
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.requestId).toBeNull();
+    expect(cancelled.partialReply).toBe('Partial reply');
+    expect(nextStarted.partialReply).toBe('');
+    expect(lateChunk).toBe(cancelled);
+  });
+
   it('adds local command replies and resets the conversation', () => {
     const replied = tutorTestReducer(initialTutorTestState, {
       type: 'local-response',

@@ -30,6 +30,9 @@ export const shouldCancelTutorResponseOnEscape = (
   status: TutorTestState['status'],
 ): boolean => key === 'Escape' && (status === 'sending' || status === 'streaming');
 
+export const getTutorPartialReplyLabel = (status: TutorTestState['status']): string =>
+  status === 'cancelled' ? 'Stopped reply (partial)' : 'Tutor response in progress';
+
 const tutorPromptEnvelopeTag =
   /<\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+[^<>]{0,100})?\s*>/gi;
 
@@ -266,7 +269,7 @@ export const TutorPanel = ({
           </article>
         ))}
         {state.partialReply.length > 0 && (
-          <article className="msg tu" aria-label="Tutor response in progress">
+          <article className="msg tu" aria-label={getTutorPartialReplyLabel(state.status)}>
             <TutorMessageContent content={state.partialReply} />
           </article>
         )}

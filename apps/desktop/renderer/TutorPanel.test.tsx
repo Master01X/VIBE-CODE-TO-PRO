@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import {
+  getTutorPartialReplyLabel,
   shouldCancelTutorResponseOnEscape,
   shouldSubmitTutorQuestionOnEnter,
   TutorMessageContent,
@@ -50,6 +51,11 @@ describe('Tutor test panel', () => {
     expect(shouldCancelTutorResponseOnEscape('Escape', 'cancelling')).toBe(false);
     expect(shouldCancelTutorResponseOnEscape('Escape', 'idle')).toBe(false);
     expect(shouldCancelTutorResponseOnEscape('Enter', 'streaming')).toBe(false);
+  });
+
+  it('labels cancelled partial replies as stopped', () => {
+    expect(getTutorPartialReplyLabel('cancelled')).toBe('Stopped reply (partial)');
+    expect(getTutorPartialReplyLabel('streaming')).toBe('Tutor response in progress');
   });
 
   it('renders lesson context, a static command guide, and an accessible conversation region', () => {
