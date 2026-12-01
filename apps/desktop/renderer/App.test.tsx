@@ -69,6 +69,12 @@ const unusedSettingsApi: SettingsScreenApi = {
   removeLessonAudio: async () => {
     throw new Error('Unexpected lesson voice call.');
   },
+  listLessons: async () => {
+    throw new Error('Unexpected lesson list call.');
+  },
+  listLessonScores: async () => {
+    throw new Error('Unexpected lesson scores call.');
+  },
 };
 
 const unusedScorerApi: ScorerTestApi = {

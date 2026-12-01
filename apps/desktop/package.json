@@ -13,6 +13,7 @@
     "@learn-to-vibe-code/db": "workspace:*",
     "@learn-to-vibe-code/shared": "workspace:*",
     "kokoro-js": "1.2.1",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",

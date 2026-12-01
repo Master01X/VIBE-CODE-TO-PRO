@@ -79,6 +79,8 @@ const createApi = (
         error: null,
       },
     })),
+    listLessons: vi.fn<SettingsScreenApi['listLessons']>(),
+    listLessonScores: vi.fn<SettingsScreenApi['listLessonScores']>(),
   }) satisfies SettingsScreenApi;
 
 const updateResult: IpcResponse<'updates:check'>['payload'] = {

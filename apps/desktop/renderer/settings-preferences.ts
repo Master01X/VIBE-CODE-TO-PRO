@@ -28,12 +28,14 @@ export type LessonVoiceSettingsApi = Pick<
   PreloadApi,
   'getLessonAudioStatus' | 'downloadLessonAudio' | 'cancelLessonAudioDownload' | 'removeLessonAudio'
 >;
+export type PhoneLinkSettingsApi = Pick<PreloadApi, 'listLessons' | 'listLessonScores'>;
 export type SettingsScreenApi = KeySettingsApi &
   SettingsPreferencesApi &
   SettingsBackupApi &
   SettingsUpdatesApi &
   WorkspaceSettingsApi &
-  LessonVoiceSettingsApi;
+  LessonVoiceSettingsApi &
+  PhoneLinkSettingsApi;
 
 export interface SettingsPreferencesData {
   readonly settings: AiSettings;
