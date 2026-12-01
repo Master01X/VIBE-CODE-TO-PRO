@@ -30,23 +30,76 @@
   flex-wrap: wrap;
 }
 
+/* Three readable columns; rows size to their content (no fixed 236px minimum). */
 .curriculum-phase-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(236px, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-content: start;
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
 }
 
 .curriculum-phase {
-  min-height: 236px;
   min-width: 0;
+  border-radius: 10px;
+}
+
+.curriculum-phase > .ph {
+  padding: 12px 16px;
 }
 
 .curriculum-phase > .pb {
-  padding: 8px 12px;
+  padding: 10px 16px 14px;
   overflow: visible;
+}
+
+.curriculum-phase-progress {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 0;
+}
+
+.curriculum-phase-progress .bar {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 4px;
+}
+
+.curriculum-phase-progress .sm {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A phase showing its lessons (the current phase, or one opened with "Open N lessons")
+   spans two columns and lists lessons in two columns, so it stays about as short as its
+   neighbours instead of stretching the whole row. */
+.curriculum-phase:has(.curriculum-lesson) {
+  grid-column: span 2;
+}
+
+.curriculum-phase .curriculum-lessons:has(> .curriculum-lesson),
+.curriculum-phase .curriculum-lesson-list {
+  display: block;
+  column-count: 2;
+  column-gap: 16px;
+}
+
+.curriculum-phase .curriculum-lessons:has(> .curriculum-lesson) > .curriculum-lesson,
+.curriculum-phase .curriculum-lesson-list > .curriculum-lesson {
+  break-inside: avoid;
+}
+
+/* Tool names in two columns so short lists fill the card width. */
+.curriculum-phase .curriculum-lessons:not(:has(.curriculum-lesson)),
+.curriculum-static-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px 16px;
 }
 
 .curriculum-phase.focused {
@@ -81,22 +134,24 @@
 }
 
 .curriculum-phase .t {
-  font-size: 10px;
-  line-height: 1.35;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .curriculum-map-action {
   display: inline-flex;
   align-items: center;
   flex: none;
-  min-height: 22px;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 3px 10px;
   border: 1px solid var(--ln);
   border-radius: 99px;
   background: var(--p2);
   color: var(--tu);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -108,7 +163,7 @@
 .curriculum-lesson-list {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
 }
 
 .curriculum-phase .curriculum-lesson {
@@ -116,13 +171,15 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  min-height: 11px;
-  padding: 0;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 6px;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--tx);
-  font-size: 10px;
-  line-height: 1.1;
+  font-size: 12.5px;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
 }
@@ -142,6 +199,7 @@
 }
 
 .curriculum-lesson:hover {
+  background: var(--p2);
   color: var(--ac);
 }
 
@@ -158,8 +216,8 @@
 .curriculum-lesson-lock {
   flex: none;
   margin-left: auto;
-  padding: 0 5px;
-  font-size: 9px;
+  padding: 1px 7px;
+  font-size: 10.5px;
   line-height: 1.4;
 }
 
@@ -171,13 +229,22 @@
   border-radius: 3px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .curriculum-phase-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
+  .curriculum-phase:has(.curriculum-lesson) {
+    grid-column: auto;
+  }
+
+  .curriculum-phase .curriculum-lessons:has(> .curriculum-lesson),
+  .curriculum-phase .curriculum-lesson-list {
+    column-count: 1;
+  }
+
   .curriculum-content {
     padding: 14px 16px;
   }

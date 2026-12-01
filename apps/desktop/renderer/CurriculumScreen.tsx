@@ -247,6 +247,36 @@ export const CurriculumScreen = ({
                       <span className="tag">Tools coming later</span>
                     )}
                   </div>
+                  {phase.lessons.length > 0 &&
+                    (() => {
+                      const requiredLessons = phase.lessons.filter(
+                        (lesson) => !isOptionalLesson(lesson),
+                      );
+                      const passedCount = requiredLessons.filter(
+                        (lesson) => progress.get(lesson.id)?.passed,
+                      ).length;
+                      return (
+                        <div className="curriculum-phase-progress">
+                          <div
+                            className="bar"
+                            role="progressbar"
+                            aria-label={`${phase.title} progress`}
+                            aria-valuemin={0}
+                            aria-valuemax={requiredLessons.length}
+                            aria-valuenow={passedCount}
+                          >
+                            <i
+                              style={{
+                                width: `${requiredLessons.length ? Math.round((passedCount / requiredLessons.length) * 100) : 0}%`,
+                              }}
+                            />
+                          </div>
+                          <span className="mu sm">
+                            {passedCount} of {requiredLessons.length} passed
+                          </span>
+                        </div>
+                      );
+                    })()}
                   <div className="pb curriculum-lessons" id={`phase-content-${phase.id}`}>
                     {phase.id === 1 &&
                       phase.lessons.map((lesson) => (
