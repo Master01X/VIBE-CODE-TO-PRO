@@ -1013,6 +1013,14 @@ input[type='checkbox'] {
   flex-direction: column;
   gap: 2px;
 }
+/* Cards inside a Settings section (key cards, Models, Usage…) are spaced evenly. */
+.settings-category {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .settings-category[hidden] {
   display: none;
 }
