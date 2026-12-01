@@ -152,7 +152,52 @@ export const HomeScreen = ({
               </p>
             )}
           </div>
-          <span className={`tag${workspace.saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
+          <div className="home-head-side">
+            <nav className="home-shortcuts" aria-label="Workspaces">
+              <div className="home-shortcut-grid">
+                <button
+                  className="home-card home-shortcut"
+                  type="button"
+                  onClick={onOpenCurriculum}
+                >
+                  <img
+                    className="home-shortcut-preview"
+                    src="./images/home-course-preview.jpg"
+                    alt=""
+                  />
+                  <span className="home-shortcut-copy">
+                    <span className="home-shortcut-name">Course</span>
+                    <span className="mu sm">Choose a lesson and see the course map.</span>
+                  </span>
+                </button>
+                <button className="home-card home-shortcut" type="button" onClick={onOpenTools}>
+                  <img
+                    className="home-shortcut-preview"
+                    src="./images/home-tools-preview.jpg"
+                    alt=""
+                  />
+                  <span className="home-shortcut-copy">
+                    <span className="home-shortcut-name">Tools</span>
+                    <span className="mu sm">Open your hands-on tools.</span>
+                  </span>
+                </button>
+                <button className="home-card home-shortcut" type="button" onClick={onOpenSpecPack}>
+                  <img
+                    className="home-shortcut-preview"
+                    src="./images/home-spec-pack-preview.jpg"
+                    alt=""
+                  />
+                  <span className="home-shortcut-copy">
+                    <span className="home-shortcut-name">Spec Pack</span>
+                    <span className="mu sm">Keep project decisions together as you build.</span>
+                  </span>
+                </button>
+              </div>
+            </nav>
+            <span className={`tag${workspace.saveStatus === 'error' ? ' er' : ''}`}>
+              {saveLabel}
+            </span>
+          </div>
         </header>
 
         <div className="home-grid">
@@ -279,149 +324,110 @@ export const HomeScreen = ({
             {progressReady ? <LessonScoresChart scores={stats.scores} /> : progressStatus}
           </article>
 
-          <section className="home-card home-next" aria-labelledby="home-next-title">
-            <div className="home-card-head">
-              <h2 className="h2" id="home-next-title">
-                Next up
-              </h2>
-              {stats.nextLessons.length > 0 && (
-                <span className="tag">{stats.nextLessons.length} available</span>
-              )}
-            </div>
-            {workspace.catalogStatus === 'loading' ||
-            workspace.lessonProgressStatus === 'loading' ? (
-              <p className="mu sm" role="status">
-                Loading lessons…
-              </p>
-            ) : workspace.catalogStatus === 'error' ||
-              workspace.lessonProgressStatus === 'error' ? (
-              <p className="mu sm" role="alert">
-                Your lesson list could not be loaded.
-              </p>
-            ) : stats.nextLessons.length > 0 ? (
-              <ol className="home-list">
-                {stats.nextLessons.map((lesson, index) => (
-                  <li className="home-row" key={lesson.id}>
-                    <span className="home-row-index" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <div className="home-row-copy">
-                      <h3>{lesson.title}</h3>
-                      <span className="mu sm">
-                        Week {lesson.week} · Day {lesson.day} · {lesson.estimatedMinutes} min
-                      </span>
-                    </div>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() => onOpenLesson(lesson.id)}
-                      aria-label={`Open ${lesson.title}`}
-                    >
-                      Open
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="home-empty">
-                <p className="mu sm">
-                  {stats.requiredLessonsTotal > 0
-                    ? 'All available lessons are passed. Explore optional lessons in the course.'
-                    : 'Your next lesson will appear here when the course is ready.'}
+          <div className="home-side">
+            <section className="home-card home-next" aria-labelledby="home-next-title">
+              <div className="home-card-head">
+                <h2 className="h2" id="home-next-title">
+                  Next up
+                </h2>
+                {stats.nextLessons.length > 0 && (
+                  <span className="tag">{stats.nextLessons.length} available</span>
+                )}
+              </div>
+              {workspace.catalogStatus === 'loading' ||
+              workspace.lessonProgressStatus === 'loading' ? (
+                <p className="mu sm" role="status">
+                  Loading lessons…
                 </p>
-                <button className="bt sm" type="button" onClick={onOpenCurriculum}>
-                  Open course
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section className="home-card home-tools" aria-labelledby="home-recent-title">
-            <div className="home-card-head">
-              <h2 className="h2" id="home-recent-title">
-                Recently unlocked
-              </h2>
-            </div>
-            {workspace.lessonProgressStatus === 'loading' ||
-            workspace.catalogStatus === 'loading' ? (
-              <p className="mu sm" role="status">
-                Checking your unlocked tools…
-              </p>
-            ) : workspace.lessonProgressStatus === 'error' ||
-              workspace.catalogStatus === 'error' ? (
-              <p className="mu sm" role="alert">
-                Tool unlocks could not be loaded.
-              </p>
-            ) : stats.recentlyUnlockedTools.length > 0 ? (
-              <ul className="home-list">
-                {stats.recentlyUnlockedTools.map((tool) => (
-                  <li key={tool.tab}>
-                    <button
-                      className="home-row home-row-button"
-                      type="button"
-                      onClick={() => onOpenTool(tool.tab)}
-                    >
-                      <span className="home-row-copy">
-                        <strong>{tool.label}</strong>
-                        <small className="mu">
-                          Unlocked after Week {tool.week} Day {tool.day}
-                        </small>
+              ) : workspace.catalogStatus === 'error' ||
+                workspace.lessonProgressStatus === 'error' ? (
+                <p className="mu sm" role="alert">
+                  Your lesson list could not be loaded.
+                </p>
+              ) : stats.nextLessons.length > 0 ? (
+                <ol className="home-list">
+                  {stats.nextLessons.map((lesson, index) => (
+                    <li className="home-row" key={lesson.id}>
+                      <span className="home-row-index" aria-hidden="true">
+                        {index + 1}
                       </span>
-                      <span className="tag">Open</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="home-empty">
-                <p className="mu sm">Pass a linked lesson to open your first tool.</p>
-                <button className="bt sm" type="button" onClick={onOpenCurriculum}>
-                  Start a lesson
-                </button>
-              </div>
-            )}
-          </section>
+                      <div className="home-row-copy">
+                        <h3>{lesson.title}</h3>
+                        <span className="mu sm">
+                          Week {lesson.week} · Day {lesson.day} · {lesson.estimatedMinutes} min
+                        </span>
+                      </div>
+                      <button
+                        className="bt sm"
+                        type="button"
+                        onClick={() => onOpenLesson(lesson.id)}
+                        aria-label={`Open ${lesson.title}`}
+                      >
+                        Open
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="home-empty">
+                  <p className="mu sm">
+                    {stats.requiredLessonsTotal > 0
+                      ? 'All available lessons are passed. Explore optional lessons in the course.'
+                      : 'Your next lesson will appear here when the course is ready.'}
+                  </p>
+                  <button className="bt sm" type="button" onClick={onOpenCurriculum}>
+                    Open course
+                  </button>
+                </div>
+              )}
+            </section>
 
-          <nav className="home-shortcuts" aria-labelledby="home-shortcuts-title">
-            <h2 className="lbl" id="home-shortcuts-title">
-              Workspaces
-            </h2>
-            <div className="home-shortcut-grid">
-              <button className="home-card home-shortcut" type="button" onClick={onOpenCurriculum}>
-                <img
-                  className="home-shortcut-preview"
-                  src="./images/home-course-preview.jpg"
-                  alt=""
-                />
-                <span className="home-shortcut-copy">
-                  <span className="home-shortcut-name">Course</span>
-                  <span className="mu sm">Choose a lesson and see the course map.</span>
-                </span>
-              </button>
-              <button className="home-card home-shortcut" type="button" onClick={onOpenTools}>
-                <img
-                  className="home-shortcut-preview"
-                  src="./images/home-tools-preview.jpg"
-                  alt=""
-                />
-                <span className="home-shortcut-copy">
-                  <span className="home-shortcut-name">Tools</span>
-                  <span className="mu sm">Open your hands-on tools.</span>
-                </span>
-              </button>
-              <button className="home-card home-shortcut" type="button" onClick={onOpenSpecPack}>
-                <img
-                  className="home-shortcut-preview"
-                  src="./images/home-spec-pack-preview.jpg"
-                  alt=""
-                />
-                <span className="home-shortcut-copy">
-                  <span className="home-shortcut-name">Spec Pack</span>
-                  <span className="mu sm">Keep project decisions together as you build.</span>
-                </span>
-              </button>
-            </div>
-          </nav>
+            <section className="home-card home-tools" aria-labelledby="home-recent-title">
+              <div className="home-card-head">
+                <h2 className="h2" id="home-recent-title">
+                  Recently unlocked
+                </h2>
+              </div>
+              {workspace.lessonProgressStatus === 'loading' ||
+              workspace.catalogStatus === 'loading' ? (
+                <p className="mu sm" role="status">
+                  Checking your unlocked tools…
+                </p>
+              ) : workspace.lessonProgressStatus === 'error' ||
+                workspace.catalogStatus === 'error' ? (
+                <p className="mu sm" role="alert">
+                  Tool unlocks could not be loaded.
+                </p>
+              ) : stats.recentlyUnlockedTools.length > 0 ? (
+                <ul className="home-list">
+                  {stats.recentlyUnlockedTools.map((tool) => (
+                    <li key={tool.tab}>
+                      <button
+                        className="home-row home-row-button"
+                        type="button"
+                        onClick={() => onOpenTool(tool.tab)}
+                      >
+                        <span className="home-row-copy">
+                          <strong>{tool.label}</strong>
+                          <small className="mu">
+                            Unlocked after Week {tool.week} Day {tool.day}
+                          </small>
+                        </span>
+                        <span className="tag">Open</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="home-empty">
+                  <p className="mu sm">Pass a linked lesson to open your first tool.</p>
+                  <button className="bt sm" type="button" onClick={onOpenCurriculum}>
+                    Start a lesson
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
         </div>
       </div>
     </section>

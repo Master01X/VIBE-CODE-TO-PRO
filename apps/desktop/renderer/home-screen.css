@@ -1,16 +1,21 @@
 /* Home dashboard: a 12-column bento grid of compact cards. Scoped under .home-screen so
    shared panel rules (.pn/.pb) can never override the layout. */
+/* Home fits the window: no page scroll on desktop sizes. The bottom row takes the
+   remaining height and the charts scale down to fit it. */
 .home-screen.view {
+  height: 100%;
   min-height: 0;
-  padding: 20px clamp(16px, 2.4vw, 32px) 28px;
+  overflow: hidden;
+  padding: 16px clamp(16px, 2vw, 28px);
 }
 
 .home-screen .home-content {
-  width: min(100%, 1440px);
+  width: min(100%, 1680px);
+  height: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .home-screen .home-head {
@@ -37,9 +42,19 @@
   margin: 0;
 }
 
+.home-screen .home-head-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .home-screen .home-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
 }
@@ -193,22 +208,45 @@
   line-height: 1.35;
 }
 
-/* Row 3: charts */
+/* Row 3: charts plus a side column of lists, filling the remaining height */
 .home-screen .home-week {
-  grid-column: span 7;
+  grid-column: span 5;
+  min-height: 0;
 }
 
 .home-screen .home-scores {
-  grid-column: span 5;
+  grid-column: span 4;
+  min-height: 0;
 }
 
-/* Row 4: lists */
-.home-screen .home-next {
-  grid-column: span 7;
+.home-screen .home-side {
+  grid-column: span 3;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.home-screen .home-tools {
-  grid-column: span 5;
+.home-screen .home-side > .home-card {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home-screen .home-week .home-chart,
+.home-screen .home-scores .home-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-screen .home-week .home-chart svg,
+.home-screen .home-scores .home-chart svg {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 
 .home-screen .home-list {
@@ -288,30 +326,18 @@
   margin: 0;
 }
 
-/* Row 5: compact workspace shortcuts */
-.home-screen .home-shortcuts {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.home-screen .home-shortcuts .lbl {
-  margin: 0;
-}
-
+/* Workspace shortcuts: compact buttons in the header */
 .home-screen .home-shortcut-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  display: flex;
+  gap: 8px;
 }
 
 .home-screen .home-shortcut {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 10px;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 8px;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -325,36 +351,63 @@
 }
 
 .home-screen .home-shortcut-preview {
-  width: 96px;
-  height: 56px;
+  width: 44px;
+  height: 28px;
   flex: none;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 .home-screen .home-shortcut-copy {
-  min-width: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+}
+
+.home-screen .home-shortcut-copy .mu {
+  /* Description stays available to assistive tech but is hidden visually in the compact button. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .home-screen .home-shortcut-name {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 650;
 }
 
-@media (max-width: 1180px) {
+/* Small windows: fall back to a scrolling single-column flow rather than clipping. */
+@media (max-width: 1180px), (max-height: 760px) {
+  .home-screen.view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .home-screen .home-content {
+    height: auto;
+  }
+
+  .home-screen .home-grid {
+    grid-template-rows: none;
+  }
+
   .home-screen .home-continue,
-  .home-screen .home-week,
-  .home-screen .home-next {
+  .home-screen .home-week {
     grid-column: span 12;
   }
 
   .home-screen .home-ring,
   .home-screen .home-scores,
-  .home-screen .home-tools {
+  .home-screen .home-side {
     grid-column: span 6;
+  }
+
+  .home-screen .home-week .home-chart svg,
+  .home-screen .home-scores .home-chart svg {
+    height: auto;
   }
 
   .home-screen .home-kpis {
@@ -367,8 +420,7 @@
     grid-column: 1 / -1;
   }
 
-  .home-screen .home-kpis,
-  .home-screen .home-shortcut-grid {
+  .home-screen .home-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
