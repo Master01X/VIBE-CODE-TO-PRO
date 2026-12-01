@@ -2,6 +2,21 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: Owner delegates pending sign-offs to the agent's recommendation
+
+- Task: T-06, T-10
+- Decision: For the sign-offs the plan reserves for the owner, the coordinating agent applies its recommended option and logs it here. Specifically: (1) T-06 scorer timeout message wording is chosen by the agent from T-05 evidence and logged when T-06 lands; (2) T-10 lesson placement is option A, optional `day-8+` lessons within their week that never gate later lessons, subject to the T-10 §4 proofs that no original lesson relocks.
+- Why: Owner: "The things you said that needs my sign off, you recommend. i stated all the issues in the plan."
+- Decided by: owner (delegated to agent recommendation)
+- Alternatives considered: T-10 option B (bonus week-13), option C (separate bonus module).
+
+## 2026-12-01: Only one GitHub Copilot worker at a time
+
+- Task: all
+- Decision: At most one Copilot worker runs at once. Other parallel work uses a different agent.
+- Why: Owner: "you cant use 2 copilot at once".
+- Decided by: owner
+
 ## 2026-12-01: Worker worktrees may live outside the repository folder
 
 - Task: all
