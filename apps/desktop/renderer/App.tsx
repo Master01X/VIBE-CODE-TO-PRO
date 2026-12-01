@@ -27,7 +27,7 @@ import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 import { useUiMemory } from './ui-memory.js';
-import { getCourseUnlocksForLesson } from './course-resource-unlocks.js';
+import { getCourseUnlocksForLesson, type ToolTabId } from './course-resource-unlocks.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -381,6 +381,8 @@ const AppFrame = ({
   const previousPassedLessons = useRef<Set<string> | null>(null);
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [requestedToolTab, setRequestedToolTab] = useState<ToolTabId | undefined>();
+  const previousNavigation = useRef(state.activeNavigation);
   const curriculumPhase = memory.memory.curriculumPhase;
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
   const title =
@@ -433,6 +435,14 @@ const AppFrame = ({
   ]);
 
   useEffect(() => {
+    const previous = previousNavigation.current;
+    previousNavigation.current = state.activeNavigation;
+    if (previous === 'spec-pack' && state.activeNavigation !== 'spec-pack') {
+      lessonWorkspace.refreshLessonProgress();
+    }
+  }, [lessonWorkspace.refreshLessonProgress, state.activeNavigation]);
+
+  useEffect(() => {
     if (lessonWorkspace.lessonProgressStatus !== 'ready') return;
     const passedLessons = new Set(
       lessonWorkspace.lessonProgress.filter((entry) => entry.passed).map((entry) => entry.lessonId),
@@ -469,6 +479,7 @@ const AppFrame = ({
   }, [menuOpen]);
 
   const selectNavigation = (item: NavigationItem, phase?: CurriculumPhaseId): void => {
+    if (item !== 'tools') setRequestedToolTab(undefined);
     setMenuOpen(false);
     memory.update({
       activeNavigation: item,
@@ -481,6 +492,11 @@ const AppFrame = ({
     void lessonWorkspace.selectLesson(lessonId).then((opened) => {
       if (opened) selectNavigation('workspace');
     });
+  };
+
+  const openTools = (tab?: ToolTabId): void => {
+    setRequestedToolTab(tab);
+    selectNavigation('tools');
   };
 
   const openWorkspaceAt = (tab?: LessonTabId): void => {
@@ -745,7 +761,9 @@ const AppFrame = ({
               workspace={lessonWorkspace}
               onOpenWorkspace={() => selectNavigation('workspace')}
               onOpenCurriculum={() => selectNavigation('curriculum')}
-              onOpenTools={() => selectNavigation('tools')}
+              onOpenTools={() => openTools()}
+              onOpenTool={(tab) => openTools(tab)}
+              onOpenLesson={openCourseLesson}
               onOpenSpecPack={() => selectNavigation('spec-pack')}
             />
           ) : selectedIsWorkspace ? (
@@ -864,6 +882,7 @@ const AppFrame = ({
               onOpenLessonTab={openWorkspaceAt}
               onOpenSpecPack={() => selectNavigation('spec-pack')}
               onOpenLesson={openCourseLesson}
+              {...(requestedToolTab === undefined ? {} : { initialTab: requestedToolTab })}
             />
           ) : selectedIsScorer ? (
             <section className="view" id="v-score" aria-label="Scorer result">

@@ -64,6 +64,7 @@ const workspace: LessonWorkspaceModel = {
   checkpoints: [],
   checkpointError: null,
   lessonProgress,
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),

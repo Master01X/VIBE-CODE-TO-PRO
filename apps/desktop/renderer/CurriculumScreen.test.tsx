@@ -76,6 +76,7 @@ const renderCurriculum = (
     checkpoints: [],
     checkpointError: null,
     lessonProgress,
+    specPackContent: null,
     lessonProgressStatus: 'ready',
     lessonProgressError: null,
     refreshLessonProgress: vi.fn(),

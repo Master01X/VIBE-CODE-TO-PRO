@@ -116,6 +116,7 @@ const createWorkspace = (
         },
       ]
     : [],
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
@@ -386,15 +387,16 @@ describe('app frame presentation', () => {
     const markup = renderFrame({ ...initialFrameState, activeNavigation: 'home' });
 
     expect(markup).toContain('id="v-home-menu"');
-    expect(markup).toContain('Pick up where you left off');
-    expect(markup).toContain('Continue learning');
-    expect(markup).toContain('Your course');
-    expect(markup).toContain('Open the hands-on tool screens.');
+    expect(markup).toContain('Welcome back');
+    expect(markup).toContain('At a glance');
+    expect(markup).toContain('Progress by week');
+    expect(markup).toContain('Recently unlocked');
+    expect(markup).toContain('Open your hands-on tools.');
     expect(markup).toContain('Keep project decisions together as you build.');
     expect(markup).toContain('src="./images/home-course-preview.jpg"');
     expect(markup).toContain('src="./images/home-tools-preview.jpg"');
     expect(markup).toContain('src="./images/home-spec-pack-preview.jpg"');
-    expect(markup).toContain('Loading your lessons');
+    expect(markup).toContain('Loading your course progress');
     expect(markup).not.toContain('Streak 6 days');
     expect(markup).not.toContain('3,420 XP');
     expect(markup).not.toContain('Usage today');

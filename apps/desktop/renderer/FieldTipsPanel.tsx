@@ -4,62 +4,13 @@ import { fieldTips } from './field-tips.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { isCourseResourceUnlocked } from './course-resource-unlocks.js';
+import {
+  clearFieldTipProgress,
+  emptyFieldTipProgress,
+  readFieldTipProgress,
+  writeFieldTipProgress,
+} from './field-tip-storage.js';
 import './field-tips.css';
-
-const STORAGE_KEY = 'learn-to-vibe-code:field-tips:v1';
-
-interface TipSubmission {
-  id: string;
-  title: string;
-  tip: string;
-  example: string;
-}
-
-interface FieldTipProgress {
-  completedIds: string[];
-  submissions: TipSubmission[];
-}
-
-const emptyProgress = (): FieldTipProgress => ({ completedIds: [], submissions: [] });
-
-const readProgress = (): { progress: FieldTipProgress; error: string | null } => {
-  if (typeof window === 'undefined') return { progress: emptyProgress(), error: null };
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { progress: emptyProgress(), error: null };
-    const value: unknown = JSON.parse(raw);
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      !('completedIds' in value) ||
-      !Array.isArray(value.completedIds) ||
-      !value.completedIds.every((id) => typeof id === 'string') ||
-      !('submissions' in value) ||
-      !Array.isArray(value.submissions) ||
-      !value.submissions.every(
-        (submission) =>
-          typeof submission === 'object' &&
-          submission !== null &&
-          'id' in submission &&
-          typeof submission.id === 'string' &&
-          'title' in submission &&
-          typeof submission.title === 'string' &&
-          'tip' in submission &&
-          typeof submission.tip === 'string' &&
-          'example' in submission &&
-          typeof submission.example === 'string',
-      )
-    ) {
-      return { progress: emptyProgress(), error: 'Saved field-tip data is invalid.' };
-    }
-    return {
-      progress: value as FieldTipProgress,
-      error: null,
-    };
-  } catch {
-    return { progress: emptyProgress(), error: 'Saved field-tip data could not be read.' };
-  }
-};
 
 export const FieldTipsPanel = ({
   catalog,
@@ -70,7 +21,7 @@ export const FieldTipsPanel = ({
   lessonProgress: readonly LessonProgressEntry[];
   onOpenLesson: (lessonId: string) => void;
 }) => {
-  const [loaded] = useState(readProgress);
+  const [loaded] = useState(readFieldTipProgress);
   const [progress, setProgress] = useState(loaded.progress);
   const [selectedTipId, setSelectedTipId] = useState(
     () =>
@@ -95,11 +46,8 @@ export const FieldTipsPanel = ({
 
   useEffect(() => {
     if (loaded.error || storageError) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch {
-      setStorageError('Field-tip progress could not be saved on this device.');
-    }
+    const error = writeFieldTipProgress(progress);
+    if (error) setStorageError(error);
   }, [loaded.error, progress, storageError]);
 
   const toggleCompleted = (): void => {
@@ -157,8 +105,8 @@ export const FieldTipsPanel = ({
             type="button"
             onClick={() => {
               try {
-                window.localStorage.removeItem(STORAGE_KEY);
-                setProgress(emptyProgress());
+                clearFieldTipProgress();
+                setProgress(emptyFieldTipProgress());
                 setStorageError(null);
               } catch {
                 setStorageError('Saved field-tip data could not be cleared.');

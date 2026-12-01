@@ -77,17 +77,19 @@ export const ToolsScreen = ({
   onOpenLessonTab,
   onOpenSpecPack,
   onOpenLesson,
+  initialTab,
 }: {
   workspace: LessonWorkspaceModel;
   onOpenWorkspace: () => void;
   onOpenLessonTab: (tab: LessonTabId) => void;
   onOpenSpecPack: () => void;
   onOpenLesson: (lessonId: string) => void;
+  initialTab?: ToolTabId;
 }) => {
   const [stored] = useState(readToolsData);
   const [data, setData] = useState(stored.data);
   const [activeTabState] = useState(getSavedTab);
-  const [activeTab, setActiveTab] = useState(activeTabState.tab);
+  const [activeTab, setActiveTab] = useState(initialTab ?? activeTabState.tab);
   const [storageError, setStorageError] = useState(stored.error ?? activeTabState.error);
 
   useEffect(() => {
@@ -104,6 +106,10 @@ export const ToolsScreen = ({
       setStorageError('The selected tool could not be saved.');
     }
   }, [activeTab, activeTabState.error, storageError]);
+
+  useEffect(() => {
+    if (initialTab !== undefined) setActiveTab(initialTab);
+  }, [initialTab]);
 
   const recoverStorage = (): void => {
     try {
