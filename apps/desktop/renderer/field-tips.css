@@ -51,14 +51,18 @@
   cursor: pointer;
 }
 
-.field-tip-choice:hover,
+.field-tip-choice:hover:not(.selected) {
+  border-color: var(--ln);
+  background: var(--p1);
+}
+
 .field-tip-choice.selected {
   border-color: var(--ac);
   background: var(--p2);
 }
 
 .field-tip-choice:focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 2px solid var(--tu);
   outline-offset: 2px;
 }
 
