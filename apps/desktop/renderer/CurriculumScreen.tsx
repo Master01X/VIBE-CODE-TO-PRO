@@ -300,11 +300,13 @@ export const CurriculumScreen = ({
               </div>
             </section>
           )}
+        </div>
+        <section className="curriculum-bonus-group" aria-labelledby="curriculum-bonus-heading">
+          <h2 className="h2 curriculum-bonus-heading" id="curriculum-bonus-heading">
+            Bonus resources
+          </h2>
           {htmlCssCourseUnlocked ? (
-            <section
-              className="pn curriculum-phase curriculum-bonus"
-              aria-label="HTML and CSS bonus course"
-            >
+            <section className="pn curriculum-phase" aria-label="HTML and CSS bonus course">
               <div className="ph">
                 <h2 className="h2">Bonus course · HTML & CSS style field guide</h2>
                 <span className="tag ac">Unlocked</span>
@@ -321,7 +323,7 @@ export const CurriculumScreen = ({
               onOpenLesson={(lessonId) => void openLesson(lessonId)}
             />
           )}
-          <section className="pn curriculum-phase curriculum-bonus">
+          <section className="pn curriculum-phase">
             <div className="ph">
               <h2 className="h2">Bonus · Field tips</h2>
               <span className="tag ac">Unlock resources as you pass lessons</span>
@@ -334,7 +336,7 @@ export const CurriculumScreen = ({
               />
             </div>
           </section>
-        </div>
+        </section>
       </div>
     </section>
   );

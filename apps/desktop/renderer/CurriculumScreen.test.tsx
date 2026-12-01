@@ -129,6 +129,22 @@ describe('Curriculum screen lesson access', () => {
     expect(markup).toContain('Retire dead builds deliberately, locked');
   });
 
+  it('groups the bonus course and field tips under one Bonus resources section after the phase grid', () => {
+    const markup = renderCurriculum();
+    const phaseGridStart = markup.indexOf('class="curriculum-phase-list"');
+    const bonusGroupStart = markup.indexOf('class="curriculum-bonus-group"');
+    const phaseGrid = markup.slice(phaseGridStart, bonusGroupStart);
+    const bonusGroup = markup.slice(bonusGroupStart);
+
+    expect(phaseGridStart).toBeGreaterThan(-1);
+    expect(bonusGroupStart).toBeGreaterThan(phaseGridStart);
+    expect(bonusGroup).toContain('Bonus resources');
+    expect(bonusGroup).toContain('Bonus course · HTML &amp; CSS style field guide');
+    expect(bonusGroup).toContain('Bonus · Field tips');
+    expect(phaseGrid).not.toContain('Bonus course');
+    expect(phaseGrid).not.toContain('Field tips');
+  });
+
   it('keeps the HTML and CSS bonus course locked until Week 2 Day 3 is passed', () => {
     const markup = renderCurriculum();
 
