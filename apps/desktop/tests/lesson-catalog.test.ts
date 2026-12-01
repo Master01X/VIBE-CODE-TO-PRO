@@ -1,0 +1,151 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildLessonRubric } from '@learn-to-vibe-code/shared';
+import {
+  COURSE_TOOL_TABS,
+  HTML_CSS_REFERENCE_UNLOCK,
+  SPEC_PACK_PHASE_UNLOCKS,
+} from '../renderer/course-resource-unlocks.js';
+import { buildLessonProgress, lessonProgressMap } from '../renderer/lesson-progress.js';
+import { loadLessonCatalog } from '../main/lesson-content.js';
+
+const lessonDirectory = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'packages', 'content', 'lessons');
+const baselineDaysByWeek = [7, 7, 7, 7, 7, 5, 5, 7, 7, 7, 7, 7] as const;
+const originalLessons = baselineDaysByWeek.flatMap((days, weekIndex) =>
+  Array.from({ length: days }, (_, dayIndex) => ({
+    id: `week-${weekIndex + 1}-day-${dayIndex + 1}`,
+    week: weekIndex + 1,
+    day: dayIndex + 1,
+  })),
+);
+const expectedNewLessons = [
+  { id: 'week-11-day-7-optional', relatedTools: [] },
+  { id: 'week-6-day-5-optional', relatedTools: ['Test Writer'] },
+  {
+    id: 'week-10-day-7-optional',
+    relatedTools: ['Diff Reviewer', 'Project Structure Explorer'],
+  },
+  { id: 'week-9-day-7-optional', relatedTools: [] },
+  { id: 'week-7-day-5-optional', relatedTools: [] },
+  { id: 'week-11-day-8-optional', relatedTools: ['Build Graveyard'] },
+  { id: 'week-12-day-2-optional', relatedTools: [] },
+  { id: 'week-12-day-5-optional', relatedTools: ['Handoff Notes Generator'] },
+] as const;
+
+const expectedToolUnlocks = [
+  ['checkpoints', { week: 6, day: 3 }],
+  ['notepad', { week: 5, day: 3 }],
+  ['graveyard', { week: 10, day: 6 }],
+  ['spec-pack', null],
+  ['secrets', { week: 9, day: 2 }],
+  ['notes', { week: 1, day: 1 }],
+  ['flashcards', { week: 1, day: 7 }],
+  ['progress', null],
+  ['field-tips', null],
+];
+const expectedSpecPackUnlocks = [
+  ['mindset', { week: 1, day: 7 }],
+  ['literacy', { week: 3, day: 7 }],
+  ['developer-tools', { week: 3, day: 7 }],
+  ['pipeline', { week: 4, day: 7 }],
+  ['data-wireframes', { week: 4, day: 7 }],
+  ['stack', { week: 4, day: 7 }],
+  ['interview', { week: 5, day: 2 }],
+  ['prompting', { week: 5, day: 7 }],
+  ['workflow', { week: 6, day: 5 }],
+  ['full-stack', { week: 8, day: 7 }],
+];
+
+const fakeScore = (sample: string, rubric: ReturnType<typeof buildLessonRubric>) => ({
+  rubricId: rubric.id,
+  dimensions: rubric.dimensions.map((dimension) => ({
+    id: dimension.id,
+    score: sample.trim() ? 80 : 0,
+    evidence: `Synthetic sample assessed for ${dimension.name}.`,
+  })),
+});
+
+describe('real lesson catalog', () => {
+  it('loads all originals and approved lessons with unique IDs and typed positions', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const actualOriginals = catalog
+      .filter((lesson) => !lesson.id.endsWith('-optional'))
+      .map(({ id, week, day }) => ({ id, week, day }));
+    const positionKeys = catalog.map(
+      (lesson) =>
+        `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
+    );
+
+    expect(catalog).toHaveLength(88);
+    expect(actualOriginals).toEqual(originalLessons);
+    expect(new Set(catalog.map((lesson) => lesson.id)).size).toBe(catalog.length);
+    expect(new Set(positionKeys).size).toBe(catalog.length);
+  });
+
+  it('validates every new lesson structure, rubric, tool reference, and generated sample score', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const byId = new Map(catalog.map((lesson) => [lesson.id, lesson]));
+
+    for (const expected of expectedNewLessons) {
+      const lesson = byId.get(expected.id);
+      expect(lesson, expected.id).toBeDefined();
+      if (!lesson) continue;
+
+      const sectionTitles = lesson.sections.map((section) => section.title);
+      const markdown = lesson.sections.map((section) => section.markdown).join('\n');
+      const rubric = buildLessonRubric(lesson);
+      const sample = lesson.learningObjectives.map((objective, index) => `${index + 1}. ${objective}`).join('\n');
+      const score = fakeScore(sample, rubric);
+
+      expect(lesson.estimatedMinutes).toBeGreaterThanOrEqual(60);
+      expect(lesson.estimatedMinutes).toBeLessThanOrEqual(90);
+      expect(sectionTitles.some((title) => /^what you'll learn today$/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^worked example$/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^key terms/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^practice/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^quiz/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^your notes template$/i.test(title))).toBe(true);
+      expect(sectionTitles.some((title) => /^\d+\./.test(title))).toBe(true);
+      expect(lesson.nextLesson).toBeDefined();
+      expect(rubric.dimensions.length).toBeGreaterThanOrEqual(4);
+      expect(rubric.dimensions.length).toBeLessThanOrEqual(6);
+      expect(score.dimensions.map((dimension) => dimension.id)).toEqual(
+        rubric.dimensions.map((dimension) => dimension.id),
+      );
+      expect(score.dimensions.every((dimension) => dimension.score >= 70)).toBe(true);
+      for (const tool of expected.relatedTools) expect(markdown).toContain(tool);
+    }
+  });
+
+  it('keeps the original tool and Spec Pack unlock references unchanged', () => {
+    expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(expectedToolUnlocks);
+    expect(Object.entries(SPEC_PACK_PHASE_UNLOCKS)).toEqual(expectedSpecPackUnlocks);
+    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual({ week: 2, day: 3 });
+  });
+
+  it('keeps every original locked and passed state for progress through W8D3', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const originals = catalog.filter((lesson) => !lesson.id.endsWith('-optional'));
+    const passedSummaries = originals
+      .filter((lesson) => lesson.week < 8 || (lesson.week === 8 && lesson.day <= 3))
+      .map((lesson) => ({
+        lessonId: lesson.id,
+        bestScore: 90,
+        passed: true,
+        attempts: 1,
+        lastSubmittedAt: '2026-12-01T00:00:00.000Z',
+      }));
+    const oldProgress = buildLessonProgress(originals, lessonProgressMap(passedSummaries), true);
+    const newProgress = buildLessonProgress(catalog, lessonProgressMap(passedSummaries), true);
+    const expectedStates = new Map(
+      oldProgress.map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]),
+    );
+
+    expect(
+      newProgress
+        .filter((entry) => expectedStates.has(entry.lessonId))
+        .map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]),
+    ).toEqual([...expectedStates.entries()]);
+  });
+});
