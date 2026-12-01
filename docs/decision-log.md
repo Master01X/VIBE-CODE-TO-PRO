@@ -2,6 +2,13 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: Owner-approved Spec Pack scorer error messaging exception
+
+- Task: Job D
+- Decision: Use the existing `scorerErrorMessage` helper in `SpecPackInterviewScoring` to show the specific timeout and daily-cap errors. This is the owner-approved, single exception to AGENTS 2.2; the Spec Pack AI conversation behavior remains unchanged.
+- Why: The generic catch hid specific Scorer guidance that is already used by the lesson scoring panel.
+- Decided by: owner (directly approved)
+
 ## 2026-12-01: Owner-requested manual GitHub release check
 
 - Task: owner-requested Job B

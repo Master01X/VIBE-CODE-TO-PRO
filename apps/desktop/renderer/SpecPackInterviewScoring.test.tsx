@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import type { TutorMessage } from '@learn-to-vibe-code/shared';
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_TIMEOUT_MESSAGE,
+  SpecPackContentSchema,
+  type TutorMessage,
+} from '@learn-to-vibe-code/shared';
 import {
   buildInterviewScoreSubmission,
   hasPassingInterviewScore,
+  SpecPackInterviewScoring,
   TUTOR_INTERVIEW_RUBRIC,
 } from './SpecPackInterviewScoring.js';
+import type { ScorerTestApi } from './scorer-test.js';
+
+afterEach(cleanup);
 
 const interview: TutorMessage[] = [
   {
@@ -31,6 +42,48 @@ const interview: TutorMessage[] = [
 ];
 
 describe('Spec Pack interview scoring', () => {
+  it.each([SCORER_TIMEOUT_MESSAGE, SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE])(
+    'shows the specific scorer failure message: %s',
+    async (message) => {
+      const content = SpecPackContentSchema.parse({
+        projectName: 'Focus Garden',
+        toolSessions: {},
+        outputs: {
+          pipelineSheet: '',
+          prd: '',
+          storiesAndFlow: '',
+          mvpList: '',
+          schemaSql: '',
+          architecture: '',
+          wireframes: '',
+          interview: '',
+        },
+      });
+      const api: ScorerTestApi = {
+        submitForScore: vi.fn(() => Promise.reject(new Error(message))),
+      };
+
+      render(
+        <SpecPackInterviewScoring
+          api={api}
+          content={content}
+          onChangeToolField={vi.fn()}
+          toolId="tutor-interview"
+          rubric={TUTOR_INTERVIEW_RUBRIC}
+          mode="interviewer"
+          submission="A complete interview transcript."
+          canScore
+          disabledReason=""
+          submitLabel="Score interview"
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Score interview' }));
+
+      expect((await screen.findByRole('alert')).textContent).toBe(message);
+    },
+  );
+
   it('distinguishes the interview setup from the learner’s scored answers', () => {
     const submission = buildInterviewScoreSubmission(interview, 'interviewer');
 
