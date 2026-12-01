@@ -20,35 +20,69 @@
   margin: 0;
 }
 
+.field-tips-summary {
+  font-weight: 600;
+}
+
 .field-tips-layout {
   display: grid;
-  grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.5fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 20px;
   min-width: 0;
+  align-items: start;
 }
 
 .field-tips-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 340px;
-  overflow: auto;
-  padding-right: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
 }
 
 .field-tip-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  grid-template-areas:
+    'dot title'
+    'dot status';
+  align-content: center;
+  column-gap: 8px;
+  row-gap: 2px;
   min-width: 0;
-  min-height: 38px;
-  padding: 8px;
+  min-height: 44px;
+  padding: 5px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.field-tip-choice .dot {
+  grid-area: dot;
+  align-self: center;
+}
+
+.field-tip-choice-title {
+  grid-area: title;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.field-tip-choice-status {
+  grid-area: status;
+  min-width: 0;
+  color: var(--mu);
+  font-size: 11px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.field-tip-choice-status.practiced {
+  color: var(--ok);
 }
 
 .field-tip-choice:hover:not(.selected) {
@@ -66,12 +100,17 @@
   outline-offset: 2px;
 }
 
-.field-tip-choice span:last-child {
+.field-tip-detail {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.field-tip-detail,
+.field-tip-detail > .h2 {
+  margin: 0 0 8px;
+}
+
 .field-tip-submit,
 .field-tip-submission {
   min-width: 0;
@@ -82,23 +121,41 @@
 }
 
 .field-tip-detail > p {
+  margin: 0;
   line-height: 1.5;
 }
 
 .field-tip-example,
 .field-tip-drill {
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 10px;
   border-left: 2px solid var(--tu);
   background: var(--p2);
 }
 
+.course-resource-lock-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.course-resource-lock-inline .mu {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
 .field-tip-drill .bt {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .field-tip-submit h3 {
   margin: 0 0 10px;
+}
+
+.field-tip-submit > p {
+  margin: 0;
 }
 
 .field-tip-form-grid {
@@ -115,9 +172,15 @@
   font-size: 12px;
 }
 
+.field-tip-form-grid input,
+.field-tip-form-grid textarea {
+  width: 100%;
+  min-width: 0;
+}
+
 .field-tip-form-grid textarea {
   resize: vertical;
-  min-height: 78px;
+  min-height: 64px;
 }
 
 .field-tip-submit-actions {
@@ -137,19 +200,18 @@
   gap: 6px;
 }
 
-@media (max-width: 760px) {
-  .field-tips-layout,
+@media (max-width: 900px) {
+  .field-tips-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .field-tips-list,
   .field-tip-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .field-tips-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-    max-height: none;
-  }
-
-  .field-tip-choice,
   .field-tip-submit .bt {
     min-height: 44px;
   }
