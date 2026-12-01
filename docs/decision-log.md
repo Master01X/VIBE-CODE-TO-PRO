@@ -2,6 +2,18 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: Lightning Scorer invalid-output resilience
+
+- Task: urgent live Scorer failure in Vibely 0.2.0
+- Decision:
+  1. Apply `/no_think` and `reasoning_budget: 0` only to the configured Nemotron 3.5 Lightning Scorer model. Keep `MAX_SCORER_OUTPUT_TOKENS` (4,096), `MAX_SCORER_RESPONSE_CHARS` (64,000), `response_format`, and usage reservation behavior unchanged; a `finish_reason: length` response is rejected as truncated and receives the existing single repair attempt.
+  2. Parse the first complete balanced JSON object after ignoring complete or unclosed `<think>` blocks and removing code fences. Normalize evidence comparisons for whitespace, case, typographic quotes and dashes, and surrounding quotes/ellipses; drop a quote that still is not an excerpt by storing empty evidence and preserve the score.
+  3. Record only safe Scorer diagnostics: failure stage, sanitized Zod paths/codes, finish reason, content/reasoning lengths, formatting booleans, and the dropped-evidence count. Sanitize through `writeAiDiagnosticSafely` and `redact.ts`; never include answer, reasoning, submission, issue values, or previews.
+  4. Map unreadable scorer output to a specific retry/model-selection message while leaving timeout, daily-limit, and Tutor messages unchanged.
+- Why: The owner's report and follow-up establish that Super VL scores successfully while Lightning repeatedly returns `invalid_output`; the available live evidence contains codes only, so it cannot distinguish truncated output from reasoning-only content or strict evidence rejection. Fake NVIDIA responses reproduce those failure modes and cover recovery without using a real key. Targeting only Lightning preserves the working Super VL behavior while tests cover empty `content` with `reasoning_content`, reasoning/token truncation, extraction formats, evidence normalization/drop, and diagnostics privacy.
+- Decided by: agent (technical, based on owner evidence)
+- Alternatives considered: raising the output-token or response-character caps (not supported by the evidence and would affect usage limits); parsing `reasoning_content` as a score (rejected because it is internal reasoning, not the answer); silently accepting unverified evidence (rejected in favor of dropping only the quote).
+
 ## 2026-12-01: Owner-approved Spec Pack scorer error messaging exception
 
 - Task: Job D

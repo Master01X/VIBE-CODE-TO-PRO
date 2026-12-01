@@ -1,6 +1,7 @@
 import {
   IPC_SCHEMA_VERSION,
   SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_INVALID_OUTPUT_MESSAGE,
   SCORER_TIMEOUT_MESSAGE,
   type IpcRequest,
   type PreloadApi,
@@ -69,7 +70,11 @@ export const SCORER_ERROR_MESSAGE =
  * Scorer failures with their own learner message (T-06). IPC rejections may arrive with the
  * Electron wrapper around the message, so the check is "contains", not equality.
  */
-const SCORER_SPECIFIC_MESSAGES = [SCORER_TIMEOUT_MESSAGE, SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE];
+const SCORER_SPECIFIC_MESSAGES = [
+  SCORER_TIMEOUT_MESSAGE,
+  SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_INVALID_OUTPUT_MESSAGE,
+];
 
 export const scorerErrorMessage = (error: unknown): string => {
   const message = error instanceof Error ? error.message : '';
