@@ -798,6 +798,82 @@
   animation: none;
 }
 
+/* Practice, Quiz and Notes: the tab panel itself is the single card (matching the Lesson
+   card). Inner sections lose their own borders and are separated by thin dividers, with the
+   same 28px side padding as the lesson text. */
+.lesson-player .lesson-instructions-card,
+.lesson-player .lesson-editor-card,
+.lesson-player .lesson-quiz-question {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lesson-player .lesson-practice-content,
+.lesson-player .lesson-notes-content,
+.lesson-player .lesson-quiz-content {
+  gap: 0;
+  padding: 0;
+}
+
+.lesson-player .lesson-practice-content,
+.lesson-player .lesson-notes-content {
+  height: 100%;
+  overflow: hidden;
+}
+
+.lesson-player .lesson-practice-content .lesson-instructions-card {
+  width: 100%;
+  max-height: 42%;
+  flex: none;
+  padding: 20px 28px 16px;
+  overflow: auto;
+  border-bottom: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-practice-content .lesson-editor-card,
+.lesson-player .lesson-notes-content .lesson-editor-card {
+  min-height: 200px;
+  padding: 16px 28px;
+}
+
+.lesson-player .lesson-practice-content .lesson-score-panel {
+  padding: 12px 28px 14px;
+  background: var(--p1);
+}
+
+.lesson-player .lesson-notes-content .lesson-editor-card {
+  flex: 1 1 0;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.lesson-player .lesson-notes-textarea {
+  min-height: 0;
+}
+
+.lesson-player .lesson-quiz-content {
+  height: 100%;
+  overflow: auto;
+}
+
+.lesson-player .lesson-quiz-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 18px 28px 12px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--p1);
+}
+
+.lesson-player .lesson-quiz-question {
+  padding: 18px 28px;
+}
+
+.lesson-player .lesson-quiz-question + .lesson-quiz-question {
+  border-top: 1px solid var(--ln);
+}
+
 /* Brief pane step outline: quiet text list, a thin accent bar marks the current step. */
 .lesson-step-list {
   display: flex;
