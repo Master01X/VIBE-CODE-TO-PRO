@@ -34,13 +34,16 @@ describe('worked solutions', () => {
       const markdown = await readFile(`${contentRoot}solutions/${file}`, 'utf8');
       const solution = parseWorkedSolution(markdown);
 
-      expect(solution.title, file).toMatch(new RegExp(`^Week ${lesson!.week} · `));
-      expect(solution.title.endsWith(lesson!.title), `${file} title`).toBe(true);
+      const lessonHeading = (await readFile(`${contentRoot}lessons/${file}`, 'utf8'))
+        .split(/\r?\n/, 1)[0]!
+        .replace(/^#\s+/, '');
+      expect(solution.title, `${file} title`).toBe(lessonHeading);
       expect(solution.intro.length, `${file} intro`).toBeGreaterThan(0);
       expect(solution.sections.at(-1)?.title, file).toBe('What a strong answer shows');
       expect(solution.sections.length, file).toBeGreaterThan(1);
       expect(markdown, `${file} has a table`).not.toMatch(/^\s*\|/m);
-      expect(markdown, `${file} has a link`).not.toMatch(/https?:\/\/|\]\(/);
+      // Plain web addresses are fine (the reader speaks them); Markdown links are not.
+      expect(markdown, `${file} has a Markdown link`).not.toMatch(/\]\(/);
     }
   });
 });
