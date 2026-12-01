@@ -22,6 +22,17 @@ import {
 } from './tool-storage.js';
 import './tools-screen.css';
 
+/** One line on what each tool is for, shown beside its content or lock state. */
+const TOOL_DESCRIPTIONS: Record<ToolTabId, string> = {
+  checkpoints: 'Save known-good states of your lesson work and compare or restore them later.',
+  notepad: 'Draft prompts before sending them, with a done checklist for each one.',
+  graveyard: 'Plan the removal of retired builds and features so they stop costing you.',
+  'spec-pack': 'Explore the work areas. Each one opens after you pass the lesson that teaches it.',
+  secrets: 'Scan text locally for keys and secrets before it goes into an AI prompt or a commit.',
+  notes: "Open the current lesson's saved notes.",
+  flashcards: 'Turn key terms and quiz facts into cards you can review.',
+};
+
 const TOOL_TAB_STORAGE_KEY = 'learn-to-vibe-code:tools:active-tab:v1';
 
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -129,7 +140,7 @@ export const ToolsScreen = ({
             return (
               <button
                 key={tab.id}
-                className={`tab tools-tab${activeTab === tab.id ? ' on' : ''}`}
+                className={`tools-tab tools-card${activeTab === tab.id ? ' on' : ''}${unlocked ? '' : ' locked'}`}
                 id={`tools-tab-${tab.id}`}
                 type="button"
                 role="tab"
@@ -140,8 +151,20 @@ export const ToolsScreen = ({
                 }
                 onClick={() => chooseTab(tab.id)}
               >
-                {tab.label}
-                {!unlocked && <span className="tag lock">Locked</span>}
+                <span className="tools-card-head">
+                  <span className="tools-card-name">{tab.label}</span>
+                  <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
+                    {unlocked ? 'Open' : 'Locked'}
+                  </span>
+                </span>
+                <span className="tools-card-desc">{TOOL_DESCRIPTIONS[tab.id]}</span>
+                <span className="tools-card-unlock">
+                  {tab.unlock === null
+                    ? 'Always available'
+                    : unlocked
+                      ? `Unlocked after Week ${tab.unlock.week} · Day ${tab.unlock.day}`
+                      : `Unlocks after Week ${tab.unlock.week} · Day ${tab.unlock.day}`}
+                </span>
               </button>
             );
           })}
@@ -171,12 +194,15 @@ export const ToolsScreen = ({
           </div>
           <div className="pb tools-panel-body">
             {!activeToolUnlocked && activeTool?.unlock ? (
-              <CourseResourceLock
-                title={activeTool.label}
-                target={activeTool.unlock}
-                catalog={workspace.catalog}
-                onOpenLesson={onOpenLesson}
-              />
+              <div className="tools-locked">
+                <CourseResourceLock
+                  title={activeTool.label}
+                  target={activeTool.unlock}
+                  catalog={workspace.catalog}
+                  onOpenLesson={onOpenLesson}
+                  compact
+                />
+              </div>
             ) : (
               <>
                 {activeTab === 'checkpoints' && (
@@ -194,34 +220,31 @@ export const ToolsScreen = ({
                   <BuildGraveyard data={data} setData={setData} storageError={storageError} />
                 )}
                 {activeTab === 'spec-pack' && (
-                  <>
-                    <p className="mu">
-                      Explore the work areas. Each one opens after you pass the lesson that teaches
-                      it.
+                  <div className="tools-intro-row">
+                    <p className="tools-intro">
+                      Your project decisions from every phase, kept in one place.
                     </p>
-                    <div className="r">
-                      <span className="sp" />
-                      <button className="bt sm pr" type="button" onClick={onOpenSpecPack}>
-                        Open Spec Pack
-                      </button>
-                    </div>
-                  </>
+                    <button className="bt sm pr" type="button" onClick={onOpenSpecPack}>
+                      Open Spec Pack
+                    </button>
+                  </div>
                 )}
                 {activeTab === 'secrets' && <SecretsScanner />}
                 {activeTab === 'notes' && (
-                  <>
-                    <p className="mu">Open the current lesson’s saved notes.</p>
-                    <div className="r">
-                      <span className="sp" />
-                      <button
-                        className="bt sm"
-                        type="button"
-                        onClick={() => onOpenLessonTab('notes')}
-                      >
-                        Open lesson notes
-                      </button>
-                    </div>
-                  </>
+                  <div className="tools-intro-row">
+                    <p className="tools-intro">
+                      {workspace.lesson
+                        ? `Your notes for Week ${workspace.lesson.week} · Day ${workspace.lesson.day}: ${workspace.lesson.title}.`
+                        : 'Choose a lesson to write notes for it.'}
+                    </p>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      onClick={() => onOpenLessonTab('notes')}
+                    >
+                      Open lesson notes
+                    </button>
+                  </div>
                 )}
                 {activeTab === 'flashcards' && (
                   <FlashcardPanel

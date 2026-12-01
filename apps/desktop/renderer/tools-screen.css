@@ -7,21 +7,90 @@
   min-width: 0;
 }
 
+/* The tool picker is a grid of cards (role=tab): name, status, what the tool does and
+   when it unlocks. The selected tool's content opens below. */
 .tools-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.tools-tabs .tools-card {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
   min-width: 0;
-  border-bottom: 1px solid var(--ln);
-  padding-bottom: 0;
-}
-
-.tools-tab {
-  min-height: 38px;
-}
-
-.tools-tab:hover {
+  padding: 14px 16px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
   color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.tools-tabs .tools-card:hover {
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+}
+
+.tools-tabs .tools-card.on {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
+}
+
+.tools-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tools-card-name {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.tools-card-head .tag {
+  flex: none;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+
+.tools-card-desc {
+  color: var(--mu);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tools-card-unlock {
+  margin-top: auto;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.tools-card.locked .tools-card-name {
+  color: var(--mu);
+}
+
+@media (max-width: 1280px) {
+  .tools-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .tools-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools-tabs .tools-card {
+    transition: none;
+  }
 }
 
 .tools-tab:focus-visible,
@@ -34,9 +103,62 @@
   min-width: 0;
 }
 
+/* The panel is only as tall as its content; no full-height card around one line. */
 .tools-panel {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+
+.tools-panel > .ph {
+  padding: 14px 20px;
+}
+
+.tools-panel > .tools-panel-body {
+  padding: 16px 20px 20px;
+}
+
+.tools-intro {
+  max-width: 760px;
+  margin: 0;
+  color: var(--mu);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tools-intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tools-locked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tools-locked .course-resource-lock-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--ln);
+  border-radius: 8px;
+  background: var(--bg2);
+}
+
+.tools-locked .course-resource-lock-inline .mu {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.tools-locked .course-resource-lock-inline .bt {
+  flex: none;
 }
 
 .tools-panel-body,
