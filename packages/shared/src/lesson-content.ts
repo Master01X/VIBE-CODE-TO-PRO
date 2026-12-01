@@ -209,7 +209,8 @@ export const MarkdownLessonCatalogSchema = z
     }
 
     const positions = lessons.map(
-      (lesson) => `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
+      (lesson) =>
+        `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
     );
     if (new Set(positions).size !== positions.length) {
       context.addIssue({

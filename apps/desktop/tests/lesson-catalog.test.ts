@@ -11,7 +11,15 @@ import {
 import { buildLessonProgress, lessonProgressMap } from '../renderer/lesson-progress.js';
 import { loadLessonCatalog } from '../main/lesson-content.js';
 
-const lessonDirectory = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'packages', 'content', 'lessons');
+const lessonDirectory = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'packages',
+  'content',
+  'lessons',
+);
 const baselineDaysByWeek = [7, 7, 7, 7, 7, 5, 5, 7, 7, 7, 7, 7] as const;
 const originalLessons = baselineDaysByWeek.flatMap((days, weekIndex) =>
   Array.from({ length: days }, (_, dayIndex) => ({
@@ -130,7 +138,9 @@ describe('real lesson catalog', () => {
       const sectionTitles = lesson.sections.map((section) => section.title);
       const markdown = lesson.sections.map((section) => section.markdown).join('\n');
       const rubric = buildLessonRubric(lesson);
-      const sample = lesson.learningObjectives.map((objective, index) => `${index + 1}. ${objective}`).join('\n');
+      const sample = lesson.learningObjectives
+        .map((objective, index) => `${index + 1}. ${objective}`)
+        .join('\n');
       const score = fakeScore(sample, rubric);
 
       expect(lesson.estimatedMinutes).toBeGreaterThanOrEqual(60);
@@ -190,7 +200,7 @@ describe('real lesson catalog', () => {
     const catalog = await loadLessonCatalog(lessonDirectory);
     const toolUnlocks = COURSE_TOOL_TABS.map(({ id, unlock }) => [
       id,
-      unlock === null ? null : findUnlockLesson(catalog, unlock)?.id ?? null,
+      unlock === null ? null : (findUnlockLesson(catalog, unlock)?.id ?? null),
     ]);
     const phaseUnlocks = SPEC_PACK_PHASES.map(({ id }) => [
       id,
