@@ -1,13 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { PublicRubric, ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
-import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
+import { IPC_SCHEMA_VERSION, SCORER_TIMEOUT_MESSAGE } from '@learn-to-vibe-code/shared';
 import { ScorerResult } from './ScorerScreen.js';
 import {
   createScorerTestRequest,
   SCORER_ERROR_MESSAGE,
   SCORER_TEST_RUBRIC,
   SCORER_TEST_SAMPLES,
+  scorerErrorMessage,
   scorerPendingMessage,
   submitScorerTest,
   type ScorerTestApi,
@@ -141,8 +142,30 @@ describe('Scorer test submit surface', () => {
       createScorerTestRequest(requestId, SCORER_TEST_SAMPLES[1].submission),
     );
 
-    expect(result).toEqual({ status: 'error' });
+    expect(result).toEqual({ status: 'error', message: SCORER_ERROR_MESSAGE });
     expect(SCORER_ERROR_MESSAGE).not.toContain('IPC response');
+  });
+
+  it('passes the specific Scorer timeout message through an IPC failure', async () => {
+    const submitForScore = vi.fn<ScorerTestApi['submitForScore']>(() =>
+      Promise.reject(
+        new Error(`Error invoking remote method 'scorer:submit': Error: ${SCORER_TIMEOUT_MESSAGE}`),
+      ),
+    );
+
+    const result = await submitScorerTest(
+      { submitForScore },
+      createScorerTestRequest(requestId, SCORER_TEST_SAMPLES[1].submission),
+    );
+
+    expect(result).toEqual({ status: 'error', message: SCORER_TIMEOUT_MESSAGE });
+  });
+
+  it('uses the generic message for unknown failures and no error at all', () => {
+    expect(scorerErrorMessage(new Error('The IPC response failed validation.'))).toBe(
+      SCORER_ERROR_MESSAGE,
+    );
+    expect(scorerErrorMessage(undefined)).toBe(SCORER_ERROR_MESSAGE);
   });
 
   it.each(['missing_key', 'offline', 'rate_limited', 'usage_limit_reached'] as const)(
