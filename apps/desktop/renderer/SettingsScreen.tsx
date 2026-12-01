@@ -24,6 +24,13 @@ import {
   runBackupImport,
   type BackupActionStatus,
 } from './settings-backup.js';
+import { fetchAppVersion } from './app-version.js';
+import {
+  checkForUpdates,
+  openUpdateUrl,
+  updateCheckMessage,
+  type UpdateCheckResult,
+} from './settings-updates.js';
 
 const roles: {
   readonly role: AiRole;
@@ -255,6 +262,116 @@ const sections = [
 ] as const;
 
 type SettingsSectionId = (typeof sections)[number][0];
+
+const UpdateSettings = ({
+  api,
+  active,
+}: {
+  readonly api: SettingsScreenApi;
+  readonly active: boolean;
+}) => {
+  const [version, setVersion] = useState<string | null>(null);
+  const [versionError, setVersionError] = useState(false);
+  const [checkState, setCheckState] = useState<
+    | { readonly status: 'idle' | 'checking' | 'error' }
+    | { readonly status: 'result'; readonly result: UpdateCheckResult }
+  >({ status: 'idle' });
+  const [downloadError, setDownloadError] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    void fetchAppVersion(api)
+      .then((appVersion) => {
+        if (current) setVersion(appVersion);
+      })
+      .catch(() => {
+        if (current) setVersionError(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [active, api]);
+
+  const checkUpdates = async (): Promise<void> => {
+    if (checkState.status === 'checking') return;
+    setCheckState({ status: 'checking' });
+    setDownloadError(false);
+    try {
+      setCheckState({ status: 'result', result: await checkForUpdates(api) });
+    } catch {
+      setCheckState({ status: 'error' });
+    }
+  };
+
+  const downloadUpdate = async (result: UpdateCheckResult): Promise<void> => {
+    if (result.status !== 'update_available') return;
+    setDownloadError(false);
+    try {
+      await openUpdateUrl(api, result.downloadUrl);
+    } catch {
+      setDownloadError(true);
+    }
+  };
+
+  return (
+    <div className="settings-category" id="settings-updates">
+      <section className="pn">
+        <div className="ph">
+          <span>Check for updates</span>
+          <span className="tag">Manual</span>
+        </div>
+        <div className="pb settings-update-check">
+          <p className="mu sm" role="status">
+            {version !== null
+              ? `Current version: v${version}`
+              : versionError
+                ? 'Current version could not be loaded.'
+                : 'Loading current version…'}
+          </p>
+          <p className="mu sm">Checks GitHub releases only when you press the button.</p>
+          <button
+            type="button"
+            className="bt pr"
+            disabled={checkState.status === 'checking'}
+            onClick={() => void checkUpdates()}
+          >
+            {checkState.status === 'checking' ? 'Checking…' : 'Check for updates'}
+          </button>
+          {checkState.status === 'error' && (
+            <p className="er sm" role="alert">
+              Could not check for updates. Try again later.
+            </p>
+          )}
+          {checkState.status === 'result' && (
+            <div className="settings-update-result" aria-live="polite">
+              <p
+                className={`sm${checkState.result.status === 'could_not_check' ? ' er' : ''}`}
+                role={checkState.result.status === 'could_not_check' ? 'alert' : 'status'}
+              >
+                {updateCheckMessage(checkState.result)}
+              </p>
+              {checkState.result.status === 'update_available' && (
+                <button
+                  type="button"
+                  className="bt"
+                  onClick={() => void downloadUpdate(checkState.result)}
+                >
+                  Download update
+                </button>
+              )}
+            </div>
+          )}
+          {downloadError && (
+            <p className="er sm" role="alert">
+              The release page could not be opened.
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};
 
 export const SettingsScreen = ({
   api,
@@ -574,22 +691,7 @@ export const SettingsScreen = ({
             </section>
           </div>
         )}
-        {activeSection === 'settings-updates' && (
-          <div className="settings-category" id="settings-updates">
-            <section className="pn">
-              <div className="ph">
-                <span>Updates</span>
-                <span className="tag lock">Coming later</span>
-              </div>
-              <div className="pb">
-                <p className="mu sm">
-                  The application version is shown in the status bar. Update controls are not
-                  available in this build.
-                </p>
-              </div>
-            </section>
-          </div>
-        )}
+        {activeSection === 'settings-updates' && <UpdateSettings api={api} active />}
       </main>
     </div>
   );

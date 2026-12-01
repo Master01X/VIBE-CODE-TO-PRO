@@ -10,7 +10,7 @@ import {
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
 import { ScorerResult } from './ScorerScreen.js';
-import { SCORER_ERROR_MESSAGE, scorerPendingMessage, type ScorerTestApi } from './scorer-test.js';
+import { scorerErrorMessage, scorerPendingMessage, type ScorerTestApi } from './scorer-test.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import { readSavedConversation } from './SpecPackAiConversation.js';
 
@@ -212,8 +212,8 @@ export const SpecPackInterviewScoring = ({
           ? `Interview score: ${response.score.overallScore}/100 (${response.score.verdict}).\nNext action: ${response.score.nextAction}`
           : `Interview score pending: ${scorerPendingMessage(response.reason)}`,
       );
-    } catch {
-      setError(SCORER_ERROR_MESSAGE);
+    } catch (error) {
+      setError(scorerErrorMessage(error));
     } finally {
       setBusy(false);
     }

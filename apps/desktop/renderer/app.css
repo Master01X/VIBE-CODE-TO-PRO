@@ -1054,6 +1054,12 @@ input[type='checkbox'] {
 .settings-preference-toggle input {
   accent-color: var(--ac);
 }
+.settings-update-check,
+.settings-update-result {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
 .settings-sections .ni:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;

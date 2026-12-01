@@ -44,6 +44,24 @@ const RoleRequestSchema = VersionedRequestSchema(z.object({ role: AiRoleSchema }
 
 export const createIpcEnvelopeSchema = VersionedRequestSchema;
 
+export const GitHubLatestReleaseSchema = z.object({
+  tag_name: z.string().min(1).max(100),
+  name: z.string().max(500).nullable(),
+  published_at: z.iso.datetime(),
+  html_url: z.string().url().max(2_048),
+  prerelease: z.boolean(),
+  assets: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(255),
+        browser_download_url: z.string().url().max(2_048),
+      }),
+    )
+    .max(1_000),
+});
+
+export type GitHubLatestRelease = z.infer<typeof GitHubLatestReleaseSchema>;
+
 export const AiSettingsSchema = z
   .object({
     models: z
@@ -248,6 +266,48 @@ const staticResponse =
     schema;
 
 const AppVersionRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const UpdateCheckRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const UpdateCheckResponseSchema = VersionedRequestSchema(
+  z.discriminatedUnion('status', [
+    z
+      .object({
+        status: z.literal('up_to_date'),
+        currentVersion: z.string().min(1).max(100),
+        latestVersion: z.string().min(1).max(100),
+      })
+      .strict(),
+    z
+      .object({
+        status: z.literal('update_available'),
+        currentVersion: z.string().min(1).max(100),
+        latestVersion: z.string().min(1).max(100),
+        releaseName: z.string().min(1).max(500),
+        publishedAt: z.iso.datetime(),
+        releaseUrl: z.url().max(2_048),
+        downloadUrl: z.url().max(2_048),
+      })
+      .strict(),
+    z
+      .object({
+        status: z.literal('no_release'),
+        currentVersion: z.string().min(1).max(100),
+      })
+      .strict(),
+    z
+      .object({
+        status: z.literal('could_not_check'),
+        currentVersion: z.string().min(1).max(100),
+        reason: z.enum(['offline', 'rate_limited', 'unavailable', 'invalid_response']),
+      })
+      .strict(),
+  ]),
+);
+const UpdateOpenUrlRequestSchema = VersionedRequestSchema(
+  z.object({ url: z.string().min(1).max(2_048) }).strict(),
+);
+const UpdateOpenUrlResponseSchema = VersionedRequestSchema(
+  z.object({ opened: z.literal(true) }).strict(),
+);
 const SettingsGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SettingsUpdateEnvelopeSchema = VersionedRequestSchema(SettingsUpdateRequestSchema);
 const ModelsListResponseSchema = VersionedRequestSchema(
@@ -387,6 +447,14 @@ export const IpcContracts = {
     response: staticResponse(
       VersionedRequestSchema(z.object({ version: z.string().min(1) }).strict()),
     ),
+  },
+  'updates:check': {
+    request: UpdateCheckRequestSchema,
+    response: staticResponse(UpdateCheckResponseSchema),
+  },
+  'updates:open-url': {
+    request: UpdateOpenUrlRequestSchema,
+    response: staticResponse(UpdateOpenUrlResponseSchema),
   },
   'settings:get': {
     request: SettingsGetRequestSchema,
@@ -611,6 +679,8 @@ export const validateIpcResponse = <C extends IpcChannel>(
 
 export interface PreloadApi {
   getAppVersion(request: IpcRequest<'app:get-version'>): Promise<IpcResponse<'app:get-version'>>;
+  checkForUpdates(request: IpcRequest<'updates:check'>): Promise<IpcResponse<'updates:check'>>;
+  openUpdateUrl(request: IpcRequest<'updates:open-url'>): Promise<IpcResponse<'updates:open-url'>>;
   getSpecPack(request: IpcRequest<'spec-pack:get'>): Promise<IpcResponse<'spec-pack:get'>>;
   saveSpecPack(request: IpcRequest<'spec-pack:save'>): Promise<IpcResponse<'spec-pack:save'>>;
   exportSpecPack(request: IpcRequest<'spec-pack:export'>): Promise<IpcResponse<'spec-pack:export'>>;
