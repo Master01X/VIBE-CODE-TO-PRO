@@ -93,6 +93,7 @@ const renderCurriculum = (
       workspace={workspace}
       selectedPhase={null}
       onOpenWorkspace={vi.fn()}
+      onOpenSettings={vi.fn()}
       previewHtmlCssCourse={previewHtmlCssCourse}
     />,
   );

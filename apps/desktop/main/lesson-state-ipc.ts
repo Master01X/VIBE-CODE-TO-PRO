@@ -42,14 +42,8 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
       throw new Error('The player state must belong to the requested lesson.');
     }
 
-    // The player always offers the Notes tab as the learner's own editor, even when the
-    // lesson file has no notes section, so 'notes' is always a valid active tab.
-    if (
-      state.activeTab !== 'notes' &&
-      !lesson.sections.some((section) => section.kind === state.activeTab)
-    ) {
-      throw new Error('The active lesson tab is unavailable.');
-    }
+    // The player always shows all four tabs (each has its own editor or an empty state), so
+    // any tab the IPC schema accepts is valid regardless of which sections the file has.
 
     const sectionIds = new Set(lesson.sections.map((section) => section.id));
     if (

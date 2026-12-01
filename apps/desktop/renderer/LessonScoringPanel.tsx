@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   PASS_MARK,
@@ -40,6 +40,17 @@ export const LessonScoringPanel = ({
 }) => {
   const [state, setState] = useState<ScoreState>({ status: 'idle' });
   const [summary, setSummary] = useState<LessonScoreSummary | null>(null);
+  const rubricRef = useRef<HTMLDetailsElement>(null);
+
+  // The rubric is a popover: a click anywhere outside it closes it.
+  useEffect(() => {
+    const closeOnOutsidePointer = (event: PointerEvent): void => {
+      const rubric = rubricRef.current;
+      if (rubric?.open && !rubric.contains(event.target as Node)) rubric.open = false;
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
+  }, []);
   const rubric = buildLessonRubric(lesson);
   const busy = state.status === 'submitting';
   const hasSubmission = submission.trim().length > 0;
@@ -120,9 +131,19 @@ export const LessonScoringPanel = ({
           )}
         </div>
 
-        <details className="lesson-score-rubric">
+        <details
+          ref={rubricRef}
+          className="lesson-score-rubric"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && rubricRef.current?.open) {
+              event.stopPropagation();
+              rubricRef.current.open = false;
+              rubricRef.current.querySelector('summary')?.focus();
+            }
+          }}
+        >
           <summary>How this is scored</summary>
-          <ul>
+          <ul className="lesson-score-rubric-pop">
             {rubric.dimensions.map((dimension) => (
               <li key={dimension.id}>
                 <strong>
@@ -144,10 +165,10 @@ export const LessonScoringPanel = ({
         </button>
       </div>
       <p className="lesson-score-privacy">
-        Your practice notes are the submission. Only the notes, the rubric below, and lesson
-        progress are sent to the Scorer.
+        Your answers are the submission. Only your answers, the rubric below, and lesson progress
+        are sent to the Scorer.
       </p>
-      {!hasSubmission && <p className="mu sm">Write your practice notes first.</p>}
+      {!hasSubmission && <p className="mu sm">Write your answers to the practice tasks first.</p>}
 
       {state.status === 'error' && (
         <p className="scorer-error" role="alert" aria-live="polite">

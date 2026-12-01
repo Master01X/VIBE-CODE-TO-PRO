@@ -426,19 +426,73 @@
   gap: 8px 12px;
 }
 
+/* "How this is scored" opens a small popover above the link; the bar never changes height. */
 .lesson-player .lesson-score-rubric {
-  flex: 0 1 auto;
+  position: relative;
+  flex: none;
   color: var(--mu);
   font-size: 12px;
 }
 
 .lesson-player .lesson-score-rubric summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
   cursor: pointer;
+  list-style: none;
 }
 
-.lesson-player .lesson-score-rubric ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
+.lesson-player .lesson-score-rubric summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-player .lesson-score-rubric summary::before {
+  content: 'i';
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lesson-player .lesson-score-rubric summary:hover,
+.lesson-player .lesson-score-rubric[open] summary {
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-player .lesson-score-rubric summary:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.lesson-player .lesson-score-rubric-pop {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(380px, 70vw);
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: var(--tx);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lesson-player .lesson-score-rubric-pop li + li {
+  margin-top: 6px;
 }
 
 .lesson-player .lesson-score-submit {
@@ -837,19 +891,122 @@
   padding: 16px 28px;
 }
 
+/* Answers collapsed: the tasks fill the card and the answers are a one-line bar.
+   Answers open: the editor takes the room and the tasks keep a scrollable strip. */
+.lesson-player .lesson-practice-content .lesson-instructions-card {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+
+.lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
+  flex: none;
+  max-height: 34%;
+}
+
+.lesson-player .lesson-practice-content .lesson-answers {
+  flex: none;
+  min-height: 0;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-practice-content .lesson-answers.open {
+  flex: 1 1 0;
+  min-height: 220px;
+  padding: 14px 28px 16px;
+}
+
+.lesson-player .lesson-answers .lesson-editor-header {
+  display: flex;
+  align-items: center;
+}
+
+.lesson-player .lesson-practice-instructions .doc table {
+  display: table;
+  width: 100%;
+}
+
+.lesson-player .lesson-practice-instructions .doc {
+  max-width: none;
+}
+
 .lesson-player .lesson-practice-content .lesson-score-panel {
   padding: 12px 28px 14px;
   background: var(--p1);
 }
 
+/* Notes: lesson reference (key terms, template) on the left, the learner's editor filling
+   the right. Each pane scrolls on its own so the editor is never squeezed or cut off. */
+.lesson-player .lesson-notes-content.has-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.lesson-player .lesson-notes-reference {
+  min-height: 0;
+  padding: 20px 28px;
+  overflow: auto;
+  border-right: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-notes-reference .lesson-source-section + .lesson-source-section {
+  margin-top: 20px;
+}
+
+.lesson-player .lesson-notes-reference .lesson-source-section h2 {
+  margin: 0 0 10px;
+}
+
+.lesson-player .lesson-notes-reference .doc {
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.lesson-player .lesson-notes-reference .doc table {
+  display: table;
+  width: 100%;
+}
+
+.lesson-player .lesson-notes-reference .doc pre {
+  margin: 0;
+}
+
+.lesson-player .lesson-notes-reference .doc > hr,
+.lesson-player .lesson-notes-reference .doc > :last-child {
+  margin-bottom: 0;
+}
+
+.lesson-player .lesson-notes-reference .doc > hr:last-child {
+  display: none;
+}
+
 .lesson-player .lesson-notes-content .lesson-editor-card {
   flex: 1 1 0;
-  padding-top: 20px;
-  padding-bottom: 20px;
+  min-height: 0;
+  height: 100%;
+  padding: 20px 28px;
 }
 
 .lesson-player .lesson-notes-textarea {
   min-height: 0;
+}
+
+.lesson-player .lesson-textarea {
+  font-weight: 400;
+}
+
+@media (max-width: 1100px) {
+  .lesson-player .lesson-notes-content.has-reference {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 45%) minmax(0, 1fr);
+  }
+
+  .lesson-player .lesson-notes-reference {
+    border-right: 0;
+    border-bottom: 1px solid var(--ln);
+  }
 }
 
 .lesson-player .lesson-quiz-content {

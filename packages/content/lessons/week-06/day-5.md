@@ -189,7 +189,8 @@ During Step 4, the learner realizes the verification notes do not actually check
 - Recovery action taken:
 
 ## Next actions
--```
+-
+```
 
 ---
 
@@ -337,7 +338,8 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 - Next actions:
 
 ## Week 7 preview (to prepare)
--```
+-
+```
 
 ---
 

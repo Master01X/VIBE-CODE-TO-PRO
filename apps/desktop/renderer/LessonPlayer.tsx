@@ -176,6 +176,7 @@ const PracticeTabContent = ({
   onScoreRecorded: () => void;
 }) => {
   const sections = sectionContent(lesson, 'practice');
+  const [answersOpen, setAnswersOpen] = useState(false);
   const practiceNotes = state.practiceDraft ?? '';
   const wordCount = practiceNotes.trim() ? practiceNotes.trim().split(/\s+/).length : 0;
   const saveLabel =
@@ -200,22 +201,43 @@ const PracticeTabContent = ({
       ) : (
         <p role="status">This lesson does not include a practice section.</p>
       )}
-      <label className="lesson-field lesson-editor-card">
-        <span className="lesson-editor-header">
-          <span>Your practice notes</span>
+      {/* Collapsed by default so the tasks get the full height; opening it gives the editor
+          the room and the tasks stay scrollable above it. */}
+      <section
+        className={`lesson-field lesson-editor-card lesson-answers${answersOpen ? ' open' : ''}`}
+        aria-label="Your answers"
+      >
+        <div className="lesson-editor-header">
+          <span>Your answers</span>
           <span className="lesson-editor-meta">
-            <span className="mu">{wordCount} words</span>
+            <span className="mu">
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
             <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
+            <button
+              type="button"
+              className={`bt sm${answersOpen ? ' lesson-ghost-button' : ' pr'}`}
+              aria-expanded={answersOpen}
+              aria-controls="lesson-practice-answers"
+              onClick={() => setAnswersOpen((open) => !open)}
+            >
+              {answersOpen ? 'Hide answers' : wordCount > 0 ? 'Edit answers' : 'Write answers'}
+            </button>
           </span>
-        </span>
-        <textarea
-          className="in lesson-textarea lesson-practice-textarea"
-          aria-label="Your practice notes"
-          rows={3}
-          value={practiceNotes}
-          onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
-        />
-      </label>
+        </div>
+        {answersOpen && (
+          <textarea
+            id="lesson-practice-answers"
+            className="in lesson-textarea lesson-practice-textarea"
+            aria-label="Your answers"
+            placeholder="Work through the practice tasks above and write your answers here. This is what gets scored."
+            rows={3}
+            autoFocus
+            value={practiceNotes}
+            onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
+          />
+        )}
+      </section>
       <LessonScoringPanel
         lesson={lesson}
         submission={practiceNotes}
@@ -361,18 +383,26 @@ const NotesTabContent = ({
           ? 'Saved on this PC'
           : 'On this PC';
   return (
-    <div className="lesson-tab-content lesson-notes-content">
-      {sections.map((section) => (
-        <section key={section.id} className="lesson-source-section">
-          <h2>{section.title}</h2>
-          <MarkdownContent source={section.markdown} />
-        </section>
-      ))}
+    <div
+      className={`lesson-tab-content lesson-notes-content${sections.length > 0 ? ' has-reference' : ''}`}
+    >
+      {sections.length > 0 && (
+        <div className="lesson-notes-reference">
+          {sections.map((section) => (
+            <section key={section.id} className="lesson-source-section">
+              <h2>{section.title}</h2>
+              <MarkdownContent source={section.markdown} />
+            </section>
+          ))}
+        </div>
+      )}
       <section className="lesson-field lesson-editor-card" aria-label="Your notes">
         <span className="lesson-editor-header">
           <label htmlFor="lesson-notes-editor">Your notes</label>
           <span className="lesson-editor-meta">
-            <span className="mu">{wordCount} words</span>
+            <span className="mu">
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
             <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
             {template && !notes.trim() && (
               <button

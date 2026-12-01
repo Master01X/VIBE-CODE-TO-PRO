@@ -4,6 +4,7 @@ import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { buildLessonProgress, isOptionalLesson, lessonFlow } from './lesson-progress.js';
 import { useUiMemory } from './ui-memory.js';
+import { OrientationCard } from './OrientationCard.js';
 import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
@@ -27,13 +28,6 @@ export const curriculumPhases: {
   { id: 8, title: 'Tangles', weeks: [10] },
   { id: 9, title: 'Hosting and shipping', weeks: [11] },
   { id: 10, title: 'Pro and capstone', weeks: [12] },
-];
-
-const orientationItems = [
-  'Install tools',
-  'Accounts and workspace',
-  'Pick learning project',
-  'Baseline challenge',
 ];
 
 const phaseTools: Record<CurriculumPhaseId, string[]> = {
@@ -94,11 +88,13 @@ export const CurriculumScreen = ({
   workspace,
   selectedPhase,
   onOpenWorkspace,
+  onOpenSettings,
   previewHtmlCssCourse = false,
 }: {
   workspace: LessonWorkspaceModel;
   selectedPhase: CurriculumPhaseId | null;
   onOpenWorkspace: () => void;
+  onOpenSettings: () => void;
   previewHtmlCssCourse?: boolean;
 }) => {
   const memory = useUiMemory();
@@ -194,19 +190,7 @@ export const CurriculumScreen = ({
           <p className="mu">No local lessons are available yet.</p>
         )}
         <div className="curriculum-phase-list">
-          <section className="pn curriculum-phase" id="phase-0">
-            <div className="ph">
-              <span>0 · Orientation</span>
-            </div>
-            <div className="pb curriculum-static-items">
-              {orientationItems.map((item) => (
-                <div className="t" key={item}>
-                  <span className="dot" aria-hidden="true" />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </section>
+          <OrientationCard onOpenSettings={onOpenSettings} />
           {workspace.catalogStatus === 'ready' &&
             phases.map((phase) => {
               const isCurrent = phase.lessons.some(

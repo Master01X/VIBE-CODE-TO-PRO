@@ -32,7 +32,13 @@ interface MarkdownDocument {
 
 const sectionKind = (title: string): LessonSectionKind => {
   if (/\bquiz\b/i.test(title)) return 'quiz';
-  if (/\bpractice\b|\bexercise\b|\bmanifesto\b/i.test(title)) return 'practice';
+  // "Experiments (≈45 min)" is Week 1 Day 3's practice block; anchored so headings that only
+  // mention experiments (e.g. "Branches: a safe place for risky experiments") stay lesson text.
+  if (/\bpractice\b|\bexercise\b|\bmanifesto\b|^\s*(?:\d+\.\s*)?experiments?\b/i.test(title))
+    return 'practice';
+  // "Key terms (add to your notes)" is lesson content: it closes the Lesson steps instead of
+  // sitting in the Notes tab.
+  if (/\bkey terms?\b/i.test(title)) return 'lesson';
   if (/\bnotes?\b|\breflection\b/i.test(title)) return 'notes';
   return 'lesson';
 };

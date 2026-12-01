@@ -911,6 +911,7 @@ const AppFrame = ({
               workspace={lessonWorkspace}
               selectedPhase={curriculumPhase}
               onOpenWorkspace={() => selectNavigation('workspace')}
+              onOpenSettings={() => selectNavigation('settings')}
             />
           )}
         </main>
