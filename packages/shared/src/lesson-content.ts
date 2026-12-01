@@ -208,11 +208,13 @@ export const MarkdownLessonCatalogSchema = z
       });
     }
 
-    const positions = lessons.map((lesson) => `${lesson.week}:${lesson.day}`);
+    const positions = lessons.map(
+      (lesson) => `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
+    );
     if (new Set(positions).size !== positions.length) {
       context.addIssue({
         code: 'custom',
-        message: 'Week/day positions must be unique in the catalog.',
+        message: 'Required and optional lesson positions must be unique in the catalog.',
         path: [],
       });
     }

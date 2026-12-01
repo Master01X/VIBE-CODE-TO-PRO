@@ -273,7 +273,7 @@ const parseLessonCoordinates = (
   source: string,
   markdown: string,
 ): { id: string; week: number; day: number; title: string } => {
-  const file = source.replace(/\\/g, '/').match(/^week-(\d+)\/day-(\d+)\.md$/i);
+  const file = source.replace(/\\/g, '/').match(/^week-(\d+)\/day-(\d+)(-optional)?\.md$/i);
   if (!file) {
     throw new LessonContentError(source, 'expected a path shaped like week-NN/day-N.md.');
   }
@@ -293,7 +293,7 @@ const parseLessonCoordinates = (
   }
 
   return {
-    id: `week-${week}-day-${day}`,
+    id: `week-${week}-day-${day}${file[3] ? '-optional' : ''}`,
     week,
     day,
     title: heading[3]!.trim(),
@@ -374,10 +374,10 @@ export const loadLessonCatalog = async (lessonRoot: string): Promise<MarkdownLes
 
     for (const entry of dayEntries) {
       if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.md')) continue;
-      if (!/^day-\d+\.md$/i.test(entry.name)) {
+      if (!/^day-\d+(?:-optional)?\.md$/i.test(entry.name)) {
         throw new LessonContentError(
           `${weekDirectory.name}/${entry.name}`,
-          'expected a Markdown filename shaped like day-N.md.',
+          'expected a Markdown filename shaped like day-N.md or day-N-optional.md.',
         );
       }
       const relativePath = `${weekDirectory.name}/${entry.name}`;

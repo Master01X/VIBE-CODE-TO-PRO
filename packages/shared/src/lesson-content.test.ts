@@ -125,6 +125,27 @@ describe('M1 lesson and learning-record contracts', () => {
     ).toBe(false);
   });
 
+  it('allows one optional lesson beside its required week/day position', () => {
+    const required = {
+      id: 'week-1-day-1',
+      week: 1,
+      day: 1,
+      title: 'Required lesson',
+      estimatedMinutes: 90,
+      learningObjectives: [],
+    };
+    const optional = { ...required, id: 'week-1-day-1-optional', title: 'Optional lesson' };
+
+    expect(MarkdownLessonCatalogSchema.safeParse([required, optional]).success).toBe(true);
+    expect(
+      MarkdownLessonCatalogSchema.safeParse([
+        required,
+        optional,
+        { ...optional, id: 'week-1-day-1-other-optional' },
+      ]).success,
+    ).toBe(false);
+  });
+
   it('accepts a complete lesson and keeps the tab set aligned with its content', () => {
     expect(LessonContentSchema.parse(lesson)).toEqual(lesson);
     expect(

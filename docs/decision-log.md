@@ -2,6 +2,14 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-10 optional lesson placement mechanism
+
+- Task: T-10
+- Decision: Place each optional lesson in the approved week using `day-N-optional.md`, where N is the preceding required lesson day; keep the existing numeric week/day coordinates and give the optional lesson a `-optional` ID suffix. The loader will recognize the suffix, and curriculum ordering will put it directly after its required lesson. `buildLessonProgress` will unlock it from that required lesson while excluding it as a prerequisite for every later required lesson.
+- Why: `buildLessonProgress` currently gates each catalog entry on the immediately preceding entry, so inserting lessons would otherwise relock originals; week 12 topics must sit after day 2 and day 5 rather than after the whole week. The loader currently accepts only `day-N.md`, and `CurriculumScreen` already groups weeks 1–12, so no phase change is needed.
+- Decided by: agent (technical, within rules)
+- Alternatives considered: append after all week days (does not honor W12 placements); add an optional property to the saved lesson/catalog schema (unnecessary schema change).
+
 ## 2026-12-01: T-09 topic and bridge approval
 
 - Task: T-09

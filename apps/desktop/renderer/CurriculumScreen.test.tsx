@@ -23,6 +23,14 @@ const catalog: MarkdownLessonCatalogEntry[] = [
     learningObjectives: [],
   },
   {
+    id: 'week-1-day-2-optional',
+    week: 1,
+    day: 2,
+    title: 'Optional practice',
+    estimatedMinutes: 30,
+    learningObjectives: [],
+  },
+  {
     id: 'week-2-day-3',
     week: 2,
     day: 3,
@@ -182,6 +190,7 @@ describe('Curriculum screen lesson access', () => {
 
     expect(lessonButton(markup, 'Day 1 · First day')).not.toContain('disabled=""');
     expect(lessonButton(markup, 'Day 2 · Second day')).toContain('disabled=""');
+    expect(lessonButton(markup, 'Day 2 · Optional · Optional practice')).toContain('disabled=""');
   });
 
   it('unlocks the current day when its prerequisite passes, even before the current day passes', () => {
