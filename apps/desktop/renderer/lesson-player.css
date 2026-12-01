@@ -125,9 +125,117 @@
   min-width: 0;
 }
 
-.lesson-player .lesson-step-card {
-  width: min(100%, 760px);
+/* Lesson tab: a step list on the left uses the space beside the reading card, and the
+   card fills the rest of the column so nothing floats in empty margins. */
+.lesson-player .lesson-step-layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  width: min(100%, 1280px);
   margin: 0 auto;
+}
+
+.lesson-player .lesson-stepper {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+}
+
+.lesson-player .lesson-stepper-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lesson-player .lesson-stepper-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--p2);
+}
+
+.lesson-player .lesson-stepper-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ac);
+}
+
+.lesson-player .lesson-stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-player .lesson-stepper-item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lesson-player .lesson-stepper-item:hover {
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-player .lesson-stepper-item:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+
+.lesson-player .lesson-stepper-item.current {
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.lesson-player .lesson-stepper-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--ln);
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.lesson-player .lesson-stepper-item.done .lesson-stepper-mark {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--oa);
+}
+
+.lesson-player .lesson-stepper-item.current .lesson-stepper-mark {
+  border: 2px solid var(--ac);
+  background: transparent;
+  color: var(--ac);
+}
+
+.lesson-player .lesson-step-card {
+  min-width: 0;
   border: 1px solid var(--ln);
   border-radius: 10px;
   background: var(--p1);
@@ -135,68 +243,21 @@
 
 .lesson-player .lesson-step-card-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 24px 0;
 }
 
-.lesson-player .lesson-step-card-heading {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-
-.lesson-player .lesson-step-card-heading .mu {
-  font-size: 12px;
-}
-
-.lesson-player .lesson-step-card-heading h2 {
-  min-width: 0;
+.lesson-player .lesson-step-card-header h2 {
   margin: 0;
   color: var(--tx);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-}
-
-.lesson-player .lesson-step-card-header > .tag {
-  flex: none;
-}
-
-.lesson-player .lesson-step-progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  margin: 12px 20px 0;
-}
-
-.lesson-player .lesson-step-dot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border: 1px solid var(--ln);
-  border-radius: 50%;
-  background: transparent;
-}
-
-.lesson-player .lesson-step-dot.complete {
-  border-color: var(--ac);
-  background: var(--ac);
-}
-
-.lesson-player .lesson-step-dot.current {
-  border: 2px solid var(--ac);
-  background: transparent;
+  line-height: 1.3;
 }
 
 .lesson-player .lesson-step-body {
-  width: min(100%, 760px);
-  margin: 0 auto;
-  padding: 16px 20px;
+  padding: 14px 24px 18px;
 }
 
 /* Lesson sources end each section with a '---' rule; inside a card it only adds a stray
@@ -211,9 +272,17 @@
   margin-bottom: 0;
 }
 
+/* Lesson tables span the card. The shared .doc rule makes tables display:block for
+   horizontal scrolling, which shrinks them to their content; cells wrap here instead. */
+.lesson-player .lesson-step-body .doc table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
 .lesson-player .lesson-step-body .doc {
   width: 100%;
-  max-width: 720px;
+  max-width: 920px;
   padding: 0;
   overflow: visible;
   font-size: 14px;
@@ -794,4 +863,22 @@
   scroll-behavior: auto;
   transition: none;
   animation: none;
+}
+
+@media (max-width: 1100px) {
+  .lesson-player .lesson-step-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lesson-player .lesson-stepper {
+    position: static;
+  }
+
+  .lesson-player .lesson-stepper-list {
+    flex-flow: row wrap;
+  }
+
+  .lesson-player .lesson-stepper-item {
+    width: auto;
+  }
 }

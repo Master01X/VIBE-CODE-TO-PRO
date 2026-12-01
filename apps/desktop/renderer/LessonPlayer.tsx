@@ -90,74 +90,91 @@ const LessonTabContent = ({
   const next = steps[index + 1];
   const completedCount = steps.filter((step) => state.completedSectionIds.includes(step.id)).length;
 
+  const stepTitle = (title: string): string => title.replace(/^\d+\.\s*/, '');
+
+  if (steps.length === 0 || !current) {
+    return (
+      <div className="lesson-step">
+        <p role="status">This lesson has no step content.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="lesson-step">
-      {steps.length > 0 &&
-        (current ? (
-          <section className="lesson-step-card" aria-labelledby="lesson-step-heading">
-            <header className="lesson-step-card-header">
-              <div className="lesson-step-card-heading">
-                <span className="mu sm">
-                  Step {index + 1} of {steps.length}
-                </span>
-                <h2 id="lesson-step-heading">{current.title}</h2>
-              </div>
-              <span className="tag">
-                {completedCount} of {steps.length} complete
-              </span>
-            </header>
-            <div
-              className="lesson-step-progress"
-              role="progressbar"
-              aria-label="Lesson progress"
-              aria-valuemin={0}
-              aria-valuemax={steps.length}
-              aria-valuenow={completedCount}
-              aria-valuetext={`${completedCount} of ${steps.length} steps complete`}
-            >
-              {steps.map((step, stepIndex) => (
-                <span
-                  key={step.id}
-                  className={`lesson-step-dot${
-                    stepIndex === index
-                      ? ' current'
-                      : state.completedSectionIds.includes(step.id)
-                        ? ' complete'
-                        : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              ))}
-            </div>
-            <div className="lesson-step-body">
-              {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}
-              <MarkdownContent source={current.markdown} />
-            </div>
-            <footer className="lesson-step-controls">
-              <button
-                type="button"
-                className="bt lesson-back-button"
-                disabled={index === 0}
-                onClick={() => onChange(moveLessonStep(state, steps, -1))}
-              >
-                Back
-              </button>
-              <span className="lesson-step-next" aria-live="polite">
-                {next ? `Next: ${next.title}` : 'Last step'}
-              </span>
-              <button
-                type="button"
-                className="bt pr"
-                onClick={() => onChange(moveLessonStep(state, steps, 1))}
-              >
-                {next ? 'Next step' : 'Finish lesson'}
-              </button>
-            </footer>
-          </section>
-        ) : (
-          <p role="status">This lesson has no step content.</p>
-        ))}
-      {steps.length === 0 && <p role="status">This lesson has no step content.</p>}
+    <div className="lesson-step lesson-step-layout">
+      <nav className="lesson-stepper" aria-label="Lesson steps">
+        <div className="lesson-stepper-head">
+          <span className="lbl">Steps</span>
+          <span className="mu sm">
+            {completedCount} of {steps.length} complete
+          </span>
+        </div>
+        <div
+          className="lesson-stepper-bar"
+          role="progressbar"
+          aria-label="Lesson progress"
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={completedCount}
+          aria-valuetext={`${completedCount} of ${steps.length} steps complete`}
+        >
+          <i style={{ width: `${Math.round((completedCount / steps.length) * 100)}%` }} />
+        </div>
+        <ol className="lesson-stepper-list">
+          {steps.map((step, stepIndex) => {
+            const done = state.completedSectionIds.includes(step.id);
+            const isCurrent = stepIndex === index;
+            return (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  className={`lesson-stepper-item${isCurrent ? ' current' : ''}${done ? ' done' : ''}`}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  onClick={() => onChange({ ...state, activeSectionId: step.id })}
+                >
+                  <span className="lesson-stepper-mark" aria-hidden="true">
+                    {done && !isCurrent ? '✓' : stepIndex + 1}
+                  </span>
+                  <span className="lesson-stepper-title">{stepTitle(step.title)}</span>
+                  {done && <span className="sr-only"> (complete)</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <section className="lesson-step-card" aria-labelledby="lesson-step-heading">
+        <header className="lesson-step-card-header">
+          <span className="lbl">
+            Step {index + 1} of {steps.length}
+          </span>
+          <h2 id="lesson-step-heading">{stepTitle(current.title)}</h2>
+        </header>
+        <div className="lesson-step-body">
+          {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}
+          <MarkdownContent source={current.markdown} />
+        </div>
+        <footer className="lesson-step-controls">
+          <button
+            type="button"
+            className="bt lesson-back-button"
+            disabled={index === 0}
+            onClick={() => onChange(moveLessonStep(state, steps, -1))}
+          >
+            Back
+          </button>
+          <span className="lesson-step-next" aria-live="polite">
+            {next ? `Next: ${stepTitle(next.title)}` : 'Last step'}
+          </span>
+          <button
+            type="button"
+            className="bt pr"
+            onClick={() => onChange(moveLessonStep(state, steps, 1))}
+          >
+            {next ? 'Next step' : 'Finish lesson'}
+          </button>
+        </footer>
+      </section>
     </div>
   );
 };
