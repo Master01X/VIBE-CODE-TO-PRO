@@ -20,29 +20,129 @@ const lessonDirectory = join(
   'content',
   'lessons',
 );
-const baselineDaysByWeek = [7, 7, 7, 7, 7, 5, 5, 7, 7, 7, 7, 7] as const;
-const originalLessons = baselineDaysByWeek.flatMap((days, weekIndex) =>
-  Array.from({ length: days }, (_, dayIndex) => ({
-    id: `week-${weekIndex + 1}-day-${dayIndex + 1}`,
-    week: weekIndex + 1,
-    day: dayIndex + 1,
-  })),
+const malformedLessonDirectory = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures',
+  'malformed-lessons',
 );
+const main1630b69OriginalLessons = [
+  { id: 'week-1-day-1', week: 1, day: 1 },
+  { id: 'week-1-day-2', week: 1, day: 2 },
+  { id: 'week-1-day-3', week: 1, day: 3 },
+  { id: 'week-1-day-4', week: 1, day: 4 },
+  { id: 'week-1-day-5', week: 1, day: 5 },
+  { id: 'week-1-day-6', week: 1, day: 6 },
+  { id: 'week-1-day-7', week: 1, day: 7 },
+  { id: 'week-2-day-1', week: 2, day: 1 },
+  { id: 'week-2-day-2', week: 2, day: 2 },
+  { id: 'week-2-day-3', week: 2, day: 3 },
+  { id: 'week-2-day-4', week: 2, day: 4 },
+  { id: 'week-2-day-5', week: 2, day: 5 },
+  { id: 'week-2-day-6', week: 2, day: 6 },
+  { id: 'week-2-day-7', week: 2, day: 7 },
+  { id: 'week-3-day-1', week: 3, day: 1 },
+  { id: 'week-3-day-2', week: 3, day: 2 },
+  { id: 'week-3-day-3', week: 3, day: 3 },
+  { id: 'week-3-day-4', week: 3, day: 4 },
+  { id: 'week-3-day-5', week: 3, day: 5 },
+  { id: 'week-3-day-6', week: 3, day: 6 },
+  { id: 'week-3-day-7', week: 3, day: 7 },
+  { id: 'week-4-day-1', week: 4, day: 1 },
+  { id: 'week-4-day-2', week: 4, day: 2 },
+  { id: 'week-4-day-3', week: 4, day: 3 },
+  { id: 'week-4-day-4', week: 4, day: 4 },
+  { id: 'week-4-day-5', week: 4, day: 5 },
+  { id: 'week-4-day-6', week: 4, day: 6 },
+  { id: 'week-4-day-7', week: 4, day: 7 },
+  { id: 'week-5-day-1', week: 5, day: 1 },
+  { id: 'week-5-day-2', week: 5, day: 2 },
+  { id: 'week-5-day-3', week: 5, day: 3 },
+  { id: 'week-5-day-4', week: 5, day: 4 },
+  { id: 'week-5-day-5', week: 5, day: 5 },
+  { id: 'week-5-day-6', week: 5, day: 6 },
+  { id: 'week-5-day-7', week: 5, day: 7 },
+  { id: 'week-6-day-1', week: 6, day: 1 },
+  { id: 'week-6-day-2', week: 6, day: 2 },
+  { id: 'week-6-day-3', week: 6, day: 3 },
+  { id: 'week-6-day-4', week: 6, day: 4 },
+  { id: 'week-6-day-5', week: 6, day: 5 },
+  { id: 'week-7-day-1', week: 7, day: 1 },
+  { id: 'week-7-day-2', week: 7, day: 2 },
+  { id: 'week-7-day-3', week: 7, day: 3 },
+  { id: 'week-7-day-4', week: 7, day: 4 },
+  { id: 'week-7-day-5', week: 7, day: 5 },
+  { id: 'week-8-day-1', week: 8, day: 1 },
+  { id: 'week-8-day-2', week: 8, day: 2 },
+  { id: 'week-8-day-3', week: 8, day: 3 },
+  { id: 'week-8-day-4', week: 8, day: 4 },
+  { id: 'week-8-day-5', week: 8, day: 5 },
+  { id: 'week-8-day-6', week: 8, day: 6 },
+  { id: 'week-8-day-7', week: 8, day: 7 },
+  { id: 'week-9-day-1', week: 9, day: 1 },
+  { id: 'week-9-day-2', week: 9, day: 2 },
+  { id: 'week-9-day-3', week: 9, day: 3 },
+  { id: 'week-9-day-4', week: 9, day: 4 },
+  { id: 'week-9-day-5', week: 9, day: 5 },
+  { id: 'week-9-day-6', week: 9, day: 6 },
+  { id: 'week-9-day-7', week: 9, day: 7 },
+  { id: 'week-10-day-1', week: 10, day: 1 },
+  { id: 'week-10-day-2', week: 10, day: 2 },
+  { id: 'week-10-day-3', week: 10, day: 3 },
+  { id: 'week-10-day-4', week: 10, day: 4 },
+  { id: 'week-10-day-5', week: 10, day: 5 },
+  { id: 'week-10-day-6', week: 10, day: 6 },
+  { id: 'week-10-day-7', week: 10, day: 7 },
+  { id: 'week-11-day-1', week: 11, day: 1 },
+  { id: 'week-11-day-2', week: 11, day: 2 },
+  { id: 'week-11-day-3', week: 11, day: 3 },
+  { id: 'week-11-day-4', week: 11, day: 4 },
+  { id: 'week-11-day-5', week: 11, day: 5 },
+  { id: 'week-11-day-6', week: 11, day: 6 },
+  { id: 'week-11-day-7', week: 11, day: 7 },
+  { id: 'week-12-day-1', week: 12, day: 1 },
+  { id: 'week-12-day-2', week: 12, day: 2 },
+  { id: 'week-12-day-3', week: 12, day: 3 },
+  { id: 'week-12-day-4', week: 12, day: 4 },
+  { id: 'week-12-day-5', week: 12, day: 5 },
+  { id: 'week-12-day-6', week: 12, day: 6 },
+  { id: 'week-12-day-7', week: 12, day: 7 },
+];
 const expectedNewLessons = [
-  { id: 'week-11-day-7-optional', relatedTools: [] },
-  { id: 'week-6-day-5-optional', relatedTools: ['Test Writer'] },
+  { topicId: 'TOPIC-1', id: 'week-11-day-7-optional', week: 11, day: 7, relatedTools: [] },
   {
+    topicId: 'TOPIC-2',
+    id: 'week-6-day-5-optional',
+    week: 6,
+    day: 5,
+    relatedTools: ['Test Writer'],
+  },
+  {
+    topicId: 'TOPIC-3',
     id: 'week-10-day-7-optional',
+    week: 10,
+    day: 7,
     relatedTools: ['Diff Reviewer', 'Project Structure Explorer'],
   },
-  { id: 'week-9-day-7-optional', relatedTools: [] },
-  { id: 'week-7-day-5-optional', relatedTools: [] },
-  { id: 'week-11-day-8-optional', relatedTools: ['Build Graveyard'] },
-  { id: 'week-12-day-2-optional', relatedTools: [] },
-  { id: 'week-12-day-5-optional', relatedTools: ['Handoff Notes Generator'] },
+  { topicId: 'TOPIC-4', id: 'week-9-day-7-optional', week: 9, day: 7, relatedTools: [] },
+  { topicId: 'TOPIC-5', id: 'week-7-day-5-optional', week: 7, day: 5, relatedTools: [] },
+  {
+    topicId: 'TOPIC-6',
+    id: 'week-11-day-8-optional',
+    week: 11,
+    day: 8,
+    relatedTools: ['Build Graveyard'],
+  },
+  { topicId: 'TOPIC-7', id: 'week-12-day-2-optional', week: 12, day: 2, relatedTools: [] },
+  {
+    topicId: 'TOPIC-8',
+    id: 'week-12-day-5-optional',
+    week: 12,
+    day: 5,
+    relatedTools: ['Handoff Notes Generator'],
+  },
 ] as const;
 
-const expectedToolUnlocks = [
+const main1630b69ToolUnlocks = [
   ['checkpoints', { week: 6, day: 3 }],
   ['notepad', { week: 5, day: 3 }],
   ['graveyard', { week: 10, day: 6 }],
@@ -53,7 +153,7 @@ const expectedToolUnlocks = [
   ['progress', null],
   ['field-tips', null],
 ];
-const expectedSpecPackUnlocks = [
+const main1630b69SpecPackUnlocks = [
   ['mindset', { week: 1, day: 7 }],
   ['literacy', { week: 3, day: 7 }],
   ['developer-tools', { week: 3, day: 7 }],
@@ -65,6 +165,7 @@ const expectedSpecPackUnlocks = [
   ['workflow', { week: 6, day: 5 }],
   ['full-stack', { week: 8, day: 7 }],
 ];
+const main1630b69HtmlCssUnlock = { week: 2, day: 3 };
 const approvedBridges = [
   { id: 'BRIDGE-1', lessonId: 'week-5-day-3', tool: 'Prompt Notepad' },
   { id: 'BRIDGE-2', lessonId: 'week-1-day-7', tool: 'Assumption Hunter' },
@@ -121,15 +222,23 @@ describe('real lesson catalog', () => {
     );
 
     expect(catalog).toHaveLength(88);
-    expect(actualOriginals).toEqual(originalLessons);
+    expect(main1630b69OriginalLessons).toHaveLength(80);
+    expect(actualOriginals).toEqual(main1630b69OriginalLessons);
     expect(new Set(catalog.map((lesson) => lesson.id)).size).toBe(catalog.length);
     expect(new Set(positionKeys).size).toBe(catalog.length);
+  });
+
+  it('rejects a malformed lesson instead of silently skipping it', async () => {
+    await expect(loadLessonCatalog(malformedLessonDirectory)).rejects.toThrow(
+      'missing \"**Study time:**\" metadata.',
+    );
   });
 
   it('validates every new lesson structure, rubric, tool reference, and generated sample score', async () => {
     const catalog = await loadLessonCatalog(lessonDirectory);
     const byId = new Map(catalog.map((lesson) => [lesson.id, lesson]));
 
+    expect(expectedNewLessons).toHaveLength(8);
     for (const expected of expectedNewLessons) {
       const lesson = byId.get(expected.id);
       expect(lesson, expected.id).toBeDefined();
@@ -143,6 +252,7 @@ describe('real lesson catalog', () => {
         .join('\n');
       const score = fakeScore(sample, rubric);
 
+      expect(lesson).toMatchObject({ week: expected.week, day: expected.day });
       expect(lesson.estimatedMinutes).toBeGreaterThanOrEqual(60);
       expect(lesson.estimatedMinutes).toBeLessThanOrEqual(90);
       expect(sectionTitles.some((title) => /^what you'll learn today$/i.test(title))).toBe(true);
@@ -158,6 +268,7 @@ describe('real lesson catalog', () => {
       expect(score.dimensions.map((dimension) => dimension.id)).toEqual(
         rubric.dimensions.map((dimension) => dimension.id),
       );
+      expect(score.rubricId).toBe(rubric.id);
       expect(score.dimensions.every((dimension) => dimension.score >= 70)).toBe(true);
       for (const tool of expected.relatedTools) expect(markdown).toContain(tool);
     }
@@ -191,9 +302,9 @@ describe('real lesson catalog', () => {
   });
 
   it('keeps the original tool and Spec Pack unlock references unchanged', () => {
-    expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(expectedToolUnlocks);
-    expect(Object.entries(SPEC_PACK_PHASE_UNLOCKS)).toEqual(expectedSpecPackUnlocks);
-    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual({ week: 2, day: 3 });
+    expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(main1630b69ToolUnlocks);
+    expect(Object.entries(SPEC_PACK_PHASE_UNLOCKS)).toEqual(main1630b69SpecPackUnlocks);
+    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual(main1630b69HtmlCssUnlock);
   });
 
   it('resolves every original unlock coordinate to its required lesson', async () => {
@@ -235,8 +346,13 @@ describe('real lesson catalog', () => {
 
   it('keeps every original locked and passed state for progress through W8D3', async () => {
     const catalog = await loadLessonCatalog(lessonDirectory);
-    const originals = catalog.filter((lesson) => !lesson.id.endsWith('-optional'));
-    const passedSummaries = originals
+    const byId = new Map(catalog.map((lesson) => [lesson.id, lesson]));
+    const oldCatalog = main1630b69OriginalLessons.map((reference) => {
+      const current = byId.get(reference.id);
+      if (!current) throw new Error(`Missing original lesson ${reference.id}.`);
+      return { ...current, ...reference };
+    });
+    const passedSummaries = oldCatalog
       .filter((lesson) => lesson.week < 8 || (lesson.week === 8 && lesson.day <= 3))
       .map((lesson) => ({
         lessonId: lesson.id,
@@ -245,7 +361,7 @@ describe('real lesson catalog', () => {
         attempts: 1,
         lastSubmittedAt: '2026-12-01T00:00:00.000Z',
       }));
-    const oldProgress = buildLessonProgress(originals, lessonProgressMap(passedSummaries), true);
+    const oldProgress = buildLessonProgress(oldCatalog, lessonProgressMap(passedSummaries), true);
     const newProgress = buildLessonProgress(catalog, lessonProgressMap(passedSummaries), true);
     const expectedStates = new Map(
       oldProgress.map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]),
@@ -256,5 +372,34 @@ describe('real lesson catalog', () => {
         .filter((entry) => expectedStates.has(entry.lessonId))
         .map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]),
     ).toEqual([...expectedStates.entries()]);
+  });
+
+  it('keeps every required lesson available when all optional lessons are unpassed', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const byId = new Map(catalog.map((lesson) => [lesson.id, lesson]));
+    const oldCatalog = main1630b69OriginalLessons.map((reference) => {
+      const current = byId.get(reference.id);
+      if (!current) throw new Error(`Missing original lesson ${reference.id}.`);
+      return { ...current, ...reference };
+    });
+    const summaries = oldCatalog.map((lesson) => ({
+      lessonId: lesson.id,
+      bestScore: 90,
+      passed: true,
+      attempts: 1,
+      lastSubmittedAt: '2026-12-01T00:00:00.000Z',
+    }));
+    const originalStates = buildLessonProgress(oldCatalog, lessonProgressMap(summaries), true).map(
+      ({ lessonId, locked, passed }) => [lessonId, { locked, passed }],
+    );
+    const newStates = buildLessonProgress(catalog, lessonProgressMap(summaries), true);
+    const actualOriginalStates = newStates
+      .filter((entry) => !entry.lessonId.endsWith('-optional'))
+      .map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]);
+    const optionalStates = newStates.filter((entry) => entry.lessonId.endsWith('-optional'));
+
+    expect(actualOriginalStates).toEqual(originalStates);
+    expect(optionalStates).toHaveLength(8);
+    expect(optionalStates.every((entry) => !entry.passed && !entry.locked)).toBe(true);
   });
 });
