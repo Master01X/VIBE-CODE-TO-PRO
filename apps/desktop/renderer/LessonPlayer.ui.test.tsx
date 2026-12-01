@@ -111,11 +111,14 @@ describe('LessonPlayer editor interactions', () => {
     const { container } = render(<LessonPlayerHarness activeTab="quiz" />);
     const panel = within(container.querySelector('#lesson-panel-quiz') as HTMLElement);
 
-    expect(panel.getByText('0 of 1 answered')).toBeTruthy();
+    // The answered count lives once, in the tab bar status (not repeated in the quiz card).
+    const status = () => container.querySelector('.lesson-tab-status')?.textContent;
+    expect(status()).toBe('0 of 1 answered');
+    expect(panel.queryByText('0 of 1 answered')).toBeNull();
     fireEvent.change(panel.getByRole('textbox', { name: 'Your answer' }), {
       target: { value: 'Practice makes progress.' },
     });
-    expect(panel.getByText('1 of 1 answered')).toBeTruthy();
+    expect(status()).toBe('1 of 1 answered');
 
     fireEvent.click(panel.getByRole('button', { name: 'Reveal model answer' }));
     expect(panel.getByText('Model answer')).toBeTruthy();

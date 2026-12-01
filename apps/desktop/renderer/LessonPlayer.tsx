@@ -198,7 +198,6 @@ const PracticeTabContent = ({
     <div className="lesson-tab-content lesson-practice-content">
       {sections.length > 0 ? (
         <section className="lesson-instructions-card">
-          <h2>Practice (≈{lesson.estimatedMinutes} min)</h2>
           {sections.map((section) => (
             <div className="lesson-practice-instructions" key={section.id}>
               <h3>{section.title}</h3>
@@ -264,17 +263,10 @@ const QuizTabContent = ({
     );
   }
 
-  const answeredCount = lesson.quizQuestions.filter((question) =>
-    state.quizAnswers?.find((item) => item.questionId === question.id)?.answer.trim(),
-  ).length;
-
   return (
     <div className="lesson-tab-content lesson-quiz-content">
       <header className="lesson-quiz-header">
         <h2>Quiz</h2>
-        <span className="mu">
-          {answeredCount} of {lesson.quizQuestions.length} answered
-        </span>
       </header>
       {lesson.quizQuestions.map((question, index) => {
         const answer = state.quizAnswers?.find((item) => item.questionId === question.id);

@@ -196,7 +196,19 @@
 .lesson-player .lesson-step-body {
   width: min(100%, 760px);
   margin: 0 auto;
-  padding: 16px 20px 20px;
+  padding: 16px 20px;
+}
+
+/* Lesson sources end each section with a '---' rule; inside a card it only adds a stray
+   divider and gap above the navigation row or the card edge. */
+.lesson-player .lesson-step-body .doc > hr:last-child,
+.lesson-player .lesson-practice-instructions .doc > hr:last-child {
+  display: none;
+}
+
+.lesson-player .lesson-step-body .doc > :last-child,
+.lesson-player .lesson-practice-instructions .doc > :last-child {
+  margin-bottom: 0;
 }
 
 .lesson-player .lesson-step-body .doc {
@@ -306,8 +318,7 @@
   padding: 16px;
 }
 
-.lesson-player .lesson-instructions-card > h2 {
-  margin: 0 0 8px;
+.lesson-player .lesson-practice-instructions:first-child h3 {
   font-size: 16px;
   font-weight: 700;
 }
@@ -335,10 +346,16 @@
   margin-bottom: 4px;
 }
 
+/* The editor card owns its textarea: the textarea flexes inside the card and scrolls
+   internally, so long notes can never spill over the scoring bar below. */
 .lesson-player .lesson-editor-card {
   flex: 1 1 0;
-  min-height: 220px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 16px;
+  overflow: hidden;
 }
 
 .lesson-player .lesson-editor-header,
@@ -366,7 +383,7 @@
 .lesson-player .lesson-practice-textarea,
 .lesson-player .lesson-notes-textarea {
   flex: 1 1 0;
-  min-height: 220px;
+  min-height: 0;
   resize: none;
   overflow: auto;
 }
@@ -749,6 +766,10 @@
 
   .lesson-player .lesson-practice-textarea {
     min-height: 220px;
+  }
+
+  .lesson-player .lesson-editor-card {
+    min-height: 300px;
   }
 
   .lesson-player .lesson-quiz-assessment {
