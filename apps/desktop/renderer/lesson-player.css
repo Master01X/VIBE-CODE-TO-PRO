@@ -106,12 +106,14 @@
   background: var(--p1);
 }
 
+/* The Lesson tab is one card that fills the whole panel height. */
 .lesson-player .lesson-panel-lesson:not([hidden]) {
-  display: block;
-  flex: 0 0 auto;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
   margin: 0;
   padding: 16px 20px;
-  overflow: visible;
+  overflow: hidden;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -129,23 +131,26 @@
    card fills the rest of the column so nothing floats in empty margins. */
 .lesson-player .lesson-step-layout {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-  width: min(100%, 1280px);
-  margin: 0 auto;
-}
-
-.lesson-player .lesson-stepper {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  flex: 1 1 auto;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
   border: 1px solid var(--ln);
   border-radius: 10px;
   background: var(--p1);
+}
+
+/* Step list: the left column of the lesson card, scrolling on its own when long. */
+.lesson-player .lesson-stepper {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 14px;
+  overflow: auto;
+  border-right: 1px solid var(--ln);
+  background: var(--bg2);
 }
 
 .lesson-player .lesson-stepper-head {
@@ -235,10 +240,10 @@
 }
 
 .lesson-player .lesson-step-card {
+  display: flex;
   min-width: 0;
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  background: var(--p1);
+  min-height: 0;
+  flex-direction: column;
 }
 
 .lesson-player .lesson-step-card-header {
@@ -257,7 +262,10 @@
 }
 
 .lesson-player .lesson-step-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 14px 24px 18px;
+  overflow: auto;
 }
 
 /* Lesson sources end each section with a '---' rule; inside a card it only adds a stray
@@ -868,10 +876,13 @@
 @media (max-width: 1100px) {
   .lesson-player .lesson-step-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .lesson-player .lesson-stepper {
-    position: static;
+    max-height: 132px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ln);
   }
 
   .lesson-player .lesson-stepper-list {
