@@ -1,4 +1,4 @@
-# Week 10 · Day 7: Read and Repair an Existing Codebase
+# Week 10 · Optional: Read and Repair an Existing Codebase
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

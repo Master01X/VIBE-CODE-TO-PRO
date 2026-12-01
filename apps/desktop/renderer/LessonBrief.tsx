@@ -1,6 +1,7 @@
 import type { LessonPlayerState } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { LessonStepList } from './LessonStepList.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const currentState = (workspace: LessonWorkspaceModel): LessonPlayerState | null =>
   workspace.playerState?.activeLessonId === workspace.lesson?.id ? workspace.playerState : null;
@@ -27,9 +28,7 @@ export const LessonBrief = ({ workspace }: { workspace: LessonWorkspaceModel }) 
   return (
     <div className="lesson-brief-content">
       <p className="r wr">
-        <span className="tag">
-          Week {lesson.week} · Day {lesson.day}
-        </span>
+        <span className="tag">{lessonPositionLabel(lesson)}</span>
         <span className="mu sm">{lesson.estimatedMinutes} min</span>
       </p>
       <h2>{lesson.title}</h2>

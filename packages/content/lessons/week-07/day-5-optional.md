@@ -1,4 +1,4 @@
-# Week 7 · Day 5: Verify Accessibility in AI-Generated UI
+# Week 7 · Optional: Verify Accessibility in AI-Generated UI
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

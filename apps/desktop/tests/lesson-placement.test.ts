@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLessonMarkdown } from '../main/lesson-content.js';
 
-const optionalMarkdown = `# Week 6 · Day 5: Testing an AI-written change
+const optionalMarkdown = `# Week 6 · Optional: Testing an AI-written change
 
 **Study time:** ~1 hour
 
@@ -42,6 +42,25 @@ describe('optional lesson placement', () => {
       week: 6,
       day: 5,
       estimatedMinutes: 60,
+      title: 'Testing an AI-written change',
     });
+  });
+
+  it('rejects an optional lesson whose title names a different week', () => {
+    expect(() =>
+      parseLessonMarkdown(
+        'week-06/day-5-optional.md',
+        optionalMarkdown.replace('# Week 6 · Optional:', '# Week 7 · Optional:'),
+      ),
+    ).toThrow('path identifies Week 6, but the title identifies Week 7.');
+  });
+
+  it('requires the Optional title format for optional lesson files', () => {
+    expect(() =>
+      parseLessonMarkdown(
+        'week-06/day-5-optional.md',
+        optionalMarkdown.replace('# Week 6 · Optional:', '# Week 6 · Day 5:'),
+      ),
+    ).toThrow('missing an optional lesson title like "# Week 1 · Optional: Lesson title".');
   });
 });

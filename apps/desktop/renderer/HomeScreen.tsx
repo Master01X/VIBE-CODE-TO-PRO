@@ -6,6 +6,7 @@ import { deriveHomeDashboardStats } from './home-dashboard.js';
 import type { ToolTabId } from './course-resource-unlocks.js';
 import { CourseProgressRing, LessonScoresChart, WeekProgressChart } from './HomeDashboardCharts.js';
 import './home-screen.css';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 interface HomeScreenProps {
   workspace: LessonWorkspaceModel;
@@ -50,7 +51,7 @@ export const HomeScreen = ({
     : 0;
   const statusLine = progressReady
     ? currentLesson
-      ? `Week ${currentLesson.week} · Day ${currentLesson.day} · ${stats.requiredLessonsPassed} of ${stats.requiredLessonsTotal} lessons passed`
+      ? `${lessonPositionLabel(currentLesson)} · ${stats.requiredLessonsPassed} of ${stats.requiredLessonsTotal} lessons passed`
       : `${stats.requiredLessonsPassed} of ${stats.requiredLessonsTotal} lessons passed`
     : workspace.lessonProgressStatus === 'error'
       ? 'Course progress could not be loaded.'
@@ -159,7 +160,7 @@ export const HomeScreen = ({
           <section className="home-card home-continue" aria-labelledby="home-continue-title">
             <span className="lbl">
               Continue learning
-              {currentLesson ? ` · Week ${currentLesson.week} · Day ${currentLesson.day}` : ''}
+              {currentLesson ? ` · ${lessonPositionLabel(currentLesson)}` : ''}
             </span>
             <h2 className="home-continue-title" id="home-continue-title">
               {lessonReady && workspace.lesson ? workspace.lesson.title : 'Pick your next lesson'}
@@ -309,7 +310,7 @@ export const HomeScreen = ({
                       <div className="home-row-copy">
                         <h3>{lesson.title}</h3>
                         <span className="mu sm">
-                          Week {lesson.week} · Day {lesson.day} · {lesson.estimatedMinutes} min
+                          {lessonPositionLabel(lesson)} · {lesson.estimatedMinutes} min
                         </span>
                       </div>
                       <button

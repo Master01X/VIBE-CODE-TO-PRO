@@ -278,13 +278,39 @@ const parseLessonCoordinates = (
     throw new LessonContentError(source, 'expected a path shaped like week-NN/day-N.md.');
   }
 
+  const week = Number(file[1]);
+  const day = Number(file[2]);
+
+  // Optional lessons are titled "# Week N · Optional: Title". Their position comes from the
+  // file name (day-N-optional.md sits after day N), so the heading carries no day number.
+  if (file[3]) {
+    const optionalHeading = markdown.match(
+      /^#\s+Week\s+(\d+)\b[^:\n]*?\bOptional\s*:\s*(.+?)\s*$/imu,
+    );
+    if (!optionalHeading) {
+      throw new LessonContentError(
+        source,
+        'missing an optional lesson title like "# Week 1 · Optional: Lesson title".',
+      );
+    }
+    if (Number(optionalHeading[1]) !== week) {
+      throw new LessonContentError(
+        source,
+        `path identifies Week ${week}, but the title identifies Week ${optionalHeading[1]}.`,
+      );
+    }
+    return {
+      id: `week-${week}-day-${day}-optional`,
+      week,
+      day,
+      title: optionalHeading[2]!.trim(),
+    };
+  }
+
   const heading = markdown.match(/^#\s+Week\s+(\d+)\b.*?\bDay\s+(\d+)\s*:\s*(.+?)\s*$/imu);
   if (!heading) {
     throw new LessonContentError(source, 'missing a title like "# Week 1 · Day 1: Lesson title".');
   }
-
-  const week = Number(file[1]);
-  const day = Number(file[2]);
   if (Number(heading[1]) !== week || Number(heading[2]) !== day) {
     throw new LessonContentError(
       source,
@@ -293,7 +319,7 @@ const parseLessonCoordinates = (
   }
 
   return {
-    id: `week-${week}-day-${day}${file[3] ? '-optional' : ''}`,
+    id: `week-${week}-day-${day}`,
     week,
     day,
     title: heading[3]!.trim(),

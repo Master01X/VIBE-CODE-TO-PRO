@@ -18,8 +18,16 @@ export interface LessonProgressEntry {
 const dayLabel = (lesson: MarkdownLessonCatalogEntry): string =>
   `Week ${lesson.week} Day ${lesson.day}`;
 
-export const isOptionalLesson = (lesson: MarkdownLessonCatalogEntry): boolean =>
+export const isOptionalLesson = (lesson: Pick<MarkdownLessonCatalogEntry, 'id'>): boolean =>
   lesson.id.endsWith('-optional');
+
+/** "Week 3 · Day 2" for course lessons, "Week 3 · Optional" for optional lessons. */
+export const lessonPositionLabel = (
+  lesson: Pick<MarkdownLessonCatalogEntry, 'id' | 'week' | 'day'>,
+): string =>
+  isOptionalLesson(lesson)
+    ? `Week ${lesson.week} · Optional`
+    : `Week ${lesson.week} · Day ${lesson.day}`;
 
 /** Lesson order across the whole course, not per phase. */
 export const lessonFlow = (

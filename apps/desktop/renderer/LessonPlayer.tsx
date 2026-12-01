@@ -15,6 +15,7 @@ import {
   updateQuizAnswer,
 } from './lesson-player-state.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const tabIds = ['lesson', 'practice', 'quiz', 'notes'] as const;
 type LessonTab = LessonTabId;
@@ -473,9 +474,7 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
     <div className="lesson-player">
       <div className="lesson-player-title">
         <div>
-          <p className="lbl">
-            Week {lesson.week} · Day {lesson.day}
-          </p>
+          <p className="lbl">{lessonPositionLabel(lesson)}</p>
           <h2>{lesson.title}</h2>
         </div>
         <span className="mu sm">{lesson.estimatedMinutes} min</span>

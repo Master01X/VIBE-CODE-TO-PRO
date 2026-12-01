@@ -1,4 +1,4 @@
-# Week 12 · Day 2: Choose and Switch AI Tools by Task
+# Week 12 · Optional: Choose and Switch AI Tools by Task
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 
