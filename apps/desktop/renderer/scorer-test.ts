@@ -1,5 +1,7 @@
 import {
   IPC_SCHEMA_VERSION,
+  SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_TIMEOUT_MESSAGE,
   type IpcRequest,
   type PreloadApi,
   type PublicRubric,
@@ -63,6 +65,19 @@ export const SCORER_TEST_SAMPLES = [
 export const SCORER_ERROR_MESSAGE =
   'Scoring failed. Check the Scorer connection in Settings and try again.';
 
+/**
+ * Scorer failures with their own learner message (T-06). IPC rejections may arrive with the
+ * Electron wrapper around the message, so the check is "contains", not equality.
+ */
+const SCORER_SPECIFIC_MESSAGES = [SCORER_TIMEOUT_MESSAGE, SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE];
+
+export const scorerErrorMessage = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : '';
+  return (
+    SCORER_SPECIFIC_MESSAGES.find((specific) => message.includes(specific)) ?? SCORER_ERROR_MESSAGE
+  );
+};
+
 export const createScorerTestRequest = (
   requestId: string,
   submission: string,
@@ -83,7 +98,7 @@ export const createScorerTestRequest = (
 
 export type ScorerTestResult =
   | { readonly status: 'response'; readonly response: ScorerSubmitResponse }
-  | { readonly status: 'error' };
+  | { readonly status: 'error'; readonly message: string };
 
 export const submitScorerTest = async (
   api: ScorerTestApi,
@@ -92,8 +107,8 @@ export const submitScorerTest = async (
   try {
     const result = await api.submitForScore(request);
     return { status: 'response', response: result.payload };
-  } catch {
-    return { status: 'error' };
+  } catch (error) {
+    return { status: 'error', message: scorerErrorMessage(error) };
   }
 };
 

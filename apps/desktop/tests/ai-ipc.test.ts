@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
+  MAX_SCORER_SUBMISSION_CHARS,
   buildLessonRubric,
   computeScore,
   type AiRole,
@@ -403,6 +404,17 @@ describe('AI IPC handlers', () => {
       handlers.scorerSubmit(event, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { ...scorerRequest('req-invalid'), submission: '' },
+      }),
+    ).rejects.toThrow();
+    // T-07 3.2: one character over the submission cap is rejected the same way, before the
+    // service (and therefore any provider request) is reached.
+    await expect(
+      handlers.scorerSubmit(event, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {
+          ...scorerRequest('req-over-cap'),
+          submission: 'x'.repeat(MAX_SCORER_SUBMISSION_CHARS + 1),
+        },
       }),
     ).rejects.toThrow();
     expect(submitScore).not.toHaveBeenCalled();

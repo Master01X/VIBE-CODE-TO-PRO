@@ -2,6 +2,20 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-01: T-06 scorer fix: 120 s Scorer timeout, no timeout retry, local shortening, 4-chars-per-token reservation estimate
+
+- Task: T-06
+- Decision:
+  1. `SCORER_REQUEST_TIMEOUT_MS = 120_000` in `apps/desktop/main/nvidia.ts`, used for the first and the repair scorer request and still overridable through `dependencies.requestTimeoutMs`. `REQUEST_TIMEOUT_MS` (Tutor, 60 s) is unchanged. 120 s is twice the 60 s that T-05 showed expiring on a 52,591-character prompt, so an ordinary long submission finishes; the worst case for one request is one 120 s wait, and 240 s when the first reply needs one repair, instead of T-05's 3 x 60 s + 900 ms backoff and about 362 s overall.
+  2. A Scorer failure whose diagnostic code is `timeout` is not retried. Network, 408, 429 and 5xx retries and their backoff are unchanged.
+  3. Timeout message, exact text: "Scoring took longer than 2 minutes and was stopped. Your answer was not shortened. Please try again in a moment." Implemented as a Scorer-specific mapping (`SCORER_TIMEOUT_MESSAGE` in `packages/shared/src/common.ts`), the smaller of the two allowed changes, so no new `SafeAiErrorCode` changes the Tutor safe-error contract or Tutor handling. The Scorer surfaces this message through the existing scorer error helper instead of the fixed generic failure text.
+  4. Over-long evidence is shortened to `MAX_EVIDENCE_LENGTH` at a word boundary with nothing added, so it stays an exact excerpt; over-long feedback is shortened at a word boundary with "…" to `MAX_FEEDBACK_LENGTH` (240). Both happen in `shortenScoreModelOutputFields` before schema validation, so length-only violations never trigger the full-submission repair. The repair stays for invalid JSON, wrong shape and evidence that is not an excerpt.
+  5. Reservation estimate: `SCORER_ASCII_CHARS_PER_TOKEN = 4` with one token per non-ASCII character (`estimateScorerPromptTokens` in `nvidia.ts`). Four ASCII characters per token is the conservative side of the usual 3.5-4.5 range, and one token per non-ASCII character over-reserves instead of under-reserving. Reservations only gate the caps; recorded usage still comes from the provider's reported usage. A 319,000-character submission reserves about 80,000 input tokens, so with the 4,096 reserved output tokens it fits the default 100,000-token daily cap, where the old byte-based estimate (about one token per character) refused it before any request. If one request can never fit the configured daily cap it fails at once with `SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE` and is not queued or retried. A request that only exceeds today's remaining allowance keeps the existing pending/queue behaviour and the existing pending learner message.
+  6. `MAX_SCORER_OUTPUT_TOKENS` / `MAX_SCORER_RESPONSE_CHARS` are unchanged: T-05's truncated reply was a simulated provider cut, not a hit on the output cap.
+- Why: T-05 evidence R1 to R6 and the queue check, plus the T-06 scope entry above. The owner delegated the message wording and these sign-offs to the agent recommendation.
+- Decided by: agent (technical, within rules)
+- Alternatives considered: a new `timeout` safe-error code (larger, touches the Tutor safe-error union); retrying a timeout once (still doubles the learner's wait); a 4-chars-per-token estimate for every role (rejected: Tutor accounting is out of scope and must not change).
+
 ## 2026-12-01: T-06 scope from the T-05 evidence
 
 - Task: T-06
