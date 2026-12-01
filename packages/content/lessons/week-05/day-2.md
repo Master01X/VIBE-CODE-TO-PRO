@@ -1,6 +1,6 @@
 # Week 5 · Day 2: Assembling and Reviewing Your Spec Pack
 
-**Study time:** ~2 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~25 min  |  **Exercise:** ~35 min  |  **Quiz + self-check:** ~15 min
+**Study time:** ~2.1 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~25 min  |  **Exercise:** ~40 min  |  **Quiz + self-check:** ~15 min
 
 ## What you'll learn today
 - What a **Spec Pack** is and how its planning artifacts fit together as one coherent plan
@@ -216,6 +216,11 @@ You have completed this exercise when you can show:
 - [ ] Confirmation that no private data, real credentials, accounts, network/AI calls, installs, or deployment were used
 
 ---
+
+### Use the Spec Pack
+
+1. Open **Spec Pack** from the app's Tools tab and select the review area.
+2. Check one artifact against the matching acceptance criteria and record a finding with evidence.
 
 ## 6. Quiz
 

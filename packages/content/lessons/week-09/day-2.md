@@ -1,6 +1,6 @@
 # Week 9 · Day 2: Secrets Management and Dependency Safety
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.6 hrs  |  **Reading:** ~45 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - What a **secret** is and why hardcoded keys, passwords, and tokens are risky
@@ -368,6 +368,11 @@ For each package, record:
 - Your recommendation (adopt, investigate further, or avoid) with reason
 
 **Completion check:** you flagged Package B as a lookalike/warning sign, recognized Package C needs a patched version and policy review, and treated audit/metadata as evidence.
+
+### Use the Secrets Scanner
+
+1. Open **Secrets Scanner** from the app's Tools tab and scan only the fictional example files from this exercise.
+2. Review each finding and explain why real secrets must stay out of source, logs, and commits.
 
 ### Final checklist
 - [ ] I can explain why secrets must never be hardcoded

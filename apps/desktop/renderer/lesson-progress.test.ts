@@ -64,6 +64,29 @@ describe('lesson progress', () => {
     expect(byId.get('week-1-day-2')?.locked).toBe(false);
   });
 
+  it('keeps optional lessons from gating later required lessons', () => {
+    const optionalCatalog = [
+      day(1, 1),
+      day(1, 2),
+      day(1, 2, { id: 'week-1-day-2-optional', title: 'Optional practice' }),
+      day(1, 3),
+    ];
+    const progress = buildLessonProgress(
+      optionalCatalog,
+      lessonProgressMap([summary('week-1-day-1', 80), summary('week-1-day-2', 80)]),
+    );
+    const byId = new Map(progress.map((entry) => [entry.lessonId, entry]));
+
+    expect(lessonFlow(optionalCatalog).map((lesson) => lesson.id)).toEqual([
+      'week-1-day-1',
+      'week-1-day-2',
+      'week-1-day-2-optional',
+      'week-1-day-3',
+    ]);
+    expect(byId.get('week-1-day-2-optional')?.locked).toBe(false);
+    expect(byId.get('week-1-day-3')?.locked).toBe(false);
+  });
+
   it('reports the best score and attempt count from the stored summaries', () => {
     const progress = buildLessonProgress(
       catalog,
