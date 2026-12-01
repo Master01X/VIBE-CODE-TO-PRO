@@ -36,6 +36,9 @@ const sectionKind = (title: string): LessonSectionKind => {
   // mention experiments (e.g. "Branches: a safe place for risky experiments") stay lesson text.
   if (/\bpractice\b|\bexercise\b|\bmanifesto\b|^\s*(?:\d+\.\s*)?experiments?\b/i.test(title))
     return 'practice';
+  // "Key terms (add to your notes)" is lesson content: it closes the Lesson steps instead of
+  // sitting in the Notes tab.
+  if (/\bkey terms?\b/i.test(title)) return 'lesson';
   if (/\bnotes?\b|\breflection\b/i.test(title)) return 'notes';
   return 'lesson';
 };

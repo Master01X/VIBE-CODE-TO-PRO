@@ -25,6 +25,18 @@ describe('lesson section kinds', () => {
     expect(branches?.kind).toBe('lesson');
   });
 
+  it('keeps key terms in the Lesson steps, never in the Notes tab', async () => {
+    const { loadLessonCatalog } = await import('../main/lesson-content.js');
+    const lessons = await loadLessonCatalog(lessonsRoot);
+    const misplaced = lessons.flatMap((lesson) =>
+      lesson.sections
+        .filter((section) => /key terms?/i.test(section.title) && section.kind !== 'lesson')
+        .map((section) => `${lesson.id}: ${section.title}`),
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
   it('gives every lesson in the course a practice section', async () => {
     const { loadLessonCatalog } = await import('../main/lesson-content.js');
     const lessons = await loadLessonCatalog(lessonsRoot);
