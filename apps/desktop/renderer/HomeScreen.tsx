@@ -11,20 +11,16 @@ interface HomeScreenProps {
   workspace: LessonWorkspaceModel;
   onOpenWorkspace: () => void;
   onOpenCurriculum: () => void;
-  onOpenTools: () => void;
   onOpenTool: (tab: ToolTabId) => void;
   onOpenLesson: (lessonId: string) => void;
-  onOpenSpecPack: () => void;
 }
 
 export const HomeScreen = ({
   workspace,
   onOpenWorkspace,
   onOpenCurriculum,
-  onOpenTools,
   onOpenTool,
   onOpenLesson,
-  onOpenSpecPack,
 }: HomeScreenProps) => {
   const [fieldTipProgress] = useState(readFieldTipProgress);
   const stats = deriveHomeDashboardStats({
@@ -153,47 +149,6 @@ export const HomeScreen = ({
             )}
           </div>
           <div className="home-head-side">
-            <nav className="home-shortcuts" aria-label="Workspaces">
-              <div className="home-shortcut-grid">
-                <button
-                  className="home-card home-shortcut"
-                  type="button"
-                  onClick={onOpenCurriculum}
-                >
-                  <img
-                    className="home-shortcut-preview"
-                    src="./images/home-course-preview.jpg"
-                    alt=""
-                  />
-                  <span className="home-shortcut-copy">
-                    <span className="home-shortcut-name">Course</span>
-                    <span className="mu sm">Choose a lesson and see the course map.</span>
-                  </span>
-                </button>
-                <button className="home-card home-shortcut" type="button" onClick={onOpenTools}>
-                  <img
-                    className="home-shortcut-preview"
-                    src="./images/home-tools-preview.jpg"
-                    alt=""
-                  />
-                  <span className="home-shortcut-copy">
-                    <span className="home-shortcut-name">Tools</span>
-                    <span className="mu sm">Open your hands-on tools.</span>
-                  </span>
-                </button>
-                <button className="home-card home-shortcut" type="button" onClick={onOpenSpecPack}>
-                  <img
-                    className="home-shortcut-preview"
-                    src="./images/home-spec-pack-preview.jpg"
-                    alt=""
-                  />
-                  <span className="home-shortcut-copy">
-                    <span className="home-shortcut-name">Spec Pack</span>
-                    <span className="mu sm">Keep project decisions together as you build.</span>
-                  </span>
-                </button>
-              </div>
-            </nav>
             <span className={`tag${workspace.saveStatus === 'error' ? ' er' : ''}`}>
               {saveLabel}
             </span>

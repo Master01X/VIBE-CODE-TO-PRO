@@ -326,59 +326,6 @@
   margin: 0;
 }
 
-/* Workspace shortcuts: compact buttons in the header */
-.home-screen .home-shortcut-grid {
-  display: flex;
-  gap: 8px;
-}
-
-.home-screen .home-shortcut {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 8px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease;
-}
-
-.home-screen .home-shortcut:hover,
-.home-screen .home-shortcut:focus-visible {
-  border-color: var(--ac);
-}
-
-.home-screen .home-shortcut-preview {
-  width: 44px;
-  height: 28px;
-  flex: none;
-  object-fit: cover;
-  border-radius: 5px;
-}
-
-.home-screen .home-shortcut-copy {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-.home-screen .home-shortcut-copy .mu {
-  /* Description stays available to assistive tech but is hidden visually in the compact button. */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.home-screen .home-shortcut-name {
-  font-size: 12px;
-  font-weight: 650;
-}
-
 /* Small windows: fall back to a scrolling single-column flow rather than clipping. */
 @media (max-width: 1180px), (max-height: 760px) {
   .home-screen.view {
@@ -427,12 +374,6 @@
   .home-screen .home-head {
     flex-direction: column;
     align-items: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-screen .home-shortcut {
-    transition: none;
   }
 }
 

@@ -136,10 +136,8 @@ const createWorkspace = (overrides: Partial<LessonWorkspaceModel> = {}): LessonW
 const handlers = () => ({
   onOpenWorkspace: vi.fn(),
   onOpenCurriculum: vi.fn(),
-  onOpenTools: vi.fn(),
   onOpenTool: vi.fn(),
   onOpenLesson: vi.fn(),
-  onOpenSpecPack: vi.fn(),
 });
 
 const renderHome = (workspace: LessonWorkspaceModel, actions = handlers()) => ({
@@ -149,10 +147,8 @@ const renderHome = (workspace: LessonWorkspaceModel, actions = handlers()) => ({
       workspace={workspace}
       onOpenWorkspace={actions.onOpenWorkspace}
       onOpenCurriculum={actions.onOpenCurriculum}
-      onOpenTools={actions.onOpenTools}
       onOpenTool={actions.onOpenTool}
       onOpenLesson={actions.onOpenLesson}
-      onOpenSpecPack={actions.onOpenSpecPack}
     />,
   ),
 });
@@ -217,15 +213,11 @@ describe('Home dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resume lesson' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Give the model useful context' }));
     fireEvent.click(screen.getByRole('button', { name: /Notes/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Choose a lesson and see the course map/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open your hands-on tools/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Keep project decisions together/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Course map' }));
 
     expect(actions.onOpenWorkspace).toHaveBeenCalledOnce();
     expect(actions.onOpenLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-2');
     expect(actions.onOpenTool).toHaveBeenCalledExactlyOnceWith('notes');
     expect(actions.onOpenCurriculum).toHaveBeenCalledOnce();
-    expect(actions.onOpenTools).toHaveBeenCalledOnce();
-    expect(actions.onOpenSpecPack).toHaveBeenCalledOnce();
   });
 });

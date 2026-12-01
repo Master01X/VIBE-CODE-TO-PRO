@@ -771,10 +771,8 @@ const AppFrame = ({
               workspace={lessonWorkspace}
               onOpenWorkspace={() => selectNavigation('workspace')}
               onOpenCurriculum={() => selectNavigation('curriculum')}
-              onOpenTools={() => openTools()}
               onOpenTool={(tab) => openTools(tab)}
               onOpenLesson={openCourseLesson}
-              onOpenSpecPack={() => selectNavigation('spec-pack')}
             />
           ) : selectedIsWorkspace ? (
             <section className="view" id="v-home" aria-label="Workspace">
