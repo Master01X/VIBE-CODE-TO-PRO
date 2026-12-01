@@ -842,14 +842,77 @@
   background: var(--p1);
 }
 
+/* Notes: lesson reference (key terms, template) on the left, the learner's editor filling
+   the right. Each pane scrolls on its own so the editor is never squeezed or cut off. */
+.lesson-player .lesson-notes-content.has-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.lesson-player .lesson-notes-reference {
+  min-height: 0;
+  padding: 20px 28px;
+  overflow: auto;
+  border-right: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-notes-reference .lesson-source-section + .lesson-source-section {
+  margin-top: 20px;
+}
+
+.lesson-player .lesson-notes-reference .lesson-source-section h2 {
+  margin: 0 0 10px;
+}
+
+.lesson-player .lesson-notes-reference .doc {
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.lesson-player .lesson-notes-reference .doc table {
+  display: table;
+  width: 100%;
+}
+
+.lesson-player .lesson-notes-reference .doc pre {
+  margin: 0;
+}
+
+.lesson-player .lesson-notes-reference .doc > hr,
+.lesson-player .lesson-notes-reference .doc > :last-child {
+  margin-bottom: 0;
+}
+
+.lesson-player .lesson-notes-reference .doc > hr:last-child {
+  display: none;
+}
+
 .lesson-player .lesson-notes-content .lesson-editor-card {
   flex: 1 1 0;
-  padding-top: 20px;
-  padding-bottom: 20px;
+  min-height: 0;
+  height: 100%;
+  padding: 20px 28px;
 }
 
 .lesson-player .lesson-notes-textarea {
   min-height: 0;
+}
+
+.lesson-player .lesson-textarea {
+  font-weight: 400;
+}
+
+@media (max-width: 1100px) {
+  .lesson-player .lesson-notes-content.has-reference {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 45%) minmax(0, 1fr);
+  }
+
+  .lesson-player .lesson-notes-reference {
+    border-right: 0;
+    border-bottom: 1px solid var(--ln);
+  }
 }
 
 .lesson-player .lesson-quiz-content {

@@ -99,7 +99,7 @@ describe('LessonPlayer editor interactions', () => {
     const panel = within(container.querySelector('#lesson-panel-practice') as HTMLElement);
 
     expect(panel.getByText('0 words')).toBeTruthy();
-    const notes = panel.getByRole('textbox', { name: 'Your practice notes' });
+    const notes = panel.getByRole('textbox', { name: 'Your answers' });
     fireEvent.change(notes, { target: { value: 'Plan the work clearly.' } });
 
     expect(panel.getByText('4 words')).toBeTruthy();

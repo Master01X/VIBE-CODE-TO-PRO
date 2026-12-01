@@ -144,10 +144,10 @@ export const LessonScoringPanel = ({
         </button>
       </div>
       <p className="lesson-score-privacy">
-        Your practice notes are the submission. Only the notes, the rubric below, and lesson
-        progress are sent to the Scorer.
+        Your answers are the submission. Only your answers, the rubric below, and lesson progress
+        are sent to the Scorer.
       </p>
-      {!hasSubmission && <p className="mu sm">Write your practice notes first.</p>}
+      {!hasSubmission && <p className="mu sm">Write your answers to the practice tasks first.</p>}
 
       {state.status === 'error' && (
         <p className="scorer-error" role="alert" aria-live="polite">

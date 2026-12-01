@@ -202,15 +202,18 @@ const PracticeTabContent = ({
       )}
       <label className="lesson-field lesson-editor-card">
         <span className="lesson-editor-header">
-          <span>Your practice notes</span>
+          <span>Your answers</span>
           <span className="lesson-editor-meta">
-            <span className="mu">{wordCount} words</span>
+            <span className="mu">
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
             <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
           </span>
         </span>
         <textarea
           className="in lesson-textarea lesson-practice-textarea"
-          aria-label="Your practice notes"
+          aria-label="Your answers"
+          placeholder="Work through the practice tasks above and write your answers here. This is what gets scored."
           rows={3}
           value={practiceNotes}
           onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
@@ -361,18 +364,26 @@ const NotesTabContent = ({
           ? 'Saved on this PC'
           : 'On this PC';
   return (
-    <div className="lesson-tab-content lesson-notes-content">
-      {sections.map((section) => (
-        <section key={section.id} className="lesson-source-section">
-          <h2>{section.title}</h2>
-          <MarkdownContent source={section.markdown} />
-        </section>
-      ))}
+    <div
+      className={`lesson-tab-content lesson-notes-content${sections.length > 0 ? ' has-reference' : ''}`}
+    >
+      {sections.length > 0 && (
+        <div className="lesson-notes-reference">
+          {sections.map((section) => (
+            <section key={section.id} className="lesson-source-section">
+              <h2>{section.title}</h2>
+              <MarkdownContent source={section.markdown} />
+            </section>
+          ))}
+        </div>
+      )}
       <section className="lesson-field lesson-editor-card" aria-label="Your notes">
         <span className="lesson-editor-header">
           <label htmlFor="lesson-notes-editor">Your notes</label>
           <span className="lesson-editor-meta">
-            <span className="mu">{wordCount} words</span>
+            <span className="mu">
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
             <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
             {template && !notes.trim() && (
               <button
