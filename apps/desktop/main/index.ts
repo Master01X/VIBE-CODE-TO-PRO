@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, screen } from 'electron';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
   isTrustedRendererUrl,
+  revealMaximized,
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
@@ -70,15 +71,12 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
 
   const createWindow = (): void => {
     mainWindow = new BrowserWindow({
-      ...createSecureWindowOptions(preloadPath),
+      ...createSecureWindowOptions(preloadPath, screen.getPrimaryDisplay().workArea),
       icon: appIconPath,
     });
     const window = mainWindow;
     denyUntrustedNavigation(window.webContents);
-    window.once('ready-to-show', () => {
-      window.maximize();
-      window.show();
-    });
+    window.once('ready-to-show', () => revealMaximized(window));
     void window.loadFile(rendererPath);
   };
 
