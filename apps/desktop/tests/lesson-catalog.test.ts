@@ -6,6 +6,7 @@ import {
   COURSE_TOOL_TABS,
   HTML_CSS_REFERENCE_UNLOCK,
   SPEC_PACK_PHASE_UNLOCKS,
+  findUnlockLesson,
 } from '../renderer/course-resource-unlocks.js';
 import { buildLessonProgress, lessonProgressMap } from '../renderer/lesson-progress.js';
 import { loadLessonCatalog } from '../main/lesson-content.js';
@@ -183,6 +184,43 @@ describe('real lesson catalog', () => {
     expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(expectedToolUnlocks);
     expect(Object.entries(SPEC_PACK_PHASE_UNLOCKS)).toEqual(expectedSpecPackUnlocks);
     expect(HTML_CSS_REFERENCE_UNLOCK).toEqual({ week: 2, day: 3 });
+  });
+
+  it('resolves every original unlock coordinate to its required lesson', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const toolUnlocks = COURSE_TOOL_TABS.map(({ id, unlock }) => [
+      id,
+      unlock === null ? null : findUnlockLesson(catalog, unlock)?.id ?? null,
+    ]);
+    const phaseUnlocks = SPEC_PACK_PHASES.map(({ id }) => [
+      id,
+      findUnlockLesson(catalog, SPEC_PACK_PHASE_UNLOCKS[id])?.id ?? null,
+    ]);
+
+    expect(toolUnlocks).toEqual([
+      ['checkpoints', 'week-6-day-3'],
+      ['notepad', 'week-5-day-3'],
+      ['graveyard', 'week-10-day-6'],
+      ['spec-pack', null],
+      ['secrets', 'week-9-day-2'],
+      ['notes', 'week-1-day-1'],
+      ['flashcards', 'week-1-day-7'],
+      ['progress', null],
+      ['field-tips', null],
+    ]);
+    expect(phaseUnlocks).toEqual([
+      ['mindset', 'week-1-day-7'],
+      ['literacy', 'week-3-day-7'],
+      ['developer-tools', 'week-3-day-7'],
+      ['pipeline', 'week-4-day-7'],
+      ['data-wireframes', 'week-4-day-7'],
+      ['stack', 'week-4-day-7'],
+      ['interview', 'week-5-day-2'],
+      ['prompting', 'week-5-day-7'],
+      ['workflow', 'week-6-day-5'],
+      ['full-stack', 'week-8-day-7'],
+    ]);
+    expect(findUnlockLesson(catalog, HTML_CSS_REFERENCE_UNLOCK)?.id).toBe('week-2-day-3');
   });
 
   it('keeps every original locked and passed state for progress through W8D3', async () => {

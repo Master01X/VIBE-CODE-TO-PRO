@@ -392,7 +392,12 @@ export const loadLessonCatalog = async (lessonRoot: string): Promise<MarkdownLes
     }
   }
 
-  const parsed = lessons.sort((left, right) => left.week - right.week || left.day - right.day);
+  const parsed = lessons.sort(
+    (left, right) =>
+      left.week - right.week ||
+      left.day - right.day ||
+      Number(left.id.endsWith('-optional')) - Number(right.id.endsWith('-optional')),
+  );
   const ids = new Set<string>();
   for (const lesson of parsed) {
     if (ids.has(lesson.id)) {
