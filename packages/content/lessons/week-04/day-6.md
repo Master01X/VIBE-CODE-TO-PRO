@@ -268,7 +268,7 @@ A one-pager is most useful when it is easy to review and easy to revise.
 
 ---
 
-## Practice / Exercise (Γëê35 min): Create an architecture one-pager for a fictional product
+## Practice / Exercise (≈35 min): Create an architecture one-pager for a fictional product
 
 **Scenario (fictional):** "Neighborhood Book Swap" is a beginner project idea for a small local group. Members want to list books they can lend, browse available books, and request a swap. A coordinator wants to see which requests are pending. This is a planning exercise only.
 
@@ -547,7 +547,7 @@ AI can help you brainstorm options and questions, but:
 
 ---
 
-## Practice / Exercise (Γëê20 min): write a provisional stack decision (no code)
+## Practice / Exercise (≈20 min): write a provisional stack decision (no code)
 
 **Goal:** produce a short, explainable, provisional stack-decision record based on explicit needs and constraints. This is a thinking-and-writing exercise.
 
