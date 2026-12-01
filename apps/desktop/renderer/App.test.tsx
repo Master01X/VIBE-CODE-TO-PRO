@@ -188,6 +188,16 @@ describe('app frame presentation', () => {
 
     expect(noticeBodyRule).not.toBeNull();
     expect(noticeBodyRule?.[1] ?? '').toMatch(/(?:^|;)\s*flex\s*:\s*none\s*;/);
+    // .pb is a column by default; without a row the copy's 320px flex-basis became its height.
+    expect(noticeBodyRule?.[1] ?? '').toMatch(/flex-direction\s*:\s*row\s*;/);
+  });
+
+  it('shows the lesson pass notice as a floating popup that does not push the layout', () => {
+    const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+    const noticeRule = appStyles.match(/\.course-unlock-notice\s*\{([^}]*)\}/);
+
+    expect(noticeRule?.[1] ?? '').toMatch(/position\s*:\s*fixed\s*;/);
+    expect(noticeRule?.[1] ?? '').toMatch(/z-index\s*:/);
   });
 
   it('renders the prototype frame, real service states, workspace controls, and app version', () => {

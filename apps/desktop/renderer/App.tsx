@@ -468,6 +468,16 @@ const AppFrame = ({
     return () => window.removeEventListener('keydown', onEscape);
   }, [menuOpen]);
 
+  const hasUnlockNotice = unlockNotice !== null;
+  useEffect(() => {
+    if (!hasUnlockNotice) return;
+    const onEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setUnlockNotice(null);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [hasUnlockNotice]);
+
   const selectNavigation = (item: NavigationItem, phase?: CurriculumPhaseId): void => {
     setMenuOpen(false);
     memory.update({
