@@ -39,33 +39,38 @@ const updateState = (
 const LessonTabs = ({
   state,
   onChange,
+  status,
 }: {
   state: LessonPlayerState;
   onChange: (tab: LessonTab) => void;
+  status: string | null;
 }) => (
-  <div className="lesson-tabs" role="tablist" aria-label="Lesson workspace">
-    {tabIds.map((tab) => (
-      <button
-        key={tab}
-        id={`lesson-tab-${tab}`}
-        type="button"
-        role="tab"
-        className={`tab${state.activeTab === tab ? ' on' : ''}`}
-        aria-selected={state.activeTab === tab}
-        aria-controls={`lesson-panel-${tab}`}
-        tabIndex={state.activeTab === tab ? 0 : -1}
-        onClick={() => onChange(tab)}
-        onKeyDown={(event) => {
-          const nextTab = nextLessonTab(tab, event.key);
-          if (!nextTab) return;
-          event.preventDefault();
-          onChange(nextTab);
-          document.getElementById(`lesson-tab-${nextTab}`)?.focus();
-        }}
-      >
-        {tabLabel(tab)}
-      </button>
-    ))}
+  <div className="lesson-tab-bar">
+    <div className="lesson-tabs" role="tablist" aria-label="Lesson workspace">
+      {tabIds.map((tab) => (
+        <button
+          key={tab}
+          id={`lesson-tab-${tab}`}
+          type="button"
+          role="tab"
+          className={`tab${state.activeTab === tab ? ' on' : ''}`}
+          aria-selected={state.activeTab === tab}
+          aria-controls={`lesson-panel-${tab}`}
+          tabIndex={state.activeTab === tab ? 0 : -1}
+          onClick={() => onChange(tab)}
+          onKeyDown={(event) => {
+            const nextTab = nextLessonTab(tab, event.key);
+            if (!nextTab) return;
+            event.preventDefault();
+            onChange(nextTab);
+            document.getElementById(`lesson-tab-${nextTab}`)?.focus();
+          }}
+        >
+          {tabLabel(tab)}
+        </button>
+      ))}
+    </div>
+    {status && <span className="lesson-tab-status">{status}</span>}
   </div>
 );
 
@@ -97,16 +102,33 @@ const LessonTabContent = ({
                 </span>
                 <h2 id="lesson-step-heading">{current.title}</h2>
               </div>
-              <span className="mu sm">
+              <span className="tag">
                 {completedCount} of {steps.length} complete
               </span>
             </header>
-            <progress
-              className="lesson-progress"
-              value={completedCount}
-              max={steps.length}
+            <div
+              className="lesson-step-progress"
+              role="progressbar"
               aria-label="Lesson progress"
-            />
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={completedCount}
+              aria-valuetext={`${completedCount} of ${steps.length} steps complete`}
+            >
+              {steps.map((step, stepIndex) => (
+                <span
+                  key={step.id}
+                  className={`lesson-step-dot${
+                    stepIndex === index
+                      ? ' current'
+                      : state.completedSectionIds.includes(step.id)
+                        ? ' complete'
+                        : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
             <div className="lesson-step-body">
               {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}
               <MarkdownContent source={current.markdown} />
@@ -114,7 +136,7 @@ const LessonTabContent = ({
             <footer className="lesson-step-controls">
               <button
                 type="button"
-                className="bt"
+                className="bt lesson-back-button"
                 disabled={index === 0}
                 onClick={() => onChange(moveLessonStep(state, steps, -1))}
               >
@@ -144,6 +166,8 @@ const PracticeTabContent = ({
   lesson,
   state,
   onChange,
+  saveStatus,
+  updatedAt,
   hintCount,
   completedSections,
   totalSections,
@@ -152,36 +176,58 @@ const PracticeTabContent = ({
   lesson: MarkdownLessonContent;
   state: LessonPlayerState;
   onChange: (state: LessonPlayerState) => void;
+  saveStatus: LessonWorkspaceModel['saveStatus'];
+  updatedAt: string | null;
   hintCount: number;
   completedSections: number;
   totalSections: number;
   onScoreRecorded: () => void;
 }) => {
   const sections = sectionContent(lesson, 'practice');
+  const practiceNotes = state.practiceDraft ?? '';
+  const wordCount = practiceNotes.trim() ? practiceNotes.trim().split(/\s+/).length : 0;
+  const saveLabel =
+    saveStatus === 'saving'
+      ? 'Saving…'
+      : saveStatus === 'error'
+        ? 'Save failed'
+        : updatedAt
+          ? 'Saved on this PC'
+          : 'On this PC';
   return (
-    <div className="lesson-tab-content">
+    <div className="lesson-tab-content lesson-practice-content">
       {sections.length > 0 ? (
-        sections.map((section) => (
-          <section key={section.id} className="lesson-source-section">
-            <h2>{section.title}</h2>
-            <MarkdownContent source={section.markdown} />
-          </section>
-        ))
+        <section className="lesson-instructions-card">
+          <h2>Practice (≈{lesson.estimatedMinutes} min)</h2>
+          {sections.map((section) => (
+            <div className="lesson-practice-instructions" key={section.id}>
+              <h3>{section.title}</h3>
+              <MarkdownContent source={section.markdown} />
+            </div>
+          ))}
+        </section>
       ) : (
         <p role="status">This lesson does not include a practice section.</p>
       )}
-      <label className="lesson-field">
-        <span>Your practice notes</span>
+      <label className="lesson-field lesson-editor-card">
+        <span className="lesson-editor-header">
+          <span>Your practice notes</span>
+          <span className="lesson-editor-meta">
+            <span className="mu">{wordCount} words</span>
+            <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
+          </span>
+        </span>
         <textarea
-          className="in lesson-textarea"
-          rows={7}
-          value={state.practiceDraft ?? ''}
+          className="in lesson-textarea lesson-practice-textarea"
+          aria-label="Your practice notes"
+          rows={3}
+          value={practiceNotes}
           onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
         />
       </label>
       <LessonScoringPanel
         lesson={lesson}
-        submission={state.practiceDraft ?? ''}
+        submission={practiceNotes}
         hintCount={hintCount}
         completedSections={completedSections}
         totalSections={totalSections}
@@ -218,34 +264,52 @@ const QuizTabContent = ({
     );
   }
 
+  const answeredCount = lesson.quizQuestions.filter((question) =>
+    state.quizAnswers?.find((item) => item.questionId === question.id)?.answer.trim(),
+  ).length;
+
   return (
-    <div className="lesson-tab-content">
+    <div className="lesson-tab-content lesson-quiz-content">
+      <header className="lesson-quiz-header">
+        <h2>Quiz</h2>
+        <span className="mu">
+          {answeredCount} of {lesson.quizQuestions.length} answered
+        </span>
+      </header>
       {lesson.quizQuestions.map((question, index) => {
         const answer = state.quizAnswers?.find((item) => item.questionId === question.id);
         const update = (
           changes: Partial<NonNullable<LessonPlayerState['quizAnswers']>[number]>,
         ): void => onChange(updateQuizAnswer(state, question.id, changes));
         return (
-          <section key={question.id} className="card lesson-quiz-question">
-            <h2>Question {index + 1}</h2>
-            <MarkdownContent source={question.prompt} />
+          <section key={question.id} className="lesson-quiz-question">
+            <header className="lesson-quiz-question-header">
+              <span className="lesson-quiz-number" aria-label={`Question ${index + 1}`}>
+                {index + 1}
+              </span>
+              <div className="lesson-quiz-prompt">
+                <MarkdownContent source={question.prompt} />
+              </div>
+            </header>
             <label className="lesson-field">
               <span>Your answer</span>
               <textarea
                 className="in lesson-textarea"
-                rows={4}
+                rows={3}
                 value={answer?.answer ?? ''}
                 onChange={(event) => update({ answer: event.currentTarget.value })}
               />
             </label>
             {answer?.modelAnswerRevealed ? (
-              <>
-                <div className="msg tu">
-                  <strong>Model answer</strong>
-                  <MarkdownContent source={question.modelAnswer} />
-                </div>
+              <div className="lesson-model-answer">
+                <strong>Model answer</strong>
+                <MarkdownContent source={question.modelAnswer} />
+              </div>
+            ) : null}
+            <footer className="lesson-quiz-footer">
+              {answer?.modelAnswerRevealed ? (
                 <div
-                  className="r wr"
+                  className="lesson-quiz-assessment"
                   role="group"
                   aria-label={`Self-assessment for question ${index + 1}`}
                 >
@@ -266,17 +330,18 @@ const QuizTabContent = ({
                     Not yet
                   </button>
                 </div>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="bt sm"
-                disabled={!answer?.answer.trim()}
-                onClick={() => update({ modelAnswerRevealed: true })}
-              >
-                Reveal model answer
-              </button>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  className="bt sm lesson-reveal-answer"
+                  aria-label="Reveal model answer"
+                  disabled={!answer?.answer.trim()}
+                  onClick={() => update({ modelAnswerRevealed: true })}
+                >
+                  Reveal answer
+                </button>
+              )}
+            </footer>
           </section>
         );
       })}
@@ -288,29 +353,63 @@ const NotesTabContent = ({
   lesson,
   state,
   onChange,
+  saveStatus,
+  updatedAt,
 }: {
   lesson: MarkdownLessonContent;
   state: LessonPlayerState;
   onChange: (state: LessonPlayerState) => void;
+  saveStatus: LessonWorkspaceModel['saveStatus'];
+  updatedAt: string | null;
 }) => {
   const sections = sectionContent(lesson, 'notes');
+  const template = sections.find(
+    (section) => section.title.trim().toLowerCase() === 'your notes template',
+  );
+  const notes = state.notes ?? '';
+  const wordCount = notes.trim() ? notes.trim().split(/\s+/).length : 0;
+  const saveLabel =
+    saveStatus === 'saving'
+      ? 'Saving…'
+      : saveStatus === 'error'
+        ? 'Save failed'
+        : updatedAt
+          ? 'Saved on this PC'
+          : 'On this PC';
   return (
-    <div className="lesson-tab-content">
+    <div className="lesson-tab-content lesson-notes-content">
       {sections.map((section) => (
         <section key={section.id} className="lesson-source-section">
           <h2>{section.title}</h2>
           <MarkdownContent source={section.markdown} />
         </section>
       ))}
-      <label className="lesson-field">
-        <span>Your notes</span>
+      <section className="lesson-field lesson-editor-card" aria-label="Your notes">
+        <span className="lesson-editor-header">
+          <label htmlFor="lesson-notes-editor">Your notes</label>
+          <span className="lesson-editor-meta">
+            <span className="mu">{wordCount} words</span>
+            <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
+            {template && !notes.trim() && (
+              <button
+                className="bt sm lesson-ghost-button"
+                type="button"
+                onClick={() => onChange({ ...state, notes: template.markdown })}
+              >
+                Insert template
+              </button>
+            )}
+          </span>
+        </span>
         <textarea
-          className="in lesson-textarea"
+          id="lesson-notes-editor"
+          className="in lesson-textarea lesson-notes-textarea"
+          aria-label="Your notes"
           rows={8}
-          value={state.notes ?? ''}
+          value={notes}
           onChange={(event) => onChange({ ...state, notes: event.currentTarget.value })}
         />
-      </label>
+      </section>
     </div>
   );
 };
@@ -375,6 +474,17 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
   const completedSections = steps.filter((step) =>
     state.completedSectionIds.includes(step.id),
   ).length;
+  const quizQuestionCount = lesson.quizQuestions?.length ?? 0;
+  const answeredQuizCount =
+    state.quizAnswers?.filter(
+      (answer) =>
+        lesson.quizQuestions?.some((question) => question.id === answer.questionId) &&
+        answer.answer.trim().length > 0,
+    ).length ?? 0;
+  const tabStatus =
+    activeTab === 'quiz' && quizQuestionCount > 0
+      ? `${answeredQuizCount} of ${quizQuestionCount} answered`
+      : null;
 
   return (
     <div className="lesson-player">
@@ -402,13 +512,14 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
       )}
       <LessonTabs
         state={state}
+        status={tabStatus}
         onChange={(activeTab) => updateState(workspace, (current) => ({ ...current, activeTab }))}
       />
       {tabIds.map((tab) => (
         <section
           key={tab}
           id={`lesson-panel-${tab}`}
-          className={`lesson-panel${tab === 'lesson' ? ' lesson-panel-lesson' : ''}`}
+          className={`lesson-panel lesson-panel-${tab}`}
           role="tabpanel"
           aria-labelledby={`lesson-tab-${tab}`}
           tabIndex={activeTab === tab ? 0 : -1}
@@ -426,6 +537,8 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
               lesson={lesson}
               state={state}
               onChange={workspace.updatePlayerState}
+              saveStatus={workspace.saveStatus}
+              updatedAt={workspace.updatedAt}
               hintCount={hintVisible && lesson.hint ? 1 : 0}
               completedSections={completedSections}
               totalSections={steps.length}
@@ -436,7 +549,13 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
             <QuizTabContent lesson={lesson} state={state} onChange={workspace.updatePlayerState} />
           )}
           {tab === 'notes' && (
-            <NotesTabContent lesson={lesson} state={state} onChange={workspace.updatePlayerState} />
+            <NotesTabContent
+              lesson={lesson}
+              state={state}
+              onChange={workspace.updatePlayerState}
+              saveStatus={workspace.saveStatus}
+              updatedAt={workspace.updatedAt}
+            />
           )}
         </section>
       ))}
