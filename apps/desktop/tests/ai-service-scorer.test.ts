@@ -1,10 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_EVIDENCE_LENGTH, SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
 import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
 import {
   MAX_SCORER_OUTPUT_TOKENS,
   MAX_SCORER_RESPONSE_CHARS,
+  MAX_TRANSIENT_RETRIES,
   NVIDIA_CHAT_COMPLETIONS_URL,
+  REQUEST_TIMEOUT_MS,
   RETRY_BASE_DELAY_MS,
   retryDelayMs,
   type FetchLike,
@@ -640,5 +643,449 @@ describe('Scorer service', () => {
     expect(message).not.toContain(SCORER_KEY);
     expect(message).not.toContain('provider echoed');
     expect(message).not.toContain(SCORER_SUBMISSION);
+  });
+});
+
+/**
+ * T-05 reproduction of the long-input failure.
+ *
+ * The provider is stalled for every attempt and the request timeout is a few milliseconds of fake
+ * time, so the tests never wait in real time. Timings are reported in fake milliseconds and scaled
+ * to `REQUEST_TIMEOUT_MS` by the ratio below. Nothing here changes a limit, a retry count or a cap.
+ */
+describe('Scorer long-input failure (T-05 reproduction)', () => {
+  const FAKE_SCORER_TIMEOUT_MS = 200;
+  const MEDIUM_SUBMISSION_CHARS = 50_000;
+  const LONG_SUBMISSION_CHARS = 300_000;
+  const T05_MARKER = `t05-${randomUUID()}`;
+  const STEP_TEXT =
+    'I changed one small thing, ran the tests, and wrote down what the result told me about the lesson.';
+
+  const buildLongSubmission = (targetChars: number): string => {
+    const header = `Practice log marker ${T05_MARKER}.`;
+    const lines = [header];
+    let length = header.length;
+    while (length < targetChars) {
+      const line = `${lines.length}. ${STEP_TEXT}`;
+      lines.push(line);
+      length += line.length + 1;
+    }
+    return lines.join('\n');
+  };
+
+  /** A score whose evidence is short and copied from the generated long submission. */
+  const LONG_INPUT_SCORE_OUTPUT = {
+    dimensions: [
+      { dimensionId: 'correctness', score: 80, evidence: 'ran the tests' },
+      { dimensionId: 'clarity', score: 80, evidence: 'wrote down what the result told me' },
+      { dimensionId: 'testing', score: 80, evidence: 'I changed one small thing' },
+      { dimensionId: 'reflection', score: 80, evidence: 'Practice log marker' },
+    ],
+    strengths: ['Clear use of tests.'],
+    gaps: ['Add a failure-path test.'],
+    nextAction: 'Add one failing-input test.',
+  };
+
+  /**
+   * A provider that never answers, but rejects with an AbortError when the request timeout fires.
+   * It records the body of each attempt, because an injected fetch bypasses the harness mock log.
+   */
+  const createStalledProvider = (firstResponse?: () => Response) => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetch: FetchLike = (_url, init) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      if (bodies.length === 1 && firstResponse !== undefined) {
+        return Promise.resolve(firstResponse());
+      }
+      return new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener(
+          'abort',
+          () => reject(new DOMException('The operation was aborted.', 'AbortError')),
+          { once: true },
+        );
+      });
+    };
+    return { fetch, bodies };
+  };
+
+  let stalledProvider = createStalledProvider();
+
+  /**
+   * Drives a stalled scorer call through fake time: one step advances exactly one request timeout,
+   * which aborts the request and lets the retry start. No real time passes.
+   */
+  const runWithStalledProvider = async <T>(operation: Promise<T>): Promise<T> => {
+    let settled = false;
+    const completion = operation.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
+    for (let step = 0; step < 12 && !settled; step += 1) {
+      await vi.advanceTimersByTimeAsync(FAKE_SCORER_TIMEOUT_MS);
+    }
+    await completion;
+    return operation;
+  };
+
+  /** Fake milliseconds spent: each stalled attempt waits one timeout, plus the injected backoff. */
+  const simulatedScorerElapsedMs = (harness: AiHarness, stalledAttempts: number): number =>
+    stalledAttempts * FAKE_SCORER_TIMEOUT_MS +
+    harness.sleepCalls.reduce((total, delay) => total + delay, 0);
+
+  /**
+   * A long submission reserves hundreds of thousands of estimated tokens per attempt, which the
+   * default 100,000-token daily cap blocks before any request is sent (covered by the last test
+   * in this block). These tests isolate the request-timeout path, so they lift the daily caps.
+   */
+  const allowRepeatedScorerAttempts = async (harness: AiHarness): Promise<void> => {
+    await harness.state.updateSettings({
+      usageLimits: {
+        scorer: { dailyRequestCap: null, dailyTokenCap: null, perMinuteRequestLimit: 100 },
+      },
+    });
+  };
+
+  it('R1: retries a timed-out scorer request three times and fails with the generic provider error', async () => {
+    vi.useFakeTimers();
+    const diagnostics: AiDiagnosticEvent[] = [];
+    stalledProvider = createStalledProvider();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+    await allowRepeatedScorerAttempts(harness);
+    const submission = buildLongSubmission(MEDIUM_SUBMISSION_CHARS);
+
+    await expect(
+      runWithStalledProvider(
+        harness.service.submitScore({ ...scorerRequest('req-t05-slow'), submission }),
+      ),
+    ).rejects.toThrow(SAFE_AI_ERROR_MESSAGES.provider_error);
+
+    expect(stalledProvider.bodies).toHaveLength(MAX_TRANSIENT_RETRIES + 1);
+    expect(harness.sleepCalls).toEqual([retryDelayMs(0), retryDelayMs(1)]);
+    expect(diagnostics.map((event) => event.code)).toEqual(['timeout', 'timeout', 'timeout']);
+    expect(simulatedScorerElapsedMs(harness, 3)).toBe(1_500);
+    // The same path with the production timeout, for the diagnosis report:
+    expect(
+      (MAX_TRANSIENT_RETRIES + 1) * REQUEST_TIMEOUT_MS + retryDelayMs(0) + retryDelayMs(1),
+    ).toBe(180_900);
+
+    const promptChars = JSON.stringify(messagesFrom(stalledProvider.bodies[0]!)).length;
+    expect(promptChars).toBeGreaterThan(MEDIUM_SUBMISSION_CHARS);
+  });
+
+  it.fails(
+    'R1: a timed-out scorer request stops after one attempt with a specific message',
+    async () => {
+      vi.useFakeTimers();
+      stalledProvider = createStalledProvider();
+      const harness = await createHarness({
+        scorerKey: SCORER_KEY,
+        requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+        fetchImpl: stalledProvider.fetch,
+      });
+      await allowRepeatedScorerAttempts(harness);
+      const submission = buildLongSubmission(MEDIUM_SUBMISSION_CHARS);
+      let message = '';
+
+      try {
+        await runWithStalledProvider(
+          harness.service.submitScore({ ...scorerRequest('req-t05-fast-fail'), submission }),
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(stalledProvider.bodies).toHaveLength(1);
+      expect(harness.sleepCalls).toEqual([]);
+      expect(simulatedScorerElapsedMs(harness, 1)).toBe(FAKE_SCORER_TIMEOUT_MS);
+      expect(message).not.toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+      expect(message.length).toBeGreaterThan(0);
+    },
+  );
+
+  it('R2: over-long evidence triggers a repair that resends the full submission', async () => {
+    const submission = buildLongSubmission(LONG_SUBMISSION_CHARS);
+    const overLongEvidence = submission.slice(0, MAX_EVIDENCE_LENGTH + 1);
+    const overLongOutput = {
+      ...LONG_INPUT_SCORE_OUTPUT,
+      dimensions: LONG_INPUT_SCORE_OUTPUT.dimensions.map((dimension, index) =>
+        index === 0 ? { ...dimension, evidence: overLongEvidence } : dimension,
+      ),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(overLongOutput)),
+        completionResponse(JSON.stringify(LONG_INPUT_SCORE_OUTPUT)),
+      ],
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-t05-long-evidence'),
+      submission,
+    });
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+    const repairUserContent = messagesFrom(harness.mock.calls[1]!.body)[1]?.content ?? '';
+    expect(repairUserContent).toContain(submission.slice(0, 1_000));
+    expect(repairUserContent.length).toBeGreaterThan(LONG_SUBMISSION_CHARS);
+    expect(messagesFrom(harness.mock.calls[1]!.body)[3]?.content).toContain(
+      MAX_EVIDENCE_LENGTH.toString(),
+    );
+  });
+
+  it.fails('R2: length-only evidence is shortened locally without a second request', async () => {
+    const submission = buildLongSubmission(LONG_SUBMISSION_CHARS);
+    const overLongEvidence = submission.slice(0, MAX_EVIDENCE_LENGTH + 1);
+    const overLongOutput = {
+      ...LONG_INPUT_SCORE_OUTPUT,
+      dimensions: LONG_INPUT_SCORE_OUTPUT.dimensions.map((dimension, index) =>
+        index === 0 ? { ...dimension, evidence: overLongEvidence } : dimension,
+      ),
+    };
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(JSON.stringify(overLongOutput)),
+        completionResponse(JSON.stringify(LONG_INPUT_SCORE_OUTPUT)),
+      ],
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-t05-shorten-only'),
+      submission,
+    });
+
+    expect(harness.mock.calls).toHaveLength(1);
+    expect(response.status).toBe('scored');
+    if (response.status !== 'scored') return;
+    expect(response.score.dimensions[0]?.evidence.length).toBeLessThanOrEqual(MAX_EVIDENCE_LENGTH);
+    expect(submission).toContain(response.score.dimensions[0]?.evidence ?? '');
+  });
+
+  it('R3: truncated JSON triggers exactly one repair', async () => {
+    const submission = buildLongSubmission(LONG_SUBMISSION_CHARS);
+    const truncated = JSON.stringify(VALID_SCORE_OUTPUT).slice(0, 120);
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [
+        completionResponse(truncated),
+        completionResponse(JSON.stringify(LONG_INPUT_SCORE_OUTPUT)),
+      ],
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-t05-truncated'),
+      submission,
+    });
+
+    expect(response.status).toBe('scored');
+    expect(harness.mock.calls).toHaveLength(2);
+    const repairMessages = messagesFrom(harness.mock.calls[1]!.body);
+    expect(repairMessages[2]).toMatchObject({ role: 'assistant', content: truncated });
+    expect(repairMessages[3]?.content).toContain('did not match the required JSON schema');
+    expect(repairMessages[1]?.content.length).toBeGreaterThan(LONG_SUBMISSION_CHARS);
+  });
+
+  it('R4: a repair of a truncated reply adds a full timeout-and-retry sequence', async () => {
+    vi.useFakeTimers();
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const submission = buildLongSubmission(LONG_SUBMISSION_CHARS);
+    const truncated = JSON.stringify(VALID_SCORE_OUTPUT).slice(0, 120);
+    stalledProvider = createStalledProvider(() => completionResponse(truncated));
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    await expect(
+      runWithStalledProvider(
+        harness.service.submitScore({ ...scorerRequest('req-t05-timeout-repair'), submission }),
+      ),
+    ).rejects.toThrow(SAFE_AI_ERROR_MESSAGES.provider_error);
+
+    expect(stalledProvider.bodies).toHaveLength(1 + MAX_TRANSIENT_RETRIES + 1);
+    expect(harness.sleepCalls).toEqual([retryDelayMs(0), retryDelayMs(1)]);
+    expect(diagnostics.map((event) => event.code)).toEqual([
+      'invalid_output',
+      'timeout',
+      'timeout',
+      'timeout',
+    ]);
+    expect(simulatedScorerElapsedMs(harness, 3)).toBe(1_500);
+  });
+
+  it.fails('R4: a timed-out repair stops after one attempt instead of retrying', async () => {
+    vi.useFakeTimers();
+    const submission = buildLongSubmission(LONG_SUBMISSION_CHARS);
+    const truncated = JSON.stringify(VALID_SCORE_OUTPUT).slice(0, 120);
+    stalledProvider = createStalledProvider(() => completionResponse(truncated));
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+    });
+    await allowRepeatedScorerAttempts(harness);
+    let message = '';
+
+    try {
+      await runWithStalledProvider(
+        harness.service.submitScore({ ...scorerRequest('req-t05-repair-fast'), submission }),
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(stalledProvider.bodies).toHaveLength(2);
+    expect(harness.sleepCalls).toEqual([]);
+    expect(simulatedScorerElapsedMs(harness, 1)).toBe(FAKE_SCORER_TIMEOUT_MS);
+    expect(message).not.toBe(SAFE_AI_ERROR_MESSAGES.provider_error);
+  });
+
+  it('R5: the submission marker never reaches diagnostics or the learner-facing error', async () => {
+    vi.useFakeTimers();
+    const diagnostics: AiDiagnosticEvent[] = [];
+    const submission = buildLongSubmission(MEDIUM_SUBMISSION_CHARS);
+    stalledProvider = createStalledProvider();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+      writeAiDiagnostic: (event) => {
+        diagnostics.push(event);
+      },
+    });
+    await allowRepeatedScorerAttempts(harness);
+    let message = '';
+
+    try {
+      await runWithStalledProvider(
+        harness.service.submitScore({ ...scorerRequest('req-t05-privacy'), submission }),
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(submission).toContain(T05_MARKER);
+    expect(messagesFrom(stalledProvider.bodies[0]!)[1]?.content).toContain(T05_MARKER);
+    expect(JSON.stringify(diagnostics)).not.toContain(T05_MARKER);
+    expect(JSON.stringify(diagnostics)).not.toContain('I changed one small thing');
+    expect(message).not.toContain(T05_MARKER);
+  });
+
+  it('R6: reserves usage on every timed-out attempt', async () => {
+    vi.useFakeTimers();
+    stalledProvider = createStalledProvider();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    await expect(
+      runWithStalledProvider(
+        harness.service.submitScore({
+          ...scorerRequest('req-t05-usage'),
+          submission: buildLongSubmission(MEDIUM_SUBMISSION_CHARS),
+        }),
+      ),
+    ).rejects.toThrow(SAFE_AI_ERROR_MESSAGES.provider_error);
+
+    const usage = await harness.state.getUsage();
+    expect(usage.byRole.scorer.requests).toBe(MAX_TRANSIENT_RETRIES + 1);
+    expect(usage.byRole.scorer.inputTokens).toBeGreaterThan(0);
+    expect(usage.byRole.scorer.tokenCountsEstimated).toBe(true);
+    expect(usage.byRole.tutor.requests).toBe(0);
+  });
+
+  it('T-05 queue check: a timed-out score is not queued and is never retried in the background', async () => {
+    vi.useFakeTimers();
+    stalledProvider = createStalledProvider();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+    });
+    await allowRepeatedScorerAttempts(harness);
+
+    await expect(
+      runWithStalledProvider(
+        harness.service.submitScore({
+          ...scorerRequest('req-t05-queue'),
+          submission: buildLongSubmission(MEDIUM_SUBMISSION_CHARS),
+        }),
+      ),
+    ).rejects.toThrow(SAFE_AI_ERROR_MESSAGES.provider_error);
+    expect(stalledProvider.bodies).toHaveLength(MAX_TRANSIENT_RETRIES + 1);
+
+    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_MAX_DELAY_MS * 2);
+    expect(stalledProvider.bodies).toHaveLength(MAX_TRANSIENT_RETRIES + 1);
+  });
+
+  it('T-05 queue check: a long submission reaches the pending-score queue when the default daily token cap stops it', async () => {
+    vi.useFakeTimers();
+    stalledProvider = createStalledProvider();
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      requestTimeoutMs: FAKE_SCORER_TIMEOUT_MS,
+      fetchImpl: stalledProvider.fetch,
+    });
+    const request = {
+      ...scorerRequest('req-t05-cap-queue'),
+      submission: buildLongSubmission(MEDIUM_SUBMISSION_CHARS),
+    };
+
+    const response = await runWithStalledProvider(harness.service.submitScore(request));
+
+    // The prompt is about 52,600 estimated tokens per attempt, so a second reservation would push
+    // the day's estimated total past the default 100,000-token cap and is refused.
+    expect(stalledProvider.bodies).toHaveLength(1);
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-t05-cap-queue',
+      reason: 'usage_limit_reached',
+    });
+    // The queue retries this in the background rather than reporting a terminal error.
+    await vi.advanceTimersByTimeAsync(PENDING_SCORE_RETRY_BASE_DELAY_MS);
+    await expect(harness.service.submitScore(request)).resolves.toEqual(response);
+  });
+
+  it('reports a 300,000-character submission as pending when the default daily token cap is reached', async () => {
+    const harness = await createHarness({
+      scorerKey: SCORER_KEY,
+      responses: [completionResponse(JSON.stringify(VALID_SCORE_OUTPUT))],
+    });
+
+    const response = await harness.service.submitScore({
+      ...scorerRequest('req-t05-default-cap'),
+      submission: buildLongSubmission(LONG_SUBMISSION_CHARS),
+    });
+
+    expect(response).toEqual({
+      status: 'pending',
+      requestId: 'req-t05-default-cap',
+      reason: 'usage_limit_reached',
+    });
+    expect(harness.mock.calls).toHaveLength(0);
   });
 });
