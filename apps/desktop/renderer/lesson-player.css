@@ -426,19 +426,73 @@
   gap: 8px 12px;
 }
 
+/* "How this is scored" opens a small popover above the link; the bar never changes height. */
 .lesson-player .lesson-score-rubric {
-  flex: 0 1 auto;
+  position: relative;
+  flex: none;
   color: var(--mu);
   font-size: 12px;
 }
 
 .lesson-player .lesson-score-rubric summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
   cursor: pointer;
+  list-style: none;
 }
 
-.lesson-player .lesson-score-rubric ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
+.lesson-player .lesson-score-rubric summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-player .lesson-score-rubric summary::before {
+  content: 'i';
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lesson-player .lesson-score-rubric summary:hover,
+.lesson-player .lesson-score-rubric[open] summary {
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-player .lesson-score-rubric summary:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.lesson-player .lesson-score-rubric-pop {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(380px, 70vw);
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: var(--tx);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lesson-player .lesson-score-rubric-pop li + li {
+  margin-top: 6px;
 }
 
 .lesson-player .lesson-score-submit {
