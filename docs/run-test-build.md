@@ -34,11 +34,16 @@ with Node 24.21.0 and pnpm 12.18.0.
 
 ## Windows installer
 
-There is currently no installer script, packaging dependency, or installer
-configuration, so this repository has no supported installer command. The
+The desktop package defines `pack:win`, which runs electron-builder to create
+an x64 NSIS installer. It writes `Vibely-Setup-${version}-x64.exe` under
+`apps/desktop/release/`. The root `dist:win` script first runs the production
+build, then invokes the desktop `pack:win` script.
+
+These packaging commands are not run by agents and require the owner's
+approval. Do not run `pack:win` or `dist:win` without that approval. The
 development build is not an installer and does not verify installed-app
-launch. See the [X-04 packaging audit](audits/windows-installer.md); installer
-work remains tracked separately as X-11.
+launch. See the [X-04 packaging audit](audits/windows-installer.md) and X-11
+tracking.
 
 ## Real-key demo
 

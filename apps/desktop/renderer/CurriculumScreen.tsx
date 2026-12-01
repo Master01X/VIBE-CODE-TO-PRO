@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
-import { buildLessonProgress } from './lesson-progress.js';
+import { buildLessonProgress, isOptionalLesson, lessonFlow } from './lesson-progress.js';
 import { useUiMemory } from './ui-memory.js';
 import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
@@ -90,11 +90,6 @@ const phaseTools: Record<CurriculumPhaseId, string[]> = {
   10: ['Capstone Workspace', 'Baseline Compare', 'Portfolio Generator'],
 };
 
-const compareLessons = (
-  left: MarkdownLessonCatalogEntry,
-  right: MarkdownLessonCatalogEntry,
-): number => left.week - right.week || left.day - right.day;
-
 export const CurriculumScreen = ({
   workspace,
   selectedPhase,
@@ -112,9 +107,7 @@ export const CurriculumScreen = ({
   );
   const phases = curriculumPhases.map((phase) => ({
     ...phase,
-    lessons: workspace.catalog
-      .filter((lesson) => phase.weeks.includes(lesson.week))
-      .sort(compareLessons),
+    lessons: lessonFlow(workspace.catalog.filter((lesson) => phase.weeks.includes(lesson.week))),
   }));
 
   useEffect(() => {
@@ -307,11 +300,13 @@ export const CurriculumScreen = ({
               </div>
             </section>
           )}
+        </div>
+        <section className="curriculum-bonus-group" aria-labelledby="curriculum-bonus-heading">
+          <h2 className="h2 curriculum-bonus-heading" id="curriculum-bonus-heading">
+            Bonus resources
+          </h2>
           {htmlCssCourseUnlocked ? (
-            <section
-              className="pn curriculum-phase curriculum-bonus"
-              aria-label="HTML and CSS bonus course"
-            >
+            <section className="pn curriculum-phase" aria-label="HTML and CSS bonus course">
               <div className="ph">
                 <h2 className="h2">Bonus course · HTML & CSS style field guide</h2>
                 <span className="tag ac">Unlocked</span>
@@ -328,7 +323,7 @@ export const CurriculumScreen = ({
               onOpenLesson={(lessonId) => void openLesson(lessonId)}
             />
           )}
-          <section className="pn curriculum-phase curriculum-bonus">
+          <section className="pn curriculum-phase">
             <div className="ph">
               <h2 className="h2">Bonus · Field tips</h2>
               <span className="tag ac">Unlock resources as you pass lessons</span>
@@ -341,7 +336,7 @@ export const CurriculumScreen = ({
               />
             </div>
           </section>
-        </div>
+        </section>
       </div>
     </section>
   );
@@ -360,8 +355,9 @@ const CurriculumLessonButton = ({
   progress: LessonProgressEntry | undefined;
   onOpen: (lessonId: string) => Promise<void>;
 }) => {
-  const position =
+  const dayPosition =
     phase.weeks.length === 1 ? `Day ${lesson.day}` : `W${lesson.week} · D${lesson.day}`;
+  const position = isOptionalLesson(lesson) ? `${dayPosition} · Optional` : dayPosition;
   const label = `${position} · ${lesson.title}`;
   const locked = progress?.locked ?? true;
   return (

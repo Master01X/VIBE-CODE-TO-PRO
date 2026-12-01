@@ -1054,6 +1054,12 @@ input[type='checkbox'] {
 .settings-preference-toggle input {
   accent-color: var(--ac);
 }
+.settings-update-check,
+.settings-update-result {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
 .settings-sections .ni:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
@@ -1397,6 +1403,13 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 8px;
   padding: 12px;
 }
+.tutor-new-reply {
+  align-self: flex-end;
+  flex: none;
+  margin: 0 12px 8px;
+  max-width: calc(100% - 24px);
+  white-space: normal;
+}
 .tutor-messages .msg {
   max-width: 100%;
   white-space: pre-wrap;
@@ -1411,6 +1424,12 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 0;
   overflow: visible;
   font: inherit;
+  /* Rendered markdown: the bubble's pre-wrap would turn the newlines between
+     block elements into extra blank lines. Code blocks keep their own pre. */
+  white-space: normal;
+}
+.tutor-messages .tutor-message-content > :first-child {
+  margin-top: 0;
 }
 .tutor-messages .tutor-message-content p {
   margin: 4px 0;

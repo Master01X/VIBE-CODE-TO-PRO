@@ -1,6 +1,6 @@
 # Week 6 · Day 3: Fresh Sessions, Handoff Notes, and Test-First Safety Nets
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.6 hrs  |  **Reading:** ~45 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - Why and when to **start a fresh AI coding session** intentionally when context becomes long or confused
@@ -339,6 +339,11 @@ Answer briefly in your notes:
 1. Name one thing these checks do **not** prove about the whole page.
 2. Name one way an AI-generated test or suggestion could be wrong even if it sounds confident.
 3. Confirm that your handoff and checks contain **no** secrets, private URLs, tokens, personal data, accounts, network steps, or external dependencies.
+
+### Use Checkpoint history
+
+1. Open **Checkpoint history** from the app's Tools tab and review the most recent saved checkpoint.
+2. Compare its title and time with your handoff note so the next person starts from the same known-good state.
 
 ### Final checklist
 - [ ] I identified concrete signs that a fresh session is useful

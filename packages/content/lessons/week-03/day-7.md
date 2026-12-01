@@ -1,6 +1,6 @@
 # Week 3 — Day 7: Review, Milestone Exercise, and Multi-File Site Wrap-Up
 
-**Study time:** ~2 hrs  |  **Review:** ~20 min  |  **Milestone exercise:** ~70 min  |  **Quiz + self-check:** ~20 min  |  **Notes:** ~10 min
+**Study time:** ~2.25 hrs  |  **Review:** ~20 min  |  **Milestone exercise:** ~85 min  |  **Quiz + self-check:** ~20 min  |  **Notes:** ~10 min
 
 ## What you'll do today
 - Review the Week 3 skills without re-learning them at full length: Git history, debugging, structured data, APIs, and dependency decisions
@@ -86,6 +86,21 @@ Record the before/after in your notes or README: *what broke, what you changed, 
 
 #### Step E — Evaluate a dependency and choose not to install one
 Write a short decision note (in README or notes): could a library (for example, a UI framework or utility package) help? For this tiny local site, **HTML/CSS/JavaScript are enough**, so adding a dependency would increase complexity and risk without clear benefit. State that you will **not install or run** any package for this exercise.
+
+### Use the Git Playground
+
+1. Open **Git Playground** in the Spec Pack's Git, debugging & data tools.
+2. Practice the branch, commit, revert, and merge decisions for one milestone step.
+
+### Use Debug Lab
+
+1. Open **Debug Lab** in the Spec Pack's Git, debugging & data tools.
+2. Use the reproduce-isolate-hypothesis-test sequence on the example bug.
+
+### Use Data and API Lab
+
+1. Open **Data and API Lab** in the Spec Pack's Git, debugging & data tools.
+2. Inspect the example structured data and describe the illustrative request without sending it.
 
 ---
 

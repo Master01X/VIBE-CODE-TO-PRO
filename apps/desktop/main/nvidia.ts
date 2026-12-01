@@ -43,7 +43,25 @@ export const MAX_SSE_EVENT_CHARS_MULTIPLIER = 4;
 export const MAX_SSE_STREAM_CHARS_MULTIPLIER = 8;
 
 export const REQUEST_TIMEOUT_MS = 60_000;
+/**
+ * Scorer requests carry the whole learner submission (up to 320,000 characters), so they
+ * need longer than a Tutor turn. T-05 showed a long prompt still running when the 60 s Tutor
+ * timeout fired; a timed-out Scorer request is no longer retried (T-06), so one 120 s wait is
+ * the whole worst case for the request itself.
+ */
+export const SCORER_REQUEST_TIMEOUT_MS = 120_000;
 export const KEY_TEST_TIMEOUT_MS = 10_000;
+
+/**
+ * Conservative reservation estimate for Scorer prompts (T-06): about four ASCII characters
+ * per token, one token per non-ASCII character.
+ *
+ * This is only used to reserve tokens before a request. Recorded usage still comes from the
+ * provider's reported usage. The previous UTF-8 byte count reserved about one token per
+ * character, so a submission under the 320,000-character cap could never fit the default
+ * 100,000-token daily cap and was refused before any request was sent.
+ */
+export const SCORER_ASCII_CHARS_PER_TOKEN = 4;
 
 export const MAX_TRANSIENT_RETRIES = 2;
 export const RETRY_BASE_DELAY_MS = 300;
@@ -94,6 +112,17 @@ export interface NvidiaMessage {
   readonly role: 'system' | 'user' | 'assistant';
   readonly content: string | readonly NvidiaMessageContentPart[];
 }
+
+/** Token reservation estimate for one Scorer prompt (see `SCORER_ASCII_CHARS_PER_TOKEN`). */
+export const estimateScorerPromptTokens = (messages: readonly NvidiaMessage[]): number => {
+  let asciiChars = 0;
+  let nonAsciiChars = 0;
+  for (const character of JSON.stringify(messages)) {
+    if (character.charCodeAt(0) < 0x80) asciiChars += 1;
+    else nonAsciiChars += 1;
+  }
+  return Math.ceil(asciiChars / SCORER_ASCII_CHARS_PER_TOKEN) + nonAsciiChars;
+};
 
 export interface NvidiaChatRequest {
   readonly model: string;

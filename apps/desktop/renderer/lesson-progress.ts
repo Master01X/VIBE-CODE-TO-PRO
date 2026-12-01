@@ -18,11 +18,19 @@ export interface LessonProgressEntry {
 const dayLabel = (lesson: MarkdownLessonCatalogEntry): string =>
   `Week ${lesson.week} Day ${lesson.day}`;
 
+export const isOptionalLesson = (lesson: MarkdownLessonCatalogEntry): boolean =>
+  lesson.id.endsWith('-optional');
+
 /** Lesson order across the whole course, not per phase. */
 export const lessonFlow = (
   catalog: readonly MarkdownLessonCatalogEntry[],
 ): MarkdownLessonCatalogEntry[] =>
-  [...catalog].sort((left, right) => left.week - right.week || left.day - right.day);
+  [...catalog].sort(
+    (left, right) =>
+      left.week - right.week ||
+      left.day - right.day ||
+      Number(isOptionalLesson(left)) - Number(isOptionalLesson(right)),
+  );
 
 export const lessonProgressMap = (summaries: readonly LessonScoreSummary[]): LessonProgressMap =>
   Object.fromEntries(summaries.map((summary) => [summary.lessonId, summary]));
@@ -39,7 +47,11 @@ export const buildLessonProgress = (
   const flow = lessonFlow(catalog);
 
   return flow.map((lesson, index) => {
-    const previous = index === 0 ? null : (flow[index - 1] ?? null);
+    const previous =
+      flow
+        .slice(0, index)
+        .reverse()
+        .find((candidate) => !isOptionalLesson(candidate)) ?? null;
     const summary = progress[lesson.id];
     const bestScore = summary?.bestScore ?? null;
     const passed = summary?.passed === true;

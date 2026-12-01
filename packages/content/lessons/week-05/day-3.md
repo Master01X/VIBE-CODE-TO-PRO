@@ -1,6 +1,6 @@
 # Week 5 · Day 3: The Anatomy of an Excellent Prompt — Clear Communication, Not Clever Tricks
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.6 hrs  |  **Reading:** ~45 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - What makes a prompt useful: **clear communication** of role, goal, context, task, constraints, examples, acceptance criteria, and output format
@@ -284,6 +284,12 @@ Revise your prompt so at least one constraint and at least two acceptance criter
 - [ ] I included a **vague vs. well-scoped comparison** for my task (or used the lesson comparison to evaluate my draft)
 - [ ] I confirmed the draft contains **no secrets or sensitive data** and used placeholders/safe examples only
 - [ ] I completed this as a local drafting exercise with **no AI service calls, no new accounts, no network calls, and no dependencies**
+
+### Use the Prompt Notepad
+
+1. Open **Prompt Notepad** from the app's Tools tab.
+2. Add the prompt you drafted and label its goal, scope, and acceptance checks.
+3. Save it, then check that it still follows the reusable prompt structure.
 
 ---
 

@@ -132,6 +132,36 @@ describe('shared contracts', () => {
     ).toThrow();
   });
 
+  it('validates update check and open-url IPC request and response contracts', () => {
+    const request = validateIpcRequest('updates:check', envelope({}));
+    expect(
+      validateIpcResponse('updates:check', request, {
+        ...envelope({
+          status: 'update_available',
+          currentVersion: '1.0.0',
+          latestVersion: '1.1.0',
+          releaseName: 'Vibely 1.1',
+          publishedAt: '2026-11-30T12:00:00Z',
+          releaseUrl: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/tag/v1.1.0',
+          downloadUrl:
+            'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/v1.1.0/Vibely-Setup-1.1.0-x64.exe',
+        }),
+      }).payload.status,
+    ).toBe('update_available');
+    expect(() =>
+      validateIpcResponse('updates:check', request, envelope({ status: 'invented' })),
+    ).toThrow('The IPC response failed validation.');
+
+    const openRequest = validateIpcRequest('updates:open-url', {
+      ...envelope({ url: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases' }),
+    });
+    expect(
+      validateIpcResponse('updates:open-url', openRequest, envelope({ opened: true })).payload
+        .opened,
+    ).toBe(true);
+    expect(() => validateIpcRequest('updates:open-url', envelope({ url: '' }))).toThrow();
+  });
+
   it('computes a rubric-weighted score and applies the 70-point pass threshold', () => {
     const pass = computeScore(makeModelOutput([70, 70, 70, 70]), rubric, submission);
     expect(pass.overallScore).toBe(70);

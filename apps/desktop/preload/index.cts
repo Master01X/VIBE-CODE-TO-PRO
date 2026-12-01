@@ -13,6 +13,10 @@ const { contextBridge, ipcRenderer } = electron;
 const api: PreloadApi = Object.freeze({
   getAppVersion: (request: IpcRequest<'app:get-version'>) =>
     ipcRenderer.invoke('app:get-version', request) as Promise<IpcResponse<'app:get-version'>>,
+  checkForUpdates: (request: IpcRequest<'updates:check'>) =>
+    ipcRenderer.invoke('updates:check', request) as Promise<IpcResponse<'updates:check'>>,
+  openUpdateUrl: (request: IpcRequest<'updates:open-url'>) =>
+    ipcRenderer.invoke('updates:open-url', request) as Promise<IpcResponse<'updates:open-url'>>,
   getSpecPack: (request: IpcRequest<'spec-pack:get'>) =>
     ipcRenderer.invoke('spec-pack:get', request) as Promise<IpcResponse<'spec-pack:get'>>,
   saveSpecPack: (request: IpcRequest<'spec-pack:save'>) =>

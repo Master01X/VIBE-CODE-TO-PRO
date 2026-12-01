@@ -1,6 +1,6 @@
 # Week 8 · Day 7: Third-Party Integrations and the Full-Stack Milestone
 
-**Study time:** ~2 hrs  |  **Reading:** ~50 min  |  **Practice:** ~55 min  |  **Quiz + notes:** ~15 min
+**Study time:** ~2.1 hrs  |  **Reading:** ~50 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
 
 ## What you'll learn today
 - What a **third-party integration** is and how to decide whether it belongs in your app's current scope
@@ -296,6 +296,11 @@ Answer these three prompts in two sentences each:
 1. What is one model-generated claim you would refuse to implement without source verification?
 2. What is the single most important reason credentials must stay out of logs?
 3. What evidence would convince you StudySprint is ready to claim Version 0.5?
+
+### Use the Full-stack design
+
+1. Open **Spec Pack** from the app's Tools tab and select **Full-stack design**.
+2. Map one screen, its route and data needs, and the checks that keep the milestone within scope.
 
 ### Final checklist
 - [ ] I produced a scope decision that protects the required core feature

@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IPC_SCHEMA_VERSION, type IpcResponse } from '@learn-to-vibe-code/shared';
+import { SettingsScreen } from './SettingsScreen.js';
+import type { SettingsScreenApi } from './settings-preferences.js';
+import { checkForUpdates } from './settings-updates.js';
+
+afterEach(cleanup);
+
+const createApi = (
+  result: IpcResponse<'updates:check'>['payload'],
+  options?: { readonly failCheck?: boolean; readonly failOpen?: boolean },
+) =>
+  ({
+    setKey: vi.fn<SettingsScreenApi['setKey']>(),
+    removeKey: vi.fn<SettingsScreenApi['removeKey']>(),
+    testKey: vi.fn<SettingsScreenApi['testKey']>(),
+    getSettings: vi.fn<SettingsScreenApi['getSettings']>(),
+    updateSettings: vi.fn<SettingsScreenApi['updateSettings']>(),
+    getUsage: vi.fn<SettingsScreenApi['getUsage']>(),
+    listModels: vi.fn<SettingsScreenApi['listModels']>(),
+    getWorkspaceFolder: vi.fn<SettingsScreenApi['getWorkspaceFolder']>(),
+    chooseWorkspaceFolder: vi.fn<SettingsScreenApi['chooseWorkspaceFolder']>(),
+    clearWorkspaceFolder: vi.fn<SettingsScreenApi['clearWorkspaceFolder']>(),
+    exportBackup: vi.fn<SettingsScreenApi['exportBackup']>(),
+    importBackup: vi.fn<SettingsScreenApi['importBackup']>(),
+    getAppVersion: vi.fn<SettingsScreenApi['getAppVersion']>().mockResolvedValue({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { version: '1.0.0' },
+    }),
+    checkForUpdates: vi.fn<SettingsScreenApi['checkForUpdates']>(
+      options?.failCheck
+        ? async () => {
+            throw new Error('private IPC detail');
+          }
+        : async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: result }),
+    ),
+    openUpdateUrl: vi.fn<SettingsScreenApi['openUpdateUrl']>(
+      options?.failOpen
+        ? async () => {
+            throw new Error('private shell detail');
+          }
+        : async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: { opened: true } }),
+    ),
+  }) satisfies SettingsScreenApi;
+
+const updateResult: IpcResponse<'updates:check'>['payload'] = {
+  status: 'update_available',
+  currentVersion: '1.0.0',
+  latestVersion: '1.1.0',
+  releaseName: 'Vibely 1.1',
+  publishedAt: '2026-11-30T12:00:00Z',
+  releaseUrl: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/tag/v1.1.0',
+  downloadUrl:
+    'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/v1.1.0/Vibely-Setup-1.1.0-x64.exe',
+};
+
+const renderUpdates = (api: SettingsScreenApi) =>
+  render(
+    <SettingsScreen api={api} onKeyStatusChange={vi.fn()} initialSection="settings-updates" />,
+  );
+
+describe('Settings update checks', () => {
+  it('validates and returns the manual check response', async () => {
+    const result = { status: 'no_release', currentVersion: '1.0.0' } as const;
+    const api = createApi(result);
+    await expect(checkForUpdates(api)).resolves.toEqual(result);
+  });
+
+  it('loads the current app version without checking for releases automatically', async () => {
+    const api = createApi({ status: 'no_release', currentVersion: '1.0.0' });
+    renderUpdates(api);
+
+    expect(await screen.findByText('Current version: v1.0.0')).toBeTruthy();
+    expect(api.getAppVersion).toHaveBeenCalledWith({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {},
+    });
+    expect(api.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { status: 'up_to_date', currentVersion: '1.0.0', latestVersion: '1.0.0' },
+      'You’re up to date (v1.0.0).',
+    ],
+    [{ status: 'no_release', currentVersion: '1.0.0' }, 'No published release is available.'],
+    [
+      { status: 'could_not_check', currentVersion: '1.0.0', reason: 'offline' },
+      'Could not check for updates. Check your connection.',
+    ],
+    [
+      { status: 'could_not_check', currentVersion: '1.0.0', reason: 'rate_limited' },
+      'Could not check for updates because GitHub is rate limiting requests.',
+    ],
+  ] satisfies readonly [IpcResponse<'updates:check'>['payload'], string][])(
+    'shows the %s status after a manual check',
+    async (result, message) => {
+      const api = createApi(result);
+      renderUpdates(api);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(api.checkForUpdates).toHaveBeenCalledExactlyOnceWith({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {},
+      });
+    },
+  );
+
+  it('shows release details and opens only the returned download URL', async () => {
+    const api = createApi(updateResult);
+    renderUpdates(api);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+    expect(
+      await screen.findByText('Update available: v1.1.0 — Vibely 1.1 (published 2026-11-30).'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download update' }));
+
+    await waitFor(() =>
+      expect(api.openUpdateUrl).toHaveBeenCalledExactlyOnceWith({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { url: updateResult.downloadUrl },
+      }),
+    );
+  });
+
+  it('keeps failure messages generic when checking or opening the release page fails', async () => {
+    const failedCheck = createApi(updateResult, { failCheck: true });
+    renderUpdates(failedCheck);
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByText('Could not check for updates. Try again later.')).toBeTruthy();
+
+    cleanup();
+    const failedOpen = createApi(updateResult, { failOpen: true });
+    renderUpdates(failedOpen);
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Download update' }));
+    expect(await screen.findByText('The release page could not be opened.')).toBeTruthy();
+  });
+});

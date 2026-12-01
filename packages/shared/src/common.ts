@@ -39,6 +39,18 @@ export const SAFE_AI_ERROR_MESSAGES = {
   provider_error: 'The AI provider could not complete the request. Try again later.',
 } as const satisfies Record<z.infer<typeof SafeAiErrorCodeSchema>, string>;
 
+/**
+ * Scorer-only learner messages (T-06).
+ *
+ * These are deliberately not `SafeAiErrorCode` values: the Scorer maps these two failures
+ * itself, so the Tutor safe-error contract and the Tutor error handling stay unchanged.
+ */
+export const SCORER_TIMEOUT_MESSAGE =
+  'Scoring took longer than 2 minutes and was stopped. Your answer was not shortened. Please try again in a moment.';
+
+export const SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE =
+  'This answer is larger than the Scorer daily token limit, so it cannot be scored. Raise the Scorer daily token limit in Settings.';
+
 export const SafeAiErrorSchema = z.discriminatedUnion('code', [
   z
     .object({

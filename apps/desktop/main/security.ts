@@ -17,11 +17,26 @@ export const isTrustedRendererUrl = (
   }
 };
 
+export interface WindowBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const DEFAULT_WINDOW_BOUNDS = { width: 1280, height: 800 } as const;
+
+/**
+ * Pass the display work area as `initialBounds` so the hidden window is already
+ * at its maximized size when the renderer paints its first frame. Otherwise the
+ * first frame is laid out at 1280x800 and then stretched when the window is
+ * maximized, which shows as a layout glitch at startup.
+ */
 export const createSecureWindowOptions = (
   preloadPath: string,
+  initialBounds?: WindowBounds,
 ): BrowserWindowConstructorOptions => ({
-  width: 1280,
-  height: 800,
+  ...(initialBounds ?? DEFAULT_WINDOW_BOUNDS),
   minWidth: 960,
   minHeight: 640,
   show: false,
@@ -36,6 +51,18 @@ export const createSecureWindowOptions = (
     webviewTag: false,
   },
 });
+
+/**
+ * On Windows, `maximize()` already shows a hidden window. Calling `show()`
+ * afterwards can restore it to its normal (unmaximized) bounds, so `show()` is
+ * only a fallback for when the window is still hidden.
+ */
+export const revealMaximized = (
+  window: Pick<Electron.BrowserWindow, 'maximize' | 'isVisible' | 'show'>,
+): void => {
+  window.maximize();
+  if (!window.isVisible()) window.show();
+};
 
 export const denyUntrustedNavigation = (webContents: WebContents): void => {
   webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

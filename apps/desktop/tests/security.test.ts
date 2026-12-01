@@ -5,6 +5,7 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
   isTrustedRendererUrl,
+  revealMaximized,
 } from '../main/security.js';
 
 describe('Electron shell security', () => {
@@ -31,6 +32,46 @@ describe('Electron shell security', () => {
       allowRunningInsecureContent: false,
       webviewTag: false,
     });
+  });
+
+  it('creates the hidden window at the display work area so the first frame is laid out at full size', () => {
+    const workArea = { x: 0, y: 0, width: 1920, height: 1040 };
+    const options = createSecureWindowOptions('C:\\app\\preload\\index.cjs', workArea);
+
+    expect(options).toMatchObject({ ...workArea, show: false, minWidth: 960, minHeight: 640 });
+  });
+
+  it('keeps the 1280x800 default size when no work area is given', () => {
+    const options = createSecureWindowOptions('C:\\app\\preload\\index.cjs');
+
+    expect(options).toMatchObject({ width: 1280, height: 800, show: false });
+  });
+
+  it('reveals the window by maximizing it and does not call show() after maximize shows it', () => {
+    const calls: string[] = [];
+    let visible = false;
+    const window = {
+      maximize: vi.fn(() => {
+        calls.push('maximize');
+        visible = true;
+      }),
+      isVisible: vi.fn(() => visible),
+      show: vi.fn(() => calls.push('show')),
+    };
+
+    revealMaximized(window);
+
+    expect(calls).toEqual(['maximize']);
+    expect(window.show).not.toHaveBeenCalled();
+  });
+
+  it('falls back to show() when maximize leaves the window hidden', () => {
+    const window = { maximize: vi.fn(), isVisible: vi.fn(() => false), show: vi.fn() };
+
+    revealMaximized(window);
+
+    expect(window.maximize).toHaveBeenCalledOnce();
+    expect(window.show).toHaveBeenCalledOnce();
   });
 
   it('denies all navigation, redirects, and new windows', () => {

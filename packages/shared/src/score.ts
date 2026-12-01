@@ -3,11 +3,80 @@ import { SlugSchema } from './common.js';
 import { PASS_MARK, PublicRubricSchema, type PublicRubric } from './lesson.js';
 
 export const MAX_EVIDENCE_LENGTH = 1_000;
+export const MAX_FEEDBACK_LENGTH = 240;
 export const NO_STRENGTH_REQUIRED_AT_OR_BELOW = 30;
 export const NO_GAP_REQUIRED_AT_OR_ABOVE = 90;
 
-const FeedbackTextSchema = z.string().trim().min(1).max(240);
+const SHORTENED_FEEDBACK_SUFFIX = '…';
+
+const FeedbackTextSchema = z.string().trim().min(1).max(MAX_FEEDBACK_LENGTH);
 const ScoreValueSchema = z.number().int().min(0).max(100);
+
+/**
+ * Cuts text to `limit` code points, ending at the last whitespace in range so words stay whole.
+ * Falls back to a hard cut when the text has no whitespace in range. Code points are sliced, so
+ * a multibyte character (including an emoji's surrogate pair) is never split.
+ */
+const cutAtWordBoundary = (text: string, limit: number): string => {
+  const codePoints = Array.from(text);
+  if (codePoints.length <= limit) return text;
+  const visible = codePoints.slice(0, limit);
+  for (let index = visible.length - 1; index > 0; index -= 1) {
+    if (/\s/u.test(visible[index] ?? '')) return visible.slice(0, index).join('');
+  }
+  return visible.join('');
+};
+
+/**
+ * Shortens over-long evidence to `MAX_EVIDENCE_LENGTH` (T-06 section 5). Nothing is added, so
+ * the result stays an exact excerpt of the learner submission.
+ */
+export const shortenEvidenceToLimit = (text: string, limit: number = MAX_EVIDENCE_LENGTH): string =>
+  cutAtWordBoundary(text, limit);
+
+/**
+ * Shortens over-long feedback to `MAX_FEEDBACK_LENGTH` (T-06 section 5), ending at a word
+ * boundary and marking the cut with an ellipsis, for a total of at most the limit.
+ */
+export const shortenFeedbackToLimit = (
+  text: string,
+  limit: number = MAX_FEEDBACK_LENGTH,
+): string => {
+  if (Array.from(text).length <= limit) return text;
+  const body = cutAtWordBoundary(text, Math.max(0, limit - 1)).trimEnd();
+  return `${body}${SHORTENED_FEEDBACK_SUFFIX}`;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const shortenFeedbackList = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map((entry) => (typeof entry === 'string' ? shortenFeedbackToLimit(entry) : entry))
+    : value;
+
+/**
+ * Applies the local field shortening to one parsed model output, before schema validation in
+ * `parseScoreModelOutput`. Length-only violations are therefore repaired locally and never
+ * trigger the full-submission repair request.
+ */
+export const shortenScoreModelOutputFields = (output: unknown): unknown => {
+  if (!isRecord(output)) return output;
+
+  const shortened: Record<string, unknown> = { ...output };
+  if ('dimensions' in output) {
+    shortened.dimensions = Array.isArray(output.dimensions)
+      ? output.dimensions.map((dimension) =>
+          isRecord(dimension) && typeof dimension.evidence === 'string'
+            ? { ...dimension, evidence: shortenEvidenceToLimit(dimension.evidence) }
+            : dimension,
+        )
+      : output.dimensions;
+  }
+  if ('strengths' in output) shortened.strengths = shortenFeedbackList(output.strengths);
+  if ('gaps' in output) shortened.gaps = shortenFeedbackList(output.gaps);
+  return shortened;
+};
 
 const normalizeEvidenceText = (text: string): string =>
   text

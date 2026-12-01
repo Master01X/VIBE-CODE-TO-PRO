@@ -23,6 +23,14 @@ const catalog: MarkdownLessonCatalogEntry[] = [
     learningObjectives: [],
   },
   {
+    id: 'week-1-day-2-optional',
+    week: 1,
+    day: 2,
+    title: 'Optional practice',
+    estimatedMinutes: 30,
+    learningObjectives: [],
+  },
+  {
     id: 'week-2-day-3',
     week: 2,
     day: 3,
@@ -121,6 +129,22 @@ describe('Curriculum screen lesson access', () => {
     expect(markup).toContain('Retire dead builds deliberately, locked');
   });
 
+  it('groups the bonus course and field tips under one Bonus resources section after the phase grid', () => {
+    const markup = renderCurriculum();
+    const phaseGridStart = markup.indexOf('class="curriculum-phase-list"');
+    const bonusGroupStart = markup.indexOf('class="curriculum-bonus-group"');
+    const phaseGrid = markup.slice(phaseGridStart, bonusGroupStart);
+    const bonusGroup = markup.slice(bonusGroupStart);
+
+    expect(phaseGridStart).toBeGreaterThan(-1);
+    expect(bonusGroupStart).toBeGreaterThan(phaseGridStart);
+    expect(bonusGroup).toContain('Bonus resources');
+    expect(bonusGroup).toContain('Bonus course · HTML &amp; CSS style field guide');
+    expect(bonusGroup).toContain('Bonus · Field tips');
+    expect(phaseGrid).not.toContain('Bonus course');
+    expect(phaseGrid).not.toContain('Field tips');
+  });
+
   it('keeps the HTML and CSS bonus course locked until Week 2 Day 3 is passed', () => {
     const markup = renderCurriculum();
 
@@ -182,6 +206,7 @@ describe('Curriculum screen lesson access', () => {
 
     expect(lessonButton(markup, 'Day 1 · First day')).not.toContain('disabled=""');
     expect(lessonButton(markup, 'Day 2 · Second day')).toContain('disabled=""');
+    expect(lessonButton(markup, 'Day 2 · Optional · Optional practice')).toContain('disabled=""');
   });
 
   it('unlocks the current day when its prerequisite passes, even before the current day passes', () => {

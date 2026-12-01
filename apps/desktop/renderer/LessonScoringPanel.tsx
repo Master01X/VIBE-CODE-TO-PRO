@@ -8,10 +8,11 @@ import {
   type ScorerSubmitResponse,
 } from '@learn-to-vibe-code/shared';
 import { ScorerResult } from './ScorerScreen.js';
-import { SCORER_ERROR_MESSAGE } from './scorer-test.js';
+import { scorerErrorMessage } from './scorer-test.js';
 
 type ScoreState =
-  | { readonly status: 'idle' | 'submitting' | 'error' }
+  | { readonly status: 'idle' | 'submitting' }
+  | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'response'; readonly response: ScorerSubmitResponse };
 
 const loadSummary = async (lessonId: string): Promise<LessonScoreSummary | null> => {
@@ -89,8 +90,8 @@ export const LessonScoringPanel = ({
       setState({ status: 'response', response: payload });
       if (payload.status === 'scored') onScoreRecorded();
       setSummary(await loadSummary(lesson.id));
-    } catch {
-      setState({ status: 'error' });
+    } catch (error) {
+      setState({ status: 'error', message: scorerErrorMessage(error) });
     }
   };
 
@@ -147,7 +148,7 @@ export const LessonScoringPanel = ({
 
       {state.status === 'error' && (
         <p className="scorer-error" role="alert" aria-live="polite">
-          {SCORER_ERROR_MESSAGE}
+          {state.message}
         </p>
       )}
       {state.status === 'response' && <ScorerResult response={state.response} rubric={rubric} />}

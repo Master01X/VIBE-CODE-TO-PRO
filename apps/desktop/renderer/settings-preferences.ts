@@ -16,6 +16,10 @@ export type SettingsPreferencesApi = Pick<
   'getSettings' | 'updateSettings' | 'getUsage' | 'listModels'
 >;
 export type SettingsBackupApi = Pick<PreloadApi, 'exportBackup' | 'importBackup'>;
+export type SettingsUpdatesApi = Pick<
+  PreloadApi,
+  'getAppVersion' | 'checkForUpdates' | 'openUpdateUrl'
+>;
 export type WorkspaceSettingsApi = Pick<
   PreloadApi,
   'getWorkspaceFolder' | 'chooseWorkspaceFolder' | 'clearWorkspaceFolder'
@@ -23,6 +27,7 @@ export type WorkspaceSettingsApi = Pick<
 export type SettingsScreenApi = KeySettingsApi &
   SettingsPreferencesApi &
   SettingsBackupApi &
+  SettingsUpdatesApi &
   WorkspaceSettingsApi;
 
 export interface SettingsPreferencesData {

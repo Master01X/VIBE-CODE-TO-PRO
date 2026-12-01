@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, screen, shell } from 'electron';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
   isTrustedRendererUrl,
+  revealMaximized,
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
@@ -31,6 +32,7 @@ import { createLessonScoreIpcHandlers } from './lesson-score-ipc.js';
 import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
 import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
+import { createUpdateCheckIpcHandlers } from './update-check.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -68,17 +70,27 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     });
   });
 
+  const updateCheckHandlers = createUpdateCheckIpcHandlers({
+    expectedRendererUrl: pathToFileURL(rendererPath).href,
+    currentVersion: app.getVersion(),
+    fetch: globalThis.fetch.bind(globalThis),
+    openExternal: (url) => shell.openExternal(url),
+  });
+  ipcMain.handle('updates:check', (event, request: unknown) =>
+    updateCheckHandlers.check(event, request),
+  );
+  ipcMain.handle('updates:open-url', (event, request: unknown) =>
+    updateCheckHandlers.openUrl(event, request),
+  );
+
   const createWindow = (): void => {
     mainWindow = new BrowserWindow({
-      ...createSecureWindowOptions(preloadPath),
+      ...createSecureWindowOptions(preloadPath, screen.getPrimaryDisplay().workArea),
       icon: appIconPath,
     });
     const window = mainWindow;
     denyUntrustedNavigation(window.webContents);
-    window.once('ready-to-show', () => {
-      window.maximize();
-      window.show();
-    });
+    window.once('ready-to-show', () => revealMaximized(window));
     void window.loadFile(rendererPath);
   };
 

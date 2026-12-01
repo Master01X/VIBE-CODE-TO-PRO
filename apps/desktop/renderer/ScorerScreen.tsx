@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import type { PublicRubric, ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
 import {
   createScorerTestRequest,
-  SCORER_ERROR_MESSAGE,
   SCORER_TEST_RUBRIC,
   SCORER_TEST_SAMPLES,
   scorerPendingMessage,
@@ -11,7 +10,8 @@ import {
 } from './scorer-test.js';
 
 type ScreenState =
-  | { readonly status: 'idle' | 'submitting' | 'error' }
+  | { readonly status: 'idle' | 'submitting' }
+  | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'response'; readonly response: ScorerSubmitResponse };
 
 export const ScorerResult = ({
@@ -118,7 +118,7 @@ export const ScorerScreen = ({ api }: { readonly api: ScorerTestApi }) => {
     setState(
       result.status === 'response'
         ? { status: 'response', response: result.response }
-        : { status: 'error' },
+        : { status: 'error', message: result.message },
     );
   };
 
@@ -175,7 +175,7 @@ export const ScorerScreen = ({ api }: { readonly api: ScorerTestApi }) => {
 
       {state.status === 'error' && (
         <p className="scorer-error" role="alert" aria-live="polite">
-          {SCORER_ERROR_MESSAGE}
+          {state.message}
         </p>
       )}
       {state.status === 'response' && <ScorerResult response={state.response} />}

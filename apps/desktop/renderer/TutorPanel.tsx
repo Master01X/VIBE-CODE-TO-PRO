@@ -1,4 +1,13 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import type { MarkdownLessonContent, TutorMessage } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
 import {
@@ -18,6 +27,7 @@ import {
   type TutorTestState,
 } from './tutor-test.js';
 import { clearTutorHistory, readTutorHistory, writeTutorHistory } from './tutor-history.js';
+import { isNearBottom } from './tutor-scroll.js';
 
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
@@ -30,8 +40,18 @@ export const shouldCancelTutorResponseOnEscape = (
   status: TutorTestState['status'],
 ): boolean => key === 'Escape' && (status === 'sending' || status === 'streaming');
 
-const tutorPromptEnvelopeTag =
-  /<\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+[^<>]{0,100})?\s*>/gi;
+export const getTutorPartialReplyLabel = (status: TutorTestState['status']): string =>
+  status === 'cancelled' ? 'Stopped reply (partial)' : 'Tutor response in progress';
+
+// The tutor sends earlier turns to the model HTML-escaped (`&lt;conversation_history …&gt;`),
+// and models sometimes echo that escaped form. Markdown decodes the entities back into
+// visible tags, so match the raw, named-entity and numeric-entity forms of `<` and `>`.
+const TAG_OPEN = String.raw`(?:<|&lt;|&#0*60;|&#x0*3c;)`;
+const TAG_CLOSE = String.raw`(?:>|&gt;|&#0*62;|&#x0*3e;)`;
+const tutorPromptEnvelopeTag = new RegExp(
+  String.raw`${TAG_OPEN}\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+(?:(?!${TAG_OPEN}|${TAG_CLOSE})[^\n]){0,100})?\s*${TAG_CLOSE}`,
+  'gi',
+);
 
 const removeTutorPromptEnvelopeTags = (content: string): string =>
   content.replace(tutorPromptEnvelopeTag, '');
@@ -92,10 +112,31 @@ export const TutorPanel = ({
   );
   const [question, setQuestion] = useState('');
   const [requestAwaitingApproval, setRequestAwaitingApproval] = useState<string | null>(null);
+  const [hasUnseenReply, setHasUnseenReply] = useState(false);
+  const hasUnseenReplyRef = useRef(false);
   const activeRequestId = useRef<string | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
   const formRef = useRef<HTMLFormElement>(null);
   const requestWarning = useLargeRequestWarningSettings();
   const busy = isBusy(state.status);
+
+  const updateHasUnseenReply = useCallback((unseen: boolean): void => {
+    if (hasUnseenReplyRef.current === unseen) return;
+    hasUnseenReplyRef.current = unseen;
+    setHasUnseenReply(unseen);
+  }, []);
+
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    if (log === null) return;
+    if (pinnedRef.current) {
+      log.scrollTop = log.scrollHeight;
+      updateHasUnseenReply(false);
+    } else {
+      updateHasUnseenReply(true);
+    }
+  }, [state.messages.length, state.partialReply, state.status, updateHasUnseenReply]);
 
   useEffect(() => {
     if (lesson === null || historyError !== null) return;
@@ -133,6 +174,8 @@ export const TutorPanel = ({
       return;
     }
 
+    pinnedRef.current = true;
+    updateHasUnseenReply(false);
     const requestId = crypto.randomUUID();
     const userMessage = createUserMessage(requestId, parsedMessage.displayMessage);
 
@@ -223,6 +266,14 @@ export const TutorPanel = ({
     dispatch({ type: 'reset' });
   };
 
+  const jumpToLatest = (): void => {
+    const log = logRef.current;
+    if (log === null) return;
+    log.scrollTop = log.scrollHeight;
+    pinnedRef.current = true;
+    updateHasUnseenReply(false);
+  };
+
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (shouldCancelTutorResponseOnEscape(event.key, state.status)) {
       event.preventDefault();
@@ -249,7 +300,17 @@ export const TutorPanel = ({
           kept.
         </p>
       )}
-      <div className="tutor-messages" role="log" aria-label="Tutor conversation">
+      <div
+        className="tutor-messages"
+        ref={logRef}
+        onScroll={(event) => {
+          const pinned = isNearBottom(event.currentTarget);
+          pinnedRef.current = pinned;
+          if (pinned) updateHasUnseenReply(false);
+        }}
+        role="log"
+        aria-label="Tutor conversation"
+      >
         {state.messages.length === 0 && question.length === 0 && lesson !== null && (
           <p className="tutor-empty-prompt">
             Ask the Tutor about this lesson. Press Enter to send; Shift+Enter for a new line. The
@@ -266,7 +327,7 @@ export const TutorPanel = ({
           </article>
         ))}
         {state.partialReply.length > 0 && (
-          <article className="msg tu" aria-label="Tutor response in progress">
+          <article className="msg tu" aria-label={getTutorPartialReplyLabel(state.status)}>
             <TutorMessageContent content={state.partialReply} />
           </article>
         )}
@@ -274,6 +335,17 @@ export const TutorPanel = ({
           <p className="mu sm">Partial response cancelled.</p>
         )}
       </div>
+      {hasUnseenReply && (
+        <button
+          className="bt sm tutor-new-reply"
+          type="button"
+          aria-label="Jump to latest tutor reply"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={jumpToLatest}
+        >
+          New reply ↓
+        </button>
+      )}
       {statusMessage(state.status).length > 0 && (
         <p className="tutor-status" role="status" aria-live="polite">
           {statusMessage(state.status)}

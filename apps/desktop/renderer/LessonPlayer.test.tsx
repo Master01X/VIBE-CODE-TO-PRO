@@ -24,7 +24,7 @@ const lesson = {
       id: 'core-idea',
       kind: 'lesson',
       title: 'The core idea',
-      markdown: 'Read this carefully. <script>alert("unsafe")</script>',
+      markdown: 'Read this carefully. Use <button> for actions. <script>alert("unsafe")</script>',
     },
     { id: 'practice', kind: 'practice', title: 'Practice task', markdown: 'Try the task.' },
     { id: 'quiz', kind: 'quiz', title: 'Check your understanding', markdown: 'Reflect.' },
@@ -92,6 +92,7 @@ describe('LessonPlayer', () => {
     expect(markup).toContain('class="lesson-step-card"');
     expect(markup).toContain('class="lesson-step-body"');
     expect(markup).toContain('class="lesson-step-controls"');
+    expect(markup).toContain('Use &lt;button&gt; for actions.');
     expect(markup).toContain('aria-label="Lesson progress"');
     expect(markup).toContain('Step 1 of 1');
     expect(markup).toContain('Finish lesson');

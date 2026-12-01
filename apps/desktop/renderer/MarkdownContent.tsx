@@ -15,7 +15,32 @@ export const markdownSanitizeSchema = {
 
 type MarkdownProps = ComponentProps<typeof ReactMarkdown>;
 
-const remarkPlugins: MarkdownProps['remarkPlugins'] = [remarkGfm];
+type MarkdownAstNode = {
+  type: string;
+  value?: string;
+  children?: unknown[];
+};
+
+const isMarkdownAstNode = (value: unknown): value is MarkdownAstNode =>
+  typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string';
+
+const isStandaloneHtmlTag = (value: string): boolean =>
+  /^\s*<\/?[A-Za-z][A-Za-z0-9:-]*(?:\s+[^<>]*?)?\s*\/?>\s*$/.test(value);
+
+const escapeStandaloneHtmlTags: NonNullable<MarkdownProps['remarkPlugins']>[number] =
+  () => (tree) => {
+    const visit = (value: unknown): void => {
+      if (!isMarkdownAstNode(value)) return;
+      if (value.type === 'html' && value.value !== undefined && isStandaloneHtmlTag(value.value)) {
+        value.type = 'text';
+      }
+      value.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+
+const remarkPlugins: MarkdownProps['remarkPlugins'] = [remarkGfm, escapeStandaloneHtmlTags];
+
 const rehypePlugins: MarkdownProps['rehypePlugins'] = [
   rehypeRaw,
   [rehypeSanitize, markdownSanitizeSchema],

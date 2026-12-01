@@ -40,6 +40,7 @@ describe('preload API boundary', () => {
     expect(api).toBeDefined();
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelTutorRequest',
+      'checkForUpdates',
       'chooseWorkspaceFolder',
       'clearWorkspaceFolder',
       'createLessonCheckpoint',
@@ -59,6 +60,7 @@ describe('preload API boundary', () => {
       'listLessons',
       'listModels',
       'onTutorStream',
+      'openUpdateUrl',
       'removeKey',
       'restoreLessonCheckpoint',
       'saveLessonState',
@@ -76,6 +78,19 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('app:get-version', {
       schemaVersion: 4,
       payload: {},
+    });
+    await api?.checkForUpdates?.({ schemaVersion: 4, payload: {} });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('updates:check', {
+      schemaVersion: 4,
+      payload: {},
+    });
+    await api?.openUpdateUrl?.({
+      schemaVersion: 4,
+      payload: { url: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases' },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('updates:open-url', {
+      schemaVersion: 4,
+      payload: { url: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases' },
     });
     await api?.getSpecPack?.({ schemaVersion: 4, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('spec-pack:get', {
