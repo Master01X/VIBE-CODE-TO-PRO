@@ -3,6 +3,9 @@ import {
   createModelScoreOutputSchemaForRubric,
   createSafeAiError,
   SAFE_AI_ERROR_MESSAGES,
+  SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE,
+  SCORER_TIMEOUT_MESSAGE,
+  shortenScoreModelOutputFields,
   type SafeAiErrorCode,
   type ScorerSubmitRequest,
   type ScorerSubmitResponse,
@@ -16,28 +19,26 @@ import {
   MAX_SCORER_RESPONSE_CHARS,
   MAX_TRANSIENT_RETRIES,
   NVIDIA_API_HOST,
-  REQUEST_TIMEOUT_MS,
+  SCORER_REQUEST_TIMEOUT_MS,
   SCORER_TEMPERATURE,
   TOP_P,
   NvidiaCancelledFailure,
   NvidiaFatalFailure,
   NvidiaInvalidOutputFailure,
   NvidiaTransientFailure,
+  estimateScorerPromptTokens,
   requestNvidiaText,
   retryDelayMs,
   type NvidiaChatRequest,
   type NvidiaMessage,
   type NvidiaResponseShape,
 } from './nvidia.js';
-import {
-  estimateMessageTokens,
-  readKey,
-  recordReservedUsage,
-  recordUsage,
-} from './ai-service-usage.js';
+import { readKey, recordReservedUsage, recordUsage } from './ai-service-usage.js';
 
 export const SCORER_INVALID_OUTPUT_MESSAGE =
   'The scoring service returned an invalid result. Try again later.';
+
+export { SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE, SCORER_TIMEOUT_MESSAGE };
 
 const SCORER_SYSTEM_PROMPT = [
   'You are the Scorer for a local coding course.',
@@ -151,6 +152,7 @@ const formatValidationFeedback = (
     })
     .join(' ');
 
+/** Shortens over-long evidence and feedback, then validates the rest against the schema. */
 const parseScoreModelOutput = (
   request: ScorerSubmitRequest,
   content: string,
@@ -168,7 +170,7 @@ const parseScoreModelOutput = (
       continue;
     }
 
-    const result = schema.safeParse(parsed);
+    const result = schema.safeParse(shortenScoreModelOutputFields(parsed));
     if (result.success) return { output: result.data, feedback: '' };
     if (result.error.issues.length < fewestIssues) {
       fewestIssues = result.error.issues.length;
@@ -199,6 +201,14 @@ class SafeAiFailure extends Error {
   }
 }
 
+/** A Scorer request that ran out of time. Never retried, never queued (T-06). */
+class ScorerTimeoutFailure extends Error {
+  constructor() {
+    super(SCORER_TIMEOUT_MESSAGE);
+    this.name = 'ScorerTimeoutFailure';
+  }
+}
+
 const mapScorerFailure = (
   request: ScorerSubmitRequest,
   failure: SafeAiFailure,
@@ -223,7 +233,7 @@ const callScorer = async (
   responseShape: NvidiaResponseShape;
 }> => {
   let lastCode: SafeAiErrorCode = 'provider_error';
-  const timeoutMs = dependencies.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
+  const timeoutMs = dependencies.requestTimeoutMs ?? SCORER_REQUEST_TIMEOUT_MS;
 
   for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt += 1) {
     let reservation: TokenReservation | 'usage_limit_reached';
@@ -303,12 +313,15 @@ const callScorer = async (
       }
 
       if (error instanceof NvidiaTransientFailure) {
-        lastCode = error.code;
         try {
           await recordReservedUsage(dependencies.state, 'scorer', reservation);
         } catch {
           // The durable reservation continues to protect the cap.
         }
+        // T-05 R1: retrying a request that ran out of time only multiplied the wait (three
+        // 60 s waits plus backoff) before the generic error. Fail once, with a specific message.
+        if (error.diagnosticCode === 'timeout') throw new ScorerTimeoutFailure();
+        lastCode = error.code;
         if (attempt < MAX_TRANSIENT_RETRIES) {
           await dependencies.sleep(retryDelayMs(attempt));
           continue;
@@ -363,18 +376,33 @@ export const submitScore = async (
   }
 
   let model: string;
+  let dailyTokenCap: number | null;
   try {
-    model = (await dependencies.state.getSettings()).models.scorer;
+    const settings = await dependencies.state.getSettings();
+    model = settings.models.scorer;
+    dailyTokenCap = settings.usageLimits.scorer.dailyTokenCap;
   } catch {
     throw new Error(createSafeAiError('provider_error').message);
   }
+
+  /**
+   * One request that can never fit the configured daily cap is refused immediately with a
+   * specific message. It must not reach the pending-score queue, which would retry it forever
+   * (T-06). A request that only exceeds today's remaining allowance keeps the pending path.
+   */
+  const assertRequestFitsDailyCap = (estimatedTokens: number): void => {
+    if (dailyTokenCap !== null && estimatedTokens + MAX_SCORER_OUTPUT_TOKENS > dailyTokenCap) {
+      throw new Error(SCORER_DAILY_LIMIT_TOO_SMALL_MESSAGE);
+    }
+  };
 
   const messages = buildScorerMessages(request);
   const promptChars = JSON.stringify(messages).length;
   if (promptChars > MAX_SCORER_PROMPT_CHARS) {
     throw new Error(createSafeAiError('provider_error').message);
   }
-  const estimatedPromptTokens = estimateMessageTokens(messages);
+  const estimatedPromptTokens = estimateScorerPromptTokens(messages);
+  assertRequestFitsDailyCap(estimatedPromptTokens);
 
   const firstRequest: NvidiaChatRequest = {
     model,
@@ -424,14 +452,11 @@ export const submitScore = async (
     ...firstRequest,
     messages: repairMessages,
   };
+  const estimatedRepairTokens = estimateScorerPromptTokens(repairMessages);
+  assertRequestFitsDailyCap(estimatedRepairTokens);
 
   try {
-    const repaired = await callScorer(
-      dependencies,
-      repairRequest,
-      key,
-      estimateMessageTokens(repairMessages),
-    );
+    const repaired = await callScorer(dependencies, repairRequest, key, estimatedRepairTokens);
     const output = parseScoreModelOutput(request, repaired.content);
     await writeAiDiagnosticSafely(dependencies.writeAiDiagnostic, {
       role: 'scorer',
