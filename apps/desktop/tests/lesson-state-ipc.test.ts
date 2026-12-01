@@ -61,12 +61,22 @@ describe('lesson state IPC', () => {
     expect(saved[0]?.state.notes).toBe('My notes');
   });
 
-  it('still rejects an active tab whose content the lesson does not have', () => {
+  it('saves practice answers and quiz state even when the lesson file has no such section', () => {
+    const { handlers, saved } = createHarness();
+    const lessonWithoutPractice = { ...stateFor('quiz') };
+
+    handlers.save(trusted, saveRequest(lessonWithoutPractice));
+    handlers.save(trusted, saveRequest({ ...stateFor('practice'), practiceDraft: 'answer' }));
+
+    expect(saved.map((record) => record.state.activeTab)).toEqual(['quiz', 'practice']);
+  });
+
+  it('still rejects a state that references a section the lesson does not have', () => {
     const { handlers, saved } = createHarness();
 
-    expect(() => handlers.save(trusted, saveRequest(stateFor('quiz')))).toThrow(
-      'The active lesson tab is unavailable.',
-    );
+    expect(() =>
+      handlers.save(trusted, saveRequest({ ...stateFor('lesson'), activeSectionId: 'missing' })),
+    ).toThrow('The lesson state references an unavailable section.');
     expect(saved).toHaveLength(0);
   });
 
