@@ -8,6 +8,7 @@ import type {
 import { MarkdownContent } from './MarkdownContent.js';
 import { stepTitle } from './LessonStepList.js';
 import { LessonScoringPanel } from './LessonScoringPanel.js';
+import { LessonListenControls } from './LessonListenControls.js';
 import {
   lessonSteps,
   moveLessonStep,
@@ -123,7 +124,10 @@ const LessonTabContent = ({
           >
             <i style={{ width: `${Math.round((completedCount / steps.length) * 100)}%` }} />
           </div>
-          <h2 id="lesson-step-heading">{stepTitle(current.title)}</h2>
+          <div className="lesson-step-title-row">
+            <h2 id="lesson-step-heading">{stepTitle(current.title)}</h2>
+            <LessonListenControls lessonId={lesson.id} sectionId={current.id} />
+          </div>
         </header>
         <div className="lesson-step-body">
           {lesson.introMarkdown && <MarkdownContent source={lesson.introMarkdown} />}

@@ -24,11 +24,16 @@ export type WorkspaceSettingsApi = Pick<
   PreloadApi,
   'getWorkspaceFolder' | 'chooseWorkspaceFolder' | 'clearWorkspaceFolder'
 >;
+export type LessonVoiceSettingsApi = Pick<
+  PreloadApi,
+  'getLessonAudioStatus' | 'downloadLessonAudio' | 'cancelLessonAudioDownload' | 'removeLessonAudio'
+>;
 export type SettingsScreenApi = KeySettingsApi &
   SettingsPreferencesApi &
   SettingsBackupApi &
   SettingsUpdatesApi &
-  WorkspaceSettingsApi;
+  WorkspaceSettingsApi &
+  LessonVoiceSettingsApi;
 
 export interface SettingsPreferencesData {
   readonly settings: AiSettings;

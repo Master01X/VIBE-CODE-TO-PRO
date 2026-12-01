@@ -1,4 +1,13 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, screen, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  safeStorage,
+  screen,
+  shell,
+  utilityProcess,
+} from 'electron';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,6 +42,9 @@ import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
 import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
 import { createUpdateCheckIpcHandlers } from './update-check.js';
+import { createLessonAudioIpcHandlers } from './lesson-audio-ipc.js';
+import { LessonVoiceEngine } from './lesson-voice-engine.js';
+import { LESSON_VOICE_ID, LESSON_VOICE_MODEL_ID, LessonVoiceStore } from './lesson-voice-store.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -44,6 +56,7 @@ app.setPath('userData', join(app.getPath('appData'), '@learn-to-vibe-code', 'des
 let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
 let aiService: AiServicePort | undefined;
+let lessonVoiceEngine: LessonVoiceEngine | undefined;
 
 const hasSingleInstanceLock =
   process.env.LVC_DEMO_RUNNER === '1' ? false : acquireSingleInstance(app, () => mainWindow);
@@ -125,6 +138,44 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     );
     ipcMain.handle('lesson-checkpoint:restore', (event, request: unknown) =>
       lessonStateHandlers.restoreCheckpoint(event, request),
+    );
+
+    const lessonVoiceStore = new LessonVoiceStore({
+      rootDirectory: join(app.getPath('userData'), 'lesson-voice'),
+      fetch: globalThis.fetch.bind(globalThis),
+    });
+    const voiceEngine = new LessonVoiceEngine({
+      startWorker: () =>
+        utilityProcess.fork(
+          join(currentDirectory, 'lesson-voice-worker.js'),
+          [lessonVoiceStore.modelRoot, LESSON_VOICE_MODEL_ID, LESSON_VOICE_ID],
+          { serviceName: 'Vibely lesson voice' },
+        ),
+    });
+    lessonVoiceEngine = voiceEngine;
+    const lessonAudioHandlers = createLessonAudioIpcHandlers({
+      lessons,
+      expectedRendererUrl,
+      store: lessonVoiceStore,
+      engine: voiceEngine,
+    });
+    ipcMain.handle('lesson-audio:status', (event, request: unknown) =>
+      lessonAudioHandlers.status(event, request),
+    );
+    ipcMain.handle('lesson-audio:download', (event, request: unknown) =>
+      lessonAudioHandlers.download(event, request),
+    );
+    ipcMain.handle('lesson-audio:cancel', (event, request: unknown) =>
+      lessonAudioHandlers.cancel(event, request),
+    );
+    ipcMain.handle('lesson-audio:remove', (event, request: unknown) =>
+      lessonAudioHandlers.remove(event, request),
+    );
+    ipcMain.handle('lesson-audio:sentences', (event, request: unknown) =>
+      lessonAudioHandlers.sentences(event, request),
+    );
+    ipcMain.handle('lesson-audio:speak', (event, request: unknown) =>
+      lessonAudioHandlers.speak(event, request),
     );
 
     database = openUserDatabase(app.getPath('userData'));
@@ -348,5 +399,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     database = undefined;
     aiService?.dispose?.();
     aiService = undefined;
+    lessonVoiceEngine?.stop();
+    lessonVoiceEngine = undefined;
   });
 }

@@ -83,6 +83,28 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('lesson-checkpoint:restore', request) as Promise<
       IpcResponse<'lesson-checkpoint:restore'>
     >,
+  getLessonAudioStatus: (request: IpcRequest<'lesson-audio:status'>) =>
+    ipcRenderer.invoke('lesson-audio:status', request) as Promise<
+      IpcResponse<'lesson-audio:status'>
+    >,
+  downloadLessonAudio: (request: IpcRequest<'lesson-audio:download'>) =>
+    ipcRenderer.invoke('lesson-audio:download', request) as Promise<
+      IpcResponse<'lesson-audio:download'>
+    >,
+  cancelLessonAudioDownload: (request: IpcRequest<'lesson-audio:cancel'>) =>
+    ipcRenderer.invoke('lesson-audio:cancel', request) as Promise<
+      IpcResponse<'lesson-audio:cancel'>
+    >,
+  removeLessonAudio: (request: IpcRequest<'lesson-audio:remove'>) =>
+    ipcRenderer.invoke('lesson-audio:remove', request) as Promise<
+      IpcResponse<'lesson-audio:remove'>
+    >,
+  getLessonAudioSentences: (request: IpcRequest<'lesson-audio:sentences'>) =>
+    ipcRenderer.invoke('lesson-audio:sentences', request) as Promise<
+      IpcResponse<'lesson-audio:sentences'>
+    >,
+  speakLessonSentence: (request: IpcRequest<'lesson-audio:speak'>) =>
+    ipcRenderer.invoke('lesson-audio:speak', request) as Promise<IpcResponse<'lesson-audio:speak'>>,
   onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => {
       listener(payload as IpcEventPayload<'tutor:stream'>);

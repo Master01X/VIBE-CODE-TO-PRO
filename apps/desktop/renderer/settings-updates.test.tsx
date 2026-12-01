@@ -43,6 +43,42 @@ const createApi = (
           }
         : async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: { opened: true } }),
     ),
+    getLessonAudioStatus: vi.fn<SettingsScreenApi['getLessonAudioStatus']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        state: 'not_installed' as const,
+        downloadedBytes: 0,
+        totalBytes: 163_383_394,
+        error: null,
+      },
+    })),
+    downloadLessonAudio: vi.fn<SettingsScreenApi['downloadLessonAudio']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        state: 'not_installed' as const,
+        downloadedBytes: 0,
+        totalBytes: 163_383_394,
+        error: null,
+      },
+    })),
+    cancelLessonAudioDownload: vi.fn<SettingsScreenApi['cancelLessonAudioDownload']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        state: 'not_installed' as const,
+        downloadedBytes: 0,
+        totalBytes: 163_383_394,
+        error: null,
+      },
+    })),
+    removeLessonAudio: vi.fn<SettingsScreenApi['removeLessonAudio']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        state: 'not_installed' as const,
+        downloadedBytes: 0,
+        totalBytes: 163_383_394,
+        error: null,
+      },
+    })),
   }) satisfies SettingsScreenApi;
 
 const updateResult: IpcResponse<'updates:check'>['payload'] = {

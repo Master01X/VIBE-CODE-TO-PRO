@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  IPC_SCHEMA_VERSION,
+  speakableSentences,
+  type LessonAudioStatus,
+  type MarkdownLessonContent,
+} from '@learn-to-vibe-code/shared';
+import {
+  LESSON_AUDIO_NOT_INSTALLED_MESSAGE,
+  createLessonAudioIpcHandlers,
+} from '../main/lesson-audio-ipc.js';
+
+const RENDERER_URL = 'file:///C:/app/renderer/index.html';
+const trusted = { senderFrame: { url: RENDERER_URL } };
+const TITLE = '1. The big idea';
+const MARKDOWN = 'It predicts. It does not know.';
+const lesson = {
+  id: 'week-1-day-1',
+  sections: [{ id: 'big-idea', kind: 'lesson', title: TITLE, markdown: MARKDOWN }],
+} as unknown as MarkdownLessonContent;
+const ready: LessonAudioStatus = {
+  state: 'ready',
+  downloadedBytes: 10,
+  totalBytes: 10,
+  error: null,
+};
+
+const createHarness = (installed = true) => {
+  const engine = {
+    synthesize: vi.fn(async () => ({ samples: new Float32Array([0, 0.5]), sampleRate: 24_000 })),
+    stop: vi.fn(),
+  };
+  const store = {
+    status: vi.fn(async () => ready),
+    startDownload: vi.fn(async () => ready),
+    cancelDownload: vi.fn(),
+    remove: vi.fn(async () => undefined),
+    isInstalled: vi.fn(async () => installed),
+  };
+  const handlers = createLessonAudioIpcHandlers({
+    lessons: [lesson],
+    expectedRendererUrl: RENDERER_URL,
+    store,
+    engine,
+  });
+  return { handlers, engine, store };
+};
+
+const speak = (index: number) => ({
+  schemaVersion: IPC_SCHEMA_VERSION,
+  payload: { lessonId: 'week-1-day-1', sectionId: 'big-idea', index },
+});
+
+describe('lesson audio IPC', () => {
+  it('lists the spoken sentences for a lesson section', () => {
+    const { handlers } = createHarness();
+    const response = handlers.sentences(trusted, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: 'week-1-day-1', sectionId: 'big-idea' },
+    });
+    expect(response.payload.sentences).toEqual(speakableSentences(TITLE, MARKDOWN));
+  });
+
+  it('voices lesson text from the main process and caches repeats', async () => {
+    const { handlers, engine } = createHarness();
+
+    const first = await handlers.speak(trusted, speak(1));
+    await handlers.speak(trusted, speak(1));
+
+    expect(engine.synthesize).toHaveBeenCalledTimes(1);
+    expect(engine.synthesize).toHaveBeenCalledWith('It predicts.');
+    expect(new TextDecoder().decode(first.payload.wav.slice(0, 4))).toBe('RIFF');
+  });
+
+  it('refuses to speak before the voice is installed, or past the last sentence', async () => {
+    await expect(createHarness(false).handlers.speak(trusted, speak(0))).rejects.toThrow(
+      LESSON_AUDIO_NOT_INSTALLED_MESSAGE,
+    );
+    await expect(createHarness().handlers.speak(trusted, speak(9))).rejects.toThrow(
+      'not available',
+    );
+  });
+
+  it('rejects untrusted senders and stops the engine when the voice is removed', async () => {
+    const { handlers, engine, store } = createHarness();
+    await expect(
+      handlers.speak({ senderFrame: { url: 'https://example.test/' } }, speak(0)),
+    ).rejects.toThrow('Unauthorized IPC sender.');
+
+    await handlers.remove(trusted, { schemaVersion: IPC_SCHEMA_VERSION, payload: {} });
+    expect(engine.stop).toHaveBeenCalled();
+    expect(store.remove).toHaveBeenCalled();
+  });
+});

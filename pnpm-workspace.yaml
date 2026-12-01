@@ -3,4 +3,9 @@ packages:
   - packages/*
 
 allowBuilds:
+  # Lesson voice deps: their scripts only fetch Linux GPU files, re-check prebuilt
+  # binaries that already ship, or print a notice. None is needed on Windows.
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
   electron-winstaller: false

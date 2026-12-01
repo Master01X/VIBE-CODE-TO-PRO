@@ -57,6 +57,18 @@ const unusedSettingsApi: SettingsScreenApi = {
   openUpdateUrl: async () => {
     throw new Error('Unexpected update URL API call.');
   },
+  getLessonAudioStatus: async () => {
+    throw new Error('Unexpected lesson voice call.');
+  },
+  downloadLessonAudio: async () => {
+    throw new Error('Unexpected lesson voice call.');
+  },
+  cancelLessonAudioDownload: async () => {
+    throw new Error('Unexpected lesson voice call.');
+  },
+  removeLessonAudio: async () => {
+    throw new Error('Unexpected lesson voice call.');
+  },
 };
 
 const unusedScorerApi: ScorerTestApi = {
