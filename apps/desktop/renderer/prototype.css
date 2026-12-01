@@ -108,7 +108,9 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px so
 .palbox{width:min(640px,92vw);background:var(--p1);border:1px solid var(--ln);border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.6);overflow:hidden}
 .palbox input{border:0;border-bottom:1px solid var(--ln);border-radius:0;background:transparent;padding:14px 16px;font-size:14px;min-height:48px}
 #palList{max-height:55vh;overflow:auto;padding:8px}
-.pi{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;cursor:pointer}
+.pi{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--tx);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.pi:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.pi .kb{margin-left:auto}
 .pi.sel{background:var(--p2)}
 .pg{padding:8px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:600}
 #exitFocus{display:none;position:fixed;top:10px;right:10px;z-index:60}
