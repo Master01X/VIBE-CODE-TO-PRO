@@ -2,7 +2,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { AI_DIAGNOSTIC_LOG_FILE_NAME, createAiDiagnosticWriter } from '../main/ai-diagnostics.js';
+import {
+  AI_DIAGNOSTIC_LOG_FILE_NAME,
+  createAiDiagnosticWriter,
+  writeAiDiagnosticSafely,
+  type AiDiagnosticEvent,
+} from '../main/ai-diagnostics.js';
 
 const directories: string[] = [];
 
@@ -114,5 +119,63 @@ describe('AI diagnostic logging', () => {
     const unsafeShape = records[2]?.responseShape as Record<string, unknown> | undefined;
     expect(unsafeShape).toHaveProperty('finishReason', null);
     expect(text).not.toContain('nvapi-secret-fragment');
+  });
+
+  it('sanitizes scorer output metadata before invoking diagnostic writers', async () => {
+    const records: AiDiagnosticEvent[] = [];
+    const directory = await mkdtemp(join(tmpdir(), 'ltvc-ai-scorer-diagnostics-'));
+    directories.push(directory);
+    const privacyMarker = 'PRIVATE-SCORER-CONTENT-MARKER';
+    const event: AiDiagnosticEvent = {
+      role: 'scorer',
+      httpStatus: 200,
+      code: 'invalid_output',
+      host: 'integrate.api.nvidia.com',
+      path: '/v1/chat/completions',
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+      responseShape: {
+        rootFields: [],
+        choiceFields: [],
+        messageFields: [],
+        deltaFields: [],
+        usageFields: [],
+        contentType: 'string',
+        reasoningContentType: 'string',
+        rawContentLength: privacyMarker.length,
+        reasoningContentLength: 0,
+        thinkTagPresent: true,
+        codeFencePresent: false,
+        leadingProsePresent: true,
+        finishReason: 'stop',
+        contentLength: privacyMarker.length,
+        contentEmpty: false,
+        contentPreview: privacyMarker,
+      },
+      scorerOutput: {
+        stage: 'schema',
+        issues: [{ path: 'nvapi-TEST-SCORER', code: 'invalid_type' }],
+        finishReason: 'stop',
+        contentLength: 12,
+        reasoningContentLength: null,
+        thinkTagPresent: true,
+        codeFencePresent: false,
+        leadingProsePresent: true,
+        droppedEvidenceCount: 0,
+      },
+    };
+
+    await writeAiDiagnosticSafely((diagnostic) => {
+      records.push(diagnostic);
+    }, event);
+    await writeAiDiagnosticSafely(createAiDiagnosticWriter(directory), event);
+
+    expect(records[0]?.responseShape?.contentPreview).toBeNull();
+    expect(records[0]?.scorerOutput?.issues[0]?.path).not.toContain('nvapi-TEST-SCORER');
+    expect(JSON.stringify(records)).not.toContain(privacyMarker);
+    expect(JSON.stringify(records)).not.toContain('nvapi-TEST-SCORER');
+    const text = await readFile(join(directory, AI_DIAGNOSTIC_LOG_FILE_NAME), 'utf8');
+    expect(text).toContain('"stage":"schema"');
+    expect(text).not.toContain(privacyMarker);
+    expect(text).not.toContain('nvapi-TEST-SCORER');
   });
 });

@@ -1,4 +1,4 @@
-# Week 11 · Day 8: Maintain, Back Up, and Retire a Shipped App
+# Week 11 · Optional: Maintain, Back Up, and Retire a Shipped App
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

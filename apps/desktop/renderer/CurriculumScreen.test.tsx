@@ -76,6 +76,7 @@ const renderCurriculum = (
     checkpoints: [],
     checkpointError: null,
     lessonProgress,
+    specPackContent: null,
     lessonProgressStatus: 'ready',
     lessonProgressError: null,
     refreshLessonProgress: vi.fn(),
@@ -108,9 +109,14 @@ describe('Curriculum screen lesson access', () => {
     const markup = renderCurriculum();
 
     expect(markup).toContain('Bonus · Field tips');
+    expect(markup).toContain('0 of 15 tips unlocked · 0 practiced');
+    expect(markup).toContain('Unlocks after Week 5 Day 5');
     expect(markup).toContain('Keep a prompt notepad, locked until Week 5 Day 5 is passed');
     expect(markup).toContain('Pass Week 5 Day 5:');
-    expect(markup).not.toContain('Write prompts before sending them');
+    expect(markup).toContain('Write prompts before sending them');
+    expect(markup).toContain(
+      'Write a prompt for one small change and add a “Done when” checklist.',
+    );
   });
 
   it('unlocks only the bonus field tips covered by a passed lesson', () => {
@@ -125,7 +131,9 @@ describe('Curriculum screen lesson access', () => {
       },
     ]);
 
+    expect(markup).toContain('1 of 15 tips unlocked · 0 practiced');
     expect(markup).toContain('Write prompts before sending them');
+    expect(markup).toContain('Not practiced');
     expect(markup).toContain('Retire dead builds deliberately, locked');
   });
 

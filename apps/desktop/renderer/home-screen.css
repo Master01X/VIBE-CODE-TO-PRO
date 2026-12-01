@@ -1,171 +1,540 @@
+/* Home dashboard: a 12-column bento grid of compact cards. Scoped under .home-screen so
+   shared panel rules (.pn/.pb) can never override the layout. */
+/* Home fits the window: no page scroll on desktop sizes. The bottom row takes the
+   remaining height and the charts scale down to fit it. */
 .home-screen.view {
+  height: 100%;
   min-height: 0;
-  padding: 28px clamp(20px, 3vw, 40px);
+  overflow: hidden;
+  padding: 16px clamp(16px, 2vw, 28px);
 }
 
-.home-content {
-  width: min(100%, 1600px);
-  min-height: 100%;
+.home-screen .home-content {
+  width: min(100%, 1680px);
+  height: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-}
-
-.home-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.home-title {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.home-title .h1 {
-  font-size: 26px;
-  line-height: 1.2;
-}
-
-.home-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(190px, 1fr));
-  align-items: stretch;
-  gap: 14px;
-}
-
-.home-overview > .pn {
-  min-height: 202px;
-}
-
-.home-continue {
-  border-color: #6b5320;
-}
-
-.home-continue-body,
-.home-library-body,
-.home-tools-body {
-  flex: 1;
-  align-items: flex-start;
   gap: 12px;
 }
 
-.home-lesson-meta {
-  color: var(--mu);
-  font-size: 12px;
+.home-screen .home-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.home-lesson-title {
-  font-size: 20px;
-  line-height: 1.3;
+.home-screen .home-head-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.home-progress {
-  width: 100%;
+.home-screen .home-head-copy .h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.home-screen .home-head-copy p {
+  margin: 0;
+}
+
+.home-screen .home-head-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-screen .home-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.home-screen .home-card {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--p1);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+}
+
+.home-screen .home-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-screen .home-card-head .h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Row 1: continue (8) + course ring (4) */
+.home-screen .home-continue {
+  grid-column: span 8;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-color: color-mix(in srgb, var(--ac) 55%, var(--ln));
+  background:
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in srgb, var(--ac) 10%, transparent),
+      transparent 55%
+    ),
+    var(--p1);
+}
+
+.home-screen .home-continue-title {
+  margin: 0;
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.home-screen .home-section-progress {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.home-progress .bar {
+.home-screen .home-section-progress .bar {
   flex: 1;
+  max-width: 420px;
 }
 
-.home-continue-actions {
+.home-screen .home-continue-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.home-library-count {
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1;
+.home-screen .home-continue-actions .bt.pr {
+  min-width: 150px;
 }
 
-.home-shortcuts {
+.home-screen .home-continue-meta {
+  margin-left: auto;
+}
+
+.home-screen .home-ring {
+  grid-column: span 4;
+}
+
+.home-screen .home-ring-body {
+  flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 16px;
 }
 
-.home-shortcuts > .h2 {
-  font-size: 16px;
+.home-screen .home-ring .home-progress-ring {
+  width: 112px;
+  flex: none;
 }
 
-.home-shortcut-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.home-shortcut {
+.home-screen .home-ring-facts {
   min-width: 0;
-  min-height: 132px;
-  padding: 18px;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
   gap: 8px;
+}
+
+.home-screen .home-ring-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-screen .home-ring-facts dt {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.home-screen .home-ring-facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-screen .home-ring-facts p {
+  margin: 0;
+}
+
+/* Row 2: five KPI tiles */
+.home-screen .home-kpis {
+  grid-column: 1 / -1;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-screen .home-kpi {
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.home-screen .home-kpi dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-screen .home-kpi .sm {
+  line-height: 1.35;
+}
+
+/* Row 3: charts plus a side column of lists, filling the remaining height */
+.home-screen .home-week {
+  grid-column: span 5;
+  min-height: 0;
+}
+
+.home-screen .home-scores {
+  grid-column: span 4;
+  min-height: 0;
+}
+
+.home-screen .home-side {
+  grid-column: span 3;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-screen .home-side > .home-card {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home-screen .home-week .home-chart,
+.home-screen .home-scores .home-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-screen .home-week .home-chart svg {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.home-screen .home-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-screen .home-list > li + li {
+  border-top: 1px solid var(--ln);
+}
+
+.home-screen .home-row {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 2px;
+}
+
+.home-screen .home-row-button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
-  background: var(--p1);
-  border: 1px solid var(--ln);
-  border-radius: 8px;
   cursor: pointer;
 }
 
-.home-shortcut-preview {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3.5;
-  object-fit: cover;
-  border-radius: 4px;
-}
-
-.home-shortcut:hover {
-  border-color: var(--mu);
+.home-screen .home-row-button:hover {
   background: var(--p2);
 }
 
-.home-shortcut-name {
-  font-weight: 600;
+.home-screen .home-row-index {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--p2);
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 650;
 }
 
-@container (max-width: 900px) {
-  .home-overview {
+.home-screen .home-row-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-screen .home-row-copy h3,
+.home-screen .home-row-copy strong {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-screen .home-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-screen .home-empty p {
+  margin: 0;
+}
+
+/* Small windows: fall back to a scrolling single-column flow rather than clipping. */
+@media (max-width: 1180px), (max-height: 760px) {
+  .home-screen.view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .home-screen .home-content {
+    height: auto;
+  }
+
+  .home-screen .home-grid {
+    grid-template-rows: none;
+  }
+
+  .home-screen .home-continue,
+  .home-screen .home-week {
+    grid-column: span 12;
+  }
+
+  .home-screen .home-ring,
+  .home-screen .home-scores,
+  .home-screen .home-side {
+    grid-column: span 6;
+  }
+
+  .home-screen .home-week .home-chart svg {
+    height: auto;
+  }
+
+  .home-screen .home-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .home-screen .home-grid > * {
+    grid-column: 1 / -1;
+  }
+
+  .home-screen .home-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .home-continue {
-    grid-column: 1 / -1;
+  .home-screen .home-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
-@container (max-width: 600px) {
-  .home-screen.view {
-    padding: 20px 16px;
-  }
+.home-chart,
+.home-chart svg {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
 
-  .home-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+.home-chart svg {
+  height: auto;
+  overflow: visible;
+}
 
-  .home-title .h1 {
-    font-size: 22px;
-  }
+.home-chart-axis {
+  fill: var(--mu);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+}
 
-  .home-overview,
-  .home-shortcut-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.home-chart-pass-label {
+  fill: var(--ac);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+}
 
-  .home-continue {
-    grid-column: auto;
-  }
+.home-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.home-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-chart-legend i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1px solid var(--ln);
+  border-radius: 2px;
+}
+
+.home-legend-required-passed {
+  background: var(--ac);
+}
+
+.home-legend-required-remaining {
+  background: var(--ln);
+}
+
+.home-legend-optional-passed {
+  background: var(--tu);
+}
+
+.home-legend-optional-remaining {
+  background: repeating-linear-gradient(45deg, var(--tu) 0 2px, var(--p1) 2px 4px);
+}
+
+.home-progress-ring {
+  width: min(100%, 140px);
+  aspect-ratio: 1;
+}
+
+.home-progress-ring svg {
+  display: block;
+  width: 100%;
+}
+
+.home-progress-ring-fill {
+  transform-origin: center;
+}
+
+.home-progress-ring-value {
+  fill: var(--tx);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.home-progress-ring-caption {
+  fill: var(--mu);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+}
+
+/* Best scores: horizontal bars, one row per recent scored lesson, with a pass-mark line. */
+.home-score-bars {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.home-score-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-score-label,
+.home-score-value {
+  color: var(--mu);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-score-value {
+  color: var(--tx);
+  font-weight: 650;
+  text-align: right;
+}
+
+.home-score-track {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--p2);
+}
+
+.home-score-track::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--home-pass-mark);
+  border-left: 1px dashed var(--ac);
+}
+
+.home-score-point {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.home-score-point.pass {
+  background: var(--ac);
+}
+
+.home-score-point.below {
+  background: repeating-linear-gradient(45deg, var(--er) 0 3px, transparent 3px 6px);
+  border: 1px solid var(--er);
+}
+
+.home-score-empty {
+  margin: 0;
+  text-align: center;
+}
+
+.home-legend-pass-mark {
+  border: 0 !important;
+  border-left: 2px dashed var(--ac) !important;
+  border-radius: 0 !important;
+  width: 0 !important;
 }

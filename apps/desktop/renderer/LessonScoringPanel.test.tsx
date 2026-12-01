@@ -30,6 +30,9 @@ describe('LessonScoringPanel', () => {
 
   it('keeps scoring disabled until the learner writes practice notes', () => {
     expect(renderPanel('')).toContain('disabled=""');
-    expect(renderPanel('I used path.join and tested it.')).not.toContain('disabled=""');
+    const markup = renderPanel('I used path.join and tested it.');
+    expect(markup).not.toContain('disabled=""');
+    expect(markup).toContain('class="bt pr lesson-score-submit"');
+    expect(markup).toContain('How this is scored');
   });
 });

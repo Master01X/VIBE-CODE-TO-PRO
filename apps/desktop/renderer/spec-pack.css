@@ -2,18 +2,116 @@
   gap: 6px;
 }
 
+/* Work areas as a grid of phase cards: name, status, goal and when it unlocks. */
 .spec-pack-phase-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   max-width: 100%;
-  margin-top: 8px;
-  overflow: visible;
-  border-bottom: 1px solid var(--ln);
+  margin-top: 10px;
 }
 
-.spec-pack-phase-nav .tab {
-  flex: 0 0 auto;
+.spec-pack-phase-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.spec-pack-phase-card:hover {
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+}
+
+.spec-pack-phase-card:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.spec-pack-phase-card.on {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
+}
+
+.spec-pack-phase-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spec-pack-phase-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spec-pack-phase-card.locked .spec-pack-phase-card-name {
+  color: var(--mu);
+}
+
+.spec-pack-phase-card-head .tag {
+  flex: none;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.spec-pack-phase-card-goal {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.spec-pack-phase-card-unlock {
+  margin-top: auto;
+  color: var(--mu);
+  font-size: 10.5px;
+}
+
+.spec-pack-locked .course-resource-lock-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--ln);
+  border-radius: 8px;
+  background: var(--bg2);
+}
+
+.spec-pack-locked .course-resource-lock-inline .mu {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+@media (max-width: 1280px) {
+  .spec-pack-phase-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .spec-pack-phase-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spec-pack-phase-card {
+    transition: none;
+  }
 }
 
 .spec-pack-status-row,

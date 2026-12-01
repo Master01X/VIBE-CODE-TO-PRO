@@ -1,12 +1,8 @@
-.lesson > main[aria-label='Workspace'] .pn {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
 .lesson > main[aria-label='Workspace'] {
   display: flex;
   flex-direction: column;
 }
+
 .lesson-player {
   display: flex;
   flex: 1;
@@ -14,289 +10,939 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
-.lesson-player-title {
+
+.lesson-player .lesson-player-title {
   display: flex;
+  flex: none;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 18px 10px;
+  padding: 16px 20px 10px;
 }
-.lesson-player-title .lbl {
+
+.lesson-player .lesson-player-title .lbl {
   margin-bottom: 4px;
 }
-.lesson-player-title h2 {
+
+.lesson-player .lesson-player-title h2 {
   margin: 0;
   font-size: 20px;
 }
-.lesson-hint {
-  padding: 0 18px 10px;
+
+.lesson-player .lesson-hint {
+  flex: none;
+  padding: 0 20px 10px;
 }
-.lesson-hint p {
+
+.lesson-player .lesson-hint p {
   margin: 8px 0 0;
   color: var(--mu);
   font-size: 12px;
 }
-.lesson-tabs {
+
+.lesson-player .lesson-tab-bar {
   display: flex;
   flex: none;
-  gap: 4px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--ln);
-}
-.lesson-panel {
-  flex: 1;
-  min-height: 0;
-  margin: 16px 18px;
-  overflow: auto;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
-  outline: none;
-}
-.lesson-panel-lesson:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  margin: 0;
-  padding: 16px 18px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.lesson-panel[hidden] {
-  display: none;
-}
-.lesson-step,
-.lesson-tab-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.lesson-step {
-  flex: 1;
-  min-height: 0;
-}
-.lesson-tab-content {
-  min-height: 100%;
-  padding: 12px 18px 18px;
-}
-.lesson-step-card {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
-}
-.lesson-step-card-header {
-  display: flex;
-  flex: none;
-  align-items: baseline;
+  align-items: stretch;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 18px 8px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ln);
 }
-.lesson-step-card-heading {
+
+.lesson-player .lesson-tabs {
   display: flex;
   min-width: 0;
-  align-items: baseline;
-  gap: 8px;
+  gap: 4px;
+  border: 0;
 }
-.lesson-step-card-heading h2 {
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
+
+.lesson-player .lesson-tabs .tab {
+  position: relative;
+  top: auto;
+  padding: 8px 12px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: 13px;
+  font-weight: 600;
 }
-.lesson-progress {
-  width: calc(100% - 36px);
-  flex: none;
-  height: 6px;
-  margin: 0 18px 10px;
-  accent-color: var(--ac);
+
+.lesson-player .lesson-tabs .tab.on {
+  top: auto;
+  border: 0;
+  border-bottom: 2px solid var(--ac);
+  background: transparent;
+  color: var(--tx);
 }
-.lesson-step-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 12px;
-  overflow: auto;
-  padding: 8px 18px 12px;
+
+.lesson-player .lesson-tabs .tab:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
 }
-.lesson-player .lesson-step-body .doc {
-  flex: 0 0 auto;
-}
-.lesson-source-section h2,
-.lesson-quiz-question h2 {
-  margin: 8px 0;
-  font-size: 16px;
-}
-.lesson-step-controls {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  margin-top: 0;
-  padding: 10px 16px;
-  border-top: 1px solid var(--ln);
-  background: var(--p1);
-}
-.lesson-step-next {
-  min-width: 0;
-  flex: 1;
+
+.lesson-player .lesson-tab-status {
+  align-self: center;
   overflow: hidden;
   color: var(--mu);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lesson-source-section,
-.lesson-quiz-question {
+
+.lesson-player .lesson-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 16px 20px;
+  overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+}
+
+/* The Lesson tab is one card that fills the whole panel height. */
+.lesson-player .lesson-panel-lesson:not([hidden]) {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 16px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lesson-player .lesson-panel[hidden] {
+  display: none;
+}
+
+.lesson-player .lesson-step {
+  min-width: 0;
+}
+
+/* Lesson tab: a step list on the left uses the space beside the reading card, and the
+   card fills the rest of the column so nothing floats in empty margins. */
+/* The Lesson tab is one full-width card filling the panel: header with a thin progress bar,
+   scrolling step text, and Back/Next pinned to the bottom edge. The step outline lives in
+   the Brief pane (LessonStepList). */
+.lesson-player .lesson-step-layout {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
 }
-.lesson-field {
+
+.lesson-player .lesson-step-card {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
 }
-.lesson-textarea {
-  min-height: 100px;
-  color: var(--tx);
-  font: inherit;
-}
-.lesson-quiz-question {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.lesson-brief-content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 0 2px 6px;
-  overflow: visible;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.lesson-brief-content h2 {
-  margin: 2px 0 8px;
-  font-size: 16px;
-  line-height: 1.3;
-}
-.lesson-brief-content h3 {
-  margin: 10px 0 0;
-  font-size: 12px;
-}
-.lesson-score-panel {
+
+.lesson-player .lesson-step-card-header {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ln);
+  padding: 18px 28px 0;
 }
-.lesson-score-heading {
+
+.lesson-player .lesson-step-card-meta {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
-.lesson-score-heading h3 {
+
+.lesson-player .lesson-step-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--p2);
+}
+
+.lesson-player .lesson-step-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ac);
+}
+
+.lesson-player .lesson-step-card-header h2 {
   margin: 0;
+  color: var(--tx);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.lesson-player .lesson-step-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 28px 20px;
+  overflow: auto;
+}
+
+/* Lesson sources end each section with a '---' rule; inside a card it only adds a stray
+   divider and gap above the navigation row or the card edge. */
+.lesson-player .lesson-step-body .doc > hr:last-child,
+.lesson-player .lesson-practice-instructions .doc > hr:last-child {
+  display: none;
+}
+
+.lesson-player .lesson-step-body .doc > :last-child,
+.lesson-player .lesson-practice-instructions .doc > :last-child {
+  margin-bottom: 0;
+}
+
+/* Lesson tables span the card. The shared .doc rule makes tables display:block for
+   horizontal scrolling, which shrinks them to their content; cells wrap here instead. */
+.lesson-player .lesson-step-body .doc table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
+.lesson-player .lesson-step-body .doc {
+  width: 100%;
+  max-width: 920px;
+  padding: 0;
+  overflow: visible;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lesson-player .lesson-step-body .doc blockquote {
+  padding: 10px 14px;
+  border-left: 3px solid var(--ac);
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.lesson-player .lesson-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-step-controls .lesson-step-next {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--mu);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-player .lesson-step-controls .lesson-back-button {
+  background: transparent;
+}
+
+.lesson-player .lesson-tab-content {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.lesson-player .lesson-source-section,
+.lesson-player .lesson-quiz-question {
+  width: 100%;
+}
+
+.lesson-player .lesson-source-section h2 {
+  margin: 8px 0;
+  font-size: 16px;
+}
+
+.lesson-player .lesson-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lesson-player .lesson-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--bg2);
+  color: var(--tx);
+  font-family: Inter, system-ui, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lesson-player .lesson-textarea:focus {
+  border-color: var(--ac);
+}
+
+.lesson-player .lesson-textarea:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.lesson-player .lesson-practice-content {
+  height: 100%;
+  overflow: auto;
+}
+
+.lesson-player .lesson-instructions-card,
+.lesson-player .lesson-editor-card,
+.lesson-player .lesson-quiz-question {
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+}
+
+.lesson-player .lesson-instructions-card {
+  width: min(100%, 760px);
+  flex: none;
+  padding: 16px;
+}
+
+.lesson-player .lesson-practice-instructions:first-child h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lesson-player .lesson-practice-instructions + .lesson-practice-instructions {
+  margin-top: 8px;
+}
+
+.lesson-player .lesson-practice-instructions h3 {
+  margin: 0 0 4px;
   font-size: 13px;
 }
-.lesson-score-summary {
-  margin: 0;
+
+.lesson-player .lesson-practice-instructions .doc {
+  padding: 0;
+  overflow: visible;
+  font-size: 14px;
+  line-height: 1.6;
 }
-.lesson-score-rubric {
+
+.lesson-player .lesson-practice-instructions .doc p,
+.lesson-player .lesson-practice-instructions .doc ul,
+.lesson-player .lesson-practice-instructions .doc ol {
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+/* The editor card owns its textarea: the textarea flexes inside the card and scrolls
+   internally, so long notes can never spill over the scoring bar below. */
+.lesson-player .lesson-editor-card {
+  flex: 1 1 0;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.lesson-player .lesson-editor-header,
+.lesson-player .lesson-editor-meta {
+  display: flex;
+  align-items: center;
+}
+
+.lesson-player .lesson-editor-header {
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lesson-player .lesson-editor-meta {
+  justify-content: flex-end;
+  gap: 12px;
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.lesson-player .lesson-practice-textarea,
+.lesson-player .lesson-notes-textarea {
+  flex: 1 1 0;
+  min-height: 0;
+  resize: none;
+  overflow: auto;
+}
+
+.lesson-player .lesson-score-panel {
+  flex: none;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-score-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lesson-player .lesson-score-summary,
+.lesson-player .lesson-score-privacy {
+  margin: 0;
   color: var(--mu);
   font-size: 12px;
 }
-.lesson-score-rubric summary {
+
+.lesson-player .lesson-score-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lesson-player .lesson-score-status {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.lesson-player .lesson-score-rubric {
+  flex: 0 1 auto;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.lesson-player .lesson-score-rubric summary {
   cursor: pointer;
 }
-.lesson-score-rubric ul {
-  margin: 6px 0 0;
+
+.lesson-player .lesson-score-rubric ul {
+  margin: 8px 0 0;
   padding-left: 18px;
 }
-.lesson-brief-content p,
-.lesson-brief-content ul {
+
+.lesson-player .lesson-score-submit {
+  min-width: 180px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.lesson-player .lesson-score-privacy {
+  line-height: 1.5;
+}
+
+.lesson-player .scorer-error,
+.lesson-player .scorer-result {
   margin: 0;
 }
-.lesson-brief-content ul {
+
+.lesson-player .lesson-quiz-content {
+  gap: 12px;
+}
+
+.lesson-player .lesson-quiz-header {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lesson-player .lesson-quiz-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lesson-player .lesson-quiz-question {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.lesson-player .lesson-quiz-question-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.lesson-player .lesson-quiz-number {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--p2);
+  color: var(--tx);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.lesson-player .lesson-quiz-prompt {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lesson-player .lesson-quiz-prompt .doc {
+  padding: 0;
+  overflow: visible;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.lesson-player .lesson-quiz-prompt .doc > :first-child {
+  margin-top: 0;
+}
+
+.lesson-player .lesson-quiz-prompt .doc > :last-child {
+  margin-bottom: 0;
+}
+
+.lesson-player .lesson-quiz-question .lesson-field {
+  gap: 6px;
+}
+
+.lesson-player .lesson-quiz-question .lesson-textarea {
+  min-height: calc(1.6em * 3 + 24px);
+  max-height: calc(1.6em * 10 + 24px);
+  field-sizing: content;
+  resize: vertical;
+}
+
+.lesson-player .lesson-quiz-question .lesson-textarea:not(:focus) {
+  overflow-y: hidden;
+}
+
+.lesson-player .lesson-model-answer {
+  padding: 12px 16px;
+  border-left: 3px solid var(--tu);
+  border-radius: 6px;
+  background: var(--p2);
+  font-size: 13px;
+}
+
+.lesson-player .lesson-model-answer > strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.lesson-player .lesson-model-answer .doc {
+  padding: 0;
+  overflow: visible;
+  font-size: 13px;
+}
+
+.lesson-player .lesson-quiz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.lesson-player .lesson-quiz-assessment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-player .lesson-reveal-answer,
+.lesson-player .lesson-ghost-button {
+  background: transparent;
+}
+
+.lesson-player .lesson-notes-content {
+  height: 100%;
+  overflow: auto;
+}
+
+.lesson-player .lesson-notes-content .lesson-source-section {
+  flex: none;
+}
+
+.lesson-player .lesson-notes-content .lesson-editor-card {
+  flex: 1 1 0;
+  min-height: 320px;
+}
+
+.lesson-player .lesson-notes-textarea {
+  min-height: 320px;
+}
+
+.lesson-player .lesson-brief-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 0 2px 6px;
+  overflow: visible;
+}
+
+.lesson-player .lesson-brief-content h2 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.lesson-player .lesson-brief-content h3 {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lesson-player .lesson-brief-content > p,
+.lesson-player .lesson-brief-content > ul,
+.lesson-player .lesson-brief-content > div {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lesson-player .lesson-brief-content ul {
   padding-left: 18px;
 }
-.lesson-status {
+
+.lesson-player .lesson-brief-content li + li {
+  margin-top: 4px;
+}
+
+.lesson-player .lesson-status {
   width: 100%;
   margin: auto;
   padding: 20px;
   text-align: center;
 }
+
 .lesson-player .doc {
   flex: initial;
+  max-width: 720px;
   padding: 0;
   overflow: visible;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.6;
 }
+
 .lesson-player .doc pre {
   max-width: 100%;
   padding: 10px 12px;
   overflow: auto;
   border: 1px solid var(--ln);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg2);
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
 }
+
 .lesson-player .doc table {
   display: block;
   max-width: 100%;
   overflow: auto;
   border-collapse: collapse;
 }
+
 .lesson-player .doc th,
 .lesson-player .doc td {
   padding: 6px 8px;
   border: 1px solid var(--ln);
   text-align: left;
 }
+
 .lesson-player .doc img,
 .lesson-player .doc source {
   display: none;
 }
-@media (max-width: 600px) {
-  .lesson-panel {
-    margin: 10px 12px;
+
+.lesson .tutor-history-note {
+  flex: none;
+  padding: 0 12px 8px;
+  overflow: hidden;
+  color: var(--mu);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .lesson-player .lesson-player-title {
+    padding: 12px 16px 8px;
   }
-  .lesson-panel-lesson:not([hidden]) {
-    margin: 0;
-    padding: 10px 12px;
+
+  .lesson-player .lesson-tab-bar {
+    gap: 8px;
+    padding: 0 12px;
   }
-  .lesson-step-card-header {
+
+  .lesson-player .lesson-tabs {
+    gap: 0;
+  }
+
+  .lesson-player .lesson-tabs .tab {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .lesson-player .lesson-panel {
+    margin: 12px;
+  }
+
+  .lesson-player .lesson-panel-lesson:not([hidden]) {
+    padding: 12px;
+  }
+
+  .lesson-player .lesson-step-card-header {
+    align-items: flex-start;
+    padding: 12px 16px 0;
+  }
+
+  .lesson-player .lesson-step-body {
+    padding: 12px 16px 16px;
+  }
+
+  .lesson-player .lesson-score-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .lesson-player .lesson-score-submit {
+    min-width: 0;
+    align-self: flex-end;
+  }
+
+  .lesson-player .lesson-editor-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lesson-player .lesson-editor-meta {
+    justify-content: flex-start;
     flex-wrap: wrap;
-    padding: 10px 12px 8px;
   }
-  .lesson-step-body {
-    padding: 8px 12px 10px;
+}
+
+@media (max-width: 480px) {
+  .lesson-player .lesson-tab-bar {
+    padding: 0 8px;
   }
-  .lesson-step-controls {
-    padding: 8px 10px;
+
+  .lesson-player .lesson-tabs .tab {
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 12px;
   }
-  .lesson-step-next {
-    display: none;
+
+  .lesson-player .lesson-tab-status {
+    font-size: 10px;
   }
-  .lesson-player-title {
-    padding: 12px 14px 8px;
+
+  .lesson-player .lesson-tab-content {
+    padding: 12px;
   }
-  .lesson-step {
-    padding: 0;
+
+  .lesson-player .lesson-practice-textarea {
+    min-height: 220px;
   }
-  .lesson-tab-content {
-    padding: 10px 14px 14px;
+
+  .lesson-player .lesson-editor-card {
+    min-height: 300px;
   }
+
+  .lesson-player .lesson-quiz-assessment {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-player *,
+  .lesson-player *::before,
+  .lesson-player *::after {
+    scroll-behavior: auto;
+    transition: none;
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .lesson-player *,
+:root[data-reduced-motion='true'] .lesson-player *::before,
+:root[data-reduced-motion='true'] .lesson-player *::after {
+  scroll-behavior: auto;
+  transition: none;
+  animation: none;
+}
+
+/* Practice, Quiz and Notes: the tab panel itself is the single card (matching the Lesson
+   card). Inner sections lose their own borders and are separated by thin dividers, with the
+   same 28px side padding as the lesson text. */
+.lesson-player .lesson-instructions-card,
+.lesson-player .lesson-editor-card,
+.lesson-player .lesson-quiz-question {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lesson-player .lesson-practice-content,
+.lesson-player .lesson-notes-content,
+.lesson-player .lesson-quiz-content {
+  gap: 0;
+  padding: 0;
+}
+
+.lesson-player .lesson-practice-content,
+.lesson-player .lesson-notes-content {
+  height: 100%;
+  overflow: hidden;
+}
+
+.lesson-player .lesson-practice-content .lesson-instructions-card {
+  width: 100%;
+  max-height: 42%;
+  flex: none;
+  padding: 20px 28px 16px;
+  overflow: auto;
+  border-bottom: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-practice-content .lesson-editor-card,
+.lesson-player .lesson-notes-content .lesson-editor-card {
+  min-height: 200px;
+  padding: 16px 28px;
+}
+
+.lesson-player .lesson-practice-content .lesson-score-panel {
+  padding: 12px 28px 14px;
+  background: var(--p1);
+}
+
+.lesson-player .lesson-notes-content .lesson-editor-card {
+  flex: 1 1 0;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.lesson-player .lesson-notes-textarea {
+  min-height: 0;
+}
+
+.lesson-player .lesson-quiz-content {
+  height: 100%;
+  overflow: auto;
+}
+
+.lesson-player .lesson-quiz-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 18px 28px 12px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--p1);
+}
+
+.lesson-player .lesson-quiz-question {
+  padding: 18px 28px;
+}
+
+.lesson-player .lesson-quiz-question + .lesson-quiz-question {
+  border-top: 1px solid var(--ln);
+}
+
+/* Brief pane step outline: quiet text list, a thin accent bar marks the current step. */
+.lesson-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.lesson-step-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lesson-step-list-head .lbl {
+  margin: 0;
+}
+
+.lesson-step-list ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-step-list-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px 5px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lesson-step-list-item:hover {
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-step-list-item:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+
+.lesson-step-list-item.current {
+  border-left-color: var(--ac);
+  background: var(--p2);
+  color: var(--tx);
+}
+
+.lesson-step-list-num {
+  color: var(--mu);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-step-list-done {
+  color: var(--mu);
+  font-size: 11px;
 }

@@ -70,6 +70,7 @@ const createWorkspace = (overrides: Partial<LessonWorkspaceModel> = {}): LessonW
   checkpoints: [],
   checkpointError: null,
   lessonProgress: [],
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
@@ -92,8 +93,15 @@ describe('LessonPlayer', () => {
     expect(markup).toContain('class="lesson-step-card"');
     expect(markup).toContain('class="lesson-step-body"');
     expect(markup).toContain('class="lesson-step-controls"');
+    const stepCardTag = markup.match(/<section class="lesson-step-card"[^>]*>/)?.[0];
+    expect(stepCardTag).toBeDefined();
+    expect(stepCardTag).not.toContain('style=');
+    expect(stepCardTag).not.toMatch(/class="[^"]*\b(?:flex|grow|fill|stretch)\b/);
+    expect(markup.indexOf('class="lesson-step-body"')).toBeLessThan(
+      markup.indexOf('class="lesson-step-controls"'),
+    );
     expect(markup).toContain('Use &lt;button&gt; for actions.');
-    expect(markup).toContain('aria-label="Lesson progress"');
+    expect(markup).toContain('role="progressbar" aria-label="Lesson progress"');
     expect(markup).toContain('Step 1 of 1');
     expect(markup).toContain('Finish lesson');
   });
@@ -103,7 +111,8 @@ describe('LessonPlayer', () => {
     const markup = renderToStaticMarkup(
       <LessonPlayer workspace={createWorkspace({ playerState: quizState })} />,
     );
-    expect(markup).toMatch(/disabled[^>]*>Reveal model answer/);
+    expect(markup).toContain('aria-label="Reveal model answer"');
+    expect(markup).toMatch(/class="bt sm lesson-reveal-answer"[^>]*disabled=""/);
     expect(markup).not.toContain('<script>');
 
     const answeredState = updateQuizAnswer(state, 'q-one', { answer: 'My answer' });
@@ -112,8 +121,9 @@ describe('LessonPlayer', () => {
         workspace={createWorkspace({ playerState: { ...answeredState, activeTab: 'quiz' } })}
       />,
     );
-    expect(answeredMarkup).toContain('Reveal model answer');
-    expect(answeredMarkup).not.toMatch(/disabled[^>]*>Reveal model answer/);
+    expect(answeredMarkup).toContain('Reveal answer');
+    expect(answeredMarkup).toContain('aria-label="Reveal model answer"');
+    expect(answeredMarkup).not.toMatch(/disabled[^>]*aria-label="Reveal model answer"/);
     expect(answeredMarkup).not.toContain('Practice makes progress.</p>');
   });
 

@@ -1,4 +1,4 @@
-# Week 6 · Day 5: Test an AI-Written Change
+# Week 6 · Optional: Test an AI-Written Change
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

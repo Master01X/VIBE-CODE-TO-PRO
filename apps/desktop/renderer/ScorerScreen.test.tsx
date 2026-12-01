@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { PublicRubric, ScorerSubmitResponse } from '@learn-to-vibe-code/shared';
-import { IPC_SCHEMA_VERSION, SCORER_TIMEOUT_MESSAGE } from '@learn-to-vibe-code/shared';
+import {
+  IPC_SCHEMA_VERSION,
+  SCORER_INVALID_OUTPUT_MESSAGE,
+  SCORER_TIMEOUT_MESSAGE,
+} from '@learn-to-vibe-code/shared';
 import { ScorerResult } from './ScorerScreen.js';
 import {
   createScorerTestRequest,
@@ -98,6 +102,12 @@ describe('Scorer test submit surface', () => {
     },
   );
 
+  it('explains when the Scorer drops an unverified evidence quote', () => {
+    expect(responseMarkup(scoredResponse(requestId, 72, ''))).toContain(
+      'No verifiable excerpt returned.',
+    );
+  });
+
   it('uses the supplied lesson rubric for dimension labels', () => {
     const rubric: PublicRubric = {
       id: 'week-1-day-1-rubric',
@@ -166,6 +176,12 @@ describe('Scorer test submit surface', () => {
       SCORER_ERROR_MESSAGE,
     );
     expect(scorerErrorMessage(undefined)).toBe(SCORER_ERROR_MESSAGE);
+  });
+
+  it('suggests retrying or changing the Scorer model for unreadable model output', () => {
+    expect(scorerErrorMessage(new Error(SCORER_INVALID_OUTPUT_MESSAGE))).toBe(
+      SCORER_INVALID_OUTPUT_MESSAGE,
+    );
   });
 
   it.each(['missing_key', 'offline', 'rate_limited', 'usage_limit_reached'] as const)(

@@ -57,7 +57,8 @@ export const ScorerResult = ({
                 <span>{dimension.score} / 100</span>
               </div>
               <p className="mu sm">
-                <span className="b">Evidence:</span> {dimension.evidence}
+                <span className="b">Evidence:</span>{' '}
+                {dimension.evidence || 'No verifiable excerpt returned.'}
               </p>
             </li>
           );

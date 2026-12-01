@@ -402,7 +402,7 @@ export const SpecPackScreen = ({
             );
             return (
               <button
-                className={`tab${activePhase === id ? ' on' : ''}`}
+                className={`spec-pack-phase-card${activePhase === id ? ' on' : ''}${unlocked ? '' : ' locked'}`}
                 type="button"
                 key={id}
                 aria-current={activePhase === id ? 'page' : undefined}
@@ -413,8 +413,17 @@ export const SpecPackScreen = ({
                   memory.update({ specPackPhase: id });
                 }}
               >
-                {label}
-                {!unlocked && <span className="tag lock">Locked</span>}
+                <span className="spec-pack-phase-card-head">
+                  <span className="spec-pack-phase-card-name">{label}</span>
+                  <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
+                    {unlocked ? 'Open' : 'Locked'}
+                  </span>
+                </span>
+                <span className="spec-pack-phase-card-goal">{phasePresentation[id].title}</span>
+                <span className="spec-pack-phase-card-unlock">
+                  {unlocked ? 'Unlocked' : 'Unlocks'} after Week {SPEC_PACK_PHASE_UNLOCKS[id].week}{' '}
+                  · Day {SPEC_PACK_PHASE_UNLOCKS[id].day}
+                </span>
               </button>
             );
           })}
@@ -477,12 +486,15 @@ export const SpecPackScreen = ({
               {renderPhase()}
             </>
           ) : (
-            <CourseResourceLock
-              title={phaseInfo.eyebrow}
-              target={SPEC_PACK_PHASE_UNLOCKS[activePhase]}
-              catalog={catalog}
-              onOpenLesson={onOpenLesson}
-            />
+            <div className="spec-pack-locked">
+              <CourseResourceLock
+                title={phaseInfo.eyebrow}
+                target={SPEC_PACK_PHASE_UNLOCKS[activePhase]}
+                catalog={catalog}
+                onOpenLesson={onOpenLesson}
+                compact
+              />
+            </div>
           )}
         </div>
       )}

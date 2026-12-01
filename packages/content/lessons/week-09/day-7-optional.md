@@ -1,4 +1,4 @@
-# Week 9 · Day 7: Manage AI Costs, Limits, and Token Budgets
+# Week 9 · Optional: Manage AI Costs, Limits, and Token Budgets
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

@@ -4,63 +4,17 @@ import { fieldTips } from './field-tips.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { isCourseResourceUnlocked } from './course-resource-unlocks.js';
+import {
+  clearFieldTipProgress,
+  emptyFieldTipProgress,
+  readFieldTipProgress,
+  writeFieldTipProgress,
+} from './field-tip-storage.js';
 import './field-tips.css';
 
-const STORAGE_KEY = 'learn-to-vibe-code:field-tips:v1';
-
-interface TipSubmission {
-  id: string;
-  title: string;
-  tip: string;
-  example: string;
-}
-
-interface FieldTipProgress {
-  completedIds: string[];
-  submissions: TipSubmission[];
-}
-
-const emptyProgress = (): FieldTipProgress => ({ completedIds: [], submissions: [] });
-
-const readProgress = (): { progress: FieldTipProgress; error: string | null } => {
-  if (typeof window === 'undefined') return { progress: emptyProgress(), error: null };
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { progress: emptyProgress(), error: null };
-    const value: unknown = JSON.parse(raw);
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      !('completedIds' in value) ||
-      !Array.isArray(value.completedIds) ||
-      !value.completedIds.every((id) => typeof id === 'string') ||
-      !('submissions' in value) ||
-      !Array.isArray(value.submissions) ||
-      !value.submissions.every(
-        (submission) =>
-          typeof submission === 'object' &&
-          submission !== null &&
-          'id' in submission &&
-          typeof submission.id === 'string' &&
-          'title' in submission &&
-          typeof submission.title === 'string' &&
-          'tip' in submission &&
-          typeof submission.tip === 'string' &&
-          'example' in submission &&
-          typeof submission.example === 'string',
-      )
-    ) {
-      return { progress: emptyProgress(), error: 'Saved field-tip data is invalid.' };
-    }
-    return {
-      progress: value as FieldTipProgress,
-      error: null,
-    };
-  } catch {
-    return { progress: emptyProgress(), error: 'Saved field-tip data could not be read.' };
-  }
-};
-
+const orderedFieldTips = [...fieldTips].sort(
+  (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
+);
 export const FieldTipsPanel = ({
   catalog,
   lessonProgress,
@@ -70,11 +24,12 @@ export const FieldTipsPanel = ({
   lessonProgress: readonly LessonProgressEntry[];
   onOpenLesson: (lessonId: string) => void;
 }) => {
-  const [loaded] = useState(readProgress);
+  const [loaded] = useState(readFieldTipProgress);
   const [progress, setProgress] = useState(loaded.progress);
   const [selectedTipId, setSelectedTipId] = useState(
     () =>
-      fieldTips.find((tip) => isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock))?.id ??
+      orderedFieldTips.find((tip) => isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock))
+        ?.id ??
       fieldTips[0]?.id ??
       '',
   );
@@ -82,8 +37,9 @@ export const FieldTipsPanel = ({
   const [submissionTip, setSubmissionTip] = useState('');
   const [submissionExample, setSubmissionExample] = useState('');
   const [storageError, setStorageError] = useState<string | null>(loaded.error);
-  const selectedTip = fieldTips.find((tip) => tip.id === selectedTipId) ?? fieldTips[0];
-  const availableTips = fieldTips.filter((tip) =>
+  const selectedTip =
+    orderedFieldTips.find((tip) => tip.id === selectedTipId) ?? orderedFieldTips[0];
+  const availableTips = orderedFieldTips.filter((tip) =>
     isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock),
   );
   const completedCount = availableTips.filter((tip) =>
@@ -95,11 +51,8 @@ export const FieldTipsPanel = ({
 
   useEffect(() => {
     if (loaded.error || storageError) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch {
-      setStorageError('Field-tip progress could not be saved on this device.');
-    }
+    const error = writeFieldTipProgress(progress);
+    if (error) setStorageError(error);
   }, [loaded.error, progress, storageError]);
 
   const toggleCompleted = (): void => {
@@ -139,15 +92,13 @@ export const FieldTipsPanel = ({
   return (
     <div className="field-tips">
       <div className="field-tips-topline">
+        <p className="field-tips-summary">
+          {availableTips.length} of {orderedFieldTips.length} tips unlocked · {completedCount}{' '}
+          practiced
+        </p>
         <p className="sm mu">
           Use a tip, try its drill, then keep the ones that improve your work.
         </p>
-        <span className="tag ac">
-          {completedCount} of {availableTips.length} unlocked tips practiced
-        </span>
-        {availableTips.length < fieldTips.length && (
-          <span className="tag lock">{fieldTips.length - availableTips.length} locked</span>
-        )}
       </div>
       {storageError && (
         <p className="sm er" role="alert">
@@ -157,8 +108,8 @@ export const FieldTipsPanel = ({
             type="button"
             onClick={() => {
               try {
-                window.localStorage.removeItem(STORAGE_KEY);
-                setProgress(emptyProgress());
+                clearFieldTipProgress();
+                setProgress(emptyFieldTipProgress());
                 setStorageError(null);
               } catch {
                 setStorageError('Saved field-tip data could not be cleared.');
@@ -171,7 +122,7 @@ export const FieldTipsPanel = ({
       )}
       <div className="field-tips-layout">
         <nav className="field-tips-list" aria-label="Field tips">
-          {fieldTips.map((tip) => {
+          {orderedFieldTips.map((tip) => {
             const unlocked = isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock);
             const completed = unlocked && progress.completedIds.includes(tip.id);
             return (
@@ -182,120 +133,119 @@ export const FieldTipsPanel = ({
                 aria-pressed={tip.id === selectedTipId}
                 aria-label={
                   unlocked
-                    ? tip.title
+                    ? `${tip.title}, ${completed ? 'Practiced' : 'Not practiced'}`
                     : `${tip.title}, locked until Week ${tip.unlock.week} Day ${tip.unlock.day} is passed`
                 }
                 onClick={() => setSelectedTipId(tip.id)}
               >
                 <span className={`dot${completed ? ' ok' : ' tu'}`} aria-hidden="true" />
-                <span>{tip.title}</span>
-                {!unlocked && <span className="tag lock">Locked</span>}
+                <span className="field-tip-choice-title">{tip.title}</span>
+                <span className={`field-tip-choice-status${completed ? ' practiced' : ''}`}>
+                  {unlocked
+                    ? completed
+                      ? 'Practiced'
+                      : 'Not practiced'
+                    : `Unlocks after Week ${tip.unlock.week} Day ${tip.unlock.day}`}
+                </span>
               </button>
             );
           })}
         </nav>
         {selectedTip && (
           <article className="field-tip-detail" aria-live="polite">
-            {selectedTipUnlocked ? (
-              <>
-                <h3 className="h2">{selectedTip.title}</h3>
-                <p>{selectedTip.principle}</p>
-                <div className="field-tip-example">
-                  <strong>In practice</strong>
-                  <p>{selectedTip.example}</p>
-                </div>
-                <div className="field-tip-drill">
-                  <strong>Try it</strong>
-                  <p>{selectedTip.drill}</p>
-                  <button className="bt sm pr" type="button" onClick={toggleCompleted}>
-                    {progress.completedIds.includes(selectedTip.id)
-                      ? 'Mark as not practiced'
-                      : 'Mark drill practiced'}
-                  </button>
-                </div>
-              </>
-            ) : (
+            <h3 className="h2">{selectedTip.title}</h3>
+            <p>{selectedTip.principle}</p>
+            <div className="field-tip-example">
+              <strong>In practice</strong>
+              <p>{selectedTip.example}</p>
+            </div>
+            <div className="field-tip-drill">
+              <strong>Try it</strong>
+              <p>{selectedTip.drill}</p>
+              {selectedTipUnlocked ? (
+                <button className="bt sm pr" type="button" onClick={toggleCompleted}>
+                  {progress.completedIds.includes(selectedTip.id)
+                    ? 'Mark as not practiced'
+                    : 'Mark drill practiced'}
+                </button>
+              ) : null}
+            </div>
+            {!selectedTipUnlocked ? (
               <CourseResourceLock
                 title={selectedTip.title}
                 target={selectedTip.unlock}
                 catalog={catalog}
                 onOpenLesson={onOpenLesson}
+                compact
               />
-            )}
+            ) : null}
           </article>
         )}
       </div>
-      <form className="field-tip-submit" onSubmit={submitTip}>
-        <h3 className="h2">Add your own tip</h3>
-        {availableTips.length === 0 && (
+      {availableTips.length === 0 ? (
+        <section className="field-tip-submit">
+          <h3 className="h2">Add your own tip</h3>
           <p className="mu" role="status">
-            Pass a lesson linked to a field tip before adding or practicing tips.
+            Pass a lesson linked to a field tip to add your own tips.
           </p>
-        )}
-        <div className="field-tip-form-grid">
-          <label>
-            Tip name
-            <input
-              className="in"
-              maxLength={80}
-              required
-              disabled={availableTips.length === 0}
-              value={submissionTitle}
-              onChange={(event) => setSubmissionTitle(event.currentTarget.value)}
-            />
-          </label>
-          <label>
-            What works
-            <textarea
-              className="in"
-              maxLength={500}
-              required
-              rows={3}
-              disabled={availableTips.length === 0}
-              value={submissionTip}
-              onChange={(event) => setSubmissionTip(event.currentTarget.value)}
-            />
-          </label>
-          <label>
-            Example
-            <textarea
-              className="in"
-              maxLength={500}
-              required
-              rows={3}
-              disabled={availableTips.length === 0}
-              value={submissionExample}
-              onChange={(event) => setSubmissionExample(event.currentTarget.value)}
-            />
-          </label>
-        </div>
-        <div className="r field-tip-submit-actions">
-          <span className="sm mu">
-            {availableTips.length > 0
-              ? 'Saved locally on this device.'
-              : 'Locked until a related lesson is passed.'}
-          </span>
-          <span className="sp" />
-          <button
-            className="bt sm pr"
-            type="submit"
-            disabled={Boolean(storageError) || availableTips.length === 0}
-          >
-            Save my tip
-          </button>
-        </div>
-        {progress.submissions.length > 0 && (
-          <div className="field-tip-submissions" aria-label="Your saved tips">
-            {progress.submissions.map((submission) => (
-              <article className="field-tip-submission" key={submission.id}>
-                <strong>{submission.title}</strong>
-                <p>{submission.tip}</p>
-                <p className="sm mu">{submission.example}</p>
-              </article>
-            ))}
+        </section>
+      ) : (
+        <form className="field-tip-submit" onSubmit={submitTip}>
+          <h3 className="h2">Add your own tip</h3>
+          <div className="field-tip-form-grid">
+            <label>
+              Tip name
+              <input
+                className="in"
+                maxLength={80}
+                required
+                value={submissionTitle}
+                onChange={(event) => setSubmissionTitle(event.currentTarget.value)}
+              />
+            </label>
+            <label>
+              What works
+              <textarea
+                className="in"
+                maxLength={500}
+                required
+                rows={3}
+                value={submissionTip}
+                onChange={(event) => setSubmissionTip(event.currentTarget.value)}
+              />
+            </label>
+            <label>
+              Example
+              <textarea
+                className="in"
+                maxLength={500}
+                required
+                rows={3}
+                value={submissionExample}
+                onChange={(event) => setSubmissionExample(event.currentTarget.value)}
+              />
+            </label>
           </div>
-        )}
-      </form>
+          <div className="r field-tip-submit-actions">
+            <span className="sm mu">Saved locally on this device.</span>
+            <span className="sp" />
+            <button className="bt sm pr" type="submit" disabled={Boolean(storageError)}>
+              Save my tip
+            </button>
+          </div>
+        </form>
+      )}
+      {progress.submissions.length > 0 && (
+        <div className="field-tip-submissions" aria-label="Your saved tips">
+          {progress.submissions.map((submission) => (
+            <article className="field-tip-submission" key={submission.id}>
+              <strong>{submission.title}</strong>
+              <p>{submission.tip}</p>
+              <p className="sm mu">{submission.example}</p>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

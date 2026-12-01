@@ -48,6 +48,7 @@ const workspace: LessonWorkspaceModel = {
   checkpoints: [],
   checkpointError: null,
   lessonProgress: [],
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
@@ -66,7 +67,31 @@ describe('LessonBrief', () => {
     expect(markup).toContain('Explain the core idea.');
     expect(markup).toContain('Done when');
     expect(markup).toContain('Micro-challenge');
-    expect(markup).toContain('Rubric details are not included in this lesson content yet.');
+    expect(markup).not.toContain('Rubric details are not included in this lesson content yet.');
+    expect(markup).not.toContain('Scoring rubric');
     expect(markup).not.toContain('25%');
+  });
+
+  it('omits brief sections whose lesson content is missing', () => {
+    const emptyWorkspace: LessonWorkspaceModel = {
+      ...workspace,
+      lesson: {
+        ...lesson,
+        learningObjectives: [],
+        keyIdea: '',
+        doneWhen: [],
+        microChallenge: '',
+      },
+    };
+
+    const markup = renderToStaticMarkup(<LessonBrief workspace={emptyWorkspace} />);
+
+    expect(markup).not.toContain('You&#x27;ll learn');
+    expect(markup).not.toContain('Key idea');
+    expect(markup).not.toContain('Done when');
+    expect(markup).not.toContain('Micro-challenge');
+    expect(markup).not.toContain('No key idea is provided');
+    expect(markup).not.toContain('This lesson does not include a done-when checklist.');
+    expect(markup).not.toContain('No micro-challenge is provided');
   });
 });

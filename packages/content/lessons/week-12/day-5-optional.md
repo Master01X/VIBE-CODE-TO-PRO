@@ -1,4 +1,4 @@
-# Week 12 · Day 5: Collaborate and Hand Off Work Clearly
+# Week 12 · Optional: Collaborate and Hand Off Work Clearly
 
 **Study time:** ~1.25 hours | **Reading:** ~25 min | **Practice:** ~45 min | **Quiz + review:** ~15 min
 

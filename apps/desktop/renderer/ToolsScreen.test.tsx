@@ -64,6 +64,7 @@ const workspace: LessonWorkspaceModel = {
   checkpoints: [],
   checkpointError: null,
   lessonProgress,
+  specPackContent: null,
   lessonProgressStatus: 'ready',
   lessonProgressError: null,
   refreshLessonProgress: vi.fn(),
@@ -185,17 +186,27 @@ describe('cross-cutting course tools', () => {
     );
   });
 
-  it('loads course Progress from the saved lesson state', () => {
+  it('shows only tool tabs and excludes course progress and field tips', () => {
     renderTools();
-    openTab('Progress');
-    expect(screen.getByRole('progressbar', { name: 'Course progress' })).toBeTruthy();
-    expect(screen.getByText('21 / 21 passed')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Progress' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Field tips' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Prompt Notepad' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Flashcards' })).toBeTruthy();
   });
 
-  it('marks a Field tips drill as practiced locally', async () => {
-    renderTools();
-    openTab('Field tips');
-    fireEvent.click(screen.getByRole('button', { name: 'Mark drill practiced' }));
-    expect(await screen.findByRole('button', { name: 'Mark as not practiced' })).toBeTruthy();
+  it('opens the requested tool tab from the Home dashboard', () => {
+    render(
+      <ToolsScreen
+        workspace={workspace}
+        onOpenWorkspace={onOpenWorkspace}
+        onOpenLessonTab={onOpenLessonTab}
+        onOpenSpecPack={onOpenSpecPack}
+        onOpenLesson={onOpenLesson}
+        initialTab="notepad"
+      />,
+    );
+    expect(screen.getByRole('tab', { name: 'Prompt Notepad' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
   });
 });
