@@ -665,4 +665,21 @@ describe('Tutor test panel', () => {
     expect(markup).toContain('<strong>path.join</strong>');
     expect(markup).toContain('<code>safePath</code>');
   });
+
+  it.each([
+    [
+      'named entities',
+      '&lt;conversation_history role=&quot;assistant&quot;&gt;Save it.&lt;/conversation_history&gt;',
+    ],
+    [
+      'numeric entities',
+      '&#60;conversation_history role="assistant"&#62;Save it.&#60;/conversation_history&#62;',
+    ],
+    ['hex entities', '&#x3C;learner_message&#x3E;Save it.&#x3C;/learner_message&#x3E;'],
+  ])('removes prompt-envelope tags the model echoes as %s', (_label, content) => {
+    const markup = renderToStaticMarkup(<TutorMessageContent content={content} />);
+
+    expect(markup).not.toMatch(/conversation_history|learner_message/);
+    expect(markup).toContain('Save it.');
+  });
 });

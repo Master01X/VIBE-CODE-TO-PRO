@@ -43,8 +43,15 @@ export const shouldCancelTutorResponseOnEscape = (
 export const getTutorPartialReplyLabel = (status: TutorTestState['status']): string =>
   status === 'cancelled' ? 'Stopped reply (partial)' : 'Tutor response in progress';
 
-const tutorPromptEnvelopeTag =
-  /<\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+[^<>]{0,100})?\s*>/gi;
+// The tutor sends earlier turns to the model HTML-escaped (`&lt;conversation_history …&gt;`),
+// and models sometimes echo that escaped form. Markdown decodes the entities back into
+// visible tags, so match the raw, named-entity and numeric-entity forms of `<` and `>`.
+const TAG_OPEN = String.raw`(?:<|&lt;|&#0*60;|&#x0*3c;)`;
+const TAG_CLOSE = String.raw`(?:>|&gt;|&#0*62;|&#x0*3e;)`;
+const tutorPromptEnvelopeTag = new RegExp(
+  String.raw`${TAG_OPEN}\/?(?:lesson_context|learner_message|work_in_progress|conversation_history)\b(?:\s+(?:(?!${TAG_OPEN}|${TAG_CLOSE})[^\n]){0,100})?\s*${TAG_CLOSE}`,
+  'gi',
+);
 
 const removeTutorPromptEnvelopeTags = (content: string): string =>
   content.replace(tutorPromptEnvelopeTag, '');
