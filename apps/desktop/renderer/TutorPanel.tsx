@@ -1,4 +1,12 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import type { MarkdownLessonContent, TutorMessage } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
 import {
@@ -18,6 +26,7 @@ import {
   type TutorTestState,
 } from './tutor-test.js';
 import { clearTutorHistory, readTutorHistory, writeTutorHistory } from './tutor-history.js';
+import { isNearBottom } from './tutor-scroll.js';
 
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
@@ -96,9 +105,16 @@ export const TutorPanel = ({
   const [question, setQuestion] = useState('');
   const [requestAwaitingApproval, setRequestAwaitingApproval] = useState<string | null>(null);
   const activeRequestId = useRef<string | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
   const formRef = useRef<HTMLFormElement>(null);
   const requestWarning = useLargeRequestWarningSettings();
   const busy = isBusy(state.status);
+
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    if (pinnedRef.current && log !== null) log.scrollTop = log.scrollHeight;
+  }, [state.messages.length, state.partialReply, state.status]);
 
   useEffect(() => {
     if (lesson === null || historyError !== null) return;
@@ -136,6 +152,7 @@ export const TutorPanel = ({
       return;
     }
 
+    pinnedRef.current = true;
     const requestId = crypto.randomUUID();
     const userMessage = createUserMessage(requestId, parsedMessage.displayMessage);
 
@@ -252,7 +269,15 @@ export const TutorPanel = ({
           kept.
         </p>
       )}
-      <div className="tutor-messages" role="log" aria-label="Tutor conversation">
+      <div
+        className="tutor-messages"
+        ref={logRef}
+        onScroll={(event) => {
+          pinnedRef.current = isNearBottom(event.currentTarget);
+        }}
+        role="log"
+        aria-label="Tutor conversation"
+      >
         {state.messages.length === 0 && question.length === 0 && lesson !== null && (
           <p className="tutor-empty-prompt">
             Ask the Tutor about this lesson. Press Enter to send; Shift+Enter for a new line. The
