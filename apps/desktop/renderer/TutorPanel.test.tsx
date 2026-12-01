@@ -87,6 +87,17 @@ const currentRequestId = (
   return request.payload.requestId;
 };
 
+const submitAndScrollUp = async (
+  harness: ReturnType<typeof createFakeApi>,
+  log: HTMLElement,
+): Promise<string> => {
+  await submitQuestion('Explain path.join.');
+  const requestId = currentRequestId(harness.sendTutorMessage);
+  setTutorLogMetrics(log, 120);
+  fireEvent.scroll(log);
+  return requestId;
+};
+
 const tutorReply = (requestId: string, content: string): TutorAssistantMessage => ({
   id: requestId,
   role: 'assistant',
@@ -432,6 +443,142 @@ describe('Tutor test panel', () => {
     expect(log.scrollTop).toBe(500);
     expect(screen.getByText(/do not recognize that command/)).toBeTruthy();
     expect(harness.sendTutorMessage).not.toHaveBeenCalled();
+  });
+
+  it('shows the jump button when a reply arrives while scrolled up', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+    const requestId = await submitAndScrollUp(harness, log);
+
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+
+    expect(log.scrollTop).toBe(120);
+    expect(screen.getByRole('button', { name: 'Jump to latest tutor reply' }).textContent).toBe(
+      'New reply ↓',
+    );
+  });
+
+  it('shows one jump button while chunks stream and preserves the same button element', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const requestId = await submitAndScrollUp(harness, screen.getByRole('log'));
+
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'First chunk.' });
+    });
+    const button = screen.getByRole('button', { name: 'Jump to latest tutor reply' });
+    await act(async () => {
+      harness.emit({ type: 'chunk', requestId, chunk: 'Second chunk.' });
+    });
+
+    expect(screen.getAllByRole('button', { name: 'Jump to latest tutor reply' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Jump to latest tutor reply' })).toBe(button);
+  });
+
+  it('clicking the jump button scrolls to latest, hides it, and does not steal input focus', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    const requestId = await submitAndScrollUp(harness, log);
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+
+    const button = screen.getByRole('button', { name: 'Jump to latest tutor reply' });
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.tabIndex).toBe(0);
+    textarea.focus();
+    const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    button.dispatchEvent(mouseDown);
+    fireEvent.click(button);
+
+    expect(mouseDown.defaultPrevented).toBe(true);
+    expect(log.scrollTop).toBe(500);
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it.each([
+    ['Enter', 'Enter'],
+    ['Space', ' '],
+  ])('supports keyboard activation with %s', async (_name, key) => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    const requestId = await submitAndScrollUp(harness, log);
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+    const button = screen.getByRole('button', { name: 'Jump to latest tutor reply' });
+    const textarea = screen.getByRole('textbox', { name: 'Message the Tutor' });
+    button.focus();
+    expect(document.activeElement).toBe(button);
+
+    fireEvent.keyDown(button, { key });
+    if (key === ' ') fireEvent.keyUp(button, { key });
+    fireEvent.click(button);
+
+    expect(log.scrollTop).toBe(500);
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+    expect(document.activeElement).not.toBe(textarea);
+  });
+
+  it('hides the jump button when the learner scrolls to the bottom', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    const requestId = await submitAndScrollUp(harness, log);
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+    expect(screen.getByRole('button', { name: 'Jump to latest tutor reply' })).toBeTruthy();
+
+    setTutorLogMetrics(log, 400);
+    fireEvent.scroll(log);
+
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+  });
+
+  it('does not show the jump button when a reply arrives near the bottom', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    await submitQuestion('Explain path.join.');
+    const requestId = currentRequestId(harness.sendTutorMessage);
+    setTutorLogMetrics(log, 340);
+    fireEvent.scroll(log);
+
+    await act(async () => {
+      harness.emit({ type: 'done', requestId, message: tutorReply(requestId, 'Reply complete.') });
+    });
+
+    expect(log.scrollTop).toBe(500);
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+  });
+
+  it('hides the jump button when the learner sends a new question', async () => {
+    const harness = createFakeApi();
+    render(<TutorPanel api={harness.api} lesson={selectedLesson} />);
+    const log = screen.getByRole('log');
+    const firstRequestId = await submitAndScrollUp(harness, log);
+    await act(async () => {
+      harness.emit({
+        type: 'done',
+        requestId: firstRequestId,
+        message: tutorReply(firstRequestId, 'Reply complete.'),
+      });
+    });
+    expect(screen.getByRole('button', { name: 'Jump to latest tutor reply' })).toBeTruthy();
+
+    await submitQuestion('A follow-up question.');
+
+    expect(screen.queryByRole('button', { name: 'Jump to latest tutor reply' })).toBeNull();
+    expect(log.scrollTop).toBe(500);
   });
 
   it('keeps textarea focus through scrolling and reply updates', async () => {

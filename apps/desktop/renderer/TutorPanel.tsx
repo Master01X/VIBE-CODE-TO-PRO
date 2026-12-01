@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -104,6 +105,8 @@ export const TutorPanel = ({
   );
   const [question, setQuestion] = useState('');
   const [requestAwaitingApproval, setRequestAwaitingApproval] = useState<string | null>(null);
+  const [hasUnseenReply, setHasUnseenReply] = useState(false);
+  const hasUnseenReplyRef = useRef(false);
   const activeRequestId = useRef<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const pinnedRef = useRef(true);
@@ -111,10 +114,22 @@ export const TutorPanel = ({
   const requestWarning = useLargeRequestWarningSettings();
   const busy = isBusy(state.status);
 
+  const updateHasUnseenReply = useCallback((unseen: boolean): void => {
+    if (hasUnseenReplyRef.current === unseen) return;
+    hasUnseenReplyRef.current = unseen;
+    setHasUnseenReply(unseen);
+  }, []);
+
   useLayoutEffect(() => {
     const log = logRef.current;
-    if (pinnedRef.current && log !== null) log.scrollTop = log.scrollHeight;
-  }, [state.messages.length, state.partialReply, state.status]);
+    if (log === null) return;
+    if (pinnedRef.current) {
+      log.scrollTop = log.scrollHeight;
+      updateHasUnseenReply(false);
+    } else {
+      updateHasUnseenReply(true);
+    }
+  }, [state.messages.length, state.partialReply, state.status, updateHasUnseenReply]);
 
   useEffect(() => {
     if (lesson === null || historyError !== null) return;
@@ -153,6 +168,7 @@ export const TutorPanel = ({
     }
 
     pinnedRef.current = true;
+    updateHasUnseenReply(false);
     const requestId = crypto.randomUUID();
     const userMessage = createUserMessage(requestId, parsedMessage.displayMessage);
 
@@ -243,6 +259,14 @@ export const TutorPanel = ({
     dispatch({ type: 'reset' });
   };
 
+  const jumpToLatest = (): void => {
+    const log = logRef.current;
+    if (log === null) return;
+    log.scrollTop = log.scrollHeight;
+    pinnedRef.current = true;
+    updateHasUnseenReply(false);
+  };
+
   const handleQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (shouldCancelTutorResponseOnEscape(event.key, state.status)) {
       event.preventDefault();
@@ -273,7 +297,9 @@ export const TutorPanel = ({
         className="tutor-messages"
         ref={logRef}
         onScroll={(event) => {
-          pinnedRef.current = isNearBottom(event.currentTarget);
+          const pinned = isNearBottom(event.currentTarget);
+          pinnedRef.current = pinned;
+          if (pinned) updateHasUnseenReply(false);
         }}
         role="log"
         aria-label="Tutor conversation"
@@ -302,6 +328,17 @@ export const TutorPanel = ({
           <p className="mu sm">Partial response cancelled.</p>
         )}
       </div>
+      {hasUnseenReply && (
+        <button
+          className="bt sm tutor-new-reply"
+          type="button"
+          aria-label="Jump to latest tutor reply"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={jumpToLatest}
+        >
+          New reply ↓
+        </button>
+      )}
       {statusMessage(state.status).length > 0 && (
         <p className="tutor-status" role="status" aria-live="polite">
           {statusMessage(state.status)}

@@ -1397,6 +1397,13 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 8px;
   padding: 12px;
 }
+.tutor-new-reply {
+  align-self: flex-end;
+  flex: none;
+  margin: 0 12px 8px;
+  max-width: calc(100% - 24px);
+  white-space: normal;
+}
 .tutor-messages .msg {
   max-width: 100%;
   white-space: pre-wrap;
