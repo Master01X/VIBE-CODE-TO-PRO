@@ -33,6 +33,39 @@ const tag = '<div>';
     expect(markup).not.toContain('<div>');
   });
 
+  it.each([
+    ['raw tag text', 'Use <button> for actions.', 'Use &lt;button&gt; for actions.'],
+    [
+      'entity-encoded tag text',
+      'Use &lt;div class="x"&gt; for layout.',
+      'Use &lt;div class=&quot;x&quot;&gt; for layout.',
+    ],
+  ])('renders %s literally without leaving empty paragraphs', (_label, source, expected) => {
+    const markup = renderMarkdown(source);
+
+    expect(markup).toContain(expected);
+    expect(markup).not.toMatch(/<p>\s*<\/p>/);
+    expect(markup).not.toContain('<button>');
+    expect(markup).not.toContain('<div class="x">');
+  });
+
+  it('keeps inline code literal and renders unsafe-looking tags as escaped text', () => {
+    const markup = renderMarkdown('Use `<button>` and <img onerror="alert(1)"> as examples.');
+
+    expect(markup).toContain('<code>&lt;button&gt;</code>');
+    expect(markup).toContain('&lt;img onerror=');
+    expect(markup).not.toMatch(/<img(?:\s|>)/);
+  });
+
+  it('renders paired inline HTML examples as escaped text', () => {
+    const markup = renderMarkdown('Use <button type="button">Save</button> for actions.');
+
+    expect(markup).toContain(
+      'Use &lt;button type=&quot;button&quot;&gt;Save&lt;/button&gt; for actions.',
+    );
+    expect(markup).not.toContain('<button');
+  });
+
   it('renders blockquotes', () => {
     const markup = renderMarkdown('> Ask the Tutor for a hint.');
 
@@ -53,7 +86,7 @@ The **answer** is 42.
     expect(markup).toContain('<strong>answer</strong>');
   });
 
-  it('removes scripts, event handlers, and active embedded content', () => {
+  it('keeps unsafe HTML-looking input as escaped text and sanitizes actual allowed markup', () => {
     const markup = renderMarkdown(`
 <script>alert('xss')</script>
 
@@ -67,11 +100,12 @@ The **answer** is 42.
 `);
 
     expect(markup).not.toContain('<script');
-    expect(markup).not.toContain('onerror');
-    expect(markup).not.toContain('onclick');
     expect(markup).not.toContain('<img');
     expect(markup).not.toContain('<source');
     expect(markup).not.toContain('<iframe');
+    expect(markup).toContain('&lt;img');
+    expect(markup).toContain('onerror');
+    expect(markup).not.toContain('onclick');
     expect(markup).toContain('click me');
   });
 

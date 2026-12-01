@@ -128,4 +128,39 @@ describe('Spec Pack AI conversations', () => {
     expect(markup).toMatch(/disabled[^>]*>Ask the client/);
     expect(markup).toContain('Clear conversation');
   });
+
+  it('renders saved tool replies with literal HTML tag examples', () => {
+    const withReply = SpecPackContentSchema.parse({
+      ...content,
+      toolSessions: {
+        'tutor-interview': {
+          conversation: JSON.stringify([
+            {
+              id: 'reply-1',
+              role: 'assistant',
+              mode: 'interviewer',
+              content: 'Use <button> for actions.',
+              createdAt: '2026-12-01T10:00:00.000Z',
+            },
+          ]),
+        },
+      },
+    });
+    const markup = renderToStaticMarkup(
+      <SpecPackAiConversation
+        api={unusedApi}
+        content={withReply}
+        toolId="tutor-interview"
+        mode="interviewer"
+        heading="Tutor interview"
+        submitLabel="Ask a question"
+        initialPrompt="Start the interview."
+        disabledReason=""
+        onChangeToolField={vi.fn()}
+      />,
+    );
+
+    expect(markup).toContain('Use &lt;button&gt; for actions.');
+    expect(markup).not.toContain('<button>');
+  });
 });

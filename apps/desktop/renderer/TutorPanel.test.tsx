@@ -658,12 +658,13 @@ describe('Tutor test panel', () => {
 
   it('renders Tutor guidance without exposing prompt-envelope tags or raw Markdown markers', () => {
     const content =
-      '<conversation_history role="assistant">Use **path.join** to build `safePath`.</conversation_history>';
+      '<conversation_history role="assistant">Use **path.join** to build `safePath`; use <button> for actions.</conversation_history>';
     const markup = renderToStaticMarkup(<TutorMessageContent content={content} />);
 
     expect(markup).not.toContain('conversation_history');
     expect(markup).toContain('<strong>path.join</strong>');
     expect(markup).toContain('<code>safePath</code>');
+    expect(markup).toContain('&lt;button&gt; for actions.');
   });
 
   it.each([
