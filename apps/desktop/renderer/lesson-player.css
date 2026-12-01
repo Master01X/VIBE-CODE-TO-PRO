@@ -837,6 +837,46 @@
   padding: 16px 28px;
 }
 
+/* Answers collapsed: the tasks fill the card and the answers are a one-line bar.
+   Answers open: the editor takes the room and the tasks keep a scrollable strip. */
+.lesson-player .lesson-practice-content .lesson-instructions-card {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+
+.lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
+  flex: none;
+  max-height: 34%;
+}
+
+.lesson-player .lesson-practice-content .lesson-answers {
+  flex: none;
+  min-height: 0;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.lesson-player .lesson-practice-content .lesson-answers.open {
+  flex: 1 1 0;
+  min-height: 220px;
+  padding: 14px 28px 16px;
+}
+
+.lesson-player .lesson-answers .lesson-editor-header {
+  display: flex;
+  align-items: center;
+}
+
+.lesson-player .lesson-practice-instructions .doc table {
+  display: table;
+  width: 100%;
+}
+
+.lesson-player .lesson-practice-instructions .doc {
+  max-width: none;
+}
+
 .lesson-player .lesson-practice-content .lesson-score-panel {
   padding: 12px 28px 14px;
   background: var(--p1);
