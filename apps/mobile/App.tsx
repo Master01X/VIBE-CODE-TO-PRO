@@ -14,6 +14,7 @@ import { dayLabel, shortDayLabel } from './src/course';
 import { Icon, type IconName } from './src/components/Icon';
 import { WeekCover, weekPalette } from './src/components/WeekCover';
 import { PlayerProvider, usePlayer } from './src/audio/PlayerProvider';
+import { PacksProvider } from './src/audio/packs';
 import { AppStateProvider, useAppState } from './src/state/AppState';
 import { NavigationProvider, useNavigation, type Route, type Tab } from './src/navigation';
 import { LearnScreen } from './src/screens/LearnScreen';
@@ -165,11 +166,13 @@ export default function App() {
       <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
         {fontsLoaded ? (
           <AppStateProvider>
-            <PlayerProvider>
-              <NavigationProvider>
-                <Shell />
-              </NavigationProvider>
-            </PlayerProvider>
+            <PacksProvider>
+              <PlayerProvider>
+                <NavigationProvider>
+                  <Shell />
+                </NavigationProvider>
+              </PlayerProvider>
+            </PacksProvider>
           </AppStateProvider>
         ) : null}
       </SafeAreaView>

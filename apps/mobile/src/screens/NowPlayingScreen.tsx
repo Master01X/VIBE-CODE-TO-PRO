@@ -119,6 +119,24 @@ export const NowPlayingScreen = () => {
       </View>
 
       <View style={{ gap: 4 }}>
+        <View
+          style={[
+            styles.voice,
+            player.voice === 'recorded' && {
+              backgroundColor: palette.ground,
+              borderColor: palette.line,
+            },
+          ]}
+        >
+          <Icon
+            name={player.voice === 'recorded' ? 'headphones' : 'wave'}
+            size={13}
+            color={player.voice === 'recorded' ? palette.ink : colors.muted}
+          />
+          <Text style={[styles.voiceText, player.voice === 'recorded' && { color: palette.ink }]}>
+            {player.voice === 'recorded' ? 'Michael' : 'Phone voice'}
+          </Text>
+        </View>
         <Text style={styles.title} numberOfLines={2}>
           {lesson.title}
         </Text>
@@ -293,6 +311,20 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   fromTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 13 },
+  voice: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 24,
+    paddingHorizontal: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    marginBottom: 4,
+  },
+  voiceText: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 11 },
   title: { color: colors.text, fontFamily: fonts.heavy, fontSize: 21, lineHeight: 27 },
   chapter: { fontFamily: fonts.semibold, fontSize: 13 },
   wave: { height: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

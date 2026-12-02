@@ -1,11 +1,12 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { course, dayLabel, formatMinutes, minutesFor, shortDayLabel } from '../course';
-import { Button, Card, IconButton, SectionLabel, Title } from '../components/ui';
+import { Button, Card, IconButton, ProgressBar, SectionLabel, Title } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { lessonStatus, useAppState } from '../state/AppState';
 import { useNavigation } from '../navigation';
 import { usePlayer } from '../audio/PlayerProvider';
+import { usePacks } from '../audio/packs';
 import { StatusChip } from './LearnScreen';
 import { colors, fonts, radius } from '../theme';
 
@@ -72,38 +73,104 @@ export const WeekScreen = ({ week: number }: { week: number }) => {
 };
 
 /** Downloads tab: the recorded Michael voice packs (phone voice until a week is downloaded). */
-export const DownloadsScreen = () => (
-  <ScrollView contentContainerStyle={styles.page}>
-    <Title>Downloads</Title>
-    <Card style={styles.voiceCard}>
-      <View style={styles.voiceIcon}>
-        <Icon name="headphones" size={26} color={colors.accent} />
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={styles.rowTitle}>Michael, the Vibely voice</Text>
-        <Text style={styles.meta}>
-          Each week can be downloaded once as recorded audio and then plays offline. Until a week is
-          downloaded, the app reads it with your phone's own voice, also offline.
-        </Text>
-      </View>
-    </Card>
-    <SectionLabel>Weeks</SectionLabel>
-    {course.weeks.map((week) => (
-      <View key={week.week} style={styles.packRow}>
-        <WeekCover week={week.week} size={48} showDrawing />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.rowTitle}>
-            Week {week.week} · {week.phase}
+export const DownloadsScreen = () => {
+  const packs = usePacks();
+  const installedMinutes = [...packs.installed.keys()].reduce(
+    (sum, week) => sum + (packs.manifest?.weeks.find((entry) => entry.week === week)?.minutes ?? 0),
+    0,
+  );
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <Title>Downloads</Title>
+      <Card style={styles.voiceCard}>
+        <View style={styles.voiceIcon}>
+          <Icon name="headphones" size={26} color={colors.accent} />
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.rowTitle}>Michael, the Vibely voice</Text>
+          <Text style={styles.meta}>
+            Download a week once and it plays offline with lock-screen controls. Weeks not
+            downloaded use your phone's own voice, also offline.
           </Text>
-          <Text style={styles.meta}>Phone voice · recorded pack not published yet</Text>
+          {packs.installed.size > 0 ? (
+            <Text style={[styles.meta, { color: colors.green }]}>
+              {packs.installed.size} week{packs.installed.size === 1 ? '' : 's'} on this phone ·{' '}
+              {formatMinutes(installedMinutes)}
+            </Text>
+          ) : null}
         </View>
-        <View style={styles.packState}>
-          <Icon name="download" size={18} color={colors.faint} />
+      </Card>
+      {packs.manifestError ? (
+        <View style={styles.notice}>
+          <Text style={styles.meta}>{packs.manifestError}</Text>
+          <Pressable accessibilityRole="button" onPress={packs.refreshManifest}>
+            <Text style={styles.retry}>Try again</Text>
+          </Pressable>
         </View>
-      </View>
-    ))}
-  </ScrollView>
-);
+      ) : null}
+      <SectionLabel>Weeks</SectionLabel>
+      {course.weeks.map((week) => {
+        const entry = packs.manifest?.weeks.find((item) => item.week === week.week);
+        const installed = packs.installed.has(week.week);
+        const state = packs.downloads.get(week.week);
+        const palette = weekPalette(week.week);
+        return (
+          <View key={week.week} style={styles.packRow}>
+            <WeekCover week={week.week} size={48} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.rowTitle}>
+                Week {week.week} · {week.phase}
+              </Text>
+              <Text style={[styles.meta, state?.status === 'error' && { color: colors.red }]}>
+                {state?.status === 'downloading'
+                  ? `Downloading… ${Math.round(state.progress * 100)}%`
+                  : state?.status === 'installing'
+                    ? 'Checking and unpacking…'
+                    : state?.status === 'error'
+                      ? state.message
+                      : installed
+                        ? `Michael · ${entry ? `${entry.minutes} min · ${(entry.bytes / 1e6).toFixed(0)} MB` : 'on this phone'}`
+                        : entry
+                          ? `Phone voice · ${entry.minutes} min, ${(entry.bytes / 1e6).toFixed(0)} MB to download`
+                          : 'Phone voice · recording not published yet'}
+              </Text>
+              {state?.status === 'downloading' ? (
+                <ProgressBar value={state.progress} color={palette.ink} height={3} />
+              ) : null}
+            </View>
+            {installed ? (
+              <IconButton
+                icon="close"
+                label={`Remove week ${week.week} recording`}
+                color={colors.muted}
+                size={18}
+                onPress={() => packs.remove(week.week)}
+              />
+            ) : entry && !state ? (
+              <IconButton
+                icon="download"
+                label={`Download week ${week.week}`}
+                color={palette.ink}
+                onPress={() => packs.download(entry)}
+              />
+            ) : entry && state?.status === 'error' ? (
+              <IconButton
+                icon="download"
+                label={`Retry week ${week.week}`}
+                color={colors.red}
+                onPress={() => packs.download(entry)}
+              />
+            ) : (
+              <View style={styles.packState}>
+                <Icon name={installed ? 'check' : 'download'} size={18} color={colors.faint} />
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+};
 
 /** Settings tab: link, playback, about. */
 export const SettingsScreen = () => {
@@ -194,6 +261,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  notice: {
+    gap: 6,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  retry: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 13 },
   packState: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   linkRow: {
     flexDirection: 'row',

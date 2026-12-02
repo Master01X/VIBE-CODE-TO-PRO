@@ -1,3 +1,9 @@
+import {
+  createAudioPlayer,
+  setAudioModeAsync,
+  type AudioPlayer,
+  type AudioStatus,
+} from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
@@ -13,6 +19,7 @@ import {
 import type { WalkthroughSegment } from '@learn-to-vibe-code/shared';
 import { lessonById, segmentsFor, type CourseLesson, type LessonPart } from '../course';
 import { useAppState } from '../state/AppState';
+import { usePacks, type RecordedChapter } from './packs';
 
 export type RepeatMode = 'off' | 'lesson' | 'chapter' | 'week';
 export const REPEAT_MODES: readonly RepeatMode[] = ['off', 'lesson', 'chapter', 'week'];
@@ -53,6 +60,8 @@ export interface PlayerValue {
   readonly shuffle: boolean;
   readonly sleep: SleepTimer;
   readonly sleepEndsAt: number | null;
+  /** `recorded` when the week's Michael pack is installed, else the phone's own voice. */
+  readonly voice: 'recorded' | 'phone';
   /** Seconds played and total for the current lesson, estimated from the text. */
   readonly elapsed: number;
   readonly total: number;
@@ -89,6 +98,7 @@ const KeepAwake = () => {
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const app = useAppState();
+  const packs = usePacks();
   const [position, setPosition] = useState<Position>({
     queue: [],
     lessonIndex: 0,
@@ -101,6 +111,15 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [sleep, setSleepState] = useState<SleepTimer>('off');
   const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
   const token = useRef(0);
+  const audio = useRef<AudioPlayer | null>(null);
+  /** The recorded chapter being played, for the status listener. */
+  const recorded = useRef<{
+    run: number;
+    at: Position;
+    segs: readonly WalkthroughSegment[];
+    chapter: RecordedChapter;
+    offset: number;
+  } | null>(null);
   const thinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const settings = app.settings;
@@ -110,8 +129,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     [lesson, position.include, settings.include],
   );
 
-  const latest = useRef({ position, segments, settings, repeat, status, sleep });
-  latest.current = { position, segments, settings, repeat, status, sleep };
+  const latest = useRef({ position, segments, settings, repeat, status, sleep, packs });
+  latest.current = { position, segments, settings, repeat, status, sleep, packs };
 
   const clearThinking = () => {
     if (thinkTimer.current) clearTimeout(thinkTimer.current);
@@ -122,6 +141,61 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     token.current += 1;
     clearThinking();
     Speech.stop();
+    recorded.current = null;
+    audio.current?.pause();
+  }, []);
+
+  /** Moves on after a sentence or a recorded chapter, with any pause in between. */
+  const continueFrom = (run: number, at: Position, segs: readonly WalkthroughSegment[]) => {
+    const next = advance(at, segs);
+    if (!next) return;
+    if (next.pause > 0) {
+      setStatus('thinking');
+      thinkTimer.current = setTimeout(() => {
+        if (run === token.current) speakFrom(next.position);
+      }, next.pause);
+    } else {
+      speakFrom(next.position);
+    }
+  };
+
+  // One audio player for recorded chapters: background playback and lock-screen controls.
+  useEffect(() => {
+    void setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
+    });
+    const player = createAudioPlayer(null, { updateInterval: 250 });
+    audio.current = player;
+    const subscription = player.addListener('playbackStatusUpdate', (update: AudioStatus) => {
+      const active = recorded.current;
+      if (!active || active.run !== token.current) return;
+      const { chapter, offset } = active;
+      let index = 0;
+      chapter.starts.forEach((start, i) => {
+        if (update.currentTime + 0.05 >= start) index = i;
+      });
+      const sentence = Math.max(0, index - offset);
+      if (sentence !== latest.current.position.sentence) {
+        setPosition((current) => ({ ...current, sentence }));
+      }
+      if (update.didJustFinish) {
+        recorded.current = null;
+        const segment = active.segs[active.at.segment]!;
+        continueFrom(
+          active.run,
+          { ...active.at, sentence: segment.sentences.length - 1 },
+          active.segs,
+        );
+      }
+    });
+    return () => {
+      subscription.remove();
+      player.remove();
+      audio.current = null;
+    };
+    // continueFrom only reads refs.
   }, []);
 
   /** Speaks the sentence at `at`, then moves on. Any call to halt() cancels the chain. */
@@ -149,22 +223,35 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         at.sentence === 0 && latest.current.settings.intros && stepNumber > 0
           ? `Step ${stepNumber} of ${steps.length}. `
           : '';
+      const chapter = latest.current.packs.recordedChapter(current.week, current.id, segment.id);
+      if (chapter && audio.current) {
+        // Recorded steps start with a "Step N of M" sentence before the lesson text.
+        const offset = stepNumber > 0 ? 1 : 0;
+        const player = audio.current;
+        recorded.current = { run, at, segs, chapter, offset };
+        player.replace({ uri: chapter.file });
+        player.setPlaybackRate(latest.current.settings.speed, 'high');
+        const start = at.sentence > 0 ? (chapter.starts[at.sentence + offset] ?? 0) : 0;
+        void player.seekTo(start).then(() => {
+          if (run === token.current) player.play();
+        });
+        player.setActiveForLockScreen(
+          true,
+          {
+            title: segment.title,
+            artist: `Vibely Listen · Week ${current.week}`,
+            albumTitle: current.title,
+          },
+          { showSeekBackward: true, showSeekForward: true },
+        );
+        return;
+      }
       const sentence = intro + (segment.sentences[at.sentence] ?? '');
       Speech.speak(sentence, {
         language: 'en-US',
         rate: latest.current.settings.speed,
         onDone: () => {
-          if (run !== token.current) return;
-          const next = advance(at, segs);
-          if (!next) return;
-          if (next.pause > 0) {
-            setStatus('thinking');
-            thinkTimer.current = setTimeout(() => {
-              if (run === token.current) speakFrom(next.position);
-            }, next.pause);
-          } else {
-            speakFrom(next.position);
-          }
+          if (run === token.current) continueFrom(run, at, segs);
         },
         onError: () => {
           if (run === token.current) setStatus('paused');
@@ -211,6 +298,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => () => halt(), [halt]);
+
+  // A new speed applies at once to recorded audio (the phone voice picks it up per sentence).
+  useEffect(() => {
+    if (recorded.current) audio.current?.setPlaybackRate(settings.speed, 'high');
+  }, [settings.speed]);
 
   // Sleep timer.
   useEffect(() => {
@@ -282,6 +374,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   /** Moves by about `seconds` of speech, sentence by sentence, across chapters. */
   const skipSeconds = (seconds: number) => {
     const { position: at, segments: segs, settings: s } = latest.current;
+    const active = recorded.current;
+    if (active && audio.current && active.run === token.current) {
+      const player = audio.current;
+      void player.seekTo(
+        Math.max(0, Math.min(active.chapter.seconds - 0.2, player.currentTime + seconds)),
+      );
+      return;
+    }
     const flat = segs.flatMap((seg, si) => seg.sentences.map((text, ti) => ({ si, ti, text })));
     let index = flat.findIndex((item) => item.si === at.segment && item.ti === at.sentence);
     if (index < 0) return;
@@ -323,6 +423,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
   const value: PlayerValue = {
     status,
+    voice: lesson && packs.installed.has(lesson.week) ? 'recorded' : 'phone',
     lesson,
     segments,
     segmentIndex: position.segment,

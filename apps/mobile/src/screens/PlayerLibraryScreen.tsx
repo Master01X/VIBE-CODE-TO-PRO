@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { useAppState } from '../state/AppState';
 import { usePlayer } from '../audio/PlayerProvider';
+import { usePacks } from '../audio/packs';
 import { useNavigation } from '../navigation';
 import { colors, fonts, radius } from '../theme';
 
@@ -21,6 +22,7 @@ export const PlayerLibraryScreen = () => {
   const app = useAppState();
   const player = usePlayer();
   const nav = useNavigation();
+  const packs = usePacks();
   const [query, setQuery] = useState('');
   const [openWeek, setOpenWeek] = useState<number | null>(
     player.lesson?.week ?? (app.lastLessonId ? Number(app.lastLessonId.split('-')[1]) : 1),
@@ -108,7 +110,8 @@ export const PlayerLibraryScreen = () => {
                 <Text style={[styles.weekKicker, { color: palette.ink }]}>Week {week.week}</Text>
                 <Text style={styles.weekTitle}>{week.phase}</Text>
                 <Text style={styles.meta}>
-                  {week.lessons.length} lessons · {formatMinutes(minutes)} · phone voice
+                  {week.lessons.length} lessons · {formatMinutes(minutes)} ·{' '}
+                  {packs.installed.has(week.week) ? 'Michael' : 'phone voice'}
                 </Text>
               </View>
               <Pressable

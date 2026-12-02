@@ -8,4 +8,6 @@ allowBuilds:
   onnxruntime-node: false
   protobufjs: false
   sharp: false
+  # Build-time only (Vibely Listen audio packs): downloads the GPL ffmpeg binary.
+  ffmpeg-static: true
   electron-winstaller: false
