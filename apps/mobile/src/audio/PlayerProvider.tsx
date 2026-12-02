@@ -4,7 +4,9 @@ import {
   type AudioPlayer,
   type AudioStatus,
 } from 'expo-audio';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
+import { AppState as SystemAppState } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
   createContext,
@@ -16,7 +18,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { WalkthroughSegment } from '@learn-to-vibe-code/shared';
+import { parsePlayerSession, type WalkthroughSegment } from '@learn-to-vibe-code/shared';
 import { lessonById, segmentsFor, type CourseLesson, type LessonPart } from '../course';
 import { useAppState } from '../state/AppState';
 import { usePacks, type RecordedChapter } from './packs';
@@ -41,7 +43,12 @@ interface Position {
   readonly sentence: number;
   /** Overrides the Player filters, e.g. the Learn walkthrough plays every part. */
   readonly include?: Readonly<Record<LessonPart, boolean>>;
+  /** Seconds into the recorded chapter to resume from (after a pause or a restart). */
+  readonly resumeAt?: number;
 }
+
+/** Where the player was left; restored, paused, when the app starts again. */
+const SESSION_KEY = 'vibely-listen:player:v1';
 
 /** Spoken seconds for a sentence at normal speed (about 150 words a minute). */
 const sentenceSeconds = (sentence: string): number =>
@@ -110,6 +117,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [shuffle, setShuffle] = useState(false);
   const [sleep, setSleepState] = useState<SleepTimer>('off');
   const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+  /** False until the saved session has been read, so it is not overwritten first. */
+  const [restored, setRestored] = useState(false);
   const token = useRef(0);
   const audio = useRef<AudioPlayer | null>(null);
   /** The recorded chapter being played, for the status listener. */
@@ -129,8 +138,28 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     [lesson, position.include, settings.include],
   );
 
-  const latest = useRef({ position, segments, settings, repeat, status, sleep, packs });
-  latest.current = { position, segments, settings, repeat, status, sleep, packs };
+  const latest = useRef({
+    position,
+    segments,
+    settings,
+    repeat,
+    shuffle,
+    status,
+    sleep,
+    packs,
+    restored,
+  });
+  latest.current = {
+    position,
+    segments,
+    settings,
+    repeat,
+    shuffle,
+    status,
+    sleep,
+    packs,
+    restored,
+  };
 
   const clearThinking = () => {
     if (thinkTimer.current) clearTimeout(thinkTimer.current);
@@ -144,6 +173,20 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     recorded.current = null;
     audio.current?.pause();
   }, []);
+
+  /** Seconds into the recorded chapter now playing, if one is. */
+  const recordedTime = (): number | undefined =>
+    recorded.current && recorded.current.run === token.current && audio.current
+      ? audio.current.currentTime
+      : undefined;
+
+  /** Pauses and remembers the exact second, so Play continues mid-sentence. */
+  const pauseHere = useCallback(() => {
+    const time = recordedTime();
+    halt();
+    setStatus('paused');
+    if (time !== undefined) setPosition((current) => ({ ...current, resumeAt: time }));
+  }, [halt]);
 
   /** Moves on after a sentence or a recorded chapter, with any pause in between. */
   const continueFrom = (run: number, at: Position, segs: readonly WalkthroughSegment[]) => {
@@ -200,9 +243,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
   /** Speaks the sentence at `at`, then moves on. Any call to halt() cancels the chain. */
   const speakFrom = useCallback(
-    (at: Position) => {
+    (from: Position) => {
       halt();
       const run = token.current;
+      // The resume point is used once, here; positions built from `at` start at sentences.
+      const { resumeAt, ...at } = from;
       const current = lessonById(at.queue[at.lessonIndex]);
       if (!current) {
         setStatus('idle');
@@ -231,7 +276,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         recorded.current = { run, at, segs, chapter, offset };
         player.replace({ uri: chapter.file });
         player.setPlaybackRate(latest.current.settings.speed, 'high');
-        const start = at.sentence > 0 ? (chapter.starts[at.sentence + offset] ?? 0) : 0;
+        const sentenceStart = at.sentence > 0 ? (chapter.starts[at.sentence + offset] ?? 0) : 0;
+        const start =
+          resumeAt !== undefined && resumeAt < chapter.seconds - 0.2 ? resumeAt : sentenceStart;
         void player.seekTo(start).then(() => {
           if (run === token.current) player.play();
         });
@@ -310,15 +357,68 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const wait = sleepEndsAt - Date.now();
     const timer = setTimeout(
       () => {
-        halt();
-        setStatus('paused');
+        pauseHere();
         setSleepState('off');
         setSleepEndsAt(null);
       },
       Math.max(0, wait),
     );
     return () => clearTimeout(timer);
-  }, [sleepEndsAt, halt]);
+  }, [sleepEndsAt, pauseHere]);
+
+  // Restore where the player was left (paused; Play continues from there), once the
+  // saved settings are loaded, since they decide which chapters a lesson has.
+  const appReady = app.ready;
+  useEffect(() => {
+    if (!appReady) return;
+    AsyncStorage.getItem(SESSION_KEY)
+      .then((raw) => {
+        const session = parsePlayerSession(raw, (id) => lessonById(id) !== undefined);
+        if (!session) return;
+        const saved = lessonById(session.queue[session.lessonIndex])!;
+        const segs = segmentsFor(saved, session.include ?? latest.current.settings.include);
+        const segment = segs[session.segment];
+        const fits = segment !== undefined && session.sentence < segment.sentences.length;
+        setPosition({
+          queue: session.queue,
+          lessonIndex: session.lessonIndex,
+          segment: fits ? session.segment : 0,
+          sentence: fits ? session.sentence : 0,
+          include: session.include,
+          resumeAt: fits ? session.resumeAt : undefined,
+        });
+        setRepeat(session.repeat);
+        setShuffle(session.shuffle);
+        setStatus('paused');
+      })
+      .catch(() => undefined)
+      .finally(() => setRestored(true));
+  }, [appReady]);
+
+  /** Saves where the player is, including the exact second of a recorded chapter. */
+  const saveSession = useCallback(() => {
+    const { position: at, repeat: mode, shuffle: shuffled } = latest.current;
+    if (at.queue.length === 0) {
+      AsyncStorage.removeItem(SESSION_KEY).catch(() => undefined);
+      return;
+    }
+    const resumeAt = recordedTime() ?? at.resumeAt;
+    AsyncStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ ...at, resumeAt, repeat: mode, shuffle: shuffled }),
+    ).catch(() => undefined);
+  }, []);
+
+  // Save on every move (a new sentence is a few seconds apart) and when the app is left.
+  useEffect(() => {
+    if (restored) saveSession();
+  }, [restored, position, repeat, shuffle, status, saveSession]);
+  useEffect(() => {
+    const subscription = SystemAppState.addEventListener('change', (state) => {
+      if (state !== 'active' && latest.current.restored) saveSession();
+    });
+    return () => subscription.remove();
+  }, [saveSession]);
 
   const playQueue = useCallback(
     (
@@ -336,15 +436,16 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const toggle = useCallback(() => {
     const { status: now, position: at } = latest.current;
     if (now === 'playing' || now === 'thinking') {
-      halt();
-      setStatus('paused');
+      pauseHere();
     } else if (at.queue.length > 0) {
       speakFrom(at);
     }
-  }, [halt, speakFrom]);
+  }, [pauseHere, speakFrom]);
 
   const moveTo = useCallback(
-    (at: Position) => {
+    (target: Position) => {
+      // Moving anywhere starts at a sentence, not at a remembered second.
+      const at = { ...target, resumeAt: undefined };
       if (latest.current.status === 'playing' || latest.current.status === 'thinking')
         speakFrom(at);
       else {

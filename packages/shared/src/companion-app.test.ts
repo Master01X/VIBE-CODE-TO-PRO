@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  compareVersions,
+  parsePlayerSession,
+  pickListenUpdate,
+  type GithubRelease,
+} from './companion-app.js';
+
+const apk = (version: string, digest: string | null = null) => ({
+  name: `Vibely-Listen-${version}-arm64.apk`,
+  browser_download_url: `https://example.org/Vibely-Listen-${version}-arm64.apk`,
+  size: 1000,
+  digest,
+});
+
+const release = (assets: GithubRelease['assets'], extra: Partial<GithubRelease> = {}) => ({
+  draft: false,
+  prerelease: false,
+  html_url: 'https://example.org/release',
+  assets,
+  ...extra,
+});
+
+describe('compareVersions', () => {
+  it('compares each part as a number', () => {
+    expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0);
+    expect(compareVersions('0.2.0', '0.2.0')).toBe(0);
+    expect(compareVersions('0.1.1', '0.2.0')).toBeLessThan(0);
+  });
+});
+
+describe('pickListenUpdate', () => {
+  it('picks the newest phone app newer than the installed one', () => {
+    const hex = 'A'.repeat(64);
+    const update = pickListenUpdate(
+      [
+        release([{ ...apk('0.2.0'), name: 'Vibely-Setup-0.3.0.exe' }]),
+        release([apk('0.3.0', `sha256:${hex}`)]),
+        release([apk('0.2.0')]),
+      ],
+      '0.2.0',
+    );
+    expect(update).toMatchObject({
+      version: '0.3.0',
+      fileName: 'Vibely-Listen-0.3.0-arm64.apk',
+      sha256: 'a'.repeat(64),
+    });
+  });
+
+  it('ignores drafts, pre-releases and versions that are not newer', () => {
+    expect(
+      pickListenUpdate(
+        [
+          release([apk('0.9.0')], { draft: true }),
+          release([apk('0.8.0')], { prerelease: true }),
+          release([apk('0.2.0')]),
+        ],
+        '0.2.0',
+      ),
+    ).toBeNull();
+  });
+
+  it('reports no checksum when GitHub gives none', () => {
+    expect(pickListenUpdate([release([apk('1.0.0')])], '0.2.0')?.sha256).toBeNull();
+  });
+});
+
+describe('parsePlayerSession', () => {
+  const known = (id: string) => id.startsWith('w');
+  const saved = {
+    queue: ['w1d1', 'gone', 'w1d2', 'w1d3'],
+    lessonIndex: 2,
+    segment: 3,
+    sentence: 4,
+    resumeAt: 12.5,
+    include: { lesson: true, solution: true, quiz: false },
+    repeat: 'lesson',
+    shuffle: true,
+  };
+
+  it('restores where the player was left, without lessons that no longer exist', () => {
+    expect(parsePlayerSession(JSON.stringify(saved), known)).toEqual({
+      ...saved,
+      queue: ['w1d1', 'w1d2', 'w1d3'],
+      lessonIndex: 1,
+    });
+  });
+
+  it('gives nothing to resume for damaged data or a removed current lesson', () => {
+    expect(parsePlayerSession(null, known)).toBeNull();
+    expect(parsePlayerSession('{not json', known)).toBeNull();
+    expect(parsePlayerSession(JSON.stringify({ ...saved, lessonIndex: 1 }), known)).toBeNull();
+    expect(parsePlayerSession(JSON.stringify({ ...saved, segment: -1 }), known)).toBeNull();
+  });
+
+  it('falls back to safe values for unknown options', () => {
+    const session = parsePlayerSession(
+      JSON.stringify({ ...saved, repeat: 'forever', resumeAt: 'x', include: { lesson: 1 } }),
+      known,
+    );
+    expect(session).toMatchObject({ repeat: 'off' });
+    expect(session?.resumeAt).toBeUndefined();
+    expect(session?.include).toBeUndefined();
+  });
+});

@@ -1,13 +1,22 @@
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { course, dayLabel, formatMinutes, minutesFor, shortDayLabel } from '../course';
-import { Button, Card, IconButton, ProgressBar, SectionLabel, Title } from '../components/ui';
+import {
+  Button,
+  Card,
+  IconButton,
+  ProgressBar,
+  SectionLabel,
+  Title,
+  Toggle,
+} from '../components/ui';
 import { Icon } from '../components/Icon';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { lessonStatus, useAppState } from '../state/AppState';
 import { useNavigation } from '../navigation';
 import { usePlayer } from '../audio/PlayerProvider';
 import { usePacks } from '../audio/packs';
+import { APP_VERSION, useUpdates, type UpdateState } from '../updates/AppUpdates';
 import { StatusChip } from './LearnScreen';
 import { colors, fonts, radius } from '../theme';
 
@@ -218,15 +227,99 @@ export const SettingsScreen = () => {
         <Text style={[styles.rowTitle, { flex: 1 }]}>Speed, skips, what plays, sleep timer</Text>
         <Icon name="chevronRight" size={18} color={colors.muted} />
       </Pressable>
+      <AppUpdatesCard />
       <SectionLabel>About</SectionLabel>
       <Card style={{ padding: 14, gap: 6 }}>
-        <Text style={styles.rowTitle}>Vibely Listen 0.1.0</Text>
+        <Text style={styles.rowTitle}>Vibely Listen {APP_VERSION}</Text>
         <Text style={styles.meta}>
           Course content {course.lessonIds.length} lessons · fingerprint {course.fingerprint}. Free
           software under GPL-3.0-or-later. Voice: Kokoro-82M (Apache-2.0).
         </Text>
       </Card>
     </ScrollView>
+  );
+};
+
+const updateText = (state: UpdateState): string => {
+  switch (state.status) {
+    case 'idle':
+      return 'Checks GitHub for a newer Vibely Listen.';
+    case 'checking':
+      return 'Checking for updates…';
+    case 'upToDate':
+      return `You have the latest version. Checked ${new Date(state.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+    case 'available':
+      return `Version ${state.update.version} is available (${(state.update.bytes / 1_048_576).toFixed(0)} MB).`;
+    case 'downloading':
+      return `Downloading version ${state.update.version}… ${Math.round(state.progress * 100)}%`;
+    case 'ready':
+      return `Version ${state.update.version} is downloaded and checked. Install it when you're ready; your progress and downloads stay.`;
+    case 'error':
+      return state.message;
+  }
+};
+
+/** Settings › App updates: current version, check, download and install. */
+const AppUpdatesCard = () => {
+  const updates = useUpdates();
+  const { state } = updates;
+  const action =
+    state.status === 'ready'
+      ? { label: 'Install update', icon: 'download' as const, onPress: updates.install }
+      : state.status === 'available' || (state.status === 'error' && state.update)
+        ? { label: 'Download update', icon: 'download' as const, onPress: updates.download }
+        : {
+            label: 'Check for updates',
+            icon: 'sparkle' as const,
+            onPress: updates.check,
+          };
+  const working = state.status === 'checking' || state.status === 'downloading';
+  return (
+    <>
+      <SectionLabel>App updates</SectionLabel>
+      <Card style={{ overflow: 'hidden' }}>
+        <View style={[styles.voiceCard, { paddingBottom: 6 }]}>
+          <View
+            style={[
+              styles.voiceIcon,
+              { backgroundColor: state.status === 'ready' ? colors.greenSoft : colors.panel2 },
+            ]}
+          >
+            <Icon
+              name={state.status === 'upToDate' ? 'check' : 'download'}
+              size={24}
+              color={state.status === 'ready' ? colors.green : colors.text}
+            />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.rowTitle}>Vibely Listen {APP_VERSION}</Text>
+            <Text style={styles.meta} accessibilityLiveRegion="polite">
+              {updateText(state)}
+            </Text>
+          </View>
+        </View>
+        {state.status === 'downloading' ? (
+          <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
+            <ProgressBar value={state.progress} />
+          </View>
+        ) : null}
+        <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+          <Button
+            label={working ? 'Please wait…' : action.label}
+            icon={action.icon}
+            kind={state.status === 'ready' ? 'primary' : 'secondary'}
+            disabled={working}
+            onPress={action.onPress}
+          />
+        </View>
+        <Toggle
+          label="Download updates automatically"
+          help="Checks every few hours; you still confirm the install"
+          on={updates.autoDownload}
+          onChange={updates.setAutoDownload}
+        />
+      </Card>
+    </>
   );
 };
 

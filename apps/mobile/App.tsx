@@ -6,6 +6,7 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono/600SemiBold';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { dayLabel, shortDayLabel } from './src/course';
@@ -23,6 +24,7 @@ import { PlaybackSettingsScreen } from './src/screens/PlaybackSettingsScreen';
 import { WalkthroughScreen } from './src/screens/WalkthroughScreen';
 import { LinkPcScreen } from './src/screens/LinkPcScreen';
 import { DownloadsScreen, SettingsScreen, WeekScreen } from './src/screens/OtherScreens';
+import { UpdatesProvider, useUpdates } from './src/updates/AppUpdates';
 import { colors, fonts } from './src/theme';
 
 const TABS: { tab: Tab; label: string; icon: IconName }[] = [
@@ -104,6 +106,33 @@ const MiniPlayer = () => {
   );
 };
 
+/** A small strip above the player once a new version is downloaded and checked. */
+const UpdateBanner = () => {
+  const updates = useUpdates();
+  const [hidden, setHidden] = useState<string | null>(null);
+  const { state } = updates;
+  if (state.status !== 'ready' || hidden === state.update.version) return null;
+  return (
+    <View style={styles.update}>
+      <Icon name="sparkle" size={18} color={colors.green} />
+      <Text style={styles.updateText} numberOfLines={1}>
+        Vibely Listen {state.update.version} is ready
+      </Text>
+      <Pressable accessibilityRole="button" onPress={updates.install} hitSlop={8}>
+        <Text style={styles.updateAction}>Install</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Hide until next time"
+        onPress={() => setHidden(state.update.version)}
+        hitSlop={8}
+      >
+        <Icon name="close" size={16} color={colors.muted} />
+      </Pressable>
+    </View>
+  );
+};
+
 const RouteScreen = ({ route }: { route: Route }) => {
   switch (route.name) {
     case 'nowPlaying':
@@ -143,6 +172,7 @@ const Shell = () => {
           <SettingsScreen />
         )}
       </View>
+      {!fullScreen && <UpdateBanner />}
       {!fullScreen && <MiniPlayer />}
       {!fullScreen && <TabBar />}
     </View>
@@ -166,9 +196,11 @@ export default function App() {
           <AppStateProvider>
             <PacksProvider>
               <PlayerProvider>
-                <NavigationProvider>
-                  <Shell />
-                </NavigationProvider>
+                <UpdatesProvider>
+                  <NavigationProvider>
+                    <Shell />
+                  </NavigationProvider>
+                </UpdatesProvider>
               </PlayerProvider>
             </PacksProvider>
           </AppStateProvider>
@@ -208,4 +240,17 @@ const styles = StyleSheet.create({
   miniMeta: { color: colors.muted, fontFamily: fonts.regular, fontSize: 11 },
   miniButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   miniProgress: { position: 'absolute', left: 0, bottom: 0, height: 2 },
+  update: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.greenSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  updateText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 13 },
+  updateAction: { color: colors.green, fontFamily: fonts.bold, fontSize: 13 },
 });
