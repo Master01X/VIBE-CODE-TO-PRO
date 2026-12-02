@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SPOKEN_SENTENCE_CHARS, speakableSentences } from './lesson-speech.js';
+import { MAX_SPOKEN_SENTENCE_CHARS, sectionSpeech, speakableSentences } from './lesson-speech.js';
 
 describe('speakableSentences', () => {
   it('reads the title, then prose without Markdown symbols', () => {
@@ -116,5 +116,25 @@ describe('speakableSentences', () => {
     const sentences = speakableSentences('Long', long);
     expect(sentences.length).toBeGreaterThan(2);
     expect(sentences.every((sentence) => sentence.length <= MAX_SPOKEN_SENTENCE_CHARS)).toBe(true);
+  });
+
+  it('introduces each lesson step and says what to press next at the end', () => {
+    const sections = [
+      { id: 'learn', kind: 'lesson', title: "What you'll learn today", markdown: '- Tokens' },
+      { id: 'one', kind: 'lesson', title: '1. The big idea', markdown: 'It predicts.' },
+      { id: 'two', kind: 'lesson', title: '2. Tokens', markdown: 'Chunks of text.' },
+      { id: 'practice', kind: 'practice', title: 'Practice', markdown: 'Try it.' },
+    ];
+    expect(sectionSpeech(sections, 'one')).toEqual([
+      'Step 1 of 2.',
+      'The big idea.',
+      'It predicts.',
+      "That's the end of step 1, The big idea. Press Next step to start step 2.",
+    ]);
+    expect(sectionSpeech(sections, 'two').at(-1)).toBe(
+      "That's the end of the last step, Tokens. Press Finish lesson when you're ready.",
+    );
+    expect(sectionSpeech(sections, 'practice')).toEqual(['Practice.', 'Try it.']);
+    expect(sectionSpeech(sections, 'missing')).toEqual([]);
   });
 });

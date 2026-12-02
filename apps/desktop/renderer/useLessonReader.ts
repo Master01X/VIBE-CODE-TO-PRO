@@ -10,21 +10,24 @@ export interface LessonReaderState {
   readonly engine: LessonReaderEngine | null;
   readonly sentenceIndex: number;
   readonly sentenceCount: number;
+  /** The sentence being read, shown as a caption. */
+  readonly sentenceText: string;
   readonly error: string | null;
 }
 
 export const LESSON_READER_RATES = [0.8, 1, 1.2, 1.5] as const;
 export type LessonReaderRate = (typeof LESSON_READER_RATES)[number];
 const RATE_STORAGE_KEY = 'learn-to-vibe-code:lesson-audio-rate';
-/** Pause between sentences, and how many sentences are queued ahead of the one playing. */
+/** Pause between sentences, and how much speech is kept ready ahead of what is playing. */
 const SENTENCE_GAP_SECONDS = 0.18;
-const QUEUE_AHEAD = 2;
+const BUFFER_AHEAD_SECONDS = 20;
 
 const idleState: LessonReaderState = {
   status: 'idle',
   engine: null,
   sentenceIndex: 0,
   sentenceCount: 0,
+  sentenceText: '',
   error: null,
 };
 
@@ -76,6 +79,7 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
   const [rate, setRateState] = useState<LessonReaderRate>(loadRate);
   const session = useRef(0);
   const playback = useRef<VibelyPlayback | null>(null);
+  const sentencesRef = useRef<readonly string[]>([]);
   const rateRef = useRef(rate);
   rateRef.current = rate;
 
@@ -100,7 +104,7 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
     setState((current) => ({ ...current, status: 'error', error }));
   };
 
-  /** Fetches and queues sentences until QUEUE_AHEAD are waiting; one request at a time. */
+  /** Fetches and queues sentences until enough speech is ready ahead; one request at a time. */
   const fillQueue = async (id: number): Promise<void> => {
     const current = playback.current;
     if (!current || current.fetching || session.current !== id) return;
@@ -109,7 +113,8 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
       while (
         session.current === id &&
         current.nextIndex < current.count &&
-        current.queued.length < QUEUE_AHEAD
+        (current.queued.length === 0 ||
+          current.nextStart - current.context.currentTime < BUFFER_AHEAD_SECONDS)
       ) {
         const index = current.nextIndex;
         const { payload } = await window.learnToVibeCode.speakLessonSentence(
@@ -137,14 +142,21 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
             setState((state) => ({ ...state, status: 'finished' }));
             return;
           }
+          const nextIndex = Math.min(index + 1, current.count - 1);
           setState((state) => ({
             ...state,
-            sentenceIndex: Math.min(index + 1, current.count - 1),
+            sentenceIndex: nextIndex,
+            sentenceText: sentencesRef.current[nextIndex] ?? '',
           }));
           void fillQueue(id);
         };
         if (current.queued.length === 1 && index === 0) {
-          setState((state) => ({ ...state, status: 'playing', sentenceIndex: 0 }));
+          setState((state) => ({
+            ...state,
+            status: 'playing',
+            sentenceIndex: 0,
+            sentenceText: sentencesRef.current[0] ?? '',
+          }));
         }
       }
     } catch {
@@ -171,7 +183,12 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
         fail(id, 'The Windows voice could not read this step.');
       }
     };
-    setState((current) => ({ ...current, status: 'playing', sentenceIndex: index }));
+    setState((current) => ({
+      ...current,
+      status: 'playing',
+      sentenceIndex: index,
+      sentenceText: sentence,
+    }));
     window.speechSynthesis.speak(utterance);
   };
 
@@ -186,6 +203,7 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
       ]);
       if (session.current !== id) return;
       const { sentences } = sentencesPayload;
+      sentencesRef.current = sentences;
       const engine: LessonReaderEngine | null =
         voiceStatus.state === 'ready'
           ? 'vibely'

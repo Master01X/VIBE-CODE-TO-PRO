@@ -235,3 +235,48 @@ export const speakableSentences = (title: string, markdown: string): string[] =>
     .filter((sentence) => /[A-Za-z0-9]/.test(sentence))
     .slice(0, MAX_SPOKEN_SENTENCES);
 };
+
+/** The lesson steps the player shows, in order ("What you'll learn today" is the Brief). */
+export const lessonStepSections = <
+  Section extends { readonly kind: string; readonly title: string },
+>(
+  sections: readonly Section[],
+): Section[] => {
+  const steps = sections.filter((section) => section.kind === 'lesson');
+  const substantive = steps.filter(
+    (section) => !/^what you'll (?:learn|do) today$/i.test(section.title),
+  );
+  return substantive.length > 0 ? substantive : steps;
+};
+
+/**
+ * Sentences for one section as the reader speaks them. A lesson step starts with
+ * "Step N of M." and ends by saying which step finished and what to press next.
+ */
+export const sectionSpeech = (
+  sections: readonly {
+    readonly id: string;
+    readonly kind: string;
+    readonly title: string;
+    readonly markdown: string;
+  }[],
+  sectionId: string,
+): string[] => {
+  const section = sections.find((item) => item.id === sectionId);
+  if (!section) return [];
+  const body = speakableSentences(section.title, section.markdown);
+  const steps = lessonStepSections(sections);
+  const index = steps.findIndex((step) => step.id === sectionId);
+  if (index < 0) return body;
+
+  const number = index + 1;
+  const title = ensureEnding(speakInline(section.title.replace(/^\d+\.\s*/, ''))).replace(
+    /[.!?:;]$/,
+    '',
+  );
+  const outro =
+    number < steps.length
+      ? `That's the end of step ${number}, ${title}. Press Next step to start step ${number + 1}.`
+      : `That's the end of the last step, ${title}. Press Finish lesson when you're ready.`;
+  return [`Step ${number} of ${steps.length}.`, ...body, ...limitLength(outro)];
+};

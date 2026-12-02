@@ -88,13 +88,14 @@ describe('LessonListenControls', () => {
     await act(async () => {
       fireEvent.click(controls.getByRole('button', { name: /Listen/ }));
     });
-    // Two sentences are queued ahead on a single context: no new stream per sentence.
-    await vi.waitFor(() => expect(context().sources).toHaveLength(2));
+    // Up to 20 s of speech is queued ahead on a single context: no new stream per sentence.
+    await vi.waitFor(() => expect(context().sources).toHaveLength(3));
     expect(FakeAudioContext.instances).toHaveLength(1);
-    expect(context().sources[1]!.start.mock.calls[0]![0]).toBeGreaterThan(
-      context().sources[0]!.start.mock.calls[0]![0] as number,
-    );
+    const starts = context().sources.map((source) => source.start.mock.calls[0]![0] as number);
+    expect(starts[1]).toBeGreaterThan(starts[0]! + 2);
+    expect(starts[2]).toBeGreaterThan(starts[1]! + 2);
     expect(controls.getByText('1 of 3')).toBeTruthy();
+    expect(controls.getByText('First sentence.')).toBeTruthy();
     expect(speakLessonSentence).toHaveBeenCalledWith({
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: { lessonId: 'week-1-day-1', sectionId: 'a', index: 0, speed: 1 },
@@ -108,8 +109,8 @@ describe('LessonListenControls', () => {
     await act(async () => {
       context().sources[0]!.onended?.();
     });
-    await vi.waitFor(() => expect(context().sources).toHaveLength(3));
-    expect(controls.getByText('2 of 3')).toBeTruthy();
+    await vi.waitFor(() => expect(controls.getByText('2 of 3')).toBeTruthy());
+    expect(controls.getByText('Second sentence.')).toBeTruthy();
 
     await act(async () => {
       context().sources[1]!.onended?.();

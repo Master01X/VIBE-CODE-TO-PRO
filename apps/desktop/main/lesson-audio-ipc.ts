@@ -1,6 +1,6 @@
 import {
   IPC_SCHEMA_VERSION,
-  speakableSentences,
+  sectionSpeech,
   validateIpcRequest,
   validateIpcResponse,
   type IpcResponse,
@@ -48,9 +48,10 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
 
   const sentencesFor = (lessonId: string, sectionId: string): string[] => {
     const lesson = dependencies.lessons.find((item) => item.id === lessonId);
-    const section = lesson?.sections.find((item) => item.id === sectionId);
-    if (!section) throw new Error('The requested lesson section is not available.');
-    return speakableSentences(section.title, section.markdown);
+    if (!lesson?.sections.some((item) => item.id === sectionId)) {
+      throw new Error('The requested lesson section is not available.');
+    }
+    return sectionSpeech(lesson.sections, sectionId);
   };
 
   const statusResponse = <

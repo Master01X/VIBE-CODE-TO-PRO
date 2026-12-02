@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
-  speakableSentences,
+  sectionSpeech,
   type LessonAudioStatus,
   type MarkdownLessonContent,
 } from '@learn-to-vibe-code/shared';
@@ -58,14 +58,18 @@ describe('lesson audio IPC', () => {
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: { lessonId: 'week-1-day-1', sectionId: 'big-idea' },
     });
-    expect(response.payload.sentences).toEqual(speakableSentences(TITLE, MARKDOWN));
+    expect(response.payload.sentences).toEqual(sectionSpeech(lesson.sections, 'big-idea'));
+    expect(response.payload.sentences[0]).toBe('Step 1 of 1.');
+    expect(response.payload.sentences.at(-1)).toBe(
+      "That's the end of the last step, The big idea. Press Finish lesson when you're ready.",
+    );
   });
 
   it('voices lesson text from the main process and caches repeats', async () => {
     const { handlers, engine } = createHarness();
 
-    const first = await handlers.speak(trusted, speak(1));
-    await handlers.speak(trusted, speak(1));
+    const first = await handlers.speak(trusted, speak(2));
+    await handlers.speak(trusted, speak(2));
 
     expect(engine.synthesize).toHaveBeenCalledTimes(1);
     expect(engine.synthesize).toHaveBeenCalledWith('It predicts.', 1);

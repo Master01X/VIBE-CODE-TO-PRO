@@ -1,8 +1,9 @@
-import type {
-  LessonTabId,
-  LessonPlayerState,
-  MarkdownLessonContent,
-  MarkdownLessonSection,
+import {
+  lessonStepSections,
+  type LessonTabId,
+  type LessonPlayerState,
+  type MarkdownLessonContent,
+  type MarkdownLessonSection,
 } from '@learn-to-vibe-code/shared';
 
 const lessonTabs: LessonTabId[] = ['lesson', 'practice', 'quiz', 'notes'];
@@ -17,13 +18,8 @@ export const nextLessonTab = (current: LessonTabId, key: string): LessonTabId | 
   return null;
 };
 
-export const lessonSteps = (lesson: MarkdownLessonContent): MarkdownLessonSection[] => {
-  const sections = lesson.sections.filter((section) => section.kind === 'lesson');
-  const substantiveSections = sections.filter(
-    (section) => !/^what you'll (?:learn|do) today$/i.test(section.title),
-  );
-  return substantiveSections.length > 0 ? substantiveSections : sections;
-};
+export const lessonSteps = (lesson: MarkdownLessonContent): MarkdownLessonSection[] =>
+  lessonStepSections(lesson.sections);
 
 export const moveLessonStep = (
   state: LessonPlayerState,
