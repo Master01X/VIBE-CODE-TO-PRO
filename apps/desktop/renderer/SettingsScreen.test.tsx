@@ -38,6 +38,12 @@ const createApi = () =>
     getAppVersion: vi.fn<SettingsScreenApi['getAppVersion']>(),
     checkForUpdates: vi.fn<SettingsScreenApi['checkForUpdates']>(),
     openUpdateUrl: vi.fn<SettingsScreenApi['openUpdateUrl']>(),
+    getLessonAudioStatus: vi.fn<SettingsScreenApi['getLessonAudioStatus']>(),
+    downloadLessonAudio: vi.fn<SettingsScreenApi['downloadLessonAudio']>(),
+    cancelLessonAudioDownload: vi.fn<SettingsScreenApi['cancelLessonAudioDownload']>(),
+    removeLessonAudio: vi.fn<SettingsScreenApi['removeLessonAudio']>(),
+    listLessons: vi.fn<SettingsScreenApi['listLessons']>(),
+    listLessonScores: vi.fn<SettingsScreenApi['listLessonScores']>(),
   }) satisfies SettingsScreenApi;
 
 const maskedKeyResponse = (role: AiRole): IpcResponse<'keys:set'> => ({
@@ -99,6 +105,8 @@ describe('SettingsScreen', () => {
     'settings-shortcuts',
     'settings-appearance',
     'settings-data',
+    'settings-voice',
+    'settings-phone',
     'settings-updates',
   ] as const)('renders only the selected Settings section: %s', (sectionId) => {
     const markup = renderToStaticMarkup(
@@ -107,7 +115,7 @@ describe('SettingsScreen', () => {
 
     expect(markup.match(/class="settings-category"/g)).toHaveLength(1);
     expect(markup).toContain(`id="${sectionId}"`);
-    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(7);
+    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(9);
   });
 
   it('renders appearance controls only in the Appearance section', () => {

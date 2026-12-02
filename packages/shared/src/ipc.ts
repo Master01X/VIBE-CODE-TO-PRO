@@ -10,6 +10,7 @@ import { PublicRubricSchema, type PublicRubric } from './lesson.js';
 import { MarkdownLessonCatalogSchema, MarkdownLessonContentSchema } from './lesson-content.js';
 import { LessonPlayerStateSchema } from './lesson-state.js';
 import { createScoreSchemaForRubric } from './score.js';
+import { MAX_SPOKEN_SENTENCE_CHARS, MAX_SPOKEN_SENTENCES } from './lesson-speech.js';
 import { SpecPackContentSchema, SpecPackRecordSchema } from './spec-pack.js';
 import {
   TutorCancelRequestSchema,
@@ -308,6 +309,43 @@ const UpdateOpenUrlRequestSchema = VersionedRequestSchema(
 const UpdateOpenUrlResponseSchema = VersionedRequestSchema(
   z.object({ opened: z.literal(true) }).strict(),
 );
+export const LessonAudioStatusSchema = z
+  .object({
+    state: z.enum(['not_installed', 'downloading', 'ready', 'error']),
+    downloadedBytes: z.number().int().nonnegative(),
+    totalBytes: z.number().int().nonnegative(),
+    error: z
+      .enum(['offline', 'download_failed', 'checksum_mismatch', 'disk_error', 'engine_failed'])
+      .nullable(),
+  })
+  .strict();
+export type LessonAudioStatus = z.infer<typeof LessonAudioStatusSchema>;
+const LessonAudioEmptyRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const LessonAudioStatusResponseSchema = VersionedRequestSchema(LessonAudioStatusSchema);
+const LessonAudioSectionSchema = z.object({ lessonId: SlugSchema, sectionId: SlugSchema }).strict();
+const LessonAudioSentencesResponseSchema = VersionedRequestSchema(
+  z
+    .object({
+      sentences: z
+        .array(z.string().min(1).max(MAX_SPOKEN_SENTENCE_CHARS))
+        .max(MAX_SPOKEN_SENTENCES),
+    })
+    .strict(),
+);
+const LessonAudioSpeakRequestSchema = VersionedRequestSchema(
+  LessonAudioSectionSchema.extend({
+    index: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(MAX_SPOKEN_SENTENCES - 1),
+    /** Reading speed, applied by the voice itself so the pitch stays natural. */
+    speed: z.number().min(0.5).max(2).default(1),
+  }).strict(),
+);
+const LessonAudioSpeakResponseSchema = VersionedRequestSchema(
+  z.object({ wav: z.instanceof(Uint8Array) }).strict(),
+);
 const SettingsGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SettingsUpdateEnvelopeSchema = VersionedRequestSchema(SettingsUpdateRequestSchema);
 const ModelsListResponseSchema = VersionedRequestSchema(
@@ -455,6 +493,30 @@ export const IpcContracts = {
   'updates:open-url': {
     request: UpdateOpenUrlRequestSchema,
     response: staticResponse(UpdateOpenUrlResponseSchema),
+  },
+  'lesson-audio:status': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'lesson-audio:download': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'lesson-audio:cancel': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'lesson-audio:remove': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'lesson-audio:sentences': {
+    request: VersionedRequestSchema(LessonAudioSectionSchema),
+    response: staticResponse(LessonAudioSentencesResponseSchema),
+  },
+  'lesson-audio:speak': {
+    request: LessonAudioSpeakRequestSchema,
+    response: staticResponse(LessonAudioSpeakResponseSchema),
   },
   'settings:get': {
     request: SettingsGetRequestSchema,
@@ -724,6 +786,24 @@ export interface PreloadApi {
   restoreLessonCheckpoint(
     request: IpcRequest<'lesson-checkpoint:restore'>,
   ): Promise<IpcResponse<'lesson-checkpoint:restore'>>;
+  getLessonAudioStatus(
+    request: IpcRequest<'lesson-audio:status'>,
+  ): Promise<IpcResponse<'lesson-audio:status'>>;
+  downloadLessonAudio(
+    request: IpcRequest<'lesson-audio:download'>,
+  ): Promise<IpcResponse<'lesson-audio:download'>>;
+  cancelLessonAudioDownload(
+    request: IpcRequest<'lesson-audio:cancel'>,
+  ): Promise<IpcResponse<'lesson-audio:cancel'>>;
+  removeLessonAudio(
+    request: IpcRequest<'lesson-audio:remove'>,
+  ): Promise<IpcResponse<'lesson-audio:remove'>>;
+  getLessonAudioSentences(
+    request: IpcRequest<'lesson-audio:sentences'>,
+  ): Promise<IpcResponse<'lesson-audio:sentences'>>;
+  speakLessonSentence(
+    request: IpcRequest<'lesson-audio:speak'>,
+  ): Promise<IpcResponse<'lesson-audio:speak'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }
 

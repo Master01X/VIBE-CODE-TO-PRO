@@ -11,3 +11,6 @@ export * from './score.js';
 export * from './spec-pack.js';
 export * from './tutor.js';
 export * from './usage.js';
+export * from './lesson-speech.js';
+export * from './companion.js';
+export * from './companion-app.js';

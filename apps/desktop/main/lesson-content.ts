@@ -34,7 +34,14 @@ const sectionKind = (title: string): LessonSectionKind => {
   if (/\bquiz\b/i.test(title)) return 'quiz';
   // "Experiments (≈45 min)" is Week 1 Day 3's practice block; anchored so headings that only
   // mention experiments (e.g. "Branches: a safe place for risky experiments") stay lesson text.
-  if (/\bpractice\b|\bexercise\b|\bmanifesto\b|^\s*(?:\d+\.\s*)?experiments?\b/i.test(title))
+  // Words in brackets ("(read before the exercise)") and "practice data" only mention the
+  // practice; an answer key for the practice belongs with it.
+  const heading = title.replace(/\([^)]*\)/g, ' ');
+  if (
+    (/\bpractice\b|\bexercise\b|\bmanifesto\b|^\s*(?:\d+\.\s*)?experiments?\b/i.test(heading) &&
+      !/\bpractice data\b/i.test(heading)) ||
+    /\banswer key\b.*\bpractice\b/i.test(title)
+  )
     return 'practice';
   // "Key terms (add to your notes)" is lesson content: it closes the Lesson steps instead of
   // sitting in the Notes tab.

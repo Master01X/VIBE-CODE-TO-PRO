@@ -1,0 +1,265 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { course } from '../course';
+
+/**
+ * Recorded "Michael" week packs. A pack is downloaded once, checked (size and SHA-256 from
+ * the manifest), split into one Ogg Opus clip per chapter and then plays offline.
+ * Pack format (apps/desktop/scripts/build-companion-audio.mjs):
+ *   "VLP1" | uint32 LE header length | header JSON | clip bytes…
+ */
+export const PACK_MANIFEST_URL =
+  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v1/manifest.json';
+
+export interface PackManifestEntry {
+  readonly week: number;
+  readonly file: string;
+  readonly bytes: number;
+  readonly sha256: string;
+  readonly minutes: number;
+  readonly chapters: number;
+}
+
+interface PackManifest {
+  readonly version: number;
+  readonly fingerprint: string;
+  readonly weeks: readonly PackManifestEntry[];
+}
+
+export interface RecordedChapter {
+  readonly file: string;
+  readonly seconds: number;
+  /** When each spoken sentence starts, in seconds (the first is the step intro on steps). */
+  readonly starts: readonly number[];
+}
+
+interface WeekIndex {
+  readonly week: number;
+  readonly fingerprint: string;
+  readonly lessons: Record<string, { chapters: Record<string, RecordedChapter> }>;
+}
+
+const listenRoot = () => new Directory(Paths.document, 'listen');
+const weekDirectory = (week: number) =>
+  new Directory(listenRoot(), `week-${String(week).padStart(2, '0')}`);
+
+const packUrl = (file: string) => PACK_MANIFEST_URL.replace(/manifest\.json$/, file);
+
+/** Always the current list: packs are replaced in place when a lesson is re-recorded. */
+const fetchManifest = async (): Promise<PackManifest> => {
+  const response = await fetch(`${PACK_MANIFEST_URL}?t=${Date.now()}`, {
+    headers: { 'Cache-Control': 'no-cache' },
+  });
+  if (!response.ok) throw new Error(String(response.status));
+  return (await response.json()) as PackManifest;
+};
+
+/** Splits a downloaded pack into chapter clips and an index. */
+const unpack = async (pack: File, week: number): Promise<WeekIndex> => {
+  const bytes = await pack.bytes();
+  const magic = String.fromCharCode(...bytes.subarray(0, 4));
+  if (magic !== 'VLP1') throw new Error('This is not a Vibely Listen pack.');
+  const headerLength = new DataView(bytes.buffer, bytes.byteOffset + 4, 4).getUint32(0, true);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + headerLength))) as {
+    fingerprint: string;
+    lessons: Record<
+      string,
+      {
+        chapters: Record<
+          string,
+          { offset: number; length: number; seconds: number; starts: number[]; hash: string }
+        >;
+      }
+    >;
+  };
+  const blob = 8 + headerLength;
+  const directory = weekDirectory(week);
+  if (directory.exists) directory.delete();
+  directory.create({ intermediates: true });
+  const lessons: WeekIndex['lessons'] = {};
+  for (const [lessonId, lesson] of Object.entries(header.lessons)) {
+    const chapters: Record<string, RecordedChapter> = {};
+    for (const [segmentId, chapter] of Object.entries(lesson.chapters)) {
+      const clip = new File(directory, `${chapter.hash}.ogg`);
+      if (!clip.exists) {
+        clip.create();
+        await clip.write(
+          bytes.subarray(blob + chapter.offset, blob + chapter.offset + chapter.length),
+        );
+      }
+      chapters[segmentId] = { file: clip.uri, seconds: chapter.seconds, starts: chapter.starts };
+    }
+    lessons[lessonId] = { chapters };
+  }
+  const index: WeekIndex = { week, fingerprint: header.fingerprint, lessons };
+  const indexFile = new File(directory, 'index.json');
+  indexFile.create({ overwrite: true });
+  await indexFile.write(JSON.stringify(index));
+  return index;
+};
+
+type DownloadState =
+  | { readonly status: 'downloading'; readonly progress: number }
+  | { readonly status: 'installing' }
+  | { readonly status: 'error'; readonly message: string };
+
+interface PacksValue {
+  readonly manifest: PackManifest | null;
+  readonly manifestError: string | null;
+  readonly installed: ReadonlyMap<number, WeekIndex>;
+  readonly downloads: ReadonlyMap<number, DownloadState>;
+  refreshManifest(): void;
+  download(entry: PackManifestEntry): void;
+  remove(week: number): void;
+  recordedChapter(week: number, lessonId: string, segmentId: string): RecordedChapter | null;
+}
+
+const PacksContext = createContext<PacksValue | null>(null);
+
+export const PacksProvider = ({ children }: { children: ReactNode }) => {
+  const [manifest, setManifest] = useState<PackManifest | null>(null);
+  const [manifestError, setManifestError] = useState<string | null>(null);
+  const [installed, setInstalled] = useState<ReadonlyMap<number, WeekIndex>>(new Map());
+  const [downloads, setDownloads] = useState<ReadonlyMap<number, DownloadState>>(new Map());
+
+  const setDownload = (week: number, state: DownloadState | null) =>
+    setDownloads((current) => {
+      const next = new Map(current);
+      if (state) next.set(week, state);
+      else next.delete(week);
+      return next;
+    });
+
+  // Load the weeks already on the phone.
+  useEffect(() => {
+    void (async () => {
+      const root = listenRoot();
+      if (!root.exists) return;
+      const found = new Map<number, WeekIndex>();
+      for (const entry of root.list()) {
+        if (!(entry instanceof Directory)) continue;
+        const indexFile = new File(entry, 'index.json');
+        if (!indexFile.exists) continue;
+        try {
+          const index = JSON.parse(await indexFile.text()) as WeekIndex;
+          if (index.fingerprint === course.fingerprint) found.set(index.week, index);
+        } catch {
+          // A broken index is ignored; the week shows as not downloaded.
+        }
+      }
+      setInstalled(found);
+    })();
+  }, []);
+
+  const refreshManifest = useCallback(() => {
+    setManifestError(null);
+    fetchManifest()
+      .then((loaded) => {
+        if (loaded.fingerprint !== course.fingerprint) {
+          setManifestError(
+            'The recorded packs are for a different course version. Update the app.',
+          );
+        }
+        setManifest(loaded);
+      })
+      .catch(() =>
+        setManifestError(
+          'Recorded packs are not available right now. The phone voice still works offline.',
+        ),
+      );
+  }, []);
+
+  useEffect(() => refreshManifest(), [refreshManifest]);
+
+  const download = useCallback((listed: PackManifestEntry) => {
+    void (async () => {
+      setDownload(listed.week, { status: 'downloading', progress: 0 });
+      let entry = listed;
+      const target = new File(Paths.cache, listed.file);
+      try {
+        // Check against the latest list, not the one loaded when the app opened.
+        const latest = await fetchManifest();
+        setManifest(latest);
+        entry = latest.weeks.find((item) => item.week === listed.week) ?? listed;
+        if (target.exists) target.delete();
+        const task = File.createDownloadTask(packUrl(entry.file), target, {
+          onProgress: ({ bytesWritten, totalBytes }) =>
+            setDownload(entry.week, {
+              status: 'downloading',
+              progress: totalBytes > 0 ? bytesWritten / totalBytes : 0,
+            }),
+        });
+        const file = await task.downloadAsync();
+        if (!file) throw new Error('The download was cancelled.');
+        setDownload(entry.week, { status: 'installing' });
+        if (file.size !== entry.bytes || (await file.digest('SHA-256')) !== entry.sha256) {
+          throw new Error('The download did not match the expected file. Try again.');
+        }
+        const index = await unpack(file, entry.week);
+        file.delete();
+        setInstalled((current) => new Map(current).set(entry.week, index));
+        setDownload(entry.week, null);
+      } catch (error) {
+        if (target.exists) target.delete();
+        setDownload(entry.week, {
+          status: 'error',
+          message: error instanceof Error ? error.message : 'The download failed.',
+        });
+      }
+    })();
+  }, []);
+
+  const remove = useCallback((week: number) => {
+    const directory = weekDirectory(week);
+    if (directory.exists) directory.delete();
+    setInstalled((current) => {
+      const next = new Map(current);
+      next.delete(week);
+      return next;
+    });
+  }, []);
+
+  const recordedChapter = useCallback(
+    (week: number, lessonId: string, segmentId: string) =>
+      installed.get(week)?.lessons[lessonId]?.chapters[segmentId] ?? null,
+    [installed],
+  );
+
+  const value = useMemo(
+    () => ({
+      manifest,
+      manifestError,
+      installed,
+      downloads,
+      refreshManifest,
+      download,
+      remove,
+      recordedChapter,
+    }),
+    [
+      manifest,
+      manifestError,
+      installed,
+      downloads,
+      refreshManifest,
+      download,
+      remove,
+      recordedChapter,
+    ],
+  );
+  return <PacksContext.Provider value={value}>{children}</PacksContext.Provider>;
+};
+
+export const usePacks = (): PacksValue => {
+  const value = useContext(PacksContext);
+  if (!value) throw new Error('usePacks must be used inside PacksProvider.');
+  return value;
+};

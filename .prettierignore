@@ -13,3 +13,6 @@ pnpm-lock.yaml
 BUILD_PLAN.md
 docs/adr/
 .orca-studio/
+apps/mobile/assets/course.json
+apps/mobile/android/
+companion-audio/

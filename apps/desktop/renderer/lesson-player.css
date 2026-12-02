@@ -1103,3 +1103,67 @@
   color: var(--mu);
   font-size: 11px;
 }
+
+/* Step title with the Listen controls on the right. */
+.lesson-player .lesson-step-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lesson-listen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lesson-listen .lesson-listen-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+  justify-content: center;
+}
+
+.lesson-listen .lesson-listen-main.on {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.lesson-listen-icon {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.lesson-listen-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-listen-rate select {
+  width: auto;
+  min-height: 0;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.lesson-listen-note {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+/* The sentence being read, as a caption under the step title. */
+.lesson-listen-caption {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  padding: 6px 10px;
+  border-left: 2px solid var(--ac);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  color: var(--tx);
+  font-size: 13px;
+  line-height: 1.5;
+}

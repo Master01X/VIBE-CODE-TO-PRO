@@ -1,15 +1,19 @@
 {
   "name": "@learn-to-vibe-code/desktop",
   "productName": "Vibely",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "main": "dist/main/index.js",
   "dependencies": {
     "@fontsource/inter": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
+    "@huggingface/transformers": "3.8.1",
     "@learn-to-vibe-code/db": "workspace:*",
     "@learn-to-vibe-code/shared": "workspace:*",
+    "kokoro-js": "1.2.1",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
@@ -24,6 +28,7 @@
     "@types/react-dom": "19.3.0",
     "electron": "45.3.0",
     "electron-builder": "26.18.0",
+    "ffmpeg-static": "5.3.0",
     "jsdom": "31.0.1"
   },
   "scripts": {
@@ -44,7 +49,29 @@
     "files": [
       "dist/**/*",
       "renderer/dist/**/*",
-      "installer-assets/vibely.ico"
+      "installer-assets/vibely.ico",
+      "!**/node_modules/onnxruntime-node/bin/napi-v3/{darwin,linux}/**",
+      "!**/node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**",
+      "!**/node_modules/onnxruntime-web/dist/**",
+      "!**/node_modules/@huggingface/transformers/dist/*.wasm",
+      "!**/node_modules/@huggingface/transformers/dist/*.web*",
+      "!**/node_modules/@huggingface/transformers/.cache/**",
+      "!**/node_modules/**/*.map",
+      "!**/node_modules/kokoro-js/voices/!(am_michael).bin"
+    ],
+    "asarUnpack": [
+      "**/node_modules/onnxruntime-node/bin/**",
+      "**/node_modules/@img/**"
+    ],
+    "extraFiles": [
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "../../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
     ],
     "win": {
       "icon": "installer-assets/vibely.ico",

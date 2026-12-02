@@ -9,3 +9,6 @@ coverage/
 *.tsbuildinfo
 Thumbs.db
 .DS_Store
+
+# Vibely Listen recorded week packs (build output)
+/companion-audio/
