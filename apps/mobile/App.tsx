@@ -1,0 +1,210 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/inter';
+import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { dayLabel, shortDayLabel } from './src/course';
+import { Icon, type IconName } from './src/components/Icon';
+import { WeekCover, weekPalette } from './src/components/WeekCover';
+import { PlayerProvider, usePlayer } from './src/audio/PlayerProvider';
+import { AppStateProvider, useAppState } from './src/state/AppState';
+import { NavigationProvider, useNavigation, type Route, type Tab } from './src/navigation';
+import { LearnScreen } from './src/screens/LearnScreen';
+import { PlayerLibraryScreen } from './src/screens/PlayerLibraryScreen';
+import { NowPlayingScreen } from './src/screens/NowPlayingScreen';
+import { QueueScreen } from './src/screens/QueueScreen';
+import { PlaybackSettingsScreen } from './src/screens/PlaybackSettingsScreen';
+import { WalkthroughScreen } from './src/screens/WalkthroughScreen';
+import { LinkPcScreen } from './src/screens/LinkPcScreen';
+import { DownloadsScreen, SettingsScreen, WeekScreen } from './src/screens/OtherScreens';
+import { colors, fonts } from './src/theme';
+
+const TABS: { tab: Tab; label: string; icon: IconName }[] = [
+  { tab: 'learn', label: 'Learn', icon: 'learn' },
+  { tab: 'player', label: 'Player', icon: 'headphones' },
+  { tab: 'downloads', label: 'Downloads', icon: 'download' },
+  { tab: 'settings', label: 'Settings', icon: 'settings' },
+];
+
+const TabBar = () => {
+  const nav = useNavigation();
+  return (
+    <View style={styles.tabBar} accessibilityRole="tablist">
+      {TABS.map(({ tab, label, icon }) => {
+        const on = nav.tab === tab && nav.stack.length === 0;
+        return (
+          <Pressable
+            key={tab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => nav.setTab(tab)}
+            style={styles.tab}
+          >
+            <Icon name={icon} size={22} color={on ? colors.accent : colors.muted} />
+            <Text
+              style={[
+                styles.tabLabel,
+                {
+                  color: on ? colors.accent : colors.muted,
+                  fontFamily: on ? fonts.semibold : fonts.medium,
+                },
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
+
+const MiniPlayer = () => {
+  const player = usePlayer();
+  const nav = useNavigation();
+  const lesson = player.lesson;
+  if (!lesson || player.status === 'idle') return null;
+  const playing = player.status === 'playing' || player.status === 'thinking';
+  const progress = player.total > 0 ? player.elapsed / player.total : 0;
+  const ink = weekPalette(lesson.week).ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open player: ${lesson.title}`}
+      onPress={() => nav.push({ name: 'nowPlaying' })}
+      style={styles.mini}
+    >
+      <WeekCover week={lesson.week} size={42} big={shortDayLabel(lesson)} showDrawing={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.miniTitle} numberOfLines={1}>
+          {player.segments[player.segmentIndex]?.title ?? lesson.title}
+        </Text>
+        <Text style={styles.miniMeta} numberOfLines={1}>
+          Week {lesson.week} · {dayLabel(lesson)} · Chapter {player.segmentIndex + 1} of{' '}
+          {player.segments.length}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={playing ? 'Pause' : 'Play'}
+        onPress={player.toggle}
+        hitSlop={8}
+        style={styles.miniButton}
+      >
+        <Icon name={playing ? 'pause' : 'play'} size={24} />
+      </Pressable>
+      <View style={[styles.miniProgress, { width: `${progress * 100}%`, backgroundColor: ink }]} />
+    </Pressable>
+  );
+};
+
+const RouteScreen = ({ route }: { route: Route }) => {
+  switch (route.name) {
+    case 'nowPlaying':
+      return <NowPlayingScreen />;
+    case 'queue':
+      return <QueueScreen />;
+    case 'playbackSettings':
+      return <PlaybackSettingsScreen />;
+    case 'walkthrough':
+      return <WalkthroughScreen lessonId={route.lessonId} />;
+    case 'linkPc':
+      return <LinkPcScreen />;
+    case 'week':
+      return <WeekScreen week={route.week} />;
+  }
+};
+
+const Shell = () => {
+  const nav = useNavigation();
+  const app = useAppState();
+  const top = nav.stack.at(-1);
+  if (!app.ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  const fullScreen =
+    top?.name === 'nowPlaying' || top?.name === 'walkthrough' || top?.name === 'linkPc';
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        {top ? (
+          <RouteScreen route={top} />
+        ) : nav.tab === 'learn' ? (
+          <LearnScreen />
+        ) : nav.tab === 'player' ? (
+          <PlayerLibraryScreen />
+        ) : nav.tab === 'downloads' ? (
+          <DownloadsScreen />
+        ) : (
+          <SettingsScreen />
+        )}
+      </View>
+      {!fullScreen && <MiniPlayer />}
+      {!fullScreen && <TabBar />}
+    </View>
+  );
+};
+
+export default function App() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+    JetBrainsMono_600SemiBold,
+  });
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+        {fontsLoaded ? (
+          <AppStateProvider>
+            <PlayerProvider>
+              <NavigationProvider>
+                <Shell />
+              </NavigationProvider>
+            </PlayerProvider>
+          </AppStateProvider>
+        ) : null}
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  tabBar: {
+    height: 66,
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderTopColor: colors.panel2,
+    backgroundColor: colors.bg2,
+  },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  tabLabel: { fontSize: 11 },
+  mini: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    height: 62,
+    borderRadius: 14,
+    backgroundColor: colors.panel2,
+    borderWidth: 1,
+    borderColor: colors.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 10,
+    paddingRight: 6,
+    overflow: 'hidden',
+  },
+  miniTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 13 },
+  miniMeta: { color: colors.muted, fontFamily: fonts.regular, fontSize: 11 },
+  miniButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  miniProgress: { position: 'absolute', left: 0, bottom: 0, height: 2 },
+});
