@@ -41,8 +41,23 @@ const speakUrl = (_match: string, address: string): string =>
   address.replace(/\/+$/, '').replace(/\//g, ' slash ').replace(/\./g, ' dot ');
 
 /** Inline Markdown to plain words. */
+/**
+ * Pronunciation fixes: places where the voice stumbles on the lesson text as written. Each
+ * entry was checked by transcribing the voice's output. Applied to spoken text only.
+ */
+export const SPOKEN_REWRITES: readonly (readonly [RegExp, string])[] = [
+  // "You type "See you at"": the trailing "at" was swallowed ("see you, um").
+  [/\btype ["“]?see you at["”]?/gi, 'type the words "see you at"'],
+];
+
+const applyRewrites = (text: string): string =>
+  SPOKEN_REWRITES.reduce(
+    (result, [pattern, replacement]) => result.replace(pattern, replacement),
+    text,
+  );
+
 const speakInline = (text: string): string =>
-  text
+  applyRewrites(text)
     .replace(/^\s*\[[ xX]\]\s+/, '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')

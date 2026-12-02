@@ -140,4 +140,10 @@ describe('speakableSentences', () => {
     expect(sectionSpeech(sections, 'practice')).toEqual(['Practice.', 'Try it.']);
     expect(sectionSpeech(sections, 'missing')).toEqual([]);
   });
+
+  it('applies pronunciation fixes to the spoken text', () => {
+    expect(
+      speakableSentences('Autocomplete', 'You type "See you at", and it suggests "6" or "the".'),
+    ).toEqual(['Autocomplete.', 'You type the words see you at, and it suggests 6 or the.']);
+  });
 });
