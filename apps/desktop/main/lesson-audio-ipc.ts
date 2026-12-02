@@ -28,7 +28,7 @@ export interface LessonAudioIpcDependencies {
     isInstalled(): Promise<boolean>;
   };
   readonly engine: {
-    synthesize(text: string): Promise<SynthesizedSpeech>;
+    synthesize(text: string, speed?: number): Promise<SynthesizedSpeech>;
     stop(): void;
   };
 }
@@ -118,19 +118,19 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
     ): Promise<IpcResponse<'lesson-audio:speak'>> {
       assertAuthorized(event);
       const request = validateIpcRequest('lesson-audio:speak', input);
-      const { lessonId, sectionId, index } = request.payload;
+      const { lessonId, sectionId, index, speed } = request.payload;
       const sentence = sentencesFor(lessonId, sectionId)[index];
       if (sentence === undefined) throw new Error('The requested sentence is not available.');
       if (!(await dependencies.store.isInstalled())) {
         throw new Error(LESSON_AUDIO_NOT_INSTALLED_MESSAGE);
       }
 
-      const key = `${lessonId}/${sectionId}/${index}`;
+      const key = `${lessonId}/${sectionId}/${index}@${speed}`;
       let wav = cache.get(key);
       if (wav) {
         cache.delete(key);
       } else {
-        wav = encodeWav(await dependencies.engine.synthesize(sentence));
+        wav = encodeWav(await dependencies.engine.synthesize(sentence, speed));
         if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
       }
       cache.set(key, wav);

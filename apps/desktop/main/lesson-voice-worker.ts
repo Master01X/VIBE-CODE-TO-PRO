@@ -9,6 +9,7 @@ import { KokoroTTS } from 'kokoro-js';
 interface SynthesizeMessage {
   readonly id: number;
   readonly text: string;
+  readonly speed?: number;
 }
 
 const [modelRoot, modelId, voiceId] = process.argv.slice(2);
@@ -30,7 +31,7 @@ port.on('message', (event) => {
     try {
       const tts = await loadVoice();
       const voice = (voiceId ?? 'am_michael') as keyof KokoroTTS['voices'];
-      const audio = await tts.generate(message.text, { voice });
+      const audio = await tts.generate(message.text, { voice, speed: message.speed ?? 1 });
       port.postMessage({
         id: message.id,
         ok: true,

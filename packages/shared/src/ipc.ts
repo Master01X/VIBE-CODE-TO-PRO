@@ -339,6 +339,8 @@ const LessonAudioSpeakRequestSchema = VersionedRequestSchema(
       .int()
       .nonnegative()
       .max(MAX_SPOKEN_SENTENCES - 1),
+    /** Reading speed, applied by the voice itself so the pitch stays natural. */
+    speed: z.number().min(0.5).max(2).default(1),
   }).strict(),
 );
 const LessonAudioSpeakResponseSchema = VersionedRequestSchema(

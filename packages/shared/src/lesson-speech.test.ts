@@ -15,17 +15,59 @@ describe('speakableSentences', () => {
     ]);
   });
 
-  it('replaces code blocks with a short note and reads list items as sentences', () => {
+  it('reads list items as sentences and code line by line in words', () => {
     const sentences = speakableSentences(
       'Steps',
-      ['- Open the editor', '- Run the app', '', '```js', 'console.log(1);', '```'].join('\n'),
+      [
+        '- Open the editor',
+        '- Run the app',
+        '',
+        '```js',
+        'function isEven(n) {',
+        '  return n % 2 === 0;',
+        '}',
+        '```',
+      ].join('\n'),
     );
     expect(sentences).toEqual([
       'Steps.',
       'Open the editor.',
       'Run the app.',
-      'There is a code example on screen.',
+      'function is Even n.',
+      'return n modulo 2 equals 0.',
     ]);
+  });
+
+  it('reads an example prompt in a plain code block exactly as written', () => {
+    expect(
+      speakableSentences(
+        'Try it',
+        [
+          'If you type:',
+          '',
+          '```',
+          'Write a function that checks whether a number is even.',
+          '```',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      'Try it.',
+      'If you type:',
+      'Write a function that checks whether a number is even.',
+    ]);
+  });
+
+  it('keeps HTML tag names written as inline code, and notes very long code', () => {
+    expect(speakableSentences('Tags', 'Use the `<button>` element.')).toEqual([
+      'Tags.',
+      'Use the button element.',
+    ]);
+    const long = ['```js', ...Array.from({ length: 30 }, (_, i) => `step${i}();`), '```'].join(
+      '\n',
+    );
+    const sentences = speakableSentences('Long code', long);
+    expect(sentences.at(-1)).toBe('The rest of this code is on screen.');
+    expect(sentences).toHaveLength(1 + 24 + 1);
   });
 
   it('reads tables row by row, with headers when there are more than two columns', () => {

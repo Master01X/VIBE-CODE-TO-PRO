@@ -4,19 +4,41 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IPC_SCHEMA_VERSION, type LessonAudioStatus } from '@learn-to-vibe-code/shared';
 import { LessonListenControls } from './LessonListenControls.js';
 
-class FakeAudio {
-  static instances: FakeAudio[] = [];
-  playbackRate = 1;
-  preservesPitch = false;
-  onended: (() => void) | null = null;
-  readonly play = vi.fn(async () => undefined);
-  readonly pause = vi.fn();
-  constructor(readonly src: string) {
-    FakeAudio.instances.push(this);
+interface FakeSource {
+  buffer: unknown;
+  onended: (() => void) | null;
+  readonly connect: ReturnType<typeof vi.fn>;
+  readonly start: ReturnType<typeof vi.fn>;
+}
+
+/** Web Audio stand-in: records every queued sentence on one context. */
+class FakeAudioContext {
+  static instances: FakeAudioContext[] = [];
+  state: 'running' | 'suspended' | 'closed' = 'running';
+  currentTime = 0;
+  readonly destination = {};
+  readonly sources: FakeSource[] = [];
+  readonly suspend = vi.fn(async () => {
+    this.state = 'suspended';
+  });
+  readonly resume = vi.fn(async () => {
+    this.state = 'running';
+  });
+  readonly close = vi.fn(async () => {
+    this.state = 'closed';
+  });
+  readonly decodeAudioData = vi.fn(async () => ({ duration: 2 }));
+  constructor() {
+    FakeAudioContext.instances.push(this);
+  }
+  createBufferSource(): FakeSource {
+    const source: FakeSource = { buffer: null, onended: null, connect: vi.fn(), start: vi.fn() };
+    this.sources.push(source);
+    return source;
   }
 }
 
-const sentences = ['First sentence.', 'Second sentence.'];
+const sentences = ['First sentence.', 'Second sentence.', 'Third sentence.'];
 const status = (state: LessonAudioStatus['state']): LessonAudioStatus => ({
   state,
   downloadedBytes: 0,
@@ -25,7 +47,7 @@ const status = (state: LessonAudioStatus['state']): LessonAudioStatus => ({
 });
 
 const installApi = (voice: LessonAudioStatus['state']) => {
-  const speakLessonSentence = vi.fn(async () => ({
+  const speakLessonSentence = vi.fn<(request: unknown) => Promise<unknown>>(async () => ({
     schemaVersion: IPC_SCHEMA_VERSION,
     payload: { wav: new Uint8Array([82, 73, 70, 70]) },
   }));
@@ -46,10 +68,8 @@ const installApi = (voice: LessonAudioStatus['state']) => {
 };
 
 beforeEach(() => {
-  FakeAudio.instances = [];
-  vi.stubGlobal('Audio', FakeAudio);
-  URL.createObjectURL = vi.fn(() => 'blob:sentence');
-  URL.revokeObjectURL = vi.fn();
+  FakeAudioContext.instances = [];
+  vi.stubGlobal('AudioContext', FakeAudioContext);
 });
 
 afterEach(() => {
@@ -57,8 +77,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const context = () => FakeAudioContext.instances[0]!;
+
 describe('LessonListenControls', () => {
-  it('reads the step with the Vibely voice, sentence by sentence, with pause and resume', async () => {
+  it('queues sentences back to back on one audio stream, with pause and resume', async () => {
     const { speakLessonSentence } = installApi('ready');
     const { container } = render(<LessonListenControls lessonId="week-1-day-1" sectionId="a" />);
     const controls = within(container);
@@ -66,33 +88,41 @@ describe('LessonListenControls', () => {
     await act(async () => {
       fireEvent.click(controls.getByRole('button', { name: /Listen/ }));
     });
-    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
-    expect(controls.getByText('1 of 2')).toBeTruthy();
+    // Two sentences are queued ahead on a single context: no new stream per sentence.
+    await vi.waitFor(() => expect(context().sources).toHaveLength(2));
+    expect(FakeAudioContext.instances).toHaveLength(1);
+    expect(context().sources[1]!.start.mock.calls[0]![0]).toBeGreaterThan(
+      context().sources[0]!.start.mock.calls[0]![0] as number,
+    );
+    expect(controls.getByText('1 of 3')).toBeTruthy();
     expect(speakLessonSentence).toHaveBeenCalledWith({
       schemaVersion: IPC_SCHEMA_VERSION,
-      payload: { lessonId: 'week-1-day-1', sectionId: 'a', index: 0 },
+      payload: { lessonId: 'week-1-day-1', sectionId: 'a', index: 0, speed: 1 },
     });
 
     fireEvent.click(controls.getByRole('button', { name: /Pause/ }));
-    expect(FakeAudio.instances[0]!.pause).toHaveBeenCalled();
+    expect(context().suspend).toHaveBeenCalled();
     fireEvent.click(controls.getByRole('button', { name: /Resume/ }));
+    expect(context().resume).toHaveBeenCalled();
 
     await act(async () => {
-      FakeAudio.instances[0]!.onended?.();
+      context().sources[0]!.onended?.();
     });
-    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(2));
-    expect(controls.getByText('2 of 2')).toBeTruthy();
+    await vi.waitFor(() => expect(context().sources).toHaveLength(3));
+    expect(controls.getByText('2 of 3')).toBeTruthy();
 
     await act(async () => {
-      FakeAudio.instances[1]!.onended?.();
+      context().sources[1]!.onended?.();
+      context().sources[2]!.onended?.();
     });
     await vi.waitFor(() =>
       expect(controls.getByRole('button', { name: /Listen again/ })).toBeTruthy(),
     );
+    expect(context().close).toHaveBeenCalled();
   });
 
-  it('applies the chosen speed without changing pitch', async () => {
-    installApi('ready');
+  it('asks the voice for the chosen speed instead of speeding up the audio', async () => {
+    const { speakLessonSentence } = installApi('ready');
     const { container } = render(<LessonListenControls lessonId="week-1-day-1" sectionId="a" />);
     const controls = within(container);
 
@@ -102,9 +132,8 @@ describe('LessonListenControls', () => {
     await act(async () => {
       fireEvent.click(controls.getByRole('button', { name: /Listen/ }));
     });
-    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
-    expect(FakeAudio.instances[0]!.playbackRate).toBe(1.2);
-    expect(FakeAudio.instances[0]!.preservesPitch).toBe(true);
+    await vi.waitFor(() => expect(speakLessonSentence).toHaveBeenCalled());
+    expect(speakLessonSentence.mock.calls[0]![0]).toMatchObject({ payload: { speed: 1.2 } });
   });
 
   it('falls back to the Windows voice when the Vibely voice is not downloaded', async () => {

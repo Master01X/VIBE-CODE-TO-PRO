@@ -68,7 +68,7 @@ describe('lesson audio IPC', () => {
     await handlers.speak(trusted, speak(1));
 
     expect(engine.synthesize).toHaveBeenCalledTimes(1);
-    expect(engine.synthesize).toHaveBeenCalledWith('It predicts.');
+    expect(engine.synthesize).toHaveBeenCalledWith('It predicts.', 1);
     expect(new TextDecoder().decode(first.payload.wav.slice(0, 4))).toBe('RIFF');
   });
 

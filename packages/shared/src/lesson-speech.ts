@@ -6,7 +6,8 @@
 
 export const MAX_SPOKEN_SENTENCE_CHARS = 360;
 export const MAX_SPOKEN_SENTENCES = 400;
-const CODE_BLOCK_NOTE = 'There is a code example on screen.';
+const MAX_SPOKEN_CODE_LINES = 24;
+const LONG_CODE_NOTE = 'The rest of this code is on screen.';
 const LONG_INLINE_CODE_CHARS = 40;
 
 const ABBREVIATIONS = /\b(?:e\.g|i\.e|etc|vs|approx|Mr|Mrs|Ms|Dr|No|Fig)\.$/i;
@@ -46,7 +47,9 @@ const speakInline = (text: string): string =>
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, (_match, code: string) =>
-      code.length > LONG_INLINE_CODE_CHARS ? 'the code shown' : code,
+      code.length > LONG_INLINE_CODE_CHARS
+        ? 'the code shown'
+        : code.replace(/<\/?([a-z][\w-]*)[^>]*>/gi, '$1'),
     )
     .replace(/\bhttps?:\/\/([^\s,;)]+?)(?=[.:!?]?(?:\s|$)|[,;)])/g, speakUrl)
     .replace(/\[([^\]]+)\]/g, '$1')
@@ -65,6 +68,60 @@ const speakInline = (text: string): string =>
     .trim();
 
 const ensureEnding = (text: string): string => (/[.!?:;]$/.test(text) ? text : `${text}.`);
+
+/** Code read aloud: symbols become words, punctuation that is only structure is dropped. */
+const speakCodeLine = (line: string): string =>
+  line
+    .replace(/^\s*(?:\/\/|#)\s?(.*)$/, 'Comment: $1')
+    .replace(/<\/?([a-z][\w-]*)[^>]*>/gi, ' $1 ')
+    .replace(/!==|!=/g, ' does not equal ')
+    .replace(/===|==/g, ' equals ')
+    .replace(/=>/g, ' arrow ')
+    .replace(/<=/g, ' at most ')
+    .replace(/>=/g, ' at least ')
+    .replace(/&&/g, ' and ')
+    .replace(/\|\|/g, ' or ')
+    .replace(/\+\+/g, ' plus one ')
+    .replace(/(\w)\s*\+=/g, '$1 increases by ')
+    .replace(/\s=\s/g, ' is set to ')
+    .replace(/\s%\s/g, ' modulo ')
+    .replace(/\s\+\s/g, ' plus ')
+    .replace(/\s-\s/g, ' minus ')
+    .replace(/\s\*\s/g, ' times ')
+    .replace(/\s\/\s/g, ' divided by ')
+    .replace(/\s<\s/g, ' is less than ')
+    .replace(/\s>\s/g, ' is greater than ')
+    .replace(/(\w)\.(?=[A-Za-z_])/g, '$1 dot ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[{}()[\];,`$\\]/g, ' ')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** True when a fenced block is prose (an example prompt or message) rather than code. */
+const isProseBlock = (language: string, body: string[]): boolean => {
+  if (/^(?:text|txt|plain|prompt|markdown|md)?$/i.test(language) === false) return false;
+  const text = body.join(' ');
+  const symbols = (text.match(/[{}()[\];=<>]/g) ?? []).length;
+  return symbols <= Math.max(1, text.length / 60);
+};
+
+/** Fenced block → spoken blocks: prose is read as written, code line by line in words. */
+const speakFencedBlock = (language: string, body: string[]): string[] => {
+  const lines = body.map((line) => line.trim()).filter((line) => line.length > 0);
+  if (lines.length === 0) return [];
+  if (isProseBlock(language, lines)) {
+    const text = speakInline(lines.join(' '));
+    return text ? [ensureEnding(text)] : [];
+  }
+  const spoken = lines
+    .slice(0, MAX_SPOKEN_CODE_LINES)
+    .map(speakCodeLine)
+    .filter((line) => /[A-Za-z0-9]/.test(line))
+    .map(ensureEnding);
+  if (lines.length > MAX_SPOKEN_CODE_LINES) spoken.push(LONG_CODE_NOTE);
+  return spoken;
+};
 
 /** Splits a paragraph into sentences without breaking abbreviations or decimals. */
 const splitSentences = (paragraph: string): string[] => {
@@ -126,13 +183,17 @@ export const speakableSentences = (title: string, markdown: string): string[] =>
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]!;
-    const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    const fence = /^\s{0,3}(`{3,}|~{3,})\s*([\w+-]*)/.exec(line);
     if (fence) {
       flush();
       const marker = fence[1]!;
+      const body: string[] = [];
       index += 1;
-      while (index < lines.length && !lines[index]!.trimStart().startsWith(marker)) index += 1;
-      blocks.push(CODE_BLOCK_NOTE);
+      while (index < lines.length && !lines[index]!.trimStart().startsWith(marker)) {
+        body.push(lines[index]!);
+        index += 1;
+      }
+      blocks.push(...speakFencedBlock(fence[2] ?? '', body));
       continue;
     }
     if (/^\s*\|/.test(line)) {

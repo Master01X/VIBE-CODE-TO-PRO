@@ -87,7 +87,7 @@ export class LessonVoiceEngine {
     }
   }
 
-  synthesize(text: string): Promise<SynthesizedSpeech> {
+  synthesize(text: string, speed = 1): Promise<SynthesizedSpeech> {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     const worker = this.ensureWorker();
     const id = this.nextId++;
@@ -98,7 +98,7 @@ export class LessonVoiceEngine {
         this.scheduleIdleStop();
       }, this.options.requestTimeoutMs ?? 120_000);
       this.pending.set(id, { resolve, reject, timer });
-      worker.postMessage({ id, text });
+      worker.postMessage({ id, text, speed });
     });
   }
 

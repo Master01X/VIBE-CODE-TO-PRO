@@ -16,6 +16,9 @@ export interface LessonReaderState {
 export const LESSON_READER_RATES = [0.8, 1, 1.2, 1.5] as const;
 export type LessonReaderRate = (typeof LESSON_READER_RATES)[number];
 const RATE_STORAGE_KEY = 'learn-to-vibe-code:lesson-audio-rate';
+/** Pause between sentences, and how many sentences are queued ahead of the one playing. */
+const SENTENCE_GAP_SECONDS = 0.18;
+const QUEUE_AHEAD = 2;
 
 const idleState: LessonReaderState = {
   status: 'idle',
@@ -34,6 +37,9 @@ const loadRate = (): LessonReaderRate => {
   }
 };
 
+/** Read through a function so TypeScript does not narrow the state across awaits. */
+const isClosed = (context: AudioContext): boolean => context.state === 'closed';
+
 const request = <T extends object>(payload: T) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
 
 /** Picks an installed (offline) English Windows voice, preferring a natural one. */
@@ -48,6 +54,19 @@ const pickSystemVoice = (): SpeechSynthesisVoice | null => {
   );
 };
 
+/** One continuous audio stream for a whole step, so no sentence start is clipped. */
+interface VibelyPlayback {
+  readonly context: AudioContext;
+  readonly count: number;
+  /** Next sentence to fetch and queue. */
+  nextIndex: number;
+  /** When the next queued sentence may start, on the context clock. */
+  nextStart: number;
+  /** Sentences queued but not yet finished, oldest first. */
+  readonly queued: number[];
+  fetching: boolean;
+}
+
 /**
  * Reads one lesson section aloud, sentence by sentence. Stops on its own when the lesson or
  * step changes or the component unmounts.
@@ -56,77 +75,82 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
   const [state, setState] = useState<LessonReaderState>(idleState);
   const [rate, setRateState] = useState<LessonReaderRate>(loadRate);
   const session = useRef(0);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const audioUrl = useRef<string | null>(null);
-  const prefetched = useRef(new Map<number, Promise<Uint8Array>>());
+  const playback = useRef<VibelyPlayback | null>(null);
   const rateRef = useRef(rate);
   rateRef.current = rate;
 
-  const releaseAudio = useCallback((): void => {
-    audio.current?.pause();
-    audio.current = null;
-    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
-    audioUrl.current = null;
+  const closePlayback = useCallback((): void => {
+    const current = playback.current;
+    playback.current = null;
+    if (current && current.context.state !== 'closed') void current.context.close();
   }, []);
 
   const stop = useCallback((): void => {
     session.current += 1;
-    releaseAudio();
-    prefetched.current.clear();
+    closePlayback();
     if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
     setState(idleState);
-  }, [releaseAudio]);
+  }, [closePlayback]);
 
   useEffect(() => stop, [lessonId, sectionId, stop]);
 
   const fail = (id: number, error: string): void => {
     if (session.current !== id) return;
-    releaseAudio();
+    closePlayback();
     setState((current) => ({ ...current, status: 'error', error }));
   };
 
-  const fetchSentence = (index: number): Promise<Uint8Array> => {
-    let pending = prefetched.current.get(index);
-    if (!pending) {
-      pending = window.learnToVibeCode
-        .speakLessonSentence(request({ lessonId, sectionId, index }))
-        .then(({ payload }) => payload.wav);
-      prefetched.current.set(index, pending);
-    }
-    return pending;
-  };
-
-  const playVibely = async (id: number, index: number, count: number): Promise<void> => {
-    if (session.current !== id) return;
-    if (index >= count) {
-      releaseAudio();
-      setState((current) => ({ ...current, status: 'finished' }));
-      return;
-    }
-    let wav: Uint8Array;
+  /** Fetches and queues sentences until QUEUE_AHEAD are waiting; one request at a time. */
+  const fillQueue = async (id: number): Promise<void> => {
+    const current = playback.current;
+    if (!current || current.fetching || session.current !== id) return;
+    current.fetching = true;
     try {
-      wav = await fetchSentence(index);
+      while (
+        session.current === id &&
+        current.nextIndex < current.count &&
+        current.queued.length < QUEUE_AHEAD
+      ) {
+        const index = current.nextIndex;
+        const { payload } = await window.learnToVibeCode.speakLessonSentence(
+          request({ lessonId, sectionId, index, speed: rateRef.current }),
+        );
+        if (session.current !== id || isClosed(current.context)) return;
+        const bytes = payload.wav;
+        const buffer = await current.context.decodeAudioData(
+          bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+        );
+        if (session.current !== id || isClosed(current.context)) return;
+        const source = current.context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(current.context.destination);
+        const startAt = Math.max(current.nextStart, current.context.currentTime + 0.05);
+        source.start(startAt);
+        current.nextStart = startAt + buffer.duration + SENTENCE_GAP_SECONDS;
+        current.queued.push(index);
+        current.nextIndex = index + 1;
+        source.onended = () => {
+          if (session.current !== id) return;
+          current.queued.shift();
+          if (current.queued.length === 0 && current.nextIndex >= current.count) {
+            closePlayback();
+            setState((state) => ({ ...state, status: 'finished' }));
+            return;
+          }
+          setState((state) => ({
+            ...state,
+            sentenceIndex: Math.min(index + 1, current.count - 1),
+          }));
+          void fillQueue(id);
+        };
+        if (current.queued.length === 1 && index === 0) {
+          setState((state) => ({ ...state, status: 'playing', sentenceIndex: 0 }));
+        }
+      }
     } catch {
       fail(id, 'The lesson voice could not read this step. Try again.');
-      return;
-    }
-    if (session.current !== id) return;
-    prefetched.current.delete(index);
-    if (index + 1 < count) void fetchSentence(index + 1).catch(() => undefined);
-
-    releaseAudio();
-    const url = URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }));
-    const element = new Audio(url);
-    element.preservesPitch = true;
-    element.playbackRate = rateRef.current;
-    element.onended = () => void playVibely(id, index + 1, count);
-    audio.current = element;
-    audioUrl.current = url;
-    setState((current) => ({ ...current, status: 'playing', sentenceIndex: index }));
-    try {
-      await element.play();
-    } catch {
-      fail(id, 'Audio could not play on this PC.');
+    } finally {
+      current.fetching = false;
     }
   };
 
@@ -173,8 +197,20 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
         return;
       }
       setState({ ...idleState, status: 'loading', engine, sentenceCount: sentences.length });
-      if (engine === 'vibely') await playVibely(id, 0, sentences.length);
-      else playSystem(id, sentences, 0);
+      if (engine === 'system') {
+        playSystem(id, sentences, 0);
+        return;
+      }
+      const context = new AudioContext();
+      playback.current = {
+        context,
+        count: sentences.length,
+        nextIndex: 0,
+        nextStart: context.currentTime,
+        queued: [],
+        fetching: false,
+      };
+      await fillQueue(id);
     } catch {
       fail(id, 'This step could not be read aloud.');
     }
@@ -182,21 +218,22 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
 
   const pause = (): void => {
     if (state.status !== 'playing') return;
-    if (state.engine === 'vibely') audio.current?.pause();
+    if (state.engine === 'vibely') void playback.current?.context.suspend();
     else window.speechSynthesis.pause();
     setState((current) => ({ ...current, status: 'paused' }));
   };
 
   const resume = (): void => {
     if (state.status !== 'paused') return;
-    if (state.engine === 'vibely') void audio.current?.play();
+    if (state.engine === 'vibely') void playback.current?.context.resume();
     else window.speechSynthesis.resume();
     setState((current) => ({ ...current, status: 'playing' }));
   };
 
+  /** New speed applies from the next sentence the voice reads. */
   const setRate = (next: LessonReaderRate): void => {
     setRateState(next);
-    if (audio.current) audio.current.playbackRate = next;
+    rateRef.current = next;
     try {
       window.localStorage.setItem(RATE_STORAGE_KEY, String(next));
     } catch {
