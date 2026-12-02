@@ -45,7 +45,7 @@ Storing `habit_id` is useful because a check-in does not need to copy the full h
 Add one check-in for habit 102 on 2026-04-22 with `completed: true`. As a JSON object:
 
 ```json
-{"id": 1004, "habit_id": 102, "date": "2026-04-22", "completed": true}
+{ "id": 1004, "habit_id": 102, "date": "2026-04-22", "completed": true }
 ```
 
 As a table row, use these values:

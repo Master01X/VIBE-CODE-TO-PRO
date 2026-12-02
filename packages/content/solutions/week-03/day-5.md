@@ -56,7 +56,7 @@ Plan this fake read-only call:
 A possible response is:
 
 ```json
-{"habits": [{"id": "habit_1", "title": "Read"}], "count": 1}
+{ "habits": [{ "id": "habit_1", "title": "Read" }], "count": 1 }
 ```
 
 The likely status code is `200 OK`. This plan is read-only and contains no real server, credential or network call.
