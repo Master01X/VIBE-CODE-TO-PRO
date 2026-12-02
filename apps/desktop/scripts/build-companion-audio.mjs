@@ -12,7 +12,8 @@
  * The header lists, per lesson and chapter, the clip's byte range, its length and when each
  * sentence starts (for highlighting), plus a hash of the chapter's text so the phone can tell
  * when a lesson changed after the pack was made. Clips are cached by that hash, so a rebuild
- * only records chapters whose text changed. Output: companion-audio/ (not committed).
+ * only records chapters whose text changed. Each chapter also carries its loudness, 20 frames a
+ * second, so the phone's waveform follows the voice. Output: companion-audio/ (not committed).
  */
 import { Buffer } from 'node:buffer';
 import { log } from 'node:console';
@@ -25,6 +26,7 @@ import { argv, env as processEnv, exit } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { env } from '@huggingface/transformers';
+import { encodeLevels, LEVELS_PER_SECOND } from '@learn-to-vibe-code/shared';
 import ffmpegPath from 'ffmpeg-static';
 import { KokoroTTS } from 'kokoro-js';
 
@@ -67,7 +69,45 @@ const course = JSON.parse(
 
 env.allowRemoteModels = false;
 env.localModelPath = voiceRoot;
-const tts = await KokoroTTS.from_pretrained('kokoro', { dtype: 'fp32', device: 'cpu' });
+/** Loaded only when a chapter has to be recorded (cached chapters do not need the voice). */
+let tts;
+const voice = async () =>
+  (tts ??= await KokoroTTS.from_pretrained('kokoro', { dtype: 'fp32', device: 'cpu' }));
+
+/** Loudness of a clip, RMS per frame, decoded with ffmpeg at a low rate. */
+const LEVEL_SAMPLE_RATE = 8_000;
+const levelsOf = async (clipPath) => {
+  const { stdout } = await run(
+    ffmpegPath,
+    [
+      '-loglevel',
+      'error',
+      '-i',
+      clipPath,
+      '-f',
+      's16le',
+      '-ac',
+      '1',
+      '-ar',
+      `${LEVEL_SAMPLE_RATE}`,
+      '-',
+    ],
+    { encoding: 'buffer', maxBuffer: 512 * 1024 * 1024 },
+  );
+  const frame = LEVEL_SAMPLE_RATE / LEVELS_PER_SECOND;
+  const count = Math.floor(stdout.length / 2);
+  const rms = [];
+  for (let start = 0; start < count; start += frame) {
+    const end = Math.min(count, start + frame);
+    let sum = 0;
+    for (let i = start; i < end; i += 1) {
+      const sample = stdout.readInt16LE(i * 2) / 32768;
+      sum += sample * sample;
+    }
+    rms.push(Math.sqrt(sum / (end - start)));
+  }
+  return encodeLevels(rms);
+};
 
 /** What the clip says, including the step intro the phone plays for lesson steps. */
 const spokenSentences = (lesson, segment) => {
@@ -110,17 +150,18 @@ const recordChapter = async (sentences) => {
   const clipPath = join(cacheRoot, `${hash}.ogg`);
   const metaPath = join(cacheRoot, `${hash}.json`);
   if (existsSync(clipPath) && existsSync(metaPath)) {
-    return {
-      hash,
-      bytes: await readFile(clipPath),
-      ...JSON.parse(await readFile(metaPath, 'utf8')),
-    };
+    const meta = JSON.parse(await readFile(metaPath, 'utf8'));
+    if (!meta.levels) {
+      meta.levels = await levelsOf(clipPath);
+      await writeFile(metaPath, JSON.stringify(meta));
+    }
+    return { hash, bytes: await readFile(clipPath), ...meta };
   }
   const parts = [new Float32Array(Math.round(SAMPLE_RATE * LEAD_IN))];
   const starts = [];
   let length = parts[0].length;
   for (const sentence of sentences) {
-    const audio = (await tts.generate(sentence, { voice: VOICE })).audio;
+    const audio = (await (await voice()).generate(sentence, { voice: VOICE })).audio;
     if (!audio.every((sample) => Number.isFinite(sample))) {
       throw new Error(`The voice returned invalid audio for: ${sentence.slice(0, 60)}`);
     }
@@ -154,7 +195,11 @@ const recordChapter = async (sentences) => {
   ]);
   await rename(`${clipPath}.tmp.ogg`, clipPath);
   await rm(wavPath);
-  const meta = { seconds: Number((length / SAMPLE_RATE).toFixed(3)), starts };
+  const meta = {
+    seconds: Number((length / SAMPLE_RATE).toFixed(3)),
+    starts,
+    levels: await levelsOf(clipPath),
+  };
   await writeFile(metaPath, JSON.stringify(meta));
   return { hash, bytes: await readFile(clipPath), ...meta };
 };
@@ -186,6 +231,7 @@ for (const weekNumber of weeks) {
         length: clip.bytes.length,
         seconds: clip.seconds,
         starts: clip.starts,
+        levels: clip.levels,
         hash: clip.hash,
       };
       clips.push(clip.bytes);
@@ -207,6 +253,7 @@ for (const weekNumber of weeks) {
       voice: VOICE,
       model: MODEL,
       fingerprint: course.fingerprint,
+      levelsPerSecond: LEVELS_PER_SECOND,
       lessons,
     }),
     'utf8',

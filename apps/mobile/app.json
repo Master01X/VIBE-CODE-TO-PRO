@@ -2,14 +2,14 @@
   "expo": {
     "name": "Vibely Listen",
     "slug": "vibely-listen",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0f1115",
     "android": {
       "package": "com.master01x.vibely.listen",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#0f1115",
         "foregroundImage": "./assets/android-icon-foreground.png",

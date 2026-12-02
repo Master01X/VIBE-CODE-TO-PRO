@@ -125,6 +125,7 @@ export const DownloadsScreen = () => {
       {course.weeks.map((week) => {
         const entry = packs.manifest?.weeks.find((item) => item.week === week.week);
         const installed = packs.installed.has(week.week);
+        const outdated = packs.outdated.has(week.week);
         const state = packs.downloads.get(week.week);
         const palette = weekPalette(week.week);
         return (
@@ -141,17 +142,26 @@ export const DownloadsScreen = () => {
                     ? 'Checking and unpacking…'
                     : state?.status === 'error'
                       ? state.message
-                      : installed
-                        ? `Michael · ${entry ? `${entry.minutes} min · ${(entry.bytes / 1e6).toFixed(0)} MB` : 'on this phone'}`
-                        : entry
-                          ? `Phone voice · ${entry.minutes} min, ${(entry.bytes / 1e6).toFixed(0)} MB to download`
-                          : 'Phone voice · recording not published yet'}
+                      : outdated
+                        ? 'Michael · new version with a live waveform, tap to update'
+                        : installed
+                          ? `Michael · ${entry ? `${entry.minutes} min · ${(entry.bytes / 1e6).toFixed(0)} MB` : 'on this phone'}`
+                          : entry
+                            ? `Phone voice · ${entry.minutes} min, ${(entry.bytes / 1e6).toFixed(0)} MB to download`
+                            : 'Phone voice · recording not published yet'}
               </Text>
               {state?.status === 'downloading' ? (
                 <ProgressBar value={state.progress} color={palette.ink} height={3} />
               ) : null}
             </View>
-            {installed ? (
+            {outdated && entry && !state ? (
+              <IconButton
+                icon="download"
+                label={`Update week ${week.week} recording`}
+                color={palette.ink}
+                onPress={() => packs.download(entry)}
+              />
+            ) : installed ? (
               <IconButton
                 icon="close"
                 label={`Remove week ${week.week} recording`}
