@@ -56,6 +56,8 @@ const speakInline = (text: string): string =>
     .replace(/<[^>]+>/g, '')
     .replace(/(\*\*|__)(.+?)\1/g, '$2')
     .replace(/(^|[\s(])[*_](\S.*?\S|\S)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
+    // Quote marks are not spoken, and the voice garbles words next to them.
+    .replace(/["“”«»„]/g, '')
     .replace(/≈\s*/g, 'about ')
     .replace(/~(?=\d)/g, 'about ')
     .replace(/\s*(?:→|->|⇒)\s*/g, ', then ')
@@ -93,7 +95,7 @@ const speakCodeLine = (line: string): string =>
     .replace(/\s>\s/g, ' is greater than ')
     .replace(/(\w)\.(?=[A-Za-z_])/g, '$1 dot ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[{}()[\];,`$\\]/g, ' ')
+    .replace(/[{}()[\];,`$\\"'“”‘’]/g, ' ')
     .replace(/_/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -112,15 +114,20 @@ const speakFencedBlock = (language: string, body: string[]): string[] => {
   if (lines.length === 0) return [];
   if (isProseBlock(language, lines)) {
     const text = speakInline(lines.join(' '));
-    return text ? [ensureEnding(text)] : [];
+    return text ? [`Example text: ${ensureEnding(text)}`] : [];
   }
+  // Announced as code, numbered line by line, so it never sounds like ordinary prose.
   const spoken = lines
     .slice(0, MAX_SPOKEN_CODE_LINES)
     .map(speakCodeLine)
-    .filter((line) => /[A-Za-z0-9]/.test(line))
-    .map(ensureEnding);
-  if (lines.length > MAX_SPOKEN_CODE_LINES) spoken.push(LONG_CODE_NOTE);
-  return spoken;
+    .filter((line) => /[A-Za-z0-9]/.test(line));
+  if (spoken.length === 0) return [];
+  const count = spoken.length === 1 ? '1 line' : `${spoken.length} lines`;
+  return [
+    `Code example, ${count}.`,
+    ...spoken.map((line, index) => `Line ${index + 1}: ${ensureEnding(line)}`),
+    lines.length > MAX_SPOKEN_CODE_LINES ? LONG_CODE_NOTE : 'End of code.',
+  ];
 };
 
 /** Splits a paragraph into sentences without breaking abbreviations or decimals. */

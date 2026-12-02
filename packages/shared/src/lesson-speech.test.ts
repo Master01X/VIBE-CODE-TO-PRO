@@ -9,7 +9,7 @@ describe('speakableSentences', () => {
         'An AI coding tool is **very good** at predicting text. It uses `tokens`.',
       ),
     ).toEqual([
-      'The big idea: it predicts, it doesn\'t "know".',
+      "The big idea: it predicts, it doesn't know.",
       'An AI coding tool is very good at predicting text.',
       'It uses tokens.',
     ]);
@@ -33,8 +33,10 @@ describe('speakableSentences', () => {
       'Steps.',
       'Open the editor.',
       'Run the app.',
-      'function is Even n.',
-      'return n modulo 2 equals 0.',
+      'Code example, 2 lines.',
+      'Line 1: function is Even n.',
+      'Line 2: return n modulo 2 equals 0.',
+      'End of code.',
     ]);
   });
 
@@ -53,7 +55,7 @@ describe('speakableSentences', () => {
     ).toEqual([
       'Try it.',
       'If you type:',
-      'Write a function that checks whether a number is even.',
+      'Example text: Write a function that checks whether a number is even.',
     ]);
   });
 
@@ -67,7 +69,8 @@ describe('speakableSentences', () => {
     );
     const sentences = speakableSentences('Long code', long);
     expect(sentences.at(-1)).toBe('The rest of this code is on screen.');
-    expect(sentences).toHaveLength(1 + 24 + 1);
+    expect(sentences[1]).toBe('Code example, 24 lines.');
+    expect(sentences).toHaveLength(1 + 1 + 24 + 1);
   });
 
   it('reads tables row by row, with headers when there are more than two columns', () => {
