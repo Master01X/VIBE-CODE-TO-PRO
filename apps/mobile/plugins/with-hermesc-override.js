@@ -4,6 +4,8 @@
  * spaces (e.g. "D:\VIBE CODE PRO\…"). Set VIBELY_HERMESC to a space-free path (a directory
  * junction to the hermesc folder works) and the build uses it; otherwise nothing changes.
  */
+/* global require, module -- Expo loads config plugins as CommonJS */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { withAppBuildGradle } = require('expo/config-plugins');
 
 const MARKER = '// vibely: hermesc override';
