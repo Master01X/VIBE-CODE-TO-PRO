@@ -43,3 +43,6 @@ yarn-error.*
 # Generated native projects (expo prebuild)
 /android
 /ios
+
+# Built APKs
+/release

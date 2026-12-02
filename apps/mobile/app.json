@@ -21,7 +21,12 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      ["expo-audio", { "enableBackgroundPlayback": true }],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
       [
         "expo-camera",
         {
@@ -30,7 +35,8 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "./plugins/with-hermesc-override.js"
     ]
   }
 }
