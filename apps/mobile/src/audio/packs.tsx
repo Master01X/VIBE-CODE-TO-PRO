@@ -53,6 +53,15 @@ const weekDirectory = (week: number) =>
 
 const packUrl = (file: string) => PACK_MANIFEST_URL.replace(/manifest\.json$/, file);
 
+/** Always the current list: packs are replaced in place when a lesson is re-recorded. */
+const fetchManifest = async (): Promise<PackManifest> => {
+  const response = await fetch(`${PACK_MANIFEST_URL}?t=${Date.now()}`, {
+    headers: { 'Cache-Control': 'no-cache' },
+  });
+  if (!response.ok) throw new Error(String(response.status));
+  return (await response.json()) as PackManifest;
+};
+
 /** Splits a downloaded pack into chapter clips and an index. */
 const unpack = async (pack: File, week: number): Promise<WeekIndex> => {
   const bytes = await pack.bytes();
@@ -152,11 +161,7 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
 
   const refreshManifest = useCallback(() => {
     setManifestError(null);
-    fetch(PACK_MANIFEST_URL)
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json() as Promise<PackManifest>;
-      })
+    fetchManifest()
       .then((loaded) => {
         if (loaded.fingerprint !== course.fingerprint) {
           setManifestError(
@@ -174,11 +179,16 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => refreshManifest(), [refreshManifest]);
 
-  const download = useCallback((entry: PackManifestEntry) => {
+  const download = useCallback((listed: PackManifestEntry) => {
     void (async () => {
-      setDownload(entry.week, { status: 'downloading', progress: 0 });
-      const target = new File(Paths.cache, entry.file);
+      setDownload(listed.week, { status: 'downloading', progress: 0 });
+      let entry = listed;
+      const target = new File(Paths.cache, listed.file);
       try {
+        // Check against the latest list, not the one loaded when the app opened.
+        const latest = await fetchManifest();
+        setManifest(latest);
+        entry = latest.weeks.find((item) => item.week === listed.week) ?? listed;
         if (target.exists) target.delete();
         const task = File.createDownloadTask(packUrl(entry.file), target, {
           onProgress: ({ bytesWritten, totalBytes }) =>

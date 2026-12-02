@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { course, dayLabel, formatMinutes, minutesFor, shortDayLabel } from '../course';
 import { Button, Card, IconButton, ProgressBar, SectionLabel, Title } from '../components/ui';
@@ -75,6 +76,9 @@ export const WeekScreen = ({ week: number }: { week: number }) => {
 /** Downloads tab: the recorded Michael voice packs (phone voice until a week is downloaded). */
 export const DownloadsScreen = () => {
   const packs = usePacks();
+  const { refreshManifest } = packs;
+  // New or re-recorded weeks show up whenever the tab is opened.
+  useEffect(() => refreshManifest(), [refreshManifest]);
   const installedMinutes = [...packs.installed.keys()].reduce(
     (sum, week) => sum + (packs.manifest?.weeks.find((entry) => entry.week === week)?.minutes ?? 0),
     0,
