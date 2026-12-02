@@ -25,6 +25,21 @@ describe('lesson section kinds', () => {
     expect(branches?.kind).toBe('lesson');
   });
 
+  it('keeps headings that only mention the practice as lesson text', async () => {
+    const titles = async (path: string) =>
+      (await loadLesson(path)).sections
+        .filter((section) => section.kind === 'practice')
+        .map((section) => section.title);
+
+    expect(await titles('week-08/day-1.md')).toEqual([
+      'Practice / Exercise (≈35 min): paper/local schema planning (no live database)',
+    ]);
+    expect(await titles('week-08/day-2.md')).toEqual([
+      'Practice / Exercise (≈35 min): Paper/local-only auth-flow checklist',
+    ]);
+    expect(await titles('week-02/day-3.md')).toContain('Answer key (Practice)');
+  });
+
   it('keeps key terms in the Lesson steps, never in the Notes tab', async () => {
     const { loadLessonCatalog } = await import('../main/lesson-content.js');
     const lessons = await loadLessonCatalog(lessonsRoot);
