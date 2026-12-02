@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { levelAt } from '@learn-to-vibe-code/shared';
 import {
   Animated,
   Easing,
@@ -13,18 +14,66 @@ import { dayLabel, lessonById, shortDayLabel, weekOf } from '../course';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/ui';
 import { WeekCover, weekPalette } from '../components/WeekCover';
-import { REPEAT_LABELS, SLEEP_OPTIONS, formatClock, usePlayer } from '../audio/PlayerProvider';
+import {
+  REPEAT_LABELS,
+  SLEEP_OPTIONS,
+  formatClock,
+  usePlayer,
+  type PlayerValue,
+} from '../audio/PlayerProvider';
 import { useAppState } from '../state/AppState';
 import { useNavigation } from '../navigation';
 import { colors, fonts, radius } from '../theme';
 
 const SPEEDS = [0.8, 1, 1.2, 1.5, 2] as const;
 const BAR_COUNT = 28;
+/** The bar under the playhead; bars to its left were just heard, to its right are coming up. */
+const NOW_BAR = 9;
+/** Seconds of audio per bar. */
+const BAR_SECONDS = 0.1;
 
-/** Bars that breathe while the voice is speaking and settle when paused. */
-const Waveform = ({ active, color }: { active: boolean; color: string }) => {
+/**
+ * The recorded voice's real loudness around the playhead, scrolling as it plays. For the phone
+ * voice (no audio to measure) and older packs the bars breathe while it speaks.
+ */
+const Waveform = ({
+  active,
+  color,
+  subscribe,
+}: {
+  active: boolean;
+  color: string;
+  subscribe: PlayerValue['subscribeProgress'];
+}) => {
   const values = useRef(Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.3))).current;
+  const [measured, setMeasured] = useState(false);
+  const measuredRef = useRef(false);
+
+  useEffect(
+    () =>
+      subscribe((levels, seconds) => {
+        const has = levels !== null;
+        if (has !== measuredRef.current) {
+          measuredRef.current = has;
+          setMeasured(has);
+        }
+        if (!levels) return;
+        values.forEach((value, index) => {
+          const at = seconds + (index - NOW_BAR) * BAR_SECONDS;
+          const level = (levelAt(levels, at) + levelAt(levels, at + BAR_SECONDS / 2)) / 2;
+          Animated.timing(value, {
+            toValue: 0.12 + level * 0.88,
+            duration: 90,
+            easing: Easing.linear,
+            useNativeDriver: true,
+          }).start();
+        });
+      }),
+    [subscribe, values],
+  );
+
   useEffect(() => {
+    if (measured) return;
     if (!active) {
       values.forEach((value) =>
         Animated.timing(value, { toValue: 0.18, duration: 300, useNativeDriver: true }).start(),
@@ -51,13 +100,20 @@ const Waveform = ({ active, color }: { active: boolean; color: string }) => {
     );
     loops.forEach((loop) => loop.start());
     return () => loops.forEach((loop) => loop.stop());
-  }, [active, values]);
+  }, [active, measured, values]);
   return (
     <View style={styles.wave} accessible={false}>
       {values.map((value, index) => (
         <Animated.View
           key={index}
-          style={[styles.waveBar, { backgroundColor: color, transform: [{ scaleY: value }] }]}
+          style={[
+            styles.waveBar,
+            {
+              backgroundColor: color,
+              opacity: measured && index > NOW_BAR ? 0.4 : 0.9,
+              transform: [{ scaleY: value }],
+            },
+          ]}
         />
       ))}
     </View>
@@ -147,7 +203,7 @@ export const NowPlayingScreen = () => {
         </Text>
       </View>
 
-      <Waveform active={playing} color={palette.ink} />
+      <Waveform active={playing} color={palette.ink} subscribe={player.subscribeProgress} />
 
       <View style={{ gap: 6 }}>
         <View

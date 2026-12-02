@@ -140,3 +140,27 @@ export const parsePlayerSession = (
     shuffle: data.shuffle === true,
   };
 };
+
+/** Loudness frames per second stored for each recorded chapter (drives the Now Playing bars). */
+export const LEVELS_PER_SECOND = 20;
+const LEVEL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+/** Loudness range mapped onto 0..1: quieter is silence, louder is full height. */
+const QUIET_DB = -55;
+const LOUD_DB = -12;
+
+/** Packs loudness (RMS per frame, 0..1 of full scale) as one character per frame. */
+export const encodeLevels = (rms: readonly number[]): string =>
+  rms
+    .map((value) => {
+      const db = 20 * Math.log10(Math.max(value, 1e-6));
+      const level = Math.min(1, Math.max(0, (db - QUIET_DB) / (LOUD_DB - QUIET_DB)));
+      return LEVEL_ALPHABET[Math.round(level * 63)];
+    })
+    .join('');
+
+/** The loudness at `seconds` into a chapter, 0..1 (0 past either end or for unknown data). */
+export const levelAt = (levels: string, seconds: number): number => {
+  const index = Math.floor(seconds * LEVELS_PER_SECOND);
+  if (index < 0 || index >= levels.length) return 0;
+  return Math.max(0, LEVEL_ALPHABET.indexOf(levels[index]!)) / 63;
+};

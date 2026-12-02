@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   compareVersions,
+  encodeLevels,
+  levelAt,
+  LEVELS_PER_SECOND,
   parsePlayerSession,
   pickListenUpdate,
   type GithubRelease,
@@ -101,5 +104,21 @@ describe('parsePlayerSession', () => {
     expect(session).toMatchObject({ repeat: 'off' });
     expect(session?.resumeAt).toBeUndefined();
     expect(session?.include).toBeUndefined();
+  });
+});
+
+describe('chapter loudness levels', () => {
+  it('stores one character per frame and reads levels back by time', () => {
+    const levels = encodeLevels([0, 0.0005, 0.25, 1]);
+    expect(levels).toHaveLength(4);
+    expect(levelAt(levels, 0)).toBe(0);
+    expect(levelAt(levels, 2 / LEVELS_PER_SECOND)).toBeCloseTo(1, 1);
+    expect(levelAt(levels, 3 / LEVELS_PER_SECOND)).toBe(1);
+    expect(levelAt(levels, 1 / LEVELS_PER_SECOND)).toBeLessThan(levelAt(levels, 2.5 / 20));
+  });
+
+  it('reads silence outside the chapter', () => {
+    expect(levelAt(encodeLevels([1]), -1)).toBe(0);
+    expect(levelAt(encodeLevels([1]), 10)).toBe(0);
   });
 });

@@ -39,11 +39,15 @@ export interface RecordedChapter {
   readonly seconds: number;
   /** When each spoken sentence starts, in seconds (the first is the step intro on steps). */
   readonly starts: readonly number[];
+  /** Loudness, one character per frame (see levelAt); missing in packs made before 0.2.1. */
+  readonly levels?: string;
 }
 
 interface WeekIndex {
   readonly week: number;
   readonly fingerprint: string;
+  /** SHA-256 of the pack it came from, to spot a newer pack on the release. */
+  readonly sha256?: string;
   readonly lessons: Record<string, { chapters: Record<string, RecordedChapter> }>;
 }
 
@@ -63,7 +67,7 @@ const fetchManifest = async (): Promise<PackManifest> => {
 };
 
 /** Splits a downloaded pack into chapter clips and an index. */
-const unpack = async (pack: File, week: number): Promise<WeekIndex> => {
+const unpack = async (pack: File, week: number, sha256: string): Promise<WeekIndex> => {
   const bytes = await pack.bytes();
   const magic = String.fromCharCode(...bytes.subarray(0, 4));
   if (magic !== 'VLP1') throw new Error('This is not a Vibely Listen pack.');
@@ -75,7 +79,14 @@ const unpack = async (pack: File, week: number): Promise<WeekIndex> => {
       {
         chapters: Record<
           string,
-          { offset: number; length: number; seconds: number; starts: number[]; hash: string }
+          {
+            offset: number;
+            length: number;
+            seconds: number;
+            starts: number[];
+            levels?: string;
+            hash: string;
+          }
         >;
       }
     >;
@@ -95,11 +106,16 @@ const unpack = async (pack: File, week: number): Promise<WeekIndex> => {
           bytes.subarray(blob + chapter.offset, blob + chapter.offset + chapter.length),
         );
       }
-      chapters[segmentId] = { file: clip.uri, seconds: chapter.seconds, starts: chapter.starts };
+      chapters[segmentId] = {
+        file: clip.uri,
+        seconds: chapter.seconds,
+        starts: chapter.starts,
+        ...(chapter.levels ? { levels: chapter.levels } : {}),
+      };
     }
     lessons[lessonId] = { chapters };
   }
-  const index: WeekIndex = { week, fingerprint: header.fingerprint, lessons };
+  const index: WeekIndex = { week, fingerprint: header.fingerprint, sha256, lessons };
   const indexFile = new File(directory, 'index.json');
   indexFile.create({ overwrite: true });
   await indexFile.write(JSON.stringify(index));
@@ -115,6 +131,8 @@ interface PacksValue {
   readonly manifest: PackManifest | null;
   readonly manifestError: string | null;
   readonly installed: ReadonlyMap<number, WeekIndex>;
+  /** Downloaded weeks with a newer pack on the release (e.g. one that adds loudness levels). */
+  readonly outdated: ReadonlySet<number>;
   readonly downloads: ReadonlyMap<number, DownloadState>;
   refreshManifest(): void;
   download(entry: PackManifestEntry): void;
@@ -203,7 +221,7 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
         if (file.size !== entry.bytes || (await file.digest('SHA-256')) !== entry.sha256) {
           throw new Error('The download did not match the expected file. Try again.');
         }
-        const index = await unpack(file, entry.week);
+        const index = await unpack(file, entry.week, entry.sha256);
         file.delete();
         setInstalled((current) => new Map(current).set(entry.week, index));
         setDownload(entry.week, null);
@@ -233,11 +251,21 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
     [installed],
   );
 
+  const outdated = useMemo(() => {
+    const weeks = new Set<number>();
+    for (const [week, index] of installed) {
+      const entry = manifest?.weeks.find((item) => item.week === week);
+      if (entry && index.sha256 !== entry.sha256) weeks.add(week);
+    }
+    return weeks;
+  }, [installed, manifest]);
+
   const value = useMemo(
     () => ({
       manifest,
       manifestError,
       installed,
+      outdated,
       downloads,
       refreshManifest,
       download,
@@ -248,6 +276,7 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
       manifest,
       manifestError,
       installed,
+      outdated,
       downloads,
       refreshManifest,
       download,

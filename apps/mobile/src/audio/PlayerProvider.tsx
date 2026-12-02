@@ -50,9 +50,20 @@ interface Position {
 /** Where the player was left; restored, paused, when the app starts again. */
 const SESSION_KEY = 'vibely-listen:player:v1';
 
+/**
+ * A minute of silence, looped while the player plays. It keeps a media notification and
+ * Android's playback service running for the phone voice too, and its status updates keep
+ * arriving when the app is in the background, where JavaScript timers do not run.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const SILENCE = require('../../assets/silence.m4a') as number;
+
 /** Spoken seconds for a sentence at normal speed (about 150 words a minute). */
 const sentenceSeconds = (sentence: string): number =>
   (sentence.split(/\s+/).length / 150) * 60 + 0.35;
+
+/** Called about 10 times a second while a recorded chapter plays: its loudness and position. */
+export type ProgressListener = (levels: string | null, seconds: number) => void;
 
 export interface PlayerValue {
   readonly status: Status;
@@ -74,6 +85,8 @@ export interface PlayerValue {
   readonly total: number;
   /** Chapter boundaries as fractions of the lesson (for the progress bar). */
   readonly chapterMarks: readonly number[];
+  /** Follows the recorded voice without re-rendering the whole player. */
+  subscribeProgress(listener: ProgressListener): () => void;
   playQueue(
     lessonIds: readonly string[],
     startIndex?: number,
@@ -128,8 +141,51 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     segs: readonly WalkthroughSegment[];
     chapter: RecordedChapter;
     offset: number;
+    /** Set once the chapter has started, so a later stop can be told from loading. */
+    started?: boolean;
   } | null>(null);
   const thinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** A pause between chapters; fired by a timer or, in the background, by the silent track. */
+  const pendingWait = useRef<{ until: number; run: number; go: () => void } | null>(null);
+  /** The looping silent track (see SILENCE) and whether we want it playing. */
+  const ticker = useRef<AudioPlayer | null>(null);
+  const tickerWanted = useRef(false);
+  /** When playback was last stopped by us, to tell our own pauses from lock-screen ones. */
+  const haltedAt = useRef(0);
+  const progressListeners = useRef(new Set<ProgressListener>());
+  /**
+   * What the lock screen shows now. Android drops an app's media notification (and stops its
+   * playback service) when it is updated more than about 5 times a second, so it is only
+   * updated when the chapter or the voice changes, never per sentence.
+   */
+  const lockScreenKey = useRef('');
+  const showOnLockScreen = (key: string, show: () => void) => {
+    if (lockScreenKey.current === key) return;
+    lockScreenKey.current = key;
+    show();
+  };
+  /**
+   * Recorded chapters take audio focus (other apps pause, calls pause us). The phone voice
+   * mixes instead: Android's speech engine takes focus while it talks, which would otherwise
+   * pause our own silent track and so the reading.
+   */
+  const focusMode = useRef<'doNotMix' | 'mixWithOthers'>('doNotMix');
+  const applyFocusFor = (phoneVoice: boolean): Promise<void> => {
+    const mode = phoneVoice ? 'mixWithOthers' : 'doNotMix';
+    if (focusMode.current === mode) return Promise.resolve();
+    focusMode.current = mode;
+    return setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: mode,
+    }).catch(() => undefined);
+  };
+  const subscribeProgress = useCallback((listener: ProgressListener) => {
+    progressListeners.current.add(listener);
+    return () => {
+      progressListeners.current.delete(listener);
+    };
+  }, []);
 
   const settings = app.settings;
   const lesson = lessonById(position.queue[position.lessonIndex]);
@@ -146,6 +202,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     shuffle,
     status,
     sleep,
+    sleepEndsAt,
     packs,
     restored,
   });
@@ -157,6 +214,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     shuffle,
     status,
     sleep,
+    sleepEndsAt,
     packs,
     restored,
   };
@@ -164,10 +222,37 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const clearThinking = () => {
     if (thinkTimer.current) clearTimeout(thinkTimer.current);
     thinkTimer.current = null;
+    pendingWait.current = null;
+  };
+
+  /** Runs a due pause. Called by its timer and by every silent-track update. */
+  const fireWaitIfDue = () => {
+    const wait = pendingWait.current;
+    if (!wait || Date.now() < wait.until - 30) return;
+    clearThinking();
+    if (wait.run === token.current) wait.go();
+  };
+
+  /** Waits `ms`, also while the app is in the background, then runs `go` unless cancelled. */
+  const waitThen = (ms: number, run: number, go: () => void) => {
+    clearThinking();
+    pendingWait.current = { until: Date.now() + ms, run, go };
+    thinkTimer.current = setTimeout(fireWaitIfDue, ms);
+  };
+
+  const startTicker = () => {
+    tickerWanted.current = true;
+    if (ticker.current && !ticker.current.playing) ticker.current.play();
+  };
+
+  const stopTicker = () => {
+    tickerWanted.current = false;
+    ticker.current?.pause();
   };
 
   const halt = useCallback(() => {
     token.current += 1;
+    haltedAt.current = Date.now();
     clearThinking();
     Speech.stop();
     recorded.current = null;
@@ -184,6 +269,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const pauseHere = useCallback(() => {
     const time = recordedTime();
     halt();
+    stopTicker();
     setStatus('paused');
     if (time !== undefined) setPosition((current) => ({ ...current, resumeAt: time }));
   }, [halt]);
@@ -194,9 +280,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     if (!next) return;
     if (next.pause > 0) {
       setStatus('thinking');
-      thinkTimer.current = setTimeout(() => {
-        if (run === token.current) speakFrom(next.position);
-      }, next.pause);
+      waitThen(next.pause, run, () => speakFrom(next.position));
     } else {
       speakFrom(next.position);
     }
@@ -209,12 +293,51 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       shouldPlayInBackground: true,
       interruptionMode: 'doNotMix',
     });
-    const player = createAudioPlayer(null, { updateInterval: 250 });
+    const player = createAudioPlayer(null, { updateInterval: 100 });
     audio.current = player;
+    const silence = createAudioPlayer(SILENCE, { updateInterval: 250 });
+    silence.loop = true;
+    ticker.current = silence;
+    /** Our own play/pause calls also send updates; only later ones come from the lock screen. */
+    const fromLockScreen = () => Date.now() - haltedAt.current > 800;
+    const tickerSubscription = silence.addListener('playbackStatusUpdate', (update) => {
+      fireWaitIfDue();
+      const { sleepEndsAt: ends, status: now, position: at } = latest.current;
+      if (ends !== null && Date.now() >= ends) {
+        pauseHere();
+        setSleepState('off');
+        setSleepEndsAt(null);
+        return;
+      }
+      // With the phone voice the silent track owns the lock-screen controls.
+      if (recorded.current || !fromLockScreen()) return;
+      if (!update.playing && tickerWanted.current && now !== 'paused') pauseHere();
+      else if (update.playing && !tickerWanted.current && now === 'paused' && at.queue.length) {
+        speakFrom(at);
+      }
+    });
     const subscription = player.addListener('playbackStatusUpdate', (update: AudioStatus) => {
       const active = recorded.current;
-      if (!active || active.run !== token.current) return;
+      if (!active || active.run !== token.current) {
+        // Play pressed on the lock screen while paused on a recorded chapter.
+        const { status: now, position: at } = latest.current;
+        if (update.playing && now === 'paused' && at.queue.length && fromLockScreen()) {
+          player.pause();
+          speakFrom(at);
+        }
+        return;
+      }
+      if (update.playing) active.started = true;
+      const finishing = update.didJustFinish || update.currentTime >= active.chapter.seconds - 0.3;
+      if (active.started && !update.playing && !finishing && fromLockScreen()) {
+        // Paused from the lock screen, headphones or a phone call.
+        pauseHere();
+        return;
+      }
       const { chapter, offset } = active;
+      progressListeners.current.forEach((listener) =>
+        listener(chapter.levels ?? null, update.currentTime),
+      );
       let index = 0;
       chapter.starts.forEach((start, i) => {
         if (update.currentTime + 0.05 >= start) index = i;
@@ -235,10 +358,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     });
     return () => {
       subscription.remove();
+      tickerSubscription.remove();
       player.remove();
+      silence.remove();
       audio.current = null;
+      ticker.current = null;
     };
-    // continueFrom only reads refs.
+    // The handlers only read refs.
   }, []);
 
   /** Speaks the sentence at `at`, then moves on. Any call to halt() cancels the chain. */
@@ -262,6 +388,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       setPosition(at);
       setStatus('playing');
       app.rememberPosition(current.id, at.segment);
+      const nowPlaying = {
+        title: segment.title,
+        artist: `Vibely Listen · Week ${current.week}`,
+        albumTitle: current.title,
+      };
       const steps = segs.filter((seg) => seg.kind === 'step');
       const stepNumber = steps.indexOf(segment) + 1;
       const intro =
@@ -273,6 +404,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         // Recorded steps start with a "Step N of M" sentence before the lesson text.
         const offset = stepNumber > 0 ? 1 : 0;
         const player = audio.current;
+        void applyFocusFor(false);
+        startTicker();
         recorded.current = { run, at, segs, chapter, offset };
         player.replace({ uri: chapter.file });
         player.setPlaybackRate(latest.current.settings.speed, 'high');
@@ -282,27 +415,33 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         void player.seekTo(start).then(() => {
           if (run === token.current) player.play();
         });
-        player.setActiveForLockScreen(
-          true,
-          {
-            title: segment.title,
-            artist: `Vibely Listen · Week ${current.week}`,
-            albumTitle: current.title,
-          },
-          { showSeekBackward: true, showSeekForward: true },
+        showOnLockScreen(`recorded|${current.id}|${segment.id}`, () =>
+          player.setActiveForLockScreen(true, nowPlaying, {
+            showSeekBackward: true,
+            showSeekForward: true,
+          }),
         );
         return;
       }
+      showOnLockScreen(`phone|${current.id}|${segment.id}`, () =>
+        ticker.current?.setActiveForLockScreen(true, nowPlaying),
+      );
+      // The phone voice gives no audio to measure; the waveform falls back to breathing bars.
+      progressListeners.current.forEach((listener) => listener(null, 0));
       const sentence = intro + (segment.sentences[at.sentence] ?? '');
-      Speech.speak(sentence, {
-        language: 'en-US',
-        rate: latest.current.settings.speed,
-        onDone: () => {
-          if (run === token.current) continueFrom(run, at, segs);
-        },
-        onError: () => {
-          if (run === token.current) setStatus('paused');
-        },
+      void applyFocusFor(true).then(() => {
+        if (run !== token.current) return;
+        startTicker();
+        Speech.speak(sentence, {
+          language: 'en-US',
+          rate: latest.current.settings.speed,
+          onDone: () => {
+            if (run === token.current) continueFrom(run, at, segs);
+          },
+          onError: () => {
+            if (run === token.current) pauseHere();
+          },
+        });
       });
     },
     // `advance` (below) reads only refs, so it is not a dependency.
@@ -539,6 +678,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     elapsed: elapsed / settings.speed,
     total: total / settings.speed,
     chapterMarks,
+    subscribeProgress,
     playQueue,
     toggle,
     stop: () => {
