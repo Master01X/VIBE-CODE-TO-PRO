@@ -21,7 +21,7 @@ if (modelRoot) env.localModelPath = modelRoot;
 
 let ttsPromise: Promise<KokoroTTS> | null = null;
 const loadVoice = (): Promise<KokoroTTS> => {
-  ttsPromise ??= KokoroTTS.from_pretrained(modelId ?? 'kokoro', { dtype: 'fp16', device: 'cpu' });
+  ttsPromise ??= KokoroTTS.from_pretrained(modelId ?? 'kokoro', { dtype: 'fp32', device: 'cpu' });
   return ttsPromise;
 };
 
@@ -32,6 +32,11 @@ port.on('message', (event) => {
       const tts = await loadVoice();
       const voice = (voiceId ?? 'am_michael') as keyof KokoroTTS['voices'];
       const audio = await tts.generate(message.text, { voice, speed: message.speed ?? 1 });
+      // Never pass on invalid samples: they would play as silence.
+      if (!audio.audio.every((sample) => Number.isFinite(sample))) {
+        port.postMessage({ id: message.id, ok: false });
+        return;
+      }
       port.postMessage({
         id: message.id,
         ok: true,

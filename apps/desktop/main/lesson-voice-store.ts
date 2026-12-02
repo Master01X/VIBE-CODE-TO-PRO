@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import type { LessonAudioStatus } from '@learn-to-vibe-code/shared';
 
 /**
- * The lesson voice (Kokoro-82M v1.0, fp16 ONNX, Apache-2.0) is downloaded once on request.
+ * The lesson voice (Kokoro-82M v1.0, full-precision ONNX, Apache-2.0) is downloaded once on
+ * request. The fp16 build is not used: it returns NaN (silent) audio for some sentences.
  * Files come from one pinned Hugging Face revision and are checked against fixed sizes and
  * SHA-256 hashes, so a changed or tampered file is never used.
  */
@@ -31,9 +32,9 @@ export const LESSON_VOICE_FILES = [
     sha256: 'be1cb066d6ef6b074b3f15e6a6dd21ac88ff3cdaedf325f0aaed686c70f75d20',
   },
   {
-    path: 'onnx/model_fp16.onnx',
-    size: 163_234_740,
-    sha256: 'ba4527a874b42b21e35f468c10d326fdff3c7fc8cac1f85e9eb6c0dfc35c334a',
+    path: 'onnx/model.onnx',
+    size: 325_532_232,
+    sha256: '8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb',
   },
 ] as const;
 
