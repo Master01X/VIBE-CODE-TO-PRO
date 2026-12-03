@@ -380,3 +380,73 @@ export const buildLabSubmission = (
     `Learner's work:\n${answer.trim()}`,
   ].join('\n\n');
 };
+
+/**
+ * What the Guide (the coach in the lab's side pane) is told with every message: the lab,
+ * the practice material and the learner's current work, so it can give hints without
+ * handing over the answers.
+ */
+export const buildGuideContext = (
+  lab: SpecPackLab,
+  material: string | undefined,
+  answer: string,
+  feedback: string | null,
+): string =>
+  [
+    `Lab guide for ${toolTitle(lab.toolId)}. ${lab.brief.what}`,
+    'Guide the learner through this lab like a tutor. The learner types their answers to the exercise to you. Review each answer against the practice material: say whether it is right and why, ask why it matters when they did not say, and tell them roughly how much is still missing, but never list or name the specific assumptions, problems or answers they have not found yet. Give hints and explain ideas when asked. When the learner has a score, help them understand what they missed and how to improve next round.',
+    `What good looks like: ${lab.brief.good.join(' ')}`,
+    `The exercise: ${lab.turn.instructions}`,
+    material
+      ? `Practice material the learner is examining:\n${material}`
+      : 'The learner has not asked the practice AI for material yet.',
+    answer.trim() ? `Answers the learner has given so far:\n${answer.trim()}` : '',
+    feedback ? `Latest score feedback:\n${feedback}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+/** The AI roles a learner can pick for the practice conversation. */
+export const LAB_PRACTICE_ROLES: readonly {
+  mode: TutorMode;
+  label: string;
+  description: string;
+}[] = [
+  {
+    mode: 'careless-assistant',
+    label: 'Careless assistant',
+    description: 'Answers fast and quietly makes choices or mistakes for you to spot.',
+  },
+  {
+    mode: 'literal-model',
+    label: 'Literal model',
+    description: 'Does exactly what you wrote and guesses anything you left out.',
+  },
+  {
+    mode: 'bug-reporter',
+    label: 'Bug reporter',
+    description: 'A user with one bug who only answers the questions you ask.',
+  },
+  {
+    mode: 'builder-under-test',
+    label: 'Builder',
+    description: 'Proposes a small implementation for you to examine.',
+  },
+  {
+    mode: 'critic',
+    label: 'Critic',
+    description: 'Reviews what you give it for gaps and contradictions.',
+  },
+  {
+    mode: 'coach',
+    label: 'Coach',
+    description: 'Asks questions and gives hints instead of answers.',
+  },
+];
+
+/** The role the learner picked for this lab, or the lab's own role. */
+export const labPracticeMode = (
+  lab: SpecPackLab,
+  session: Record<string, string> | undefined,
+): TutorMode =>
+  LAB_PRACTICE_ROLES.find(({ mode }) => mode === session?.labRole)?.mode ?? lab.chat.mode;

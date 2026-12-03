@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SAFE_AI_ERROR_MESSAGES,
   validateIpcRequest,
   type TutorMessage,
+  type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
 import { parseSavedConversation } from './SpecPackAiConversation.js';
@@ -24,25 +25,35 @@ export const serializeLabConversation = (messages: readonly TutorMessage[]): str
 type Status = 'idle' | 'sending' | 'streaming' | 'cancelling' | 'cancelled' | 'error';
 
 /**
- * The lab's practice chat. The AI plays the lab's role with the lab's focus; the
- * conversation is saved with the tool so the learner can examine it in Your turn.
+ * A lab conversation, used twice: the exercise (the AI in the lab's practice role, in the
+ * step card) and the Guide (a coach in the side pane). Each is saved with the tool.
  */
 export const LabChat = ({
   api,
   lab,
+  mode,
+  context,
   saved,
   onSave,
-  sendRef,
-  disabledReason,
+  label,
+  assistantLabel,
+  placeholder,
+  empty,
+  className = '',
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
+  mode: TutorMode;
+  /** Sent to the AI with every message: its brief and what the learner is working on. */
+  context: string;
   saved: string;
   onSave: (serialized: string) => void;
-  /** Lets the step card send a starter request into this chat. */
-  sendRef?: MutableRefObject<((text: string) => void) | null>;
-  /** Shown instead of the input, for example while the built-in example is in use. */
-  disabledReason?: string;
+  label: string;
+  assistantLabel: string;
+  placeholder: string;
+  /** Shown while the conversation is empty, given a way to send a starter message. */
+  empty: (send: (text: string) => void, busy: boolean) => ReactNode;
+  className?: string;
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>(
     () => parseSavedConversation(saved).messages,
@@ -54,12 +65,19 @@ export const LabChat = ({
   const requestIdRef = useRef<string | null>(null);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const next = parseSavedConversation(saved).messages;
     messagesRef.current = next;
     setMessages(next);
   }, [saved]);
+
+  // Follow new messages and the reply as it streams in.
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages, partial]);
 
   useEffect(
     () =>
@@ -98,7 +116,7 @@ export const LabChat = ({
     const userMessage: TutorMessage = {
       id: `${requestId}:user`,
       role: 'user',
-      mode: lab.chat.mode,
+      mode,
       content: message,
       createdAt: new Date().toISOString(),
     };
@@ -116,10 +134,10 @@ export const LabChat = ({
         payload: {
           requestId,
           lesson: labLessonContext(lab),
-          mode: lab.chat.mode,
+          mode,
           message,
           history: history.slice(-MAX_SAVED_MESSAGES),
-          workInProgress: lab.chat.focus,
+          workInProgress: context.slice(0, 90_000),
         },
       });
       const response = await api.sendTutorMessage(request);
@@ -157,30 +175,26 @@ export const LabChat = ({
     }
   };
 
-  if (sendRef) sendRef.current = (text: string) => void send(text);
-
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     void send(draft);
   };
 
   return (
-    <div className="tutor-test-panel lab-chat">
-      <div className="tutor-messages" role="log" aria-label="Practice chat messages">
-        {messages.length === 0 && !partial && (
-          <p className="tutor-empty-prompt">{lab.chat.intro}</p>
-        )}
+    <div className={`tutor-test-panel lab-chat ${className}`.trim()}>
+      <div className="tutor-messages" ref={logRef} role="log" aria-label={label}>
+        {messages.length === 0 && !partial && empty((text) => void send(text), busy)}
         {messages.map((message) => (
           <article
             key={message.id}
             className={`msg ${message.role === 'assistant' ? 'tu' : 'me'}`}
-            aria-label={message.role === 'assistant' ? 'AI reply' : 'Your message'}
+            aria-label={message.role === 'assistant' ? assistantLabel : 'Your message'}
           >
             <MarkdownContent source={message.content} />
           </article>
         ))}
         {partial && (
-          <article className="msg tu" aria-label="AI reply in progress">
+          <article className="msg tu" aria-label={`${assistantLabel} in progress`}>
             <MarkdownContent source={partial} />
           </article>
         )}
@@ -192,34 +206,26 @@ export const LabChat = ({
         </p>
       )}
       <form className="tutor-question-form" onSubmit={submit}>
-        {disabledReason ? (
-          <p className="mu sm" role="status">
-            {disabledReason}
-          </p>
-        ) : (
-          <>
-            <textarea
-              className="in"
-              aria-label="Message to the AI"
-              rows={3}
-              maxLength={4_000}
-              value={draft}
-              readOnly={busy}
-              placeholder={`${lab.chat.placeholder} Enter to send, Shift+Enter for a new line.`}
-              onChange={(event) => setDraft(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  void send(draft);
-                }
-              }}
-            />
-            {busy && (
-              <button className="bt sm er" type="button" onClick={() => void cancel()}>
-                Stop reply
-              </button>
-            )}
-          </>
+        <textarea
+          className="in"
+          aria-label={`Message: ${label}`}
+          rows={2}
+          maxLength={4_000}
+          value={draft}
+          readOnly={busy}
+          placeholder={`${/[.…?!]$/.test(placeholder) ? placeholder : `${placeholder}.`} Enter to send, Shift+Enter for a new line.`}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              void send(draft);
+            }
+          }}
+        />
+        {busy && (
+          <button className="bt sm er" type="button" onClick={() => void cancel()}>
+            Stop reply
+          </button>
         )}
       </form>
     </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -29,34 +29,36 @@ const empty = SpecPackContentSchema.parse({
 });
 
 const createTutor = () => {
-  let listener: ((event: { payload: TutorStreamEvent }) => void) | null = null;
+  const listeners = new Set<(event: { payload: TutorStreamEvent }) => void>();
   const api = {
     sendTutorMessage: vi.fn(async (request: { payload: { requestId: string } }) => ({
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: { requestId: request.payload.requestId, accepted: true },
     })),
     cancelTutorRequest: vi.fn(),
-    onTutorStream: vi.fn((next: typeof listener) => {
-      listener = next;
-      return () => undefined;
+    onTutorStream: vi.fn((next: (event: { payload: TutorStreamEvent }) => void) => {
+      listeners.add(next);
+      return () => listeners.delete(next);
     }),
   };
   const reply = (content: string) => {
     const request = api.sendTutorMessage.mock.calls.at(-1)![0].payload as { requestId: string };
     act(() =>
-      listener?.({
-        payload: {
-          type: 'done',
-          requestId: request.requestId,
-          message: {
-            id: `${request.requestId}:assistant`,
-            role: 'assistant',
-            mode: 'careless-assistant',
-            content,
-            createdAt: new Date().toISOString(),
-          },
-        } as TutorStreamEvent,
-      }),
+      listeners.forEach((listener) =>
+        listener({
+          payload: {
+            type: 'done',
+            requestId: request.requestId,
+            message: {
+              id: `${request.requestId}:assistant`,
+              role: 'assistant',
+              mode: 'careless-assistant',
+              content,
+              createdAt: new Date().toISOString(),
+            },
+          } as TutorStreamEvent,
+        }),
+      ),
     );
   };
   return { api: api as unknown as TutorTestApi & typeof api, reply };
@@ -122,28 +124,38 @@ const Harness = ({
 
 afterEach(cleanup);
 
+const typeTo = (label: string, text: string) => {
+  const box = screen.getByRole('textbox', { name: `Message: ${label}` });
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+};
+
 describe('Spec Pack lab', () => {
-  it('runs a round: AI practice material, the learner’s turn, then a saved score', async () => {
+  it('practises in the card, takes answers in the Guide chat, then saves a score', async () => {
     const lab = labFor('assumption-hunter')!;
     const tutor = createTutor();
     const submitForScore = scoredBy(lab, 82);
     render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{ submitForScore } as never} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    fireEvent.click(screen.getByRole('button', { name: lab.chat.starters[0]! }));
+    const practice = within(screen.getByRole('log', { name: 'Practice conversation' }));
+    fireEvent.click(practice.getByRole('button', { name: lab.chat.starters[0]! }));
     const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
     expect(sent.mode).toBe('careless-assistant');
     expect(sent.workInProgress).toBe(lab.chat.focus);
     expect((sent.lesson as { id: string }).id).toBe('spec-pack-lab-assumption-hunter');
-
     tutor.reply('Built it in React with local storage and no login.');
+
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
     expect(document.querySelector('.lab-material')?.textContent).toContain('Built it in React');
-    fireEvent.change(screen.getByRole('textbox', { name: 'List the assumptions' }), {
-      target: { value: 'Stored data in the browser. Ask: where must data live?' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Score my work' }));
 
+    typeTo('Guide conversation', 'Stored data in the browser. Ask: where must data live?');
+    const guide = tutor.api.sendTutorMessage.mock.calls[1]![0].payload as Record<string, unknown>;
+    expect(guide.mode).toBe('coach');
+    expect(String(guide.workInProgress)).toContain('Built it in React');
+    tutor.reply('Good one. There are at least four more choices.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
     await screen.findByRole('region', { name: 'Review and score' });
     const scored = submitForScore.mock.calls[0]![0].payload as unknown as {
       submission: string;
@@ -158,7 +170,23 @@ describe('Spec Pack lab', () => {
     expect(document.querySelector('.lesson-player-title')?.textContent).toContain('Best 82');
 
     fireEvent.click(screen.getByRole('button', { name: 'New round' }));
-    expect(screen.getByRole('button', { name: lab.chat.starters[0]! })).toBeTruthy();
+    expect(latest.toolSessions['assumption-hunter']?.labGuideConversation).toBe('');
+  });
+
+  it('lets the learner choose the role of the practice AI', () => {
+    const lab = labFor('assumption-hunter')!;
+    const tutor = createTutor();
+    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Careless assistant ▾' }));
+    fireEvent.click(screen.getByRole('option', { name: /Literal model/ }));
+    expect(screen.getByRole('button', { name: 'Literal model ▾' })).toBeTruthy();
+
+    typeTo('Practice conversation', 'Build me a habit tracker.');
+    const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
+    expect(sent.mode).toBe('literal-model');
+    expect(String(sent.workInProgress)).toContain('chose the Literal model role');
   });
 
   it('works without the AI by using the built-in example', async () => {
@@ -174,10 +202,8 @@ describe('Spec Pack lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
     expect(document.querySelector('.lab-material')?.textContent).toContain('fast-date-utils-pro');
-    fireEvent.change(screen.getByRole('textbox', { name: 'Flag what needs checking' }), {
-      target: { value: 'fast-date-utils-pro may not exist; check npm.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Score my work' }));
+    typeTo('Guide conversation', 'fast-date-utils-pro may not exist; check npm.');
+    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
     await waitFor(() =>
       expect(readLabAttempts(latest.toolSessions['hallucination-spotter'])).toHaveLength(1),
     );

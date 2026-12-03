@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SPEC_PACK_TOOLS,
@@ -8,6 +8,7 @@ import {
   type ScorerSubmitResponse,
   type SpecPackContent,
   type SpecPackToolId,
+  type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { LabChat } from './LabChat.js';
 import { MarkdownContent } from './MarkdownContent.js';
@@ -17,7 +18,10 @@ import { scorerErrorMessage, scorerPendingMessage, type ScorerTestApi } from './
 import {
   addLabAttempt,
   attemptFromResponse,
+  buildGuideContext,
   buildLabSubmission,
+  LAB_PRACTICE_ROLES,
+  labPracticeMode,
   labBestScore,
   lessonPracticeProgress,
   readLabAttempts,
@@ -45,6 +49,58 @@ const readScore = (raw: string | undefined, lab: SpecPackLab): ScorerSubmitRespo
   } catch {
     return null;
   }
+};
+
+/** The practice AI's role. Click it to choose another role for the conversation. */
+const LabRolePicker = ({
+  value,
+  recommended,
+  onChange,
+}: {
+  value: TutorMode;
+  recommended: TutorMode;
+  onChange: (mode: TutorMode) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const current = LAB_PRACTICE_ROLES.find(({ mode }) => mode === value);
+  return (
+    <div className="lab-role">
+      <button
+        className="tag tu lab-role-button"
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        title="Choose the AI's role"
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        {current?.label ?? value} ▾
+      </button>
+      {open && (
+        <ul className="lab-role-menu" role="listbox" aria-label="AI role">
+          {LAB_PRACTICE_ROLES.map((role) => (
+            <li key={role.mode}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={role.mode === value}
+                className={`lab-role-option${role.mode === value ? ' on' : ''}`}
+                onClick={() => {
+                  onChange(role.mode);
+                  setOpen(false);
+                }}
+              >
+                <strong>
+                  {role.label}
+                  {role.mode === recommended && <span className="tag">For this lab</span>}
+                </strong>
+                <span>{role.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 };
 
 /** One Spec Pack tool as a lab: Learn, Practise with the AI, Your turn, Review and score. */
@@ -78,7 +134,12 @@ export const SpecPackLabPage = ({
   const conversation = session?.labConversation ?? '';
   const messages = parseSavedConversation(conversation).messages;
   const offline = session?.labOffline === '1';
-  const answer = session?.labAnswer ?? '';
+  const guideConversation = session?.labGuideConversation ?? '';
+  // The learner's answers are what they told the Guide this round.
+  const answer = parseSavedConversation(guideConversation)
+    .messages.filter((message) => message.role === 'user')
+    .map((message) => message.content)
+    .join(String.fromCharCode(10));
   const attempts = readLabAttempts(session);
   const best = labBestScore(session);
   const practice = readLessonPractice(session);
@@ -94,9 +155,16 @@ export const SpecPackLabPage = ({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const sendRef = useRef<((text: string) => void) | null>(null);
 
   const save = (field: string, value: string) => onChangeToolField(toolId, field, value);
+  const saveConversation = useCallback(
+    (value: string) => onChangeToolField(toolId, 'labConversation', value),
+    [onChangeToolField, toolId],
+  );
+  const saveGuide = useCallback(
+    (value: string) => onChangeToolField(toolId, 'labGuideConversation', value),
+    [onChangeToolField, toolId],
+  );
 
   const score = async (): Promise<void> => {
     if (busy || !answer.trim()) return;
@@ -150,7 +218,7 @@ export const SpecPackLabPage = ({
 
   const newRound = (): void => {
     save('labConversation', '');
-    save('labAnswer', '');
+    save('labGuideConversation', '');
     save('labOffline', '');
     save('labScoreResponse', '');
     save('labScoredAnswer', '');
@@ -169,6 +237,13 @@ export const SpecPackLabPage = ({
     'builder-under-test': 'Builder',
     summarizer: 'Summarizer',
   };
+  const practiceMode = labPracticeMode(lab, session);
+  const practiceRole = LAB_PRACTICE_ROLES.find(({ mode }) => mode === practiceMode);
+  // The lab's own role has a brief written for this exercise; another role gets a short one.
+  const practiceContext =
+    practiceMode === lab.chat.mode
+      ? lab.chat.focus
+      : `${title} practice. The learner chose the ${practiceRole?.label ?? practiceMode} role: ${practiceRole?.description ?? ''} Keep answers short (under 200 words; any code under 25 lines) and useful for this exercise: ${lab.turn.instructions}`;
   // Which steps of this round are done: practice material, an answer, a score for it.
   const stepDone = [
     hasMaterial || attempts.length > 0,
@@ -187,10 +262,12 @@ export const SpecPackLabPage = ({
       ? 'Next: Practise with the AI'
       : step === 1
         ? hasMaterial
-          ? 'Next: Your turn'
+          ? 'Next: Your turn, on what the AI gave you'
           : 'Send a request to the AI first'
         : step === 2
-          ? 'Scores your work against the rubric'
+          ? answer
+            ? 'Scores the answers you gave the Guide'
+            : 'Type your answers to the Guide first'
           : 'Start again with a fresh AI answer';
 
   return (
@@ -318,6 +395,13 @@ export const SpecPackLabPage = ({
                   </div>
                   <div className="lesson-step-title-row">
                     <h2 id="lab-step-heading">{stepHeading}</h2>
+                    {step === 1 && !offline && (
+                      <LabRolePicker
+                        value={practiceMode}
+                        recommended={lab.chat.mode}
+                        onChange={(mode) => save('labRole', mode === lab.chat.mode ? '' : mode)}
+                      />
+                    )}
                   </div>
                 </header>
 
@@ -335,83 +419,93 @@ export const SpecPackLabPage = ({
                       </ul>
                       <h3>How a round works</h3>
                       <ol>
-                        <li>The AI partner on the right gives you practice material.</li>
-                        <li>You do the exercise on it in Your turn.</li>
-                        <li>The Scorer grades your work and says what you missed.</li>
+                        <li>
+                          Practise with the AI: it plays the{' '}
+                          {roleLabel[lab.chat.mode].toLowerCase()} and gives you material to
+                          examine.
+                        </li>
+                        <li>
+                          Your turn: type your answers to the Guide on the right. It reviews each
+                          one and pushes you to find what you missed, without giving it away.
+                        </li>
+                        <li>
+                          Review and score: the Scorer grades your answers against the rubric.
+                        </li>
                       </ol>
                     </div>
                   )}
 
-                  {step === 1 && (
-                    <div className="doc">
-                      <p>{lab.chat.intro}</p>
-                      <p>
-                        Write your own request in the AI pane on the right, or start with one of
-                        these:
-                      </p>
-                      <div className="lab-starters">
-                        {lab.chat.starters.map((starter) => (
+                  {step === 1 &&
+                    (offline ? (
+                      <div className="lab-offline">
+                        <p className="sm mu">
+                          Using the built-in example instead of the AI.{' '}
                           <button
-                            key={starter}
-                            className="bt"
+                            className="bt sm"
                             type="button"
-                            disabled={offline}
-                            onClick={() => sendRef.current?.(starter)}
+                            onClick={() => save('labOffline', '')}
                           >
-                            {starter}
+                            Use the AI instead
                           </button>
-                        ))}
-                      </div>
-                      {hasMaterial ? (
-                        <p className="ok">
-                          The AI has answered. Read it on the right, then go to Your turn.
                         </p>
-                      ) : null}
-                      <p className="sm mu">
-                        {offline ? (
-                          <>
-                            Using the built-in example instead of the AI.{' '}
-                            <button
-                              className="bt sm"
-                              type="button"
-                              onClick={() => save('labOffline', '')}
-                            >
-                              Use the AI instead
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            No AI key or over today&apos;s limit?{' '}
-                            <button
-                              className="bt sm"
-                              type="button"
-                              onClick={() => save('labOffline', '1')}
-                            >
-                              Use the built-in example
-                            </button>
-                          </>
+                        <div className="lab-material">
+                          <MarkdownContent source={lab.chat.offlineExample} />
+                        </div>
+                      </div>
+                    ) : (
+                      <LabChat
+                        api={tutorApi}
+                        lab={lab}
+                        mode={practiceMode}
+                        context={practiceContext}
+                        saved={conversation}
+                        onSave={saveConversation}
+                        label="Practice conversation"
+                        assistantLabel={roleLabel[practiceMode]}
+                        placeholder={lab.chat.placeholder}
+                        className="lab-exercise-chat"
+                        empty={(send, sending) => (
+                          <div className="lab-chat-start">
+                            <p>{lab.chat.intro}</p>
+                            <p className="sm mu">
+                              Write your own below, or start with one of these:
+                            </p>
+                            <div className="lab-starters">
+                              {lab.chat.starters.map((starter) => (
+                                <button
+                                  key={starter}
+                                  className="bt"
+                                  type="button"
+                                  disabled={sending}
+                                  onClick={() => send(starter)}
+                                >
+                                  {starter}
+                                </button>
+                              ))}
+                            </div>
+                            <p className="sm mu">
+                              No AI key or over today&apos;s limit?{' '}
+                              <button
+                                className="bt sm"
+                                type="button"
+                                onClick={() => save('labOffline', '1')}
+                              >
+                                Use the built-in example
+                              </button>
+                            </p>
+                          </div>
                         )}
-                      </p>
-                    </div>
-                  )}
+                      />
+                    ))}
 
                   {step === 2 && (
                     <div className="lab-turn">
-                      <div className="lab-turn-material">
-                        <span className="lbl">What the AI gave you</span>
-                        <div className="lab-material">
-                          <MarkdownContent source={material ?? ''} />
-                        </div>
+                      <p className="lab-turn-instructions">
+                        {lab.turn.instructions} <strong>Type your answers to the Guide →</strong>
+                      </p>
+                      <div className="lab-material">
+                        <MarkdownContent source={material ?? ''} />
                       </div>
-                      <p className="sm mu lab-turn-instructions">{lab.turn.instructions}</p>
-                      <textarea
-                        className="in lesson-textarea lab-answer"
-                        aria-label={lab.turn.heading}
-                        maxLength={8_000}
-                        placeholder={lab.turn.placeholder}
-                        value={answer}
-                        onChange={(event) => save('labAnswer', event.currentTarget.value)}
-                      />
                       {error && (
                         <p className="scorer-error" role="alert">
                           {error}
@@ -461,7 +555,7 @@ export const SpecPackLabPage = ({
                       disabled={busy || !answer.trim()}
                       onClick={() => void score()}
                     >
-                      {busy ? 'Scoring…' : 'Score my work'}
+                      {busy ? 'Scoring…' : 'Score my answers'}
                     </button>
                   )}
                   {step === 3 && (
@@ -487,33 +581,43 @@ export const SpecPackLabPage = ({
         </section>
       </main>
 
-      <aside className="side nf lab-ai" aria-label="AI practice partner">
+      <aside className="side nf lab-ai" aria-label="Guide">
         <div className="ph">
           <span className="r">
             <span className="dot tu" aria-hidden="true" />
-            <span>AI practice partner</span>
+            <span>Guide</span>
           </span>
           <span className="sp" />
-          <span className="tag tu">{roleLabel[lab.chat.mode]}</span>
+          <span className="tag tu">Coach</span>
         </div>
-        {offline ? (
-          <div className="tutor-test-panel">
-            <p className="tutor-test-context">Built-in example (no AI used)</p>
-            <div className="tutor-messages">
-              <article className="msg tu" aria-label="Built-in example">
-                <MarkdownContent source={lab.chat.offlineExample} />
-              </article>
-            </div>
-          </div>
-        ) : (
-          <LabChat
-            api={tutorApi}
-            lab={lab}
-            saved={conversation}
-            onSave={(value) => save('labConversation', value)}
-            sendRef={sendRef}
-          />
-        )}
+        <p className="tutor-test-context">
+          {title} lab: <strong>hints, not answers</strong>
+        </p>
+        <LabChat
+          api={tutorApi}
+          lab={lab}
+          mode="coach"
+          context={buildGuideContext(
+            lab,
+            material,
+            answer,
+            lastScore?.status === 'scored'
+              ? `${lastScore.score.overallScore}/100. Gaps: ${lastScore.score.gaps.join(' ')} Next: ${lastScore.score.nextAction}`
+              : null,
+          )}
+          saved={guideConversation}
+          onSave={saveGuide}
+          label="Guide conversation"
+          assistantLabel="Guide"
+          placeholder={step === 2 ? lab.turn.placeholder : 'Ask the Guide for a hint…'}
+          empty={() => (
+            <p className="tutor-empty-prompt">
+              {hasMaterial
+                ? `${lab.turn.heading}: type your answers here, one per line or one per message. The Guide reviews them as you go and will not give the answers away.`
+                : 'Ask for a hint or an explanation any time. Once the practice AI has answered, you type your answers here.'}
+            </p>
+          )}
+        />
       </aside>
     </div>
   );

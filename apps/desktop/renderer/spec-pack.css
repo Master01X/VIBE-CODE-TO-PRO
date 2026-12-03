@@ -452,7 +452,45 @@
   margin: 4px 0 14px;
 }
 
-/* Your turn: the AI's material on top, the answer filling the rest of the card. */
+/* Practise: the conversation with the practice AI fills the step card. */
+.lab-body-1 {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.lab-exercise-chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.lab-exercise-chat > .tutor-messages {
+  padding: 4px 0 12px;
+}
+
+.lab-exercise-chat > .tutor-question-form {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--ln);
+}
+
+.lab-chat-start p {
+  margin: 0 0 8px;
+}
+
+.lab-offline {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lab-offline p {
+  margin: 0;
+}
+
+/* Your turn: the material being examined fills the card; answers go to the Guide. */
 .lab-body-2 {
   display: flex;
   flex-direction: column;
@@ -466,41 +504,102 @@
   gap: 10px;
 }
 
-.lab-turn-material {
-  display: flex;
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 40%;
-  flex-direction: column;
-  gap: 6px;
+.lab-turn-instructions {
+  margin: 0;
+  line-height: 1.55;
 }
 
 .lab-material {
+  display: block;
+  flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 14px;
+  padding: 14px 16px;
   overflow: auto;
   border: 1px solid var(--ln);
   border-radius: 8px;
   background: var(--p1);
 }
 
-.lab-material > :first-child {
+.lab-material > :first-child,
+.lab-material .doc > :first-child {
   margin-top: 0;
 }
 
-.lab-material > :last-child {
-  margin-bottom: 0;
+/* Code in a lab wraps instead of running past the pane or card edge. */
+.lab-shell pre,
+.lab-shell pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.lab-turn-instructions {
+/* The practice AI's role, chosen from a small menu. */
+.lesson-step-title-row:has(.lab-role) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lab-role {
+  position: relative;
+  flex: none;
+}
+
+.lab-role-button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.lab-role-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  width: 320px;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
+  padding: 6px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 40%);
+  list-style: none;
 }
 
-.lab-answer {
-  flex: 1 1 0;
-  min-height: 140px;
-  resize: none;
-  line-height: 1.6;
+.lab-role-option {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lab-role-option strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lab-role-option span:not(.tag) {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.lab-role-option:hover,
+.lab-role-option.on {
+  border-color: var(--ln);
+  background: var(--p2);
 }
 
 .lab-chat {
