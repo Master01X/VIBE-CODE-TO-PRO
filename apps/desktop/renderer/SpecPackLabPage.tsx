@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SPEC_PACK_TOOLS,
@@ -94,6 +94,7 @@ export const SpecPackLabPage = ({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const sendRef = useRef<((text: string) => void) | null>(null);
 
   const save = (field: string, value: string) => onChangeToolField(toolId, field, value);
 
@@ -157,207 +158,363 @@ export const SpecPackLabPage = ({
     setStep(1);
   };
 
-  return (
-    <div className="lab" aria-label={`${title} lab`}>
-      <header className="lab-head">
-        <button className="bt sm" type="button" onClick={onBackToArea}>
-          ← {areaLabel}
-        </button>
-        <h2 className="lab-title">{title}</h2>
-        <span className="tag">
-          {attempts.length} {attempts.length === 1 ? 'round' : 'rounds'}
-        </span>
-        {best !== null && (
-          <span className={`tag${best >= lab.rubric.passMark ? ' ok' : ' ac'}`}>Best {best}</span>
-        )}
-      </header>
+  const roleLabel: Record<SpecPackLab['chat']['mode'], string> = {
+    'careless-assistant': 'Careless assistant',
+    'bug-reporter': 'Bug reporter',
+    'literal-model': 'Literal model',
+    coach: 'Coach',
+    critic: 'Critic',
+    interviewer: 'Interviewer',
+    interviewee: 'Client',
+    'builder-under-test': 'Builder',
+    summarizer: 'Summarizer',
+  };
+  // Which steps of this round are done: practice material, an answer, a score for it.
+  const stepDone = [
+    hasMaterial || attempts.length > 0,
+    hasMaterial,
+    Boolean(lastScore) && session?.labScoredAnswer === answer && answer !== '',
+    Boolean(lastScore),
+  ];
+  const stepHeading = [
+    `What ${title} trains`,
+    'Get practice material from the AI',
+    lab.turn.heading,
+    'Your score and feedback',
+  ][step];
+  const nextLabel =
+    step === 0
+      ? 'Next: Practise with the AI'
+      : step === 1
+        ? hasMaterial
+          ? 'Next: Your turn'
+          : 'Send a request to the AI first'
+        : step === 2
+          ? 'Scores your work against the rubric'
+          : 'Start again with a fresh AI answer';
 
-      {practice && progress && (
-        <div className={`lab-practice${progress.complete ? ' done' : ''}`} role="status">
-          <span>
-            <strong>Practice for {practice.lessonTitle}</strong> ·{' '}
-            {progress.complete
-              ? `done: ${progress.done} rounds, best ${progress.best}`
-              : `round ${Math.min(progress.done + 1, practice.rounds)} of ${practice.rounds}`}
-            {!progress.complete && progress.best !== null && ` · best ${progress.best}`} · aim for{' '}
-            {practice.target}+
-          </span>
-          <button
-            className={`bt sm${progress.complete ? ' pr' : ''}`}
-            type="button"
-            onClick={() => onReturnToLesson(practice.lessonId, practice.sectionId)}
-          >
-            Back to the lesson
+  return (
+    <div className="lesson bd lab-shell" aria-label={`${title} lab`}>
+      <aside className="side nf lab-brief" aria-label="Lab brief">
+        <div className="ph">
+          <button className="bt sm" type="button" onClick={onBackToArea}>
+            ← {areaLabel}
           </button>
         </div>
-      )}
-
-      <nav className="lab-steps" aria-label="Lab steps">
-        {STEPS.map((label, index) => (
-          <button
-            key={label}
-            type="button"
-            className={`lab-step${step === index ? ' on' : ''}`}
-            aria-current={step === index ? 'step' : undefined}
-            disabled={(index === 2 && !hasMaterial) || (index === 3 && !lastScore)}
-            onClick={() => setStep(index as Step)}
-          >
-            <span className="lab-step-number">{index + 1}</span>
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      {step === 0 && (
-        <section className="lab-panel lab-learn" aria-label="Learn">
-          <p>{lab.brief.what}</p>
-          <h3 className="lbl">Why it matters</h3>
-          <p>{lab.brief.why}</p>
-          <h3 className="lbl">What good looks like</h3>
-          <ul>
-            {lab.brief.good.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <div className="lab-actions">
+        <div className="pb">
+          <div className="lesson-brief-content">
+            <p className="r wr">
+              <span className="tag">{areaLabel} · Lab</span>
+              <span className="mu sm">
+                {attempts.length} {attempts.length === 1 ? 'round' : 'rounds'}
+              </span>
+            </p>
+            <h2>{title}</h2>
+            <h3 className="lbl">You&apos;ll practise</h3>
+            <ul>
+              {lab.brief.good.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <nav className="lesson-step-list" aria-label="Lab steps">
+              <div className="lesson-step-list-head">
+                <h3 className="lbl">Steps</h3>
+                <span className="mu sm">Round {attempts.length + (stepDone[3] ? 0 : 1)}</span>
+              </div>
+              <ol>
+                {STEPS.map((label, index) => (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      className={`lesson-step-list-item${step === index ? ' current' : ''}${stepDone[index] ? ' done' : ''}`}
+                      aria-current={step === index ? 'step' : undefined}
+                      disabled={(index === 2 && !hasMaterial) || (index === 3 && !lastScore)}
+                      onClick={() => setStep(index as Step)}
+                    >
+                      <span className="lesson-step-list-num" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <span className="lesson-step-list-title">{label}</span>
+                      {stepDone[index] && (
+                        <span className="lesson-step-list-done" aria-label="done">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            {practice && progress && (
+              <>
+                <h3 className="lbl">Lesson practice</h3>
+                <div className={`lab-practice${progress.complete ? ' done' : ''}`} role="status">
+                  <span>
+                    {practice.lessonTitle}:{' '}
+                    {progress.complete
+                      ? `done, ${progress.done} rounds, best ${progress.best}`
+                      : `round ${Math.min(progress.done + 1, practice.rounds)} of ${practice.rounds}${progress.best !== null ? `, best ${progress.best}` : ''}, aim for ${practice.target}+`}
+                  </span>
+                  <button
+                    className={`bt sm${progress.complete ? ' pr' : ''}`}
+                    type="button"
+                    onClick={() => onReturnToLesson(practice.lessonId, practice.sectionId)}
+                  >
+                    Back to the lesson
+                  </button>
+                </div>
+              </>
+            )}
+            {attempts.length > 0 && (
+              <>
+                <h3 className="lbl">Your rounds{best !== null ? ` · best ${best}` : ''}</h3>
+                <ol className="lab-history">
+                  {attempts.map((attempt) => (
+                    <li key={attempt.at} title={formatWhen(attempt.at)}>
+                      <span className={attempt.score >= lab.rubric.passMark ? 'ok' : ''}>
+                        {attempt.score}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
             {lessonTitle && (
               <button className="bt sm" type="button" onClick={onOpenTeachingLesson}>
                 Read the lesson: {lessonTitle}
               </button>
             )}
-            <span className="sp" />
-            <button className="bt pr" type="button" onClick={() => setStep(1)}>
-              Start practising →
-            </button>
           </div>
-        </section>
-      )}
+        </div>
+      </aside>
 
-      {step === 1 && (
-        <section className="lab-panel" aria-label="Practise with the AI">
-          {offline ? (
-            <div className="lab-offline">
-              <p className="sm mu">Using the built-in example instead of the AI:</p>
-              <div className="lab-material">
-                <MarkdownContent source={lab.chat.offlineExample} />
+      <main aria-label="Lab">
+        <section className="pn lesson-workspace-panel lab-main">
+          <div className="lesson-player">
+            <div className="lesson-player-title">
+              <div>
+                <p className="lbl">{areaLabel} · Lab</p>
+                <h2>{title}</h2>
               </div>
-              <button className="bt sm" type="button" onClick={() => save('labOffline', '')}>
-                Use the AI instead
-              </button>
-            </div>
-          ) : (
-            <>
-              <LabChat
-                api={tutorApi}
-                lab={lab}
-                saved={conversation}
-                onSave={(value) => save('labConversation', value)}
-              />
-              {!hasMaterial && (
-                <button
-                  className="bt sm lab-offline-switch"
-                  type="button"
-                  onClick={() => save('labOffline', '1')}
-                >
-                  No AI right now? Use the built-in example
-                </button>
+              {best !== null && (
+                <span className={`tag${best >= lab.rubric.passMark ? ' ok' : ' ac'}`}>
+                  Best {best}
+                </span>
               )}
-            </>
-          )}
-          <div className="lab-actions">
-            <span className="sp" />
-            <button
-              className="bt pr"
-              type="button"
-              disabled={!hasMaterial}
-              onClick={() => setStep(2)}
-            >
-              Next: Your turn →
-            </button>
-          </div>
-        </section>
-      )}
-
-      {step === 2 && (
-        <section className="lab-panel lab-turn" aria-label="Your turn">
-          <div className="lab-turn-material">
-            <h3 className="lbl">What the AI gave you</h3>
-            <div className="lab-material">
-              <MarkdownContent source={material ?? ''} />
             </div>
-          </div>
-          <div className="lab-turn-work">
-            <h3 className="lbl">{lab.turn.heading}</h3>
-            <p className="sm mu">{lab.turn.instructions}</p>
-            <textarea
-              className="in lab-answer"
-              aria-label={lab.turn.heading}
-              maxLength={8_000}
-              placeholder={lab.turn.placeholder}
-              value={answer}
-              onChange={(event) => save('labAnswer', event.currentTarget.value)}
-            />
-            {error && (
-              <p className="scorer-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="lab-actions">
-              <button className="bt sm" type="button" onClick={() => setStep(1)}>
-                ← Back to the chat
-              </button>
-              <span className="sp" />
-              <button
-                className="bt pr"
-                type="button"
-                disabled={busy || !answer.trim()}
-                onClick={() => void score()}
-              >
-                {busy ? 'Scoring…' : 'Score my work →'}
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {step === 3 && lastScore && (
-        <section className="lab-panel lab-review" aria-label="Review and score">
-          <ScorerResult response={lastScore} rubric={lab.rubric} />
-          {attempts.length > 0 && (
-            <div className="lab-history">
-              <h3 className="lbl">Your rounds</h3>
-              <ol>
-                {attempts.map((attempt) => (
-                  <li key={attempt.at}>
-                    <span className={attempt.score >= lab.rubric.passMark ? 'ok' : ''}>
-                      {attempt.score}
+            <div className="lesson-step lesson-step-layout">
+              <section className="lesson-step-card" aria-labelledby="lab-step-heading">
+                <header className="lesson-step-card-header">
+                  <div className="lesson-step-card-meta">
+                    <span className="lbl">
+                      Step {step + 1} of {STEPS.length} · {STEPS[step]}
                     </span>
-                    <span className="mu sm">{formatWhen(attempt.at)}</span>
-                  </li>
-                ))}
-              </ol>
+                    <span className="mu sm">
+                      {stepDone.filter(Boolean).length} of {STEPS.length} complete
+                    </span>
+                  </div>
+                  <div className="lesson-step-bar" aria-hidden="true">
+                    <i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+                  </div>
+                  <div className="lesson-step-title-row">
+                    <h2 id="lab-step-heading">{stepHeading}</h2>
+                  </div>
+                </header>
+
+                <div className={`lesson-step-body lab-body lab-body-${step}`}>
+                  {step === 0 && (
+                    <div className="doc">
+                      <p>{lab.brief.what}</p>
+                      <h3>Why it matters</h3>
+                      <p>{lab.brief.why}</p>
+                      <h3>What good looks like</h3>
+                      <ul>
+                        {lab.brief.good.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                      <h3>How a round works</h3>
+                      <ol>
+                        <li>The AI partner on the right gives you practice material.</li>
+                        <li>You do the exercise on it in Your turn.</li>
+                        <li>The Scorer grades your work and says what you missed.</li>
+                      </ol>
+                    </div>
+                  )}
+
+                  {step === 1 && (
+                    <div className="doc">
+                      <p>{lab.chat.intro}</p>
+                      <p>
+                        Write your own request in the AI pane on the right, or start with one of
+                        these:
+                      </p>
+                      <div className="lab-starters">
+                        {lab.chat.starters.map((starter) => (
+                          <button
+                            key={starter}
+                            className="bt"
+                            type="button"
+                            disabled={offline}
+                            onClick={() => sendRef.current?.(starter)}
+                          >
+                            {starter}
+                          </button>
+                        ))}
+                      </div>
+                      {hasMaterial ? (
+                        <p className="ok">
+                          The AI has answered. Read it on the right, then go to Your turn.
+                        </p>
+                      ) : null}
+                      <p className="sm mu">
+                        {offline ? (
+                          <>
+                            Using the built-in example instead of the AI.{' '}
+                            <button
+                              className="bt sm"
+                              type="button"
+                              onClick={() => save('labOffline', '')}
+                            >
+                              Use the AI instead
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            No AI key or over today&apos;s limit?{' '}
+                            <button
+                              className="bt sm"
+                              type="button"
+                              onClick={() => save('labOffline', '1')}
+                            >
+                              Use the built-in example
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  )}
+
+                  {step === 2 && (
+                    <div className="lab-turn">
+                      <div className="lab-turn-material">
+                        <span className="lbl">What the AI gave you</span>
+                        <div className="lab-material">
+                          <MarkdownContent source={material ?? ''} />
+                        </div>
+                      </div>
+                      <p className="sm mu lab-turn-instructions">{lab.turn.instructions}</p>
+                      <textarea
+                        className="in lesson-textarea lab-answer"
+                        aria-label={lab.turn.heading}
+                        maxLength={8_000}
+                        placeholder={lab.turn.placeholder}
+                        value={answer}
+                        onChange={(event) => save('labAnswer', event.currentTarget.value)}
+                      />
+                      {error && (
+                        <p className="scorer-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {step === 3 && lastScore && (
+                    <section aria-label="Review and score">
+                      <ScorerResult response={lastScore} rubric={lab.rubric} />
+                    </section>
+                  )}
+                </div>
+
+                <footer className="lesson-step-controls">
+                  <button
+                    type="button"
+                    className="bt lesson-back-button"
+                    disabled={step === 0}
+                    onClick={() => setStep((step - 1) as Step)}
+                  >
+                    Back
+                  </button>
+                  <span className="lesson-step-next" aria-live="polite">
+                    {nextLabel}
+                  </span>
+                  {step === 0 && (
+                    <button className="bt pr" type="button" onClick={() => setStep(1)}>
+                      Start practising
+                    </button>
+                  )}
+                  {step === 1 && (
+                    <button
+                      className="bt pr"
+                      type="button"
+                      disabled={!hasMaterial}
+                      onClick={() => setStep(2)}
+                    >
+                      Next step
+                    </button>
+                  )}
+                  {step === 2 && (
+                    <button
+                      className="bt pr"
+                      type="button"
+                      disabled={busy || !answer.trim()}
+                      onClick={() => void score()}
+                    >
+                      {busy ? 'Scoring…' : 'Score my work'}
+                    </button>
+                  )}
+                  {step === 3 && (
+                    <span className="r">
+                      {practice && progress?.complete && (
+                        <button
+                          className="bt"
+                          type="button"
+                          onClick={() => onReturnToLesson(practice.lessonId, practice.sectionId)}
+                        >
+                          Back to the lesson
+                        </button>
+                      )}
+                      <button className="bt pr" type="button" onClick={newRound}>
+                        New round
+                      </button>
+                    </span>
+                  )}
+                </footer>
+              </section>
             </div>
-          )}
-          <div className="lab-actions">
-            <button className="bt sm" type="button" onClick={() => setStep(2)}>
-              ← Improve this answer
-            </button>
-            <span className="sp" />
-            {practice && progress?.complete && (
-              <button
-                className="bt"
-                type="button"
-                onClick={() => onReturnToLesson(practice.lessonId, practice.sectionId)}
-              >
-                Back to the lesson
-              </button>
-            )}
-            <button className="bt pr" type="button" onClick={newRound}>
-              New round →
-            </button>
           </div>
         </section>
-      )}
+      </main>
+
+      <aside className="side nf lab-ai" aria-label="AI practice partner">
+        <div className="ph">
+          <span className="r">
+            <span className="dot tu" aria-hidden="true" />
+            <span>AI practice partner</span>
+          </span>
+          <span className="sp" />
+          <span className="tag tu">{roleLabel[lab.chat.mode]}</span>
+        </div>
+        {offline ? (
+          <div className="tutor-test-panel">
+            <p className="tutor-test-context">Built-in example (no AI used)</p>
+            <div className="tutor-messages">
+              <article className="msg tu" aria-label="Built-in example">
+                <MarkdownContent source={lab.chat.offlineExample} />
+              </article>
+            </div>
+          </div>
+        ) : (
+          <LabChat
+            api={tutorApi}
+            lab={lab}
+            saved={conversation}
+            onSave={(value) => save('labConversation', value)}
+            sendRef={sendRef}
+          />
+        )}
+      </aside>
     </div>
   );
 };

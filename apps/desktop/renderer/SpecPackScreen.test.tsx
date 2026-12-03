@@ -47,7 +47,13 @@ const renderSpecPack = (
   render(
     <SpecPackScreen
       api={api}
-      tutorApi={{} as TutorTestApi}
+      tutorApi={
+        {
+          onTutorStream: () => () => undefined,
+          sendTutorMessage: vi.fn(),
+          cancelTutorRequest: vi.fn(),
+        } as unknown as TutorTestApi
+      }
       scorerApi={{} as ScorerTestApi}
       onCompleted={vi.fn()}
       catalog={catalog}
@@ -90,7 +96,9 @@ describe('Spec Pack work areas', () => {
     expect(tools.getByRole('button', { name: 'Assumption Hunter, locked' })).toBeTruthy();
     fireEvent.click(tools.getByRole('button', { name: 'Open Hallucination Spotter' }));
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Hallucination Spotter' })).toBeTruthy();
+    expect(
+      screen.getAllByRole('heading', { level: 2, name: 'Hallucination Spotter' }),
+    ).not.toHaveLength(0);
     const steps = within(screen.getByRole('navigation', { name: 'Lab steps' }));
     expect(steps.getAllByRole('button').map((step) => step.textContent)).toEqual([
       '1Learn',
@@ -120,8 +128,8 @@ describe('Spec Pack work areas', () => {
       },
     });
 
-    const banner = await screen.findByText(/Practice for Week 1 · Day 4: Hallucinations/);
-    expect(banner.closest('[role="status"]')?.textContent).toContain('round 1 of 3');
+    const banner = await screen.findByText(/Week 1 · Day 4: Hallucinations: round 1 of 3/);
+    expect(banner.closest('[role="status"]')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to the lesson' }));
     expect(onReturnToLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4', 'step-2');
   });

@@ -516,6 +516,31 @@ export const SpecPackScreen = ({
     }
   };
 
+  // An open lab takes the whole screen, laid out like a lesson.
+  if (phaseOpen && phaseIsLabs && openLab && loadStatus === 'ready' && activePhaseUnlocked) {
+    return (
+      <section className="view lab-view" id="v-spec-pack" aria-label="Spec Pack">
+        {saveError && (
+          <p className="spec-pack-messages" role="alert">
+            {saveError}
+          </p>
+        )}
+        <SpecPackLabPage
+          lab={openLab}
+          content={content}
+          tutorApi={tutorApi}
+          scorerApi={scorerApi}
+          onChangeToolField={updateToolField}
+          areaLabel={SPEC_PACK_PHASES.find(({ id }) => id === activePhase)!.label}
+          lessonTitle={toolAccess.lessonTitle(openLab.toolId)}
+          onBackToArea={() => setOpenToolId(null)}
+          onOpenTeachingLesson={() => toolAccess.openLesson(openLab.toolId)}
+          onReturnToLesson={onReturnToLesson}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="view" id="v-spec-pack" aria-label="Spec Pack">
       {!(phaseOpen && openToolId) && (
@@ -688,20 +713,7 @@ export const SpecPackScreen = ({
                     </button>
                   </div>
                 )}
-                {phaseIsLabs && openLab ? (
-                  <SpecPackLabPage
-                    lab={openLab}
-                    content={content}
-                    tutorApi={tutorApi}
-                    scorerApi={scorerApi}
-                    onChangeToolField={updateToolField}
-                    areaLabel={SPEC_PACK_PHASES.find(({ id }) => id === activePhase)!.label}
-                    lessonTitle={toolAccess.lessonTitle(openLab.toolId)}
-                    onBackToArea={() => setOpenToolId(null)}
-                    onOpenTeachingLesson={() => toolAccess.openLesson(openLab.toolId)}
-                    onReturnToLesson={onReturnToLesson}
-                  />
-                ) : phaseIsLabs ? (
+                {phaseIsLabs ? (
                   <SpecPackToolList
                     phase={activePhase}
                     content={content}

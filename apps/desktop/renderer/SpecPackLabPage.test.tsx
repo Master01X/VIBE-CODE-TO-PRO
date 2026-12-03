@@ -129,7 +129,7 @@ describe('Spec Pack lab', () => {
     const submitForScore = scoredBy(lab, 82);
     render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{ submitForScore } as never} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising →' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
     fireEvent.click(screen.getByRole('button', { name: lab.chat.starters[0]! }));
     const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
     expect(sent.mode).toBe('careless-assistant');
@@ -137,12 +137,12 @@ describe('Spec Pack lab', () => {
     expect((sent.lesson as { id: string }).id).toBe('spec-pack-lab-assumption-hunter');
 
     tutor.reply('Built it in React with local storage and no login.');
-    fireEvent.click(screen.getByRole('button', { name: 'Next: Your turn →' }));
-    expect(screen.getByText('Built it in React with local storage and no login.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('List the assumptions'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    expect(document.querySelector('.lab-material')?.textContent).toContain('Built it in React');
+    fireEvent.change(screen.getByRole('textbox', { name: 'List the assumptions' }), {
       target: { value: 'Stored data in the browser. Ask: where must data live?' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Score my work →' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Score my work' }));
 
     await screen.findByRole('region', { name: 'Review and score' });
     const scored = submitForScore.mock.calls[0]![0].payload as unknown as {
@@ -155,9 +155,9 @@ describe('Spec Pack lab', () => {
     expect(readLabAttempts(latest.toolSessions['assumption-hunter']).map((a) => a.score)).toEqual([
       82,
     ]);
-    expect(document.querySelector('.lab-head')?.textContent).toContain('Best 82');
+    expect(document.querySelector('.lesson-player-title')?.textContent).toContain('Best 82');
 
-    fireEvent.click(screen.getByRole('button', { name: 'New round →' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New round' }));
     expect(screen.getByRole('button', { name: lab.chat.starters[0]! })).toBeTruthy();
   });
 
@@ -170,18 +170,14 @@ describe('Spec Pack lab', () => {
         scorerApi={{ submitForScore: scoredBy(lab, 60) } as never}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising →' }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'No AI right now? Use the built-in example' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Next: Your turn →' }));
-    expect(screen.getByRole('region', { name: 'Your turn' }).textContent).toContain(
-      'fast-date-utils-pro',
-    );
-    fireEvent.change(screen.getByLabelText('Flag what needs checking'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    expect(document.querySelector('.lab-material')?.textContent).toContain('fast-date-utils-pro');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Flag what needs checking' }), {
       target: { value: 'fast-date-utils-pro may not exist; check npm.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Score my work →' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Score my work' }));
     await waitFor(() =>
       expect(readLabAttempts(latest.toolSessions['hallucination-spotter'])).toHaveLength(1),
     );

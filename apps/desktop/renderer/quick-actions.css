@@ -112,3 +112,12 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Keep clear of a right-hand pane (Tutor in a lesson, AI partner in a lab). */
+#shell:has(#tutor-panel:not(.off)) .quick-actions {
+  right: 368px;
+}
+
+#shell:has(.lab-shell > .lab-ai) .quick-actions {
+  right: 404px;
+}

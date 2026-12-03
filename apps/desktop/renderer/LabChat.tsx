@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SAFE_AI_ERROR_MESSAGES,
@@ -32,11 +32,17 @@ export const LabChat = ({
   lab,
   saved,
   onSave,
+  sendRef,
+  disabledReason,
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
   saved: string;
   onSave: (serialized: string) => void;
+  /** Lets the step card send a starter request into this chat. */
+  sendRef?: MutableRefObject<((text: string) => void) | null>;
+  /** Shown instead of the input, for example while the built-in example is in use. */
+  disabledReason?: string;
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>(
     () => parseSavedConversation(saved).messages,
@@ -151,31 +157,18 @@ export const LabChat = ({
     }
   };
 
+  if (sendRef) sendRef.current = (text: string) => void send(text);
+
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     void send(draft);
   };
 
   return (
-    <section className="lab-chat" aria-label="Practice chat">
-      <div className="lab-chat-log" role="log" aria-label="Practice chat messages">
+    <div className="tutor-test-panel lab-chat">
+      <div className="tutor-messages" role="log" aria-label="Practice chat messages">
         {messages.length === 0 && !partial && (
-          <div className="lab-chat-empty">
-            <p className="mu sm">{lab.chat.intro}</p>
-            <div className="lab-starters">
-              {lab.chat.starters.map((starter) => (
-                <button
-                  key={starter}
-                  className="bt sm"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void send(starter)}
-                >
-                  {starter}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="tutor-empty-prompt">{lab.chat.intro}</p>
         )}
         {messages.map((message) => (
           <article
@@ -191,44 +184,44 @@ export const LabChat = ({
             <MarkdownContent source={partial} />
           </article>
         )}
+        {status === 'cancelled' && <p className="mu sm">Reply cancelled.</p>}
       </div>
       {error && (
-        <p className="er sm" role="alert">
+        <p className="tutor-error" role="alert">
           {error}
         </p>
       )}
-      {status === 'cancelled' && (
-        <p className="mu sm" role="status">
-          Reply cancelled.
-        </p>
-      )}
-      <form className="lab-chat-form" onSubmit={submit}>
-        <textarea
-          className="in"
-          aria-label="Message to the AI"
-          rows={2}
-          maxLength={4_000}
-          value={draft}
-          disabled={busy}
-          placeholder={lab.chat.placeholder}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              void send(draft);
-            }
-          }}
-        />
-        {busy ? (
-          <button className="bt er" type="button" onClick={() => void cancel()}>
-            Stop
-          </button>
+      <form className="tutor-question-form" onSubmit={submit}>
+        {disabledReason ? (
+          <p className="mu sm" role="status">
+            {disabledReason}
+          </p>
         ) : (
-          <button className="bt pr" type="submit" disabled={!draft.trim()}>
-            Send
-          </button>
+          <>
+            <textarea
+              className="in"
+              aria-label="Message to the AI"
+              rows={3}
+              maxLength={4_000}
+              value={draft}
+              readOnly={busy}
+              placeholder={`${lab.chat.placeholder} Enter to send, Shift+Enter for a new line.`}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  void send(draft);
+                }
+              }}
+            />
+            {busy && (
+              <button className="bt sm er" type="button" onClick={() => void cancel()}>
+                Stop reply
+              </button>
+            )}
+          </>
         )}
       </form>
-    </section>
+    </div>
   );
 };
