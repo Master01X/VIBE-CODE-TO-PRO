@@ -894,9 +894,9 @@
 /* Answers collapsed: the tasks fill the card and the answers are a one-line bar.
    Answers open: the editor takes the room and the tasks keep a scrollable strip. */
 .lesson-player .lesson-practice-content .lesson-instructions-card {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   max-height: none;
-  min-height: 0;
+  min-height: 120px;
 }
 
 .lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
@@ -931,8 +931,15 @@
   max-width: none;
 }
 
+/* The practice tab clips its overflow, so a full scorer result (score plus one row per
+   criterion) must shrink into the room left and scroll, or the criteria below the first
+   are cut off. */
 .lesson-player .lesson-practice-content .lesson-score-panel {
+  flex: 0 1 auto;
+  min-height: 120px;
+  max-height: 60%;
   padding: 12px 28px 14px;
+  overflow-y: auto;
   background: var(--p1);
 }
 
