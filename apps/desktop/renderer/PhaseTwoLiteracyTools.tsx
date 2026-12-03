@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
+import { SpecPackTool } from './SpecPackToolFrame.js';
 
 const TERMINAL_ID: SpecPackToolId = 'terminal-sandbox';
 const HTTP_ID: SpecPackToolId = 'http-explorer';
@@ -177,233 +178,244 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
         </p>
       </header>
       <div className="phase-tools-grid phase-literacy-grid">
-        <section className="pn">
-          <div className="ph">
-            <span>Terminal Sandbox</span>
-            <span className="tag ac">
-              Mission {Math.min(missionIndex + 1, missions.length)} of {missions.length}
-            </span>
-          </div>
-          <div className="pb">
-            <div className="r phase-tools-between">
-              <strong>
-                {missionIndex >= missions.length
-                  ? 'All missions complete'
-                  : missions[missionIndex]!.task}
-              </strong>
-              <span className="tag">Simulation</span>
-            </div>
-            <div className="phase-terminal-output" aria-live="polite">
-              <p className="mono mu">PS&gt; Get-Location</p>
-              <p className="mono">Path · [practice workspace]</p>
-              {history.map((line, index) => (
-                <p className="mono phase-terminal-line" key={`${index}-${line}`}>
-                  {line}
-                </p>
-              ))}
-              <p className="mono mu">
-                Type a command below; it is checked locally, never executed.
-              </p>
-            </div>
-            <form className="r phase-tools-add" onSubmit={runMission}>
-              <input
-                className="in mono"
-                aria-label="Simulated PowerShell command"
-                placeholder="Example: Get-ChildItem"
-                value={commandDraft}
-                onChange={(event) =>
-                  saveTerminal(
-                    'commandDraft',
-                    event.target.value,
-                    `Drafting mission ${missionIndex + 1}: ${event.target.value || 'empty command'}.`,
-                  )
-                }
-              />
-              <button className="bt pr" type="submit" disabled={missionIndex >= missions.length}>
-                Check
-              </button>
-            </form>
-            <div className="phase-command-guides">
-              <div className="card">
-                <span className="lbl">PowerShell</span>
-                <p className="mono">Get-ChildItem · Set-Location · New-Item</p>
-              </div>
-              <div className="card">
-                <span className="lbl">Git Bash / macOS</span>
-                <p className="mono">ls · cd · mkdir</p>
-              </div>
-            </div>
-            <p className="msg">
-              Windows paths use backslashes. This guided exercise does not touch the filesystem.
-            </p>
-          </div>
-          <div className="ft">
-            <span>Commands are matched against practice missions only.</span>
-            <span className="tag ok">
-              {Math.min(missionIndex, missions.length)} / {missions.length} done
-            </span>
-          </div>
-        </section>
-
-        <section className="pn">
-          <div className="ph">
-            <span>HTTP Explorer</span>
-            <span className="tag">Output: request notebook</span>
-          </div>
-          <div className="pb">
-            <p className="msg tu">
-              A local response fixture helps you predict status codes and inspect JSON.
-            </p>
-            <div className="r phase-tools-add">
-              <span className="tag ok">GET · mock</span>
-              <input
-                className="in mono"
-                aria-label="Mock HTTP path"
-                value={selectedPreset.path}
-                readOnly
-              />
-              <button className="bt pr" type="button" onClick={sendPreset}>
-                Send mock
-              </button>
-            </div>
-            <div className="r wr" aria-label="Local HTTP response presets">
-              {requestPresets.map((preset) => (
-                <button
-                  className={`bt sm${preset.id === presetId ? ' pr' : ''}`}
-                  type="button"
-                  key={preset.id}
-                  aria-pressed={preset.id === presetId}
-                  onClick={() => choosePreset(preset.id)}
-                >
-                  {preset.label} · {preset.status}
-                </button>
-              ))}
-            </div>
-            <div className="card">
-              <p className="lbl">
-                Mock response · {selectedPreset.status}{' '}
-                {selectedPreset.status === 200
-                  ? 'OK'
-                  : selectedPreset.status === 404
-                    ? 'Not Found'
-                    : 'Too Many Requests'}
-              </p>
-              <pre className="code phase-code">
-                <code>{JSON.stringify(selectedPreset.body, null, 2)}</code>
-              </pre>
-            </div>
-            <p className="sm mu">
-              Latency and payload are seeded examples. “Send mock” makes no external request.
-            </p>
-          </div>
-          <div className="ft">
-            <span>Predict first: what changes when the item is missing?</span>
-            <span className="tag tu">Local only</span>
-          </div>
-        </section>
-
-        <section className="pn">
-          <div className="ph">
-            <span>Project Structure Explorer</span>
-            <span className="tag">Output: labeled map</span>
-          </div>
-          <div className="pb phase-tree-layout">
-            <div className="phase-tree code mono" aria-label="Example project tree">
-              <div>▾ my-app</div>
-              <div className="phase-tree-child">package.json</div>
-              <div className="phase-tree-child">.env</div>
-              <div className="phase-tree-child">README.md</div>
-              <div>▾ src</div>
-              <div className="phase-tree-child phase-tree-indent">App.jsx</div>
-              <div className="phase-tree-child phase-tree-indent">index.css</div>
-              <div>▸ node_modules</div>
-            </div>
-            <div className="c">
-              <p className="lbl">What is package.json?</p>
-              {treeOptions.map((option, index) => {
-                const value = index === 0 ? 'correct' : `wrong-${index}`;
-                return (
-                  <button
-                    className={`card phase-choice${treeAnswer === value ? ' chosen' : ''}`}
-                    type="button"
-                    key={option}
-                    aria-pressed={treeAnswer === value}
-                    onClick={() => chooseTreeAnswer(value)}
-                  >
-                    <span className={`rd${treeAnswer === value ? ' on' : ''}`} aria-hidden="true" />
-                    {option}
-                  </button>
-                );
-              })}
-              <div className="r wr">
-                <span className={`tag${treeComplete ? ' ok' : ' ac'}`}>
-                  {treeComplete ? 'Labeled 1 / 1' : 'Quiz · choose one'}
-                </span>
-                <span className="tag er">.env: secrets, never shared</span>
-              </div>
-            </div>
-          </div>
-          <div className="ft">
-            <span>Example tree only · no files are opened.</span>
-            <span className="tag">Practice</span>
-          </div>
-        </section>
-
-        <section className="pn">
-          <div className="ph">
-            <span>Code Reader</span>
-            <span className="tag">Output: explanation</span>
-          </div>
-          <div className="pb phase-reader-layout">
-            <div className="phase-numbered-code">
-              {codeLines.map((line, index) => {
-                const id = String(index + 1);
-                const checked = explainedLines.includes(id);
-                return (
-                  <button
-                    className={`phase-code-line${checked ? ' explained' : ''}`}
-                    type="button"
-                    key={id}
-                    aria-pressed={checked}
-                    onClick={() =>
-                      saveExplanation(
-                        'explainedLines',
-                        checked
-                          ? explainedLines.filter((item) => item !== id)
-                          : [...explainedLines, id],
-                      )
-                    }
-                  >
-                    <span className="mono mu">{id}</span>
-                    <code>{line}</code>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="c">
-              <label className="lbl" htmlFor="phase-reader-explanation">
-                Your explanation
-              </label>
-              <textarea
-                id="phase-reader-explanation"
-                className="in phase-reader-input"
-                placeholder="What does this line do, and what happens if it fails?"
-                value={explanation}
-                onChange={(event) => saveExplanation('explanation', event.target.value)}
-              />
-              <p className="msg tu">
-                Seeded prompt: what happens to the caller when this throws? Where is that caught?
-              </p>
-              <span className="tag">
-                {explainedLines.length} line{explainedLines.length === 1 ? '' : 's'} selected
+        <SpecPackTool toolId="terminal-sandbox">
+          <section className="pn">
+            <div className="ph">
+              <span>Terminal Sandbox</span>
+              <span className="tag ac">
+                Mission {Math.min(missionIndex + 1, missions.length)} of {missions.length}
               </span>
             </div>
-          </div>
-          <div className="ft">
-            <span>Select a line and describe it in your own words.</span>
-            <span className="tag ok">Autosaved</span>
-          </div>
-        </section>
+            <div className="pb">
+              <div className="r phase-tools-between">
+                <strong>
+                  {missionIndex >= missions.length
+                    ? 'All missions complete'
+                    : missions[missionIndex]!.task}
+                </strong>
+                <span className="tag">Simulation</span>
+              </div>
+              <div className="phase-terminal-output" aria-live="polite">
+                <p className="mono mu">PS&gt; Get-Location</p>
+                <p className="mono">Path · [practice workspace]</p>
+                {history.map((line, index) => (
+                  <p className="mono phase-terminal-line" key={`${index}-${line}`}>
+                    {line}
+                  </p>
+                ))}
+                <p className="mono mu">
+                  Type a command below; it is checked locally, never executed.
+                </p>
+              </div>
+              <form className="r phase-tools-add" onSubmit={runMission}>
+                <input
+                  className="in mono"
+                  aria-label="Simulated PowerShell command"
+                  placeholder="Example: Get-ChildItem"
+                  value={commandDraft}
+                  onChange={(event) =>
+                    saveTerminal(
+                      'commandDraft',
+                      event.target.value,
+                      `Drafting mission ${missionIndex + 1}: ${event.target.value || 'empty command'}.`,
+                    )
+                  }
+                />
+                <button className="bt pr" type="submit" disabled={missionIndex >= missions.length}>
+                  Check
+                </button>
+              </form>
+              <div className="phase-command-guides">
+                <div className="card">
+                  <span className="lbl">PowerShell</span>
+                  <p className="mono">Get-ChildItem · Set-Location · New-Item</p>
+                </div>
+                <div className="card">
+                  <span className="lbl">Git Bash / macOS</span>
+                  <p className="mono">ls · cd · mkdir</p>
+                </div>
+              </div>
+              <p className="msg">
+                Windows paths use backslashes. This guided exercise does not touch the filesystem.
+              </p>
+            </div>
+            <div className="ft">
+              <span>Commands are matched against practice missions only.</span>
+              <span className="tag ok">
+                {Math.min(missionIndex, missions.length)} / {missions.length} done
+              </span>
+            </div>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="http-explorer">
+          <section className="pn">
+            <div className="ph">
+              <span>HTTP Explorer</span>
+              <span className="tag">Output: request notebook</span>
+            </div>
+            <div className="pb">
+              <p className="msg tu">
+                A local response fixture helps you predict status codes and inspect JSON.
+              </p>
+              <div className="r phase-tools-add">
+                <span className="tag ok">GET · mock</span>
+                <input
+                  className="in mono"
+                  aria-label="Mock HTTP path"
+                  value={selectedPreset.path}
+                  readOnly
+                />
+                <button className="bt pr" type="button" onClick={sendPreset}>
+                  Send mock
+                </button>
+              </div>
+              <div className="r wr" aria-label="Local HTTP response presets">
+                {requestPresets.map((preset) => (
+                  <button
+                    className={`bt sm${preset.id === presetId ? ' pr' : ''}`}
+                    type="button"
+                    key={preset.id}
+                    aria-pressed={preset.id === presetId}
+                    onClick={() => choosePreset(preset.id)}
+                  >
+                    {preset.label} · {preset.status}
+                  </button>
+                ))}
+              </div>
+              <div className="card">
+                <p className="lbl">
+                  Mock response · {selectedPreset.status}{' '}
+                  {selectedPreset.status === 200
+                    ? 'OK'
+                    : selectedPreset.status === 404
+                      ? 'Not Found'
+                      : 'Too Many Requests'}
+                </p>
+                <pre className="code phase-code">
+                  <code>{JSON.stringify(selectedPreset.body, null, 2)}</code>
+                </pre>
+              </div>
+              <p className="sm mu">
+                Latency and payload are seeded examples. “Send mock” makes no external request.
+              </p>
+            </div>
+            <div className="ft">
+              <span>Predict first: what changes when the item is missing?</span>
+              <span className="tag tu">Local only</span>
+            </div>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="project-structure-explorer">
+          <section className="pn">
+            <div className="ph">
+              <span>Project Structure Explorer</span>
+              <span className="tag">Output: labeled map</span>
+            </div>
+            <div className="pb phase-tree-layout">
+              <div className="phase-tree code mono" aria-label="Example project tree">
+                <div>▾ my-app</div>
+                <div className="phase-tree-child">package.json</div>
+                <div className="phase-tree-child">.env</div>
+                <div className="phase-tree-child">README.md</div>
+                <div>▾ src</div>
+                <div className="phase-tree-child phase-tree-indent">App.jsx</div>
+                <div className="phase-tree-child phase-tree-indent">index.css</div>
+                <div>▸ node_modules</div>
+              </div>
+              <div className="c">
+                <p className="lbl">What is package.json?</p>
+                {treeOptions.map((option, index) => {
+                  const value = index === 0 ? 'correct' : `wrong-${index}`;
+                  return (
+                    <button
+                      className={`card phase-choice${treeAnswer === value ? ' chosen' : ''}`}
+                      type="button"
+                      key={option}
+                      aria-pressed={treeAnswer === value}
+                      onClick={() => chooseTreeAnswer(value)}
+                    >
+                      <span
+                        className={`rd${treeAnswer === value ? ' on' : ''}`}
+                        aria-hidden="true"
+                      />
+                      {option}
+                    </button>
+                  );
+                })}
+                <div className="r wr">
+                  <span className={`tag${treeComplete ? ' ok' : ' ac'}`}>
+                    {treeComplete ? 'Labeled 1 / 1' : 'Quiz · choose one'}
+                  </span>
+                  <span className="tag er">.env: secrets, never shared</span>
+                </div>
+              </div>
+            </div>
+            <div className="ft">
+              <span>Example tree only · no files are opened.</span>
+              <span className="tag">Practice</span>
+            </div>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="code-reader">
+          <section className="pn">
+            <div className="ph">
+              <span>Code Reader</span>
+              <span className="tag">Output: explanation</span>
+            </div>
+            <div className="pb phase-reader-layout">
+              <div className="phase-numbered-code">
+                {codeLines.map((line, index) => {
+                  const id = String(index + 1);
+                  const checked = explainedLines.includes(id);
+                  return (
+                    <button
+                      className={`phase-code-line${checked ? ' explained' : ''}`}
+                      type="button"
+                      key={id}
+                      aria-pressed={checked}
+                      onClick={() =>
+                        saveExplanation(
+                          'explainedLines',
+                          checked
+                            ? explainedLines.filter((item) => item !== id)
+                            : [...explainedLines, id],
+                        )
+                      }
+                    >
+                      <span className="mono mu">{id}</span>
+                      <code>{line}</code>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="c">
+                <label className="lbl" htmlFor="phase-reader-explanation">
+                  Your explanation
+                </label>
+                <textarea
+                  id="phase-reader-explanation"
+                  className="in phase-reader-input"
+                  placeholder="What does this line do, and what happens if it fails?"
+                  value={explanation}
+                  onChange={(event) => saveExplanation('explanation', event.target.value)}
+                />
+                <p className="msg tu">
+                  Seeded prompt: what happens to the caller when this throws? Where is that caught?
+                </p>
+                <span className="tag">
+                  {explainedLines.length} line{explainedLines.length === 1 ? '' : 's'} selected
+                </span>
+              </div>
+            </div>
+            <div className="ft">
+              <span>Select a line and describe it in your own words.</span>
+              <span className="tag ok">Autosaved</span>
+            </div>
+          </section>
+        </SpecPackTool>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
+import { SpecPackTool } from './SpecPackToolFrame.js';
 
 const ASSUMPTION_ID: SpecPackToolId = 'assumption-hunter';
 const HALLUCINATION_ID: SpecPackToolId = 'hallucination-spotter';
@@ -139,170 +140,178 @@ export function PhaseOneTools(props: SpecPackToolScreenProps) {
       </header>
 
       <div className="phase-tools-grid phase-one-grid">
-        <section className="pn">
-          <div className="ph">
-            <span>Assumption Hunter</span>
-            <span className="tag">Output: assumption list</span>
-          </div>
-          <div className="pb">
-            <div className="card">
-              <p className="lbl">Baseline prompt</p>
-              <p className="mono">build me an app</p>
+        <SpecPackTool toolId="assumption-hunter">
+          <section className="pn">
+            <div className="ph">
+              <span>Assumption Hunter</span>
+              <span className="tag">Output: assumption list</span>
             </div>
-            <div className="r phase-tools-between">
-              <span className="lbl">What did the answer assume?</span>
-              <span className="sm mu">
-                {selectedAssumptions.length + customAssumptions.length} found
-              </span>
-            </div>
-            <p className="phase-assumption-copy">
-              “I built a React to-do app with local storage, a dark theme and no login. Tasks have a
-              title and a due date. It uses Tailwind and runs on port 3000.”
-            </p>
-            <div className="phase-check-list">
-              {assumptions.map(([id, label]) => (
-                <label className="r phase-check-row" key={id}>
-                  <input
-                    type="checkbox"
-                    checked={selectedAssumptions.includes(id)}
-                    onChange={() => toggleAssumption(id)}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-              {customAssumptions.map((label, index) => (
-                <div className="r phase-check-row" key={`custom-${index}`}>
-                  <span>{label}</span>
-                  <button
-                    className="bt sm"
-                    type="button"
-                    aria-label={`Remove assumption: ${label}`}
-                    onClick={() =>
-                      saveAssumptions(
-                        'custom',
-                        customAssumptions.filter((_, itemIndex) => itemIndex !== index),
-                      )
-                    }
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-            <form
-              className="r phase-tools-add"
-              onSubmit={(event) => {
-                event.preventDefault();
-                addAssumption();
-              }}
-            >
-              <input
-                className="in"
-                aria-label="Add an assumption"
-                placeholder="Add an assumption you spotted…"
-                value={assumptionDraft}
-                onChange={(event) => saveAssumptions('draft', event.target.value)}
-              />
-              <button className="bt pr" type="submit" disabled={!assumptionDraft.trim()}>
-                Add
-              </button>
-            </form>
-          </div>
-          <div className="ft">
-            <span>Ask what it never asked you.</span>
-            <span className="tag ac">Saved locally</span>
-          </div>
-        </section>
-
-        <section className="pn">
-          <div className="ph">
-            <span>Hallucination Spotter</span>
-            <span className="tag">Output: annotated review</span>
-          </div>
-          <div className="pb">
-            <p className="lbl">Seeded code exercise · flag what needs verification</p>
-            <pre className="code phase-code">
-              <code>
-                <span className="del">import {'{ smartFormat }'} from "fast-date-utils-pro"</span>
-                {'\n'}const d = new Date(){'\n'}const out = d.
-                <span className="del">toHumanString()</span>("en-US"){'\n'}
-                fetch("/api/users").then(r =&gt; r.json()){'\n'}
-                <span className="add">console.log(out)</span>
-              </code>
-            </pre>
-            <div className="phase-issue-list">
-              {seededIssues.map((issue) => {
-                const checked = flaggedIssues.includes(issue.id);
-                return (
-                  <button
-                    className={`card phase-issue${checked ? ' flagged' : ''}`}
-                    type="button"
-                    key={issue.id}
-                    aria-pressed={checked}
-                    onClick={() => toggleIssue(issue.id)}
-                  >
-                    <span
-                      className={`phase-issue-mark${checked ? ' found' : ''}`}
-                      aria-hidden="true"
-                    >
-                      {checked ? '✓' : '!'}
-                    </span>
-                    <span className="c">
-                      <strong>{issue.title}</strong>
-                      <span className="sm mu">{issue.detail}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="tag ac">
-              {flaggedIssues.length} of {seededIssues.length} seeded issues found
-            </span>
-          </div>
-          <div className="ft">
-            <span>Verify against official docs, not memory.</span>
-            <span className="tag tu">Practice only</span>
-          </div>
-        </section>
-
-        <section className="pn phase-manifesto">
-          <div className="ph">
-            <span>Manifesto Editor · “How I’ll work with AI”</span>
-            <span className="tag">Output: personal manifesto</span>
-          </div>
-          <div className="pb phase-manifesto-body">
-            <div className="c">
-              <textarea
-                className="in phase-manifesto-input"
-                aria-label="Your personal AI working manifesto"
-                maxLength={5000}
-                value={manifesto}
-                onChange={(event) => updateManifesto(event.target.value)}
-              />
+            <div className="pb">
+              <div className="card">
+                <p className="lbl">Baseline prompt</p>
+                <p className="mono">build me an app</p>
+              </div>
               <div className="r phase-tools-between">
-                <span className="sm mu">{words} / 250 suggested words</span>
-                <span className={`tag${words > 250 ? ' ac' : ' ok'}`}>
-                  {words > 250 ? 'Consider tightening' : 'Within the guide'}
+                <span className="lbl">What did the answer assume?</span>
+                <span className="sm mu">
+                  {selectedAssumptions.length + customAssumptions.length} found
                 </span>
               </div>
-            </div>
-            <aside className="c phase-manifesto-prompts">
-              <p className="lbl">Seeded reflection prompts</p>
-              <p className="msg tu">Where does “context is a resource” show up in how you work?</p>
-              <p className="msg tu">What would you do if you noticed a secret had been pasted?</p>
-              <div className="card">
-                <p className="lbl">Micro-challenge</p>
-                <p className="sm">
-                  Cut one sentence that every developer would write. Keep the one only you would.
-                </p>
+              <p className="phase-assumption-copy">
+                “I built a React to-do app with local storage, a dark theme and no login. Tasks have
+                a title and a due date. It uses Tailwind and runs on port 3000.”
+              </p>
+              <div className="phase-check-list">
+                {assumptions.map(([id, label]) => (
+                  <label className="r phase-check-row" key={id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedAssumptions.includes(id)}
+                      onChange={() => toggleAssumption(id)}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+                {customAssumptions.map((label, index) => (
+                  <div className="r phase-check-row" key={`custom-${index}`}>
+                    <span>{label}</span>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      aria-label={`Remove assumption: ${label}`}
+                      onClick={() =>
+                        saveAssumptions(
+                          'custom',
+                          customAssumptions.filter((_, itemIndex) => itemIndex !== index),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
               </div>
-            </aside>
-          </div>
-          <div className="ft">
-            <span>Use your own words. This exercise runs without AI.</span>
-            <span className="tag ok">Saved as you type</span>
-          </div>
-        </section>
+              <form
+                className="r phase-tools-add"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addAssumption();
+                }}
+              >
+                <input
+                  className="in"
+                  aria-label="Add an assumption"
+                  placeholder="Add an assumption you spotted…"
+                  value={assumptionDraft}
+                  onChange={(event) => saveAssumptions('draft', event.target.value)}
+                />
+                <button className="bt pr" type="submit" disabled={!assumptionDraft.trim()}>
+                  Add
+                </button>
+              </form>
+            </div>
+            <div className="ft">
+              <span>Ask what it never asked you.</span>
+              <span className="tag ac">Saved locally</span>
+            </div>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="hallucination-spotter">
+          <section className="pn">
+            <div className="ph">
+              <span>Hallucination Spotter</span>
+              <span className="tag">Output: annotated review</span>
+            </div>
+            <div className="pb">
+              <p className="lbl">Seeded code exercise · flag what needs verification</p>
+              <pre className="code phase-code">
+                <code>
+                  <span className="del">import {'{ smartFormat }'} from "fast-date-utils-pro"</span>
+                  {'\n'}const d = new Date(){'\n'}const out = d.
+                  <span className="del">toHumanString()</span>("en-US"){'\n'}
+                  fetch("/api/users").then(r =&gt; r.json()){'\n'}
+                  <span className="add">console.log(out)</span>
+                </code>
+              </pre>
+              <div className="phase-issue-list">
+                {seededIssues.map((issue) => {
+                  const checked = flaggedIssues.includes(issue.id);
+                  return (
+                    <button
+                      className={`card phase-issue${checked ? ' flagged' : ''}`}
+                      type="button"
+                      key={issue.id}
+                      aria-pressed={checked}
+                      onClick={() => toggleIssue(issue.id)}
+                    >
+                      <span
+                        className={`phase-issue-mark${checked ? ' found' : ''}`}
+                        aria-hidden="true"
+                      >
+                        {checked ? '✓' : '!'}
+                      </span>
+                      <span className="c">
+                        <strong>{issue.title}</strong>
+                        <span className="sm mu">{issue.detail}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="tag ac">
+                {flaggedIssues.length} of {seededIssues.length} seeded issues found
+              </span>
+            </div>
+            <div className="ft">
+              <span>Verify against official docs, not memory.</span>
+              <span className="tag tu">Practice only</span>
+            </div>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="manifesto-editor">
+          <section className="pn phase-manifesto">
+            <div className="ph">
+              <span>Manifesto Editor · “How I’ll work with AI”</span>
+              <span className="tag">Output: personal manifesto</span>
+            </div>
+            <div className="pb phase-manifesto-body">
+              <div className="c">
+                <textarea
+                  className="in phase-manifesto-input"
+                  aria-label="Your personal AI working manifesto"
+                  maxLength={5000}
+                  value={manifesto}
+                  onChange={(event) => updateManifesto(event.target.value)}
+                />
+                <div className="r phase-tools-between">
+                  <span className="sm mu">{words} / 250 suggested words</span>
+                  <span className={`tag${words > 250 ? ' ac' : ' ok'}`}>
+                    {words > 250 ? 'Consider tightening' : 'Within the guide'}
+                  </span>
+                </div>
+              </div>
+              <aside className="c phase-manifesto-prompts">
+                <p className="lbl">Seeded reflection prompts</p>
+                <p className="msg tu">
+                  Where does “context is a resource” show up in how you work?
+                </p>
+                <p className="msg tu">What would you do if you noticed a secret had been pasted?</p>
+                <div className="card">
+                  <p className="lbl">Micro-challenge</p>
+                  <p className="sm">
+                    Cut one sentence that every developer would write. Keep the one only you would.
+                  </p>
+                </div>
+              </aside>
+            </div>
+            <div className="ft">
+              <span>Use your own words. This exercise runs without AI.</span>
+              <span className="tag ok">Saved as you type</span>
+            </div>
+          </section>
+        </SpecPackTool>
       </div>
     </div>
   );

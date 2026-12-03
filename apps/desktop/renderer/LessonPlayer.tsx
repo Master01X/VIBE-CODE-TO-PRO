@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import type {
-  LessonPlayerState,
-  LessonTabId,
-  MarkdownLessonContent,
-  MarkdownLessonSection,
+import {
+  SPEC_PACK_TOOLS,
+  type LessonPlayerState,
+  type LessonTabId,
+  type MarkdownLessonContent,
+  type MarkdownLessonSection,
+  type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
 import { stepTitle } from './LessonStepList.js';
@@ -16,6 +18,11 @@ import {
   updateQuizAnswer,
 } from './lesson-player-state.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
+import {
+  isCourseResourceUnlocked,
+  SPEC_PACK_TOOL_UNLOCKS,
+  specPackToolsForLesson,
+} from './course-resource-unlocks.js';
 import { lessonPositionLabel } from './lesson-progress.js';
 
 const tabIds = ['lesson', 'practice', 'quiz', 'notes'] as const;
@@ -432,7 +439,52 @@ const NotesTabContent = ({
   );
 };
 
-export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel }) => {
+/** Spec Pack tools this lesson teaches or names, each opening straight to the tool. */
+const LessonSpecPackTools = ({
+  lesson,
+  workspace,
+  onOpen,
+}: {
+  lesson: MarkdownLessonContent;
+  workspace: LessonWorkspaceModel;
+  onOpen: (toolId: SpecPackToolId) => void;
+}) => {
+  const tools = specPackToolsForLesson(lesson);
+  if (tools.length === 0) return null;
+  return (
+    <nav className="lesson-spec-tools" aria-label="Spec Pack tools for this lesson">
+      <span className="lbl">Use it in the Spec Pack</span>
+      {tools.map((toolId) => {
+        const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
+        const unlocked = isCourseResourceUnlocked(
+          workspace.lessonProgress,
+          workspace.catalog,
+          SPEC_PACK_TOOL_UNLOCKS[toolId],
+        );
+        return (
+          <button
+            key={toolId}
+            type="button"
+            className="bt sm"
+            title={unlocked ? `Open ${title}` : `${title} opens when you pass this lesson`}
+            onClick={() => onOpen(toolId)}
+          >
+            {unlocked ? '' : '🔒 '}
+            {title} ↗
+          </button>
+        );
+      })}
+    </nav>
+  );
+};
+
+export const LessonPlayer = ({
+  workspace,
+  onOpenSpecPackTool,
+}: {
+  workspace: LessonWorkspaceModel;
+  onOpenSpecPackTool?: (toolId: SpecPackToolId) => void;
+}) => {
   const lesson = workspace.lesson;
   const state = currentState(workspace);
   const [hintVisible, setHintVisible] = useState(false);
@@ -513,6 +565,9 @@ export const LessonPlayer = ({ workspace }: { workspace: LessonWorkspaceModel })
         </div>
         <span className="mu sm">{lesson.estimatedMinutes} min</span>
       </div>
+      {onOpenSpecPackTool && (
+        <LessonSpecPackTools lesson={lesson} workspace={workspace} onOpen={onOpenSpecPackTool} />
+      )}
       {lesson.hint && (
         <div className="lesson-hint">
           <button

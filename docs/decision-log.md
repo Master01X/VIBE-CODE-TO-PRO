@@ -2,6 +2,18 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-03: Connect lessons and the Spec Pack; per-tool unlocks; three stages
+
+- Task: owner request "connect the lesson with the spec pack, reorganize the pack and make sure they work as intended"
+- Decision:
+  1. Links both ways. A lesson shows "Use it in the Spec Pack" buttons for the tools it teaches and any tool it names in its text; each opens the Spec Pack at that tool. Each Spec Pack tool says "Taught in Week N · Day N: <lesson>" with an "Open lesson" button.
+  2. Each Spec Pack tool unlocks when the lesson that teaches it is passed (`SPEC_PACK_TOOL_UNLOCKS`). A work area opens with its first tool. Every tool opens on or before the day its work area used to open, so no learner loses access.
+  3. The Spec Pack overview groups the 10 work areas into three stages: Practice labs (weeks 1–3), Plan your project (weeks 4–5, the 8 outputs) and Build it (weeks 5–8), with tools-open and outputs counts.
+  4. Weeks 9–12 get no new work area for now.
+- Supersedes: 2026-12-01 T-09 "No 'open tool' link: plain-text directions only", and the Spec Pack phase unlock points kept unchanged by T-12. Tool-tab unlocks (`COURSE_TOOL_TABS`) and the HTML & CSS unlock are unchanged.
+- Decided by: owner (chose the recommended option for all four questions)
+- Alternatives considered: links from lessons only; keeping end-of-week unlocks; one list ordered by week; adding weeks 9–12 work areas now.
+
 ## 2026-12-01: Lightning Scorer invalid-output resilience
 
 - Task: urgent live Scorer failure in Vibely 0.2.0

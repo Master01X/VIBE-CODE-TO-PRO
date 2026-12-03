@@ -185,7 +185,7 @@ describe('app frame presentation', () => {
     expect(tools).toContain('Checkpoint history');
     expect(tools).toContain('Locked');
     expect(specPack).toContain('id="v-spec-pack"');
-    expect(specPack).toContain('aria-label="Project work areas"');
+    expect(specPack).toContain('aria-label="Plan your project work areas"');
     expect(specPack).toContain('Loading your Spec Pack');
   });
 
@@ -333,7 +333,8 @@ describe('app frame presentation', () => {
     const markup = renderFrame({ ...initialFrameState, activeNavigation: 'spec-pack' });
     expect(markup).toContain('id="v-spec-pack"');
     expect(markup).toContain('Turn the problem into a testable product plan');
-    expect(markup).toContain('aria-label="Project work areas"');
+    expect(markup).toContain('aria-label="Practice labs work areas"');
+    expect(markup).toContain('aria-label="Build it work areas"');
     expect(markup).toContain('AI foundations');
     expect(markup).toContain('Web &amp; terminal');
     expect(markup).toContain('Technology choices');

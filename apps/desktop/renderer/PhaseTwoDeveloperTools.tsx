@@ -1,6 +1,7 @@
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
+import { SpecPackTool } from './SpecPackToolFrame.js';
 
 const GIT_ID: SpecPackToolId = 'git-playground';
 const DEBUG_ID: SpecPackToolId = 'debug-lab';
@@ -153,252 +154,258 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
         </p>
       </header>
 
-      <section className="pn phase-git-panel">
-        <div className="ph">
-          <span>Git Playground · “Git is your undo button for AI mistakes”</span>
-          <span className="tag">Output: practice repo</span>
-        </div>
-        <div className="pb phase-git-layout">
-          <div className="phase-git-graph" aria-label="Simulated Git history">
-            <svg
-              className="phase-git-lines"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path d="M6 28 H86 M27 28 V70 H69 V28 M48 28 H86" />
-              <path className="phase-git-head" d="M69 70 H86 V28" />
-            </svg>
-            {gitBranches.map((node) => (
-              <div
-                className={`phase-git-node phase-git-node-${node.branch}`}
-                key={node.id}
-                style={{ left: node.x, top: node.y }}
-              >
-                <span className={`phase-git-dot${node.id === 'head' ? ' current' : ''}`} />
-                <span className="mono">{node.label}</span>
-              </div>
-            ))}
-            <span className="tag tu phase-git-branch-label">
-              branch: {extraBranch ? 'try-grace-day' : 'main'}
-            </span>
-            {gitLog.length > 0 && (
-              <span className="tag phase-git-history-count">
-                {gitLog.length} practice action{gitLog.length === 1 ? '' : 's'}
-              </span>
-            )}
+      <SpecPackTool toolId="git-playground">
+        <section className="pn phase-git-panel">
+          <div className="ph">
+            <span>Git Playground · “Git is your undo button for AI mistakes”</span>
+            <span className="tag">Output: practice repo</span>
           </div>
-          <aside className="c">
-            <p className="sm mu">
-              Practice the idea, not Git itself. This graph is a fixed fixture.
-            </p>
-            <div className="phase-git-actions">
-              {(['commit', 'branch', 'revert', 'merge'] as const).map((action) => (
-                <button
-                  className={`bt${gitAction === action ? ' pr' : ''}`}
-                  type="button"
-                  key={action}
-                  aria-pressed={gitAction === action}
-                  onClick={() => saveGitAction(action)}
+          <div className="pb phase-git-layout">
+            <div className="phase-git-graph" aria-label="Simulated Git history">
+              <svg
+                className="phase-git-lines"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M6 28 H86 M27 28 V70 H69 V28 M48 28 H86" />
+                <path className="phase-git-head" d="M69 70 H86 V28" />
+              </svg>
+              {gitBranches.map((node) => (
+                <div
+                  className={`phase-git-node phase-git-node-${node.branch}`}
+                  key={node.id}
+                  style={{ left: node.x, top: node.y }}
                 >
-                  {action}
-                </button>
+                  <span className={`phase-git-dot${node.id === 'head' ? ' current' : ''}`} />
+                  <span className="mono">{node.label}</span>
+                </div>
               ))}
+              <span className="tag tu phase-git-branch-label">
+                branch: {extraBranch ? 'try-grace-day' : 'main'}
+              </span>
+              {gitLog.length > 0 && (
+                <span className="tag phase-git-history-count">
+                  {gitLog.length} practice action{gitLog.length === 1 ? '' : 's'}
+                </span>
+              )}
             </div>
-            <div className="code phase-git-transcript" aria-live="polite">
-              <p>Local Git simulation · {gitAction}</p>
-              <p>
-                {gitLog[gitLog.length - 1] ?? 'Select a practice action to inspect the outcome.'}
+            <aside className="c">
+              <p className="sm mu">
+                Practice the idea, not Git itself. This graph is a fixed fixture.
               </p>
-              {gitLog.slice(-3, -1).map((line, index) => (
-                <p key={`${index}-${line}`} className="mu">
-                  {line}
+              <div className="phase-git-actions">
+                {(['commit', 'branch', 'revert', 'merge'] as const).map((action) => (
+                  <button
+                    className={`bt${gitAction === action ? ' pr' : ''}`}
+                    type="button"
+                    key={action}
+                    aria-pressed={gitAction === action}
+                    onClick={() => saveGitAction(action)}
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+              <div className="code phase-git-transcript" aria-live="polite">
+                <p>Local Git simulation · {gitAction}</p>
+                <p>
+                  {gitLog[gitLog.length - 1] ?? 'Select a practice action to inspect the outcome.'}
                 </p>
-              ))}
-            </div>
-            <p className="msg tu">
-              The experiment broke check-in. Which action restores the last working state without
-              erasing history?
-            </p>
-          </aside>
-        </div>
-        <div className="ft">
-          <span>Practice state stays in this tool session.</span>
-          <span className="tag ac">Simulated</span>
-        </div>
-      </section>
+                {gitLog.slice(-3, -1).map((line, index) => (
+                  <p key={`${index}-${line}`} className="mu">
+                    {line}
+                  </p>
+                ))}
+              </div>
+              <p className="msg tu">
+                The experiment broke check-in. Which action restores the last working state without
+                erasing history?
+              </p>
+            </aside>
+          </div>
+          <div className="ft">
+            <span>Practice state stays in this tool session.</span>
+            <span className="tag ac">Simulated</span>
+          </div>
+        </section>
+      </SpecPackTool>
 
       <div className="phase-tools-grid phase-developer-grid">
-        <section className="pn">
-          <div className="ph">
-            <span>Debug Lab</span>
-            <span className="tag">Output: bug report</span>
-          </div>
-          <div className="pb">
-            <p className="r">
-              <span className="tag er">Seeded bug</span>
-              <strong>Streak never resets after a missed day</strong>
-            </p>
-            <div className="phase-debug-steps">
-              {debugSteps.map((step, index) => {
-                const checked = debugChecks.includes(step);
-                const active =
-                  !checked && (index === 0 || debugChecks.includes(debugSteps[index - 1]!));
-                return (
-                  <label className={`r phase-debug-step${active ? ' active' : ''}`} key={step}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleDebugStep(step)}
-                    />
-                    <strong>
-                      {index + 1} {step}
-                    </strong>
-                    {step === 'Reproduce' && (
-                      <span className="sm mu">Check in, skip a day, reopen</span>
-                    )}
-                    {step === 'Isolate' && (
-                      <span className="sm mu">resetStreak() is never called</span>
-                    )}
-                  </label>
-                );
-              })}
+        <SpecPackTool toolId="debug-lab">
+          <section className="pn">
+            <div className="ph">
+              <span>Debug Lab</span>
+              <span className="tag">Output: bug report</span>
             </div>
-            <label className="lbl" htmlFor="phase-debug-hypothesis">
-              Hypothesis / input
-            </label>
-            <textarea
-              id="phase-debug-hypothesis"
-              className="in phase-debug-input"
-              value={hypothesis}
-              onChange={(event) => saveDebugField('hypothesis', event.target.value)}
-            />
-            <div className="code phase-diff">
-              <span className="del">- if (last &lt; today) streak = 0</span>
-              <span className="add">+ if (daysBetween(last, today) &gt; 1) streak = 0</span>
-            </div>
-            <label className="r phase-check-row">
-              <input
-                type="checkbox"
-                checked={fixApplied}
-                onChange={(event) => saveDebugField('fixApplied', event.target.checked)}
-              />
-              <span>I tested the fix with a missed-day example</span>
-            </label>
-            <div className="r wr">
-              {['Console', 'Network', 'Stack trace'].map((tool) => (
-                <button
-                  className={`bt sm${stringField(debug, 'evidence') === tool ? ' pr' : ''}`}
-                  type="button"
-                  key={tool}
-                  aria-pressed={stringField(debug, 'evidence') === tool}
-                  onClick={() => saveDebugField('evidence', tool)}
-                >
-                  {tool}
-                </button>
-              ))}
-            </div>
-            <p className="sm mu">
-              Code is illustrative; no debugger, console, or network panel is opened.
-            </p>
-          </div>
-          <div className="ft">
-            <span>Reproduce → isolate → hypothesize → test → fix → confirm.</span>
-            <span className="tag">
-              {debugChecks.length} / {debugSteps.length}
-            </span>
-          </div>
-        </section>
-
-        <section className="pn">
-          <div className="ph">
-            <span>Data and API Lab</span>
-            <span className="tag">Output: notebook</span>
-          </div>
-          <div className="pb">
-            <label className="lbl" htmlFor="phase-data-json">
-              JSON to table · edit the local sample
-            </label>
-            <textarea
-              id="phase-data-json"
-              className="in mono phase-json-input"
-              spellCheck={false}
-              value={jsonText}
-              onChange={(event) => saveJson(event.target.value)}
-            />
-            {rows.length > 0 ? (
-              <div className="phase-table-wrap">
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      {columns.map((column) => (
-                        <th key={column}>{column}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row, index) => (
-                      <tr key={`${String(row.id ?? index)}-${index}`}>
-                        {columns.map((column) => (
-                          <td key={column}>{printable(row[column])}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="msg er">JSON must be an array of objects to render a table.</p>
-            )}
-            <div className="r phase-tools-add">
-              <span className="tag ok">GET · mock</span>
-              <label className="sm mu" htmlFor="phase-api-limit">
-                Rows
-              </label>
-              <input
-                id="phase-api-limit"
-                className="in phase-api-limit"
-                type="number"
-                min={0}
-                max={100}
-                value={apiLimit}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  const safeLimit = Number.isFinite(next) ? Math.min(100, Math.max(0, next)) : 0;
-                  onChangeToolField(DATA_ID, 'apiLimit', String(safeLimit));
-                  onChangeToolField(
-                    DATA_ID,
-                    'result',
-                    `Mock request prepared with a ${safeLimit}-row limit; no network request was made.`,
+            <div className="pb">
+              <p className="r">
+                <span className="tag er">Seeded bug</span>
+                <strong>Streak never resets after a missed day</strong>
+              </p>
+              <div className="phase-debug-steps">
+                {debugSteps.map((step, index) => {
+                  const checked = debugChecks.includes(step);
+                  const active =
+                    !checked && (index === 0 || debugChecks.includes(debugSteps[index - 1]!));
+                  return (
+                    <label className={`r phase-debug-step${active ? ' active' : ''}`} key={step}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleDebugStep(step)}
+                      />
+                      <strong>
+                        {index + 1} {step}
+                      </strong>
+                      {step === 'Reproduce' && (
+                        <span className="sm mu">Check in, skip a day, reopen</span>
+                      )}
+                      {step === 'Isolate' && (
+                        <span className="sm mu">resetStreak() is never called</span>
+                      )}
+                    </label>
                   );
-                }}
+                })}
+              </div>
+              <label className="lbl" htmlFor="phase-debug-hypothesis">
+                Hypothesis / input
+              </label>
+              <textarea
+                id="phase-debug-hypothesis"
+                className="in phase-debug-input"
+                value={hypothesis}
+                onChange={(event) => saveDebugField('hypothesis', event.target.value)}
               />
-              <button className="bt pr" type="button" onClick={callMock}>
-                Call mock
-              </button>
+              <div className="code phase-diff">
+                <span className="del">- if (last &lt; today) streak = 0</span>
+                <span className="add">+ if (daysBetween(last, today) &gt; 1) streak = 0</span>
+              </div>
+              <label className="r phase-check-row">
+                <input
+                  type="checkbox"
+                  checked={fixApplied}
+                  onChange={(event) => saveDebugField('fixApplied', event.target.checked)}
+                />
+                <span>I tested the fix with a missed-day example</span>
+              </label>
+              <div className="r wr">
+                {['Console', 'Network', 'Stack trace'].map((tool) => (
+                  <button
+                    className={`bt sm${stringField(debug, 'evidence') === tool ? ' pr' : ''}`}
+                    type="button"
+                    key={tool}
+                    aria-pressed={stringField(debug, 'evidence') === tool}
+                    onClick={() => saveDebugField('evidence', tool)}
+                  >
+                    {tool}
+                  </button>
+                ))}
+              </div>
+              <p className="sm mu">
+                Code is illustrative; no debugger, console, or network panel is opened.
+              </p>
             </div>
-            <div className="r wr">
-              <span className="tag">API key = fictional secret</span>
-              <span className="tag">Rate limit: example</span>
-              <span className="tag ac">
-                {apiCalled
-                  ? `Mock · ${Math.min(apiLimit, rows.length)} rows`
-                  : 'Mock response ready'}
+            <div className="ft">
+              <span>Reproduce → isolate → hypothesize → test → fix → confirm.</span>
+              <span className="tag">
+                {debugChecks.length} / {debugSteps.length}
               </span>
             </div>
-            <p className="msg tu">
-              What would a check-ins table need so each row points back to one habit?
-            </p>
-            <p className="sm mu">
-              This API fixture is local-only; the key label is illustrative and not a real
-              credential.
-            </p>
-          </div>
-          <div className="ft">
-            <span>Malformed JSON stays in the editor until corrected.</span>
-            <span className="tag ok">{rows.length} rows parsed</span>
-          </div>
-        </section>
+          </section>
+        </SpecPackTool>
+
+        <SpecPackTool toolId="data-api-lab">
+          <section className="pn">
+            <div className="ph">
+              <span>Data and API Lab</span>
+              <span className="tag">Output: notebook</span>
+            </div>
+            <div className="pb">
+              <label className="lbl" htmlFor="phase-data-json">
+                JSON to table · edit the local sample
+              </label>
+              <textarea
+                id="phase-data-json"
+                className="in mono phase-json-input"
+                spellCheck={false}
+                value={jsonText}
+                onChange={(event) => saveJson(event.target.value)}
+              />
+              {rows.length > 0 ? (
+                <div className="phase-table-wrap">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        {columns.map((column) => (
+                          <th key={column}>{column}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, index) => (
+                        <tr key={`${String(row.id ?? index)}-${index}`}>
+                          {columns.map((column) => (
+                            <td key={column}>{printable(row[column])}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="msg er">JSON must be an array of objects to render a table.</p>
+              )}
+              <div className="r phase-tools-add">
+                <span className="tag ok">GET · mock</span>
+                <label className="sm mu" htmlFor="phase-api-limit">
+                  Rows
+                </label>
+                <input
+                  id="phase-api-limit"
+                  className="in phase-api-limit"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={apiLimit}
+                  onChange={(event) => {
+                    const next = Number(event.target.value);
+                    const safeLimit = Number.isFinite(next) ? Math.min(100, Math.max(0, next)) : 0;
+                    onChangeToolField(DATA_ID, 'apiLimit', String(safeLimit));
+                    onChangeToolField(
+                      DATA_ID,
+                      'result',
+                      `Mock request prepared with a ${safeLimit}-row limit; no network request was made.`,
+                    );
+                  }}
+                />
+                <button className="bt pr" type="button" onClick={callMock}>
+                  Call mock
+                </button>
+              </div>
+              <div className="r wr">
+                <span className="tag">API key = fictional secret</span>
+                <span className="tag">Rate limit: example</span>
+                <span className="tag ac">
+                  {apiCalled
+                    ? `Mock · ${Math.min(apiLimit, rows.length)} rows`
+                    : 'Mock response ready'}
+                </span>
+              </div>
+              <p className="msg tu">
+                What would a check-ins table need so each row points back to one habit?
+              </p>
+              <p className="sm mu">
+                This API fixture is local-only; the key label is illustrative and not a real
+                credential.
+              </p>
+            </div>
+            <div className="ft">
+              <span>Malformed JSON stays in the editor until corrected.</span>
+              <span className="tag ok">{rows.length} rows parsed</span>
+            </div>
+          </section>
+        </SpecPackTool>
       </div>
     </div>
   );

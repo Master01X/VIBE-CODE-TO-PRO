@@ -6,6 +6,7 @@ import {
   COURSE_TOOL_TABS,
   HTML_CSS_REFERENCE_UNLOCK,
   SPEC_PACK_PHASE_UNLOCKS,
+  SPEC_PACK_TOOL_UNLOCKS,
   findUnlockLesson,
 } from '../renderer/course-resource-unlocks.js';
 import { buildLessonProgress, lessonProgressMap } from '../renderer/lesson-progress.js';
@@ -299,10 +300,17 @@ describe('real lesson catalog', () => {
     }
   });
 
-  it('keeps the original tool and Spec Pack unlock references unchanged', () => {
+  it('keeps the original tool unlocks and opens no Spec Pack tool later than before', () => {
     expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(main1630b69ToolUnlocks);
-    expect(Object.entries(SPEC_PACK_PHASE_UNLOCKS)).toEqual(main1630b69SpecPackUnlocks);
     expect(HTML_CSS_REFERENCE_UNLOCK).toEqual(main1630b69HtmlCssUnlock);
+    // Owner decision 2026-12-03: each Spec Pack tool opens on the day it is taught. A tool
+    // may open earlier than its work area used to, never later, so nobody loses access.
+    const before = new Map(main1630b69SpecPackUnlocks as [string, { week: number; day: number }][]);
+    for (const tool of SPEC_PACK_TOOLS) {
+      const now = SPEC_PACK_TOOL_UNLOCKS[tool.id];
+      const old = before.get(tool.phase)!;
+      expect(now.week * 10 + now.day, tool.id).toBeLessThanOrEqual(old.week * 10 + old.day);
+    }
   });
 
   it('resolves every original unlock coordinate to its required lesson', async () => {
@@ -315,6 +323,9 @@ describe('real lesson catalog', () => {
       id,
       findUnlockLesson(catalog, SPEC_PACK_PHASE_UNLOCKS[id])?.id ?? null,
     ]);
+    for (const tool of SPEC_PACK_TOOLS) {
+      expect(findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[tool.id]), tool.id).toBeDefined();
+    }
 
     expect(toolUnlocks).toEqual([
       ['checkpoints', 'week-6-day-3'],
@@ -325,17 +336,18 @@ describe('real lesson catalog', () => {
       ['notes', 'week-1-day-1'],
       ['flashcards', 'week-1-day-7'],
     ]);
+    // A work area opens with its first tool.
     expect(phaseUnlocks).toEqual([
-      ['mindset', 'week-1-day-7'],
-      ['literacy', 'week-3-day-7'],
-      ['developer-tools', 'week-3-day-7'],
-      ['pipeline', 'week-4-day-7'],
-      ['data-wireframes', 'week-4-day-7'],
-      ['stack', 'week-4-day-7'],
-      ['interview', 'week-5-day-2'],
-      ['prompting', 'week-5-day-7'],
-      ['workflow', 'week-6-day-5'],
-      ['full-stack', 'week-8-day-7'],
+      ['mindset', 'week-1-day-4'],
+      ['literacy', 'week-2-day-1'],
+      ['developer-tools', 'week-3-day-1'],
+      ['pipeline', 'week-4-day-1'],
+      ['data-wireframes', 'week-4-day-5'],
+      ['stack', 'week-4-day-6'],
+      ['interview', 'week-5-day-1'],
+      ['prompting', 'week-5-day-3'],
+      ['workflow', 'week-6-day-1'],
+      ['full-stack', 'week-7-day-1'],
     ]);
     expect(findUnlockLesson(catalog, HTML_CSS_REFERENCE_UNLOCK)?.id).toBe('week-2-day-3');
   });

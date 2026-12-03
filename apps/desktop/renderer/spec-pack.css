@@ -3,12 +3,66 @@
 }
 
 /* Work areas as a grid of phase cards: name, status, goal and when it unlocks. */
+/* Overview: three stages, each a row of work-area cards. */
+.spec-pack-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.spec-pack-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spec-pack-stage-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.spec-pack-stage-head > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.spec-pack-stage-head h2,
+.spec-pack-stage-head p {
+  margin: 0;
+}
+
+.spec-pack-stage-number {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--ac);
+  border-radius: 50%;
+  color: var(--ac);
+  font-weight: 700;
+}
+
 .spec-pack-phase-nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   max-width: 100%;
-  margin-top: 10px;
+}
+
+.spec-pack-phase-card-outputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.spec-pack-phase-card-outputs .done {
+  color: var(--ok, var(--tx));
 }
 
 .spec-pack-phase-card {
@@ -181,4 +235,34 @@
 .spec-pack-back {
   align-self: flex-start;
   margin-bottom: 10px;
+}
+
+/* One Spec Pack tool: where it is taught, then the tool (or its lock card). */
+.sp-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+
+.sp-tool > .pn {
+  flex: 1 1 auto;
+}
+
+.sp-tool-taught {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.sp-tool-taught .bt {
+  flex: none;
+}
+
+.sp-tool.focused > .pn {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
 }

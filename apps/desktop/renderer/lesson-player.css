@@ -1174,3 +1174,16 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Spec Pack tools this lesson teaches or names, one button each. */
+.lesson-player .lesson-spec-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 0 0 10px;
+}
+
+.lesson-player .lesson-spec-tools .lbl {
+  margin-right: 4px;
+}

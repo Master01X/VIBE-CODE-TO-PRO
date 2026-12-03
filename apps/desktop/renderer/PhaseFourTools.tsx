@@ -3,6 +3,7 @@ import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import { useUiMemory, type PromptingToolTabId } from './ui-memory.js';
 import './phase-four-tools.css';
+import { SpecPackTool } from './SpecPackToolFrame.js';
 
 type ToolData = Record<string, string>;
 
@@ -171,278 +172,293 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
       </nav>
 
       {activeTab === 'phase-four-anatomy' && (
-        <section
-          className="pn"
-          id="phase-four-anatomy"
-          role="tabpanel"
-          aria-labelledby="tab-phase-four-anatomy"
-        >
-          <div className="ph">
-            <span>Prompt Anatomy Builder</span>
-            <span className="tag">Output: Structured prompt</span>
-          </div>
-          <div className="pb phase-four-tools__anatomy">
-            <div className="c phase-four-tools__fields">
-              {anatomyParts.map(([field, label], index) => (
-                <label className="phase-four-tools__field" key={field}>
-                  <span className={`tag${read(anatomy, field) ? ' ok' : ''}`}>
-                    {index + 1} {label}
-                  </span>
-                  <textarea
-                    aria-label={label}
-                    className="in phase-four-tools__area"
-                    placeholder={
-                      field === 'examples'
-                        ? 'Point to a similar component…'
-                        : `Add ${label.toLowerCase()}…`
-                    }
-                    value={read(anatomy, field)}
-                    rows={field === 'context' || field === 'constraints' ? 2 : 1}
-                    onChange={(event) => updateAnatomy(field, event.currentTarget.value)}
-                  />
-                </label>
-              ))}
+        <SpecPackTool toolId="prompt-anatomy">
+          <section
+            className="pn"
+            id="phase-four-anatomy"
+            role="tabpanel"
+            aria-labelledby="tab-phase-four-anatomy"
+          >
+            <div className="ph">
+              <span>Prompt Anatomy Builder</span>
+              <span className="tag">Output: Structured prompt</span>
             </div>
-            <div className="phase-four-tools__preview">
-              <p className="lbl">
-                Live preview ·{' '}
-                {anatomyParts.filter(([field]) => read(anatomy, field).trim()).length} of 7 parts
-              </p>
-              <pre className="code phase-four-tools__code">
-                {makeAnatomyResult(anatomy) ||
-                  'Your structured prompt will appear here as you write.'}
-              </pre>
+            <div className="pb phase-four-tools__anatomy">
+              <div className="c phase-four-tools__fields">
+                {anatomyParts.map(([field, label], index) => (
+                  <label className="phase-four-tools__field" key={field}>
+                    <span className={`tag${read(anatomy, field) ? ' ok' : ''}`}>
+                      {index + 1} {label}
+                    </span>
+                    <textarea
+                      aria-label={label}
+                      className="in phase-four-tools__area"
+                      placeholder={
+                        field === 'examples'
+                          ? 'Point to a similar component…'
+                          : `Add ${label.toLowerCase()}…`
+                      }
+                      value={read(anatomy, field)}
+                      rows={field === 'context' || field === 'constraints' ? 2 : 1}
+                      onChange={(event) => updateAnatomy(field, event.currentTarget.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="phase-four-tools__preview">
+                <p className="lbl">
+                  Live preview ·{' '}
+                  {anatomyParts.filter(([field]) => read(anatomy, field).trim()).length} of 7 parts
+                </p>
+                <pre className="code phase-four-tools__code">
+                  {makeAnatomyResult(anatomy) ||
+                    'Your structured prompt will appear here as you write.'}
+                </pre>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </SpecPackTool>
       )}
 
       {activeTab === 'phase-four-gauntlet' && (
-        <section
-          className="pn"
-          id="phase-four-gauntlet"
-          role="tabpanel"
-          aria-labelledby="tab-phase-four-gauntlet"
-        >
-          <div className="ph">
-            <span>Prompt Gauntlet · Compare five prompts for the same feature</span>
-            <span className="tag">Local practice check</span>
-          </div>
-          <div className="pb">
-            <div className="msg tu">
-              Practice scenario · Compare how clearly each prompt defines a feature. This check is
-              local and deterministic; it does not call a Tutor or assign a real score.
+        <SpecPackTool toolId="prompt-gauntlet">
+          <section
+            className="pn"
+            id="phase-four-gauntlet"
+            role="tabpanel"
+            aria-labelledby="tab-phase-four-gauntlet"
+          >
+            <div className="ph">
+              <span>Prompt Gauntlet · Compare five prompts for the same feature</span>
+              <span className="tag">Local practice check</span>
             </div>
-            <div className="g2 phase-four-tools__prompt-grid">
-              {gauntletPrompts.map((prompt, index) => (
-                <label className="card c" key={index}>
-                  <span className="r">
-                    <strong>
-                      L{index + 1} {['Lazy', 'Vague', 'Scoped', 'Constrained', 'Excellent'][index]}
-                    </strong>
-                    <span className="sp" />
-                    <span className="tag">Practice prompt</span>
-                  </span>
-                  <textarea
-                    aria-label={`Prompt ${index + 1}`}
-                    className="in phase-four-tools__area"
-                    placeholder={`Write prompt ${index + 1}…`}
-                    value={prompt}
-                    rows={2}
-                    onChange={(event) => {
-                      const next = [...gauntletPrompts];
-                      next[index] = event.currentTarget.value;
-                      update(
-                        'prompt-gauntlet',
-                        `prompt-${index + 1}`,
-                        event.currentTarget.value,
-                        () =>
-                          next
-                            .map((text, promptIndex) => {
-                              const checks = [
-                                ['task', /\b(add|build|change|fix|create|implement)\b/i.test(text)],
-                                [
-                                  'scope',
-                                  /\b(only|one file|one component|do not|don't)\b/i.test(text),
-                                ],
-                                [
-                                  'acceptance',
-                                  /\b(done when|acceptance|test|should)\b/i.test(text),
-                                ],
-                              ];
-                              const signals = checks
-                                .filter(([, met]) => met)
-                                .map(([label]) => label);
-                              return `L${promptIndex + 1}: ${text || '(empty)'}\nLocal practice signals: ${signals.join(', ') || 'none detected'}`;
-                            })
-                            .join('\n\n'),
-                      );
-                    }}
-                  />
-                  <span className="phase-four-tools__checks">
-                    {[
-                      [
-                        'Concrete task',
-                        /\b(add|build|change|fix|create|implement)\b/i.test(prompt),
-                      ],
-                      [
-                        'Scope or constraint',
-                        /\b(only|one file|one component|do not|don't)\b/i.test(prompt),
-                      ],
-                      ['Acceptance detail', /\b(done when|acceptance|test|should)\b/i.test(prompt)],
-                    ].map(([label, met]) => (
-                      <span className={`tag${met ? ' ok' : ''}`} key={label as string}>
-                        {label as string}: {met ? 'present' : 'not yet'}
-                      </span>
-                    ))}
-                  </span>
-                </label>
-              ))}
+            <div className="pb">
+              <div className="msg tu">
+                Practice scenario · Compare how clearly each prompt defines a feature. This check is
+                local and deterministic; it does not call a Tutor or assign a real score.
+              </div>
+              <div className="g2 phase-four-tools__prompt-grid">
+                {gauntletPrompts.map((prompt, index) => (
+                  <label className="card c" key={index}>
+                    <span className="r">
+                      <strong>
+                        L{index + 1}{' '}
+                        {['Lazy', 'Vague', 'Scoped', 'Constrained', 'Excellent'][index]}
+                      </strong>
+                      <span className="sp" />
+                      <span className="tag">Practice prompt</span>
+                    </span>
+                    <textarea
+                      aria-label={`Prompt ${index + 1}`}
+                      className="in phase-four-tools__area"
+                      placeholder={`Write prompt ${index + 1}…`}
+                      value={prompt}
+                      rows={2}
+                      onChange={(event) => {
+                        const next = [...gauntletPrompts];
+                        next[index] = event.currentTarget.value;
+                        update(
+                          'prompt-gauntlet',
+                          `prompt-${index + 1}`,
+                          event.currentTarget.value,
+                          () =>
+                            next
+                              .map((text, promptIndex) => {
+                                const checks = [
+                                  [
+                                    'task',
+                                    /\b(add|build|change|fix|create|implement)\b/i.test(text),
+                                  ],
+                                  [
+                                    'scope',
+                                    /\b(only|one file|one component|do not|don't)\b/i.test(text),
+                                  ],
+                                  [
+                                    'acceptance',
+                                    /\b(done when|acceptance|test|should)\b/i.test(text),
+                                  ],
+                                ];
+                                const signals = checks
+                                  .filter(([, met]) => met)
+                                  .map(([label]) => label);
+                                return `L${promptIndex + 1}: ${text || '(empty)'}\nLocal practice signals: ${signals.join(', ') || 'none detected'}`;
+                              })
+                              .join('\n\n'),
+                        );
+                      }}
+                    />
+                    <span className="phase-four-tools__checks">
+                      {[
+                        [
+                          'Concrete task',
+                          /\b(add|build|change|fix|create|implement)\b/i.test(prompt),
+                        ],
+                        [
+                          'Scope or constraint',
+                          /\b(only|one file|one component|do not|don't)\b/i.test(prompt),
+                        ],
+                        [
+                          'Acceptance detail',
+                          /\b(done when|acceptance|test|should)\b/i.test(prompt),
+                        ],
+                      ].map(([label, met]) => (
+                        <span className={`tag${met ? ' ok' : ''}`} key={label as string}>
+                          {label as string}: {met ? 'present' : 'not yet'}
+                        </span>
+                      ))}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="sm mu">
+                Structure signals are practice feedback, not AI output or a quality score.
+              </p>
             </div>
-            <p className="sm mu">
-              Structure signals are practice feedback, not AI output or a quality score.
-            </p>
-          </div>
-        </section>
+          </section>
+        </SpecPackTool>
       )}
 
       {activeTab === 'phase-four-rules' && (
-        <section
-          className="pn"
-          id="phase-four-rules"
-          role="tabpanel"
-          aria-labelledby="tab-phase-four-rules"
-        >
-          <div className="ph">
-            <span>Rules File Editor</span>
-            <span className="tag">Output: Rules file</span>
-          </div>
-          <div className="pb">
-            <label className="lbl" htmlFor="phase-four-rules-text">
-              CLAUDE.md practice draft
-            </label>
-            <textarea
-              id="phase-four-rules-text"
-              className="in phase-four-tools__rules"
-              aria-label="Rules file contents"
-              placeholder={
-                '- Stack: React, Postgres, managed auth\n- Follow existing patterns in src/components\n- Never edit files outside the task\n- Run tests before saying done'
-              }
-              value={read(rules, 'text')}
-              rows={8}
-              onChange={(event) =>
-                update('rules-file', 'text', event.currentTarget.value, (next) =>
-                  read(next, 'text'),
-                )
-              }
-            />
-            <div className="c" aria-live="polite">
-              {ruleLint(read(rules, 'text')).map((finding, index) => (
-                <p className="r" key={finding}>
-                  <span className={`tag ${index === 0 ? 'er' : 'ac'}`}>Lint</span>
-                  <span>{finding}</span>
-                </p>
-              ))}
-              {read(rules, 'text').trim() && ruleLint(read(rules, 'text')).length === 0 && (
-                <p className="r">
-                  <span className="tag ok">Review</span>
-                  <span>No local practice hints found.</span>
-                </p>
-              )}
+        <SpecPackTool toolId="rules-file-editor">
+          <section
+            className="pn"
+            id="phase-four-rules"
+            role="tabpanel"
+            aria-labelledby="tab-phase-four-rules"
+          >
+            <div className="ph">
+              <span>Rules File Editor</span>
+              <span className="tag">Output: Rules file</span>
             </div>
-          </div>
-        </section>
+            <div className="pb">
+              <label className="lbl" htmlFor="phase-four-rules-text">
+                CLAUDE.md practice draft
+              </label>
+              <textarea
+                id="phase-four-rules-text"
+                className="in phase-four-tools__rules"
+                aria-label="Rules file contents"
+                placeholder={
+                  '- Stack: React, Postgres, managed auth\n- Follow existing patterns in src/components\n- Never edit files outside the task\n- Run tests before saying done'
+                }
+                value={read(rules, 'text')}
+                rows={8}
+                onChange={(event) =>
+                  update('rules-file', 'text', event.currentTarget.value, (next) =>
+                    read(next, 'text'),
+                  )
+                }
+              />
+              <div className="c" aria-live="polite">
+                {ruleLint(read(rules, 'text')).map((finding, index) => (
+                  <p className="r" key={finding}>
+                    <span className={`tag ${index === 0 ? 'er' : 'ac'}`}>Lint</span>
+                    <span>{finding}</span>
+                  </p>
+                ))}
+                {read(rules, 'text').trim() && ruleLint(read(rules, 'text')).length === 0 && (
+                  <p className="r">
+                    <span className="tag ok">Review</span>
+                    <span>No local practice hints found.</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        </SpecPackTool>
       )}
 
       {activeTab === 'phase-four-library' && (
-        <section
-          className="pn"
-          id="phase-four-library"
-          role="tabpanel"
-          aria-labelledby="tab-phase-four-library"
-        >
-          <div className="ph">
-            <span>Prompt Library</span>
-            <div className="r">
-              <label className="phase-four-tools__search">
-                <span className="phase-four-tools__sr-only">Search prompt templates</span>
-                <input
-                  className="in"
-                  placeholder="Search"
-                  value={read(library, 'search')}
+        <SpecPackTool toolId="prompt-library">
+          <section
+            className="pn"
+            id="phase-four-library"
+            role="tabpanel"
+            aria-labelledby="tab-phase-four-library"
+          >
+            <div className="ph">
+              <span>Prompt Library</span>
+              <div className="r">
+                <label className="phase-four-tools__search">
+                  <span className="phase-four-tools__sr-only">Search prompt templates</span>
+                  <input
+                    className="in"
+                    placeholder="Search"
+                    value={read(library, 'search')}
+                    onChange={(event) =>
+                      update('prompt-library', 'search', event.currentTarget.value, () =>
+                        read(library, 'result'),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="pb">
+              <div className="c">
+                {visibleTemplates.map((template) => (
+                  <div className="card r phase-four-tools__template" key={template.title}>
+                    <button
+                      className="phase-four-tools__template-title"
+                      type="button"
+                      onClick={() =>
+                        update('prompt-library', 'selected', template.body, () => template.body)
+                      }
+                    >
+                      {template.title}
+                    </button>
+                    <span className="sp" />
+                    <span className="tag">{template.note}</span>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      onClick={() => saveTemplate(template.title, template.body)}
+                    >
+                      Save
+                    </button>
+                  </div>
+                ))}
+                {visibleTemplates.length === 0 && (
+                  <p className="sm mu">No templates match that search.</p>
+                )}
+              </div>
+              <label className="c">
+                <span className="lbl">Selected prompt</span>
+                <textarea
+                  className="in phase-four-tools__area"
+                  aria-label="Selected prompt template"
+                  placeholder="Choose a template or write your own…"
+                  rows={4}
+                  value={read(library, 'selected')}
                   onChange={(event) =>
-                    update('prompt-library', 'search', event.currentTarget.value, () =>
-                      read(library, 'result'),
+                    update('prompt-library', 'selected', event.currentTarget.value, (next) =>
+                      read(next, 'selected'),
                     )
                   }
                 />
               </label>
-            </div>
-          </div>
-          <div className="pb">
-            <div className="c">
-              {visibleTemplates.map((template) => (
-                <div className="card r phase-four-tools__template" key={template.title}>
-                  <button
-                    className="phase-four-tools__template-title"
-                    type="button"
-                    onClick={() =>
-                      update('prompt-library', 'selected', template.body, () => template.body)
-                    }
-                  >
-                    {template.title}
-                  </button>
-                  <span className="sp" />
-                  <span className="tag">{template.note}</span>
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() => saveTemplate(template.title, template.body)}
-                  >
-                    Save
-                  </button>
+              <button
+                className="bt pr"
+                type="button"
+                onClick={() =>
+                  saveTemplate(read(library, 'title', 'My prompt'), read(library, 'selected'))
+                }
+              >
+                + Save prompt
+              </button>
+              {savedPrompts.length > 0 && (
+                <div className="c" aria-live="polite">
+                  <span className="lbl">Saved locally</span>
+                  {savedPrompts.map((item) => (
+                    <span className="tag" key={item.title}>
+                      {item.title}
+                    </span>
+                  ))}
                 </div>
-              ))}
-              {visibleTemplates.length === 0 && (
-                <p className="sm mu">No templates match that search.</p>
               )}
             </div>
-            <label className="c">
-              <span className="lbl">Selected prompt</span>
-              <textarea
-                className="in phase-four-tools__area"
-                aria-label="Selected prompt template"
-                placeholder="Choose a template or write your own…"
-                rows={4}
-                value={read(library, 'selected')}
-                onChange={(event) =>
-                  update('prompt-library', 'selected', event.currentTarget.value, (next) =>
-                    read(next, 'selected'),
-                  )
-                }
-              />
-            </label>
-            <button
-              className="bt pr"
-              type="button"
-              onClick={() =>
-                saveTemplate(read(library, 'title', 'My prompt'), read(library, 'selected'))
-              }
-            >
-              + Save prompt
-            </button>
-            {savedPrompts.length > 0 && (
-              <div className="c" aria-live="polite">
-                <span className="lbl">Saved locally</span>
-                {savedPrompts.map((item) => (
-                  <span className="tag" key={item.title}>
-                    {item.title}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
+          </section>
+        </SpecPackTool>
       )}
       <div className="ft">
         <span>Changes are stored with this Spec Pack.</span>

@@ -1,7 +1,11 @@
 import {
   SPEC_PACK_PHASES,
+  SPEC_PACK_TOOLS,
   type MarkdownLessonCatalogEntry,
+  type MarkdownLessonContent,
+  type SpecPackContent,
   type SpecPackPhaseId,
+  type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { fieldTips } from './field-tips.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
@@ -23,17 +27,122 @@ export const COURSE_TOOL_TABS = [
 
 export type ToolTabId = (typeof COURSE_TOOL_TABS)[number]['id'];
 
-export const SPEC_PACK_PHASE_UNLOCKS: Record<SpecPackPhaseId, CourseLessonTarget> = {
-  mindset: { week: 1, day: 7 },
-  literacy: { week: 3, day: 7 },
-  'developer-tools': { week: 3, day: 7 },
-  pipeline: { week: 4, day: 7 },
-  'data-wireframes': { week: 4, day: 7 },
-  stack: { week: 4, day: 7 },
-  interview: { week: 5, day: 2 },
-  prompting: { week: 5, day: 7 },
-  workflow: { week: 6, day: 5 },
-  'full-stack': { week: 8, day: 7 },
+/**
+ * The lesson that teaches each Spec Pack tool. A tool opens when that lesson is passed, so
+ * learners use it while they learn it. Every tool opens on or before the day its work area
+ * used to open (the last day of the week), so nobody loses access to a tool they had.
+ */
+export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> = {
+  'hallucination-spotter': { week: 1, day: 4 },
+  'assumption-hunter': { week: 1, day: 6 },
+  'manifesto-editor': { week: 1, day: 7 },
+  'http-explorer': { week: 2, day: 1 },
+  'terminal-sandbox': { week: 2, day: 4 },
+  'project-structure-explorer': { week: 2, day: 5 },
+  'code-reader': { week: 2, day: 6 },
+  'git-playground': { week: 3, day: 1 },
+  'debug-lab': { week: 3, day: 3 },
+  'data-api-lab': { week: 3, day: 5 },
+  'idea-to-spec': { week: 4, day: 1 },
+  'prd-builder': { week: 4, day: 2 },
+  'user-stories-flow': { week: 4, day: 3 },
+  'mvp-cutter': { week: 4, day: 4 },
+  'data-modeler': { week: 4, day: 5 },
+  'stack-explorer': { week: 4, day: 6 },
+  'stack-chooser': { week: 4, day: 6 },
+  'wireframe-board': { week: 4, day: 7 },
+  'tutor-interview': { week: 5, day: 1 },
+  'client-interview': { week: 5, day: 1 },
+  'final-spec-summary': { week: 5, day: 2 },
+  'spec-pack-review': { week: 5, day: 2 },
+  'prompt-anatomy': { week: 5, day: 3 },
+  'prompt-library': { week: 5, day: 5 },
+  'prompt-gauntlet': { week: 5, day: 6 },
+  'rules-file-editor': { week: 5, day: 7 },
+  'build-loop-tracker': { week: 6, day: 1 },
+  'diff-reviewer': { week: 6, day: 2 },
+  'handoff-notes': { week: 6, day: 3 },
+  'test-writer': { week: 6, day: 3 },
+  'component-playground': { week: 7, day: 1 },
+  'api-builder': { week: 7, day: 3 },
+  'schema-migration-lab': { week: 8, day: 1 },
+  'auth-flow-simulator': { week: 8, day: 2 },
+  'payment-sandbox': { week: 8, day: 5 },
+};
+
+const isEarlier = (left: CourseLessonTarget, right: CourseLessonTarget): boolean =>
+  left.week < right.week || (left.week === right.week && left.day < right.day);
+
+/** A work area opens with its first tool. */
+export const SPEC_PACK_PHASE_UNLOCKS = Object.fromEntries(
+  SPEC_PACK_PHASES.map(({ id }) => [
+    id,
+    SPEC_PACK_TOOLS.filter((tool) => tool.phase === id)
+      .map((tool) => SPEC_PACK_TOOL_UNLOCKS[tool.id])
+      .reduce((first, next) => (isEarlier(next, first) ? next : first)),
+  ]),
+) as Record<SpecPackPhaseId, CourseLessonTarget>;
+
+/** The Spec Pack overview: three stages of the project, each with its work areas. */
+export const SPEC_PACK_STAGES = [
+  {
+    id: 'labs',
+    title: 'Practice labs',
+    weeks: 'Weeks 1–3',
+    summary: 'Try the basics safely: AI habits, the web and terminal, Git, debugging and data.',
+    phases: ['mindset', 'literacy', 'developer-tools'],
+  },
+  {
+    id: 'plan',
+    title: 'Plan your project',
+    weeks: 'Weeks 4–5',
+    summary:
+      'Turn your idea into the Spec Pack outputs: PRD, stories, MVP, data, screens and stack.',
+    phases: ['pipeline', 'data-wireframes', 'stack', 'interview'],
+  },
+  {
+    id: 'build',
+    title: 'Build it',
+    weeks: 'Weeks 5–8',
+    summary: 'Prompt well, work in small safe steps, and design the full-stack parts.',
+    phases: ['prompting', 'workflow', 'full-stack'],
+  },
+] as const satisfies readonly {
+  id: string;
+  title: string;
+  weeks: string;
+  summary: string;
+  phases: readonly SpecPackPhaseId[];
+}[];
+
+/** Which work area fills each Spec Pack output. */
+export const SPEC_PACK_OUTPUT_PHASES: Record<keyof SpecPackContent['outputs'], SpecPackPhaseId> = {
+  pipelineSheet: 'pipeline',
+  prd: 'pipeline',
+  storiesAndFlow: 'pipeline',
+  mvpList: 'pipeline',
+  schemaSql: 'data-wireframes',
+  wireframes: 'data-wireframes',
+  architecture: 'stack',
+  interview: 'interview',
+};
+
+/**
+ * The Spec Pack tools a lesson uses: the ones it teaches, then any other tool it names in its
+ * text (for example a review day that reuses earlier tools).
+ */
+export const specPackToolsForLesson = (
+  lesson: Pick<MarkdownLessonContent, 'week' | 'day' | 'sections'>,
+): SpecPackToolId[] => {
+  const text = lesson.sections.map((section) => section.markdown).join(' ');
+  const taught = SPEC_PACK_TOOLS.filter(({ id }) => {
+    const target = SPEC_PACK_TOOL_UNLOCKS[id];
+    return target.week === lesson.week && target.day === lesson.day;
+  });
+  const named = SPEC_PACK_TOOLS.filter(
+    (tool) => !taught.includes(tool) && text.includes(tool.title),
+  );
+  return [...taught, ...named].map(({ id }) => id);
 };
 
 export const HTML_CSS_REFERENCE_UNLOCK: CourseLessonTarget = { week: 2, day: 3 };
@@ -66,9 +175,9 @@ export const getCourseUnlocksForLesson = (
       unlocks.push(`Tools · ${tab.label}`);
     }
   }
-  for (const phase of SPEC_PACK_PHASES) {
-    if (findUnlockLesson(catalog, SPEC_PACK_PHASE_UNLOCKS[phase.id])?.id === lessonId) {
-      unlocks.push(`Spec Pack · ${phase.label}`);
+  for (const tool of SPEC_PACK_TOOLS) {
+    if (findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[tool.id])?.id === lessonId) {
+      unlocks.push(`Spec Pack · ${tool.title}`);
     }
   }
   for (const tip of fieldTips) {

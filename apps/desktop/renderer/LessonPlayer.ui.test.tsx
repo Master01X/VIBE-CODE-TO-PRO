@@ -94,6 +94,39 @@ const LessonPlayerHarness = ({ activeTab }: { activeTab: LessonPlayerState['acti
 };
 
 describe('LessonPlayer editor interactions', () => {
+  it('opens the Spec Pack tools a lesson teaches or names', () => {
+    const toolLesson: MarkdownLessonContent = {
+      ...lesson,
+      id: 'week-4-day-2',
+      week: 4,
+      day: 2,
+      sections: [
+        {
+          id: 'core-idea',
+          kind: 'lesson',
+          title: 'The PRD',
+          markdown: 'Then check scope with the MVP Cutter.',
+        },
+      ],
+    };
+    const onOpenSpecPackTool = vi.fn();
+    const workspace = {
+      ...createWorkspace({ ...initialState('lesson'), activeLessonId: toolLesson.id }, vi.fn()),
+      lesson: toolLesson,
+    };
+    const { getByRole } = render(
+      <LessonPlayer workspace={workspace} onOpenSpecPackTool={onOpenSpecPackTool} />,
+    );
+    const tools = within(getByRole('navigation', { name: 'Spec Pack tools for this lesson' }));
+
+    expect(tools.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '🔒 One-page PRD Builder ↗',
+      '🔒 MVP Cutter ↗',
+    ]);
+    fireEvent.click(tools.getByRole('button', { name: /MVP Cutter/ }));
+    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith('mvp-cutter');
+  });
+
   it('updates practice word count and keeps the scoring button compact', () => {
     const { container } = render(<LessonPlayerHarness activeTab="practice" />);
     const panel = within(container.querySelector('#lesson-panel-practice') as HTMLElement);

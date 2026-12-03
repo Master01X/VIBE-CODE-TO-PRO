@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
-import type { AiRole, LessonTabId } from '@learn-to-vibe-code/shared';
+import type { AiRole, LessonTabId, SpecPackToolId } from '@learn-to-vibe-code/shared';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -382,6 +382,9 @@ const AppFrame = ({
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestedToolTab, setRequestedToolTab] = useState<ToolTabId | undefined>();
+  const [specPackFocus, setSpecPackFocus] = useState<
+    { toolId: SpecPackToolId; request: number } | undefined
+  >();
   const previousNavigation = useRef(state.activeNavigation);
   const curriculumPhase = memory.memory.curriculumPhase;
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
@@ -499,6 +502,11 @@ const AppFrame = ({
     void lessonWorkspace.selectLesson(lessonId).then((opened) => {
       if (opened) selectNavigation('workspace');
     });
+  };
+
+  const openSpecPackTool = (toolId: SpecPackToolId): void => {
+    setSpecPackFocus({ toolId, request: Date.now() });
+    selectNavigation('spec-pack');
   };
 
   const openTools = (tab?: ToolTabId): void => {
@@ -831,7 +839,10 @@ const AppFrame = ({
                     </button>
                   </div>
                   <section className="pn lesson-workspace-panel">
-                    <LessonPlayer workspace={lessonWorkspace} />
+                    <LessonPlayer
+                      workspace={lessonWorkspace}
+                      onOpenSpecPackTool={openSpecPackTool}
+                    />
                   </section>
                 </main>
                 <aside
@@ -902,6 +913,7 @@ const AppFrame = ({
               catalog={lessonWorkspace.catalog}
               lessonProgress={lessonWorkspace.lessonProgress}
               onOpenLesson={openCourseLesson}
+              {...(specPackFocus === undefined ? {} : { focusTool: specPackFocus })}
             />
           ) : (
             <CurriculumScreen
