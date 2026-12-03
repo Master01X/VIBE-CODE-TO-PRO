@@ -115,6 +115,64 @@ describe('cross-cutting course tools', () => {
     expect(onOpenWorkspace).toHaveBeenCalledOnce();
   });
 
+  it('shows checkpoints in plain words and restores one only after confirming', async () => {
+    const restoreCheckpoint = vi.fn(async () => true);
+    const lesson = {
+      id: 'week-1-day-4',
+      week: 1,
+      day: 4,
+      title: 'Hallucinations',
+      sections: [{ id: 'intro', kind: 'lesson', title: 'What is it?', markdown: 'x' }],
+    } as unknown as NonNullable<LessonWorkspaceModel['lesson']>;
+    const base = {
+      activeLessonId: 'week-1-day-4',
+      activeTab: 'lesson' as const,
+      activeSectionId: 'intro',
+      completedSectionIds: [],
+    };
+    render(
+      <ToolsScreen
+        workspace={{
+          ...workspace,
+          lesson,
+          playerState: base,
+          restoreCheckpoint,
+          checkpoints: [
+            { id: 'c1', sequence: 1, createdAt: '2026-12-03T10:00:00Z', state: base },
+            {
+              id: 'c2',
+              sequence: 2,
+              createdAt: '2026-12-03T11:00:00Z',
+              state: { ...base, completedSectionIds: ['intro'], notes: 'remember this' },
+            },
+          ],
+        }}
+        onOpenWorkspace={onOpenWorkspace}
+        onOpenLessonTab={onOpenLessonTab}
+        onOpenSpecPack={onOpenSpecPack}
+        onOpenLesson={onOpenLesson}
+        initialTab="checkpoints"
+      />,
+    );
+
+    const table = screen.getByRole('table');
+    expect(table.textContent).toContain('Steps done0 of 11 of 1');
+    expect(table.textContent).toContain('Lesson notesEmpty2 words');
+
+    const first = screen.getAllByRole('article')[1]!;
+    fireEvent.click(within(first).getByRole('button', { name: 'Restore this checkpoint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(restoreCheckpoint).not.toHaveBeenCalled();
+    fireEvent.click(within(first).getByRole('button', { name: 'Restore this checkpoint' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Confirm restore' })).getByRole('button', {
+        name: 'Restore',
+      }),
+    );
+    expect(restoreCheckpoint).toHaveBeenCalledExactlyOnceWith('c1');
+    expect(await screen.findByText('The lesson is back to checkpoint 1.')).toBeTruthy();
+  });
+
   it('saves a Prompt Notepad entry locally', async () => {
     renderTools();
     openTab('Prompt Notepad');

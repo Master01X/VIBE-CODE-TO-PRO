@@ -258,7 +258,6 @@
 }
 
 .tool-form label,
-.checkpoint-selects label,
 .prompt-entry label,
 .secret-results label,
 .flashcard-answer label {
@@ -270,14 +269,12 @@
 }
 
 .tool-form .in,
-.tools-column .in,
-.checkpoint-selects .in {
+.tools-column .in {
   width: 100%;
   min-width: 0;
   max-width: 100%;
 }
 
-.checkpoint-list,
 .prompt-list,
 .graveyard-list {
   display: flex;
@@ -286,10 +283,8 @@
   min-width: 0;
 }
 
-.checkpoint-row,
 .prompt-entry,
 .graveyard-entry,
-.checkpoint-compare,
 .flashcard-study,
 .secret-results {
   display: flex;
@@ -302,7 +297,6 @@
   background: var(--p2);
 }
 
-.checkpoint-row,
 .prompt-entry-heading,
 .graveyard-heading {
   display: flex;
@@ -310,46 +304,6 @@
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-}
-
-.checkpoint-row > div {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.checkpoint-selects {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.checkpoint-diff {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  min-width: 0;
-}
-
-.checkpoint-diff-row {
-  display: grid;
-  grid-template-columns: minmax(100px, 0.6fr) repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px;
-  border-bottom: 1px solid var(--ln);
-}
-
-.checkpoint-diff-row dt {
-  font-weight: 600;
-}
-
-.checkpoint-diff-row dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .prompt-entry-text {
@@ -428,8 +382,7 @@
   align-content: start;
 }
 
-.flashcard-form h3,
-.checkpoint-compare h3 {
+.flashcard-form h3 {
   margin: 0;
 }
 
@@ -610,6 +563,179 @@
   margin: 0;
 }
 
+/* Checkpoint history: lesson bar, then saved checkpoints beside the compare view. */
+.cp {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cp-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cp-empty p,
+.cp-none,
+.cp p {
+  margin: 0;
+}
+
+.cp-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.cp-bar-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cp-bar .bt {
+  flex: none;
+}
+
+.cp-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.cp-list,
+.cp-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cp-list h3,
+.cp-compare h3 {
+  margin: 0;
+}
+
+.cp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.cp-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.cp-facts div {
+  min-width: 0;
+}
+
+.cp-facts dt {
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.cp-facts dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-restore {
+  align-self: flex-start;
+}
+
+.cp-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ac);
+  border-radius: 6px;
+}
+
+.cp-confirm .sm {
+  flex: 1 1 200px;
+}
+
+.cp-compare {
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.cp-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cp-selects label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.cp-selects .in {
+  width: 100%;
+  min-width: 0;
+}
+
+.cp-diff {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.cp-diff th,
+.cp-diff td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ln);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cp-diff thead th {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cp-diff tbody th {
+  font-weight: 600;
+}
+
 @media (max-width: 720px) {
   .tools-screen-body {
     padding: 0 16px 16px;
@@ -621,12 +747,9 @@
 
   .flashcard-layout,
   .notebook-layout,
-  .checkpoint-selects,
+  .cp-layout,
+  .cp-selects,
   .graveyard-checks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .checkpoint-diff-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
