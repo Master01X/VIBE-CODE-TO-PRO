@@ -114,10 +114,14 @@
 }
 
 /* Keep clear of a right-hand pane (Tutor in a lesson, AI partner in a lab). */
+/* Lesson and lab screens: keep clear of the right-hand pane (Tutor or AI partner) and sit
+   above the step card's Back / Next footer. */
 #shell:has(#tutor-panel:not(.off)) .quick-actions {
   right: 368px;
+  bottom: 96px;
 }
 
 #shell:has(.lab-shell > .lab-ai) .quick-actions {
   right: 404px;
+  bottom: 96px;
 }
