@@ -10,8 +10,6 @@ import {
   type SpecPackContent,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
-import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
   PhaseThreeDataTools,
   PhaseThreeInterviewTools,
@@ -22,6 +20,7 @@ import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
+import { SPEC_PACK_LABS } from './spec-pack-labs.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 
 const empty = SpecPackContentSchema.parse({
@@ -79,8 +78,6 @@ const tutorApi = {
 };
 
 const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
-  ['literacy', PhaseTwoLiteracyTools],
-  ['developer', PhaseTwoDeveloperTools],
   ['pipeline', PhaseThreePipelineTools],
   ['data', PhaseThreeDataTools],
   ['stack', PhaseThreeStackTools],
@@ -153,13 +150,14 @@ describe('every Spec Pack tool', () => {
       ({ id }) => id,
     );
     // Spec Pack review edits the outputs themselves, so it has no session of its own.
-    // AI foundations tools are labs, covered by the lab tests instead.
-    expect(never).toEqual([
-      'assumption-hunter',
-      'hallucination-spotter',
-      'manifesto-editor',
-      'spec-pack-review',
-    ]);
+    // Tools rebuilt as labs are covered by the lab tests instead.
+    expect(never).toEqual(
+      [...SPEC_PACK_LABS.map(({ toolId }) => toolId), 'spec-pack-review'].sort(
+        (a, b) =>
+          SPEC_PACK_TOOLS.findIndex((t) => t.id === a) -
+          SPEC_PACK_TOOLS.findIndex((t) => t.id === b),
+      ),
+    );
     expect([...outputs].sort()).toEqual([
       'architecture',
       'interview',

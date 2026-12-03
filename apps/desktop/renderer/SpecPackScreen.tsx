@@ -12,8 +12,6 @@ import type { LessonProgressEntry } from './lesson-progress.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
-import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
-import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
   PhaseThreeDataTools,
   PhaseThreeInterviewTools,
@@ -485,12 +483,11 @@ export const SpecPackScreen = ({
 
   const renderPhase = () => {
     switch (activePhase) {
+      // Practice labs (weeks 1-3) are all labs: shown by SpecPackToolList / SpecPackLabPage.
       case 'mindset':
-        return null; // AI foundations is all labs: shown by SpecPackToolList / SpecPackLabPage.
       case 'literacy':
-        return <PhaseTwoLiteracyTools {...toolProps} />;
       case 'developer-tools':
-        return <PhaseTwoDeveloperTools {...toolProps} />;
+        return null;
       case 'pipeline':
         return <PhaseThreePipelineTools {...toolProps} />;
       case 'data-wireframes':

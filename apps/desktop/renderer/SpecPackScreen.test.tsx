@@ -136,11 +136,11 @@ describe('Spec Pack work areas', () => {
 
   it('still frames tools of work areas that are not labs yet', async () => {
     renderSpecPack({
-      catalog: [...catalog, lesson(2, 1, 'How the Internet Works'), lesson(2, 4, 'The Terminal')],
+      catalog: [...catalog, lesson(4, 1, 'From Idea to Spec'), lesson(4, 2, 'The PRD')],
       lessonProgress: [
         ...passedDay4,
         {
-          lessonId: 'week-2-day-1',
+          lessonId: 'week-4-day-1',
           locked: false,
           passed: true,
           bestScore: 80,
@@ -148,9 +148,11 @@ describe('Spec Pack work areas', () => {
           note: '',
         },
       ],
-      focusTool: { toolId: 'terminal-sandbox', request: 1 },
+      focusTool: { toolId: 'prd-builder', request: 1 },
     });
-    expect(await screen.findByRole('region', { name: 'Terminal Sandbox, locked' })).toBeTruthy();
-    expect(document.getElementById('spec-tool-terminal-sandbox')).not.toBeNull();
+    expect(
+      await screen.findByRole('region', { name: 'One-page PRD Builder, locked' }),
+    ).toBeTruthy();
+    expect(document.getElementById('spec-tool-prd-builder')).not.toBeNull();
   });
 });

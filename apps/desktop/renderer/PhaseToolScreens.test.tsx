@@ -1,8 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { SpecPackContentSchema, type SpecPackContent } from '@learn-to-vibe-code/shared';
-import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
-import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
@@ -31,31 +29,6 @@ const createProps = (
 });
 
 describe('Spec Pack phase tool screens', () => {
-  it('renders the Phase 2 literacy tools without running commands or requests', () => {
-    const markup = renderToStaticMarkup(<PhaseTwoLiteracyTools {...createProps()} />);
-    expect(markup).toContain('Terminal Sandbox');
-    expect(markup).toContain('HTTP Explorer');
-    expect(markup).toContain('Project Structure Explorer');
-    expect(markup).toContain('Code Reader');
-    expect(markup).toContain('never executed');
-    expect(markup).toContain('no network request is sent');
-  });
-
-  it('renders the Phase 2 developer tools as simulations', () => {
-    const markup = renderToStaticMarkup(<PhaseTwoDeveloperTools {...createProps()} />);
-    expect(markup).toContain('Git Playground');
-    expect(markup).toContain('Debug Lab');
-    expect(markup).toContain('Data and API Lab');
-    expect(markup).toContain('No Git command or network request is made.');
-  });
-
-  it('keeps an explicitly cleared debug checklist empty', () => {
-    const markup = renderToStaticMarkup(
-      <PhaseTwoDeveloperTools {...createProps({ 'debug-lab': { checks: '[]' } })} />,
-    );
-    expect(markup.match(/checked=""/g) ?? []).toHaveLength(0);
-  });
-
   it('shows Phase 4 tool tabs without rendering inactive panels', () => {
     const markup = renderToStaticMarkup(<PhaseFourTools {...createProps()} />);
     expect(markup).toContain('Prompt Anatomy Builder');

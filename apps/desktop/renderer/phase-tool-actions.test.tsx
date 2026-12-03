@@ -9,8 +9,6 @@ import {
   type PublicRubric,
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
-import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
-import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
   PhaseThreeDataTools,
   PhaseThreeInterviewTools,
@@ -66,32 +64,6 @@ const assertToolSaved = (props: SpecPackToolScreenProps, toolIds: readonly strin
 };
 
 describe('Spec Pack tool actions', () => {
-  it('runs every Phase 2 exercise as a saved local simulation', () => {
-    const literacy = createProps();
-    render(<PhaseTwoLiteracyTools {...literacy} />);
-    fireEvent.change(screen.getByLabelText('Simulated PowerShell command'), {
-      target: { value: 'Get-Location' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send mock' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Lists project dependencies and scripts' }));
-    fireEvent.click(screen.getByRole('button', { name: /async function load/ }));
-    assertToolSaved(literacy, [
-      'terminal-sandbox',
-      'http-explorer',
-      'project-structure-explorer',
-      'code-reader',
-    ]);
-
-    cleanup();
-    const developer = createProps();
-    render(<PhaseTwoDeveloperTools {...developer} />);
-    fireEvent.click(screen.getByRole('button', { name: 'branch' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Console' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Call mock' }));
-    assertToolSaved(developer, ['git-playground', 'debug-lab', 'data-api-lab']);
-  });
-
   it('saves edits and generated work across Phase 3 pipeline, data, and stack tools', () => {
     const pipeline = createProps();
     render(<PhaseThreePipelineTools {...pipeline} />);

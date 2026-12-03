@@ -10,6 +10,7 @@ import {
   type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
+import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
 
 /**
  * A Spec Pack lab: one tool turned into practice in four steps.
@@ -50,7 +51,7 @@ const rubric = (id: string, dimensions: PublicRubric['dimensions']): PublicRubri
   dimensions,
 });
 
-export const SPEC_PACK_LABS: readonly SpecPackLab[] = [
+const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'assumption-hunter',
     brief: {
@@ -235,6 +236,11 @@ export const SPEC_PACK_LABS: readonly SpecPackLab[] = [
       },
     ]),
   },
+];
+
+export const SPEC_PACK_LABS: readonly SpecPackLab[] = [
+  ...AI_FOUNDATIONS_LABS,
+  ...PRACTICE_STAGE_LABS,
 ];
 
 export const labFor = (toolId: SpecPackToolId): SpecPackLab | undefined =>
