@@ -1178,10 +1178,11 @@
 /* Spec Pack tools this lesson teaches or names, one button each. */
 .lesson-player .lesson-spec-tools {
   display: flex;
+  flex: none;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  padding: 0 0 10px;
+  padding: 0 20px 10px;
 }
 
 .lesson-player .lesson-spec-tools .lbl {
