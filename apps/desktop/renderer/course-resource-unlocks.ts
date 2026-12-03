@@ -17,7 +17,7 @@ export const COURSE_TOOL_TABS = [
   { id: 'graveyard', label: 'Build Graveyard', unlock: { week: 10, day: 6 } },
   { id: 'spec-pack', label: 'Spec Pack', unlock: null },
   { id: 'secrets', label: 'Secrets Scanner', unlock: { week: 9, day: 2 } },
-  { id: 'notes', label: 'Notes', unlock: { week: 1, day: 1 } },
+  { id: 'notes', label: 'Notebook', unlock: { week: 1, day: 1 } },
   { id: 'flashcards', label: 'Flashcards', unlock: { week: 1, day: 7 } },
 ] as const;
 

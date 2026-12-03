@@ -2,6 +2,7 @@ import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction
 import type { LessonTabId } from '@learn-to-vibe-code/shared';
 import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
+import { NotebookPanel } from './NotebookPanel.js';
 import {
   COURSE_TOOL_TABS,
   isCourseResourceUnlocked,
@@ -29,7 +30,7 @@ const TOOL_DESCRIPTIONS: Record<ToolTabId, string> = {
   graveyard: 'Plan the removal of retired builds and features so they stop costing you.',
   'spec-pack': 'Explore the work areas. Each one opens after you pass the lesson that teaches it.',
   secrets: 'Scan text locally for keys and secrets before it goes into an AI prompt or a commit.',
-  notes: "Open the current lesson's saved notes.",
+  notes: 'Keep research logs, review exercises and any other notes, separate from lessons.',
   flashcards: 'Turn key terms and quiz facts into cards you can review.',
 };
 
@@ -190,6 +191,11 @@ export const ToolsScreen = ({
             {activeTab === 'flashcards' && (
               <span className="tag ac">{data.flashcards.length} cards</span>
             )}
+            {activeTab === 'notes' && (
+              <span className="tag ac">
+                {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'}
+              </span>
+            )}
             {activeTab === 'secrets' && <span className="tag">Local scan</span>}
           </div>
           <div className="pb tools-panel-body">
@@ -231,20 +237,18 @@ export const ToolsScreen = ({
                 )}
                 {activeTab === 'secrets' && <SecretsScanner />}
                 {activeTab === 'notes' && (
-                  <div className="tools-intro-row">
-                    <p className="tools-intro">
-                      {workspace.lesson
-                        ? `Your notes for Week ${workspace.lesson.week} · Day ${workspace.lesson.day}: ${workspace.lesson.title}.`
-                        : 'Choose a lesson to write notes for it.'}
-                    </p>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() => onOpenLessonTab('notes')}
-                    >
-                      Open lesson notes
-                    </button>
-                  </div>
+                  <NotebookPanel
+                    data={data}
+                    setData={setData}
+                    storageError={storageError}
+                    makeId={makeId}
+                    lessonTitle={
+                      workspace.lesson
+                        ? `Week ${workspace.lesson.week} · Day ${workspace.lesson.day}`
+                        : null
+                    }
+                    onOpenLessonNotes={() => onOpenLessonTab('notes')}
+                  />
                 )}
                 {activeTab === 'flashcards' && (
                   <FlashcardPanel

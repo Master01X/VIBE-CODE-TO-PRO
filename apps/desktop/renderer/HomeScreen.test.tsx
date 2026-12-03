@@ -208,11 +208,11 @@ describe('Home dashboard', () => {
     expect(screen.getByRole('img', { name: /Week 1 Day 1/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Resume lesson' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open Give the model useful context' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Notes/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Notebook/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Resume lesson' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open Give the model useful context' }));
-    fireEvent.click(screen.getByRole('button', { name: /Notes/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Notebook/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Course map' }));
 
     expect(actions.onOpenWorkspace).toHaveBeenCalledOnce();

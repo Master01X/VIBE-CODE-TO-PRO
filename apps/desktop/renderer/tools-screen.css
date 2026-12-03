@@ -392,6 +392,153 @@
   flex: 1 1 220px;
 }
 
+/* Notebook: entry list on the left, the open note on the right. */
+.notebook-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 480px;
+}
+
+.notebook-sidebar,
+.notebook-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.notebook-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.notebook-filter {
+  padding: 3px 9px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.notebook-filter.on {
+  border-color: var(--ac);
+  color: var(--tx);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+}
+
+.notebook-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 520px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notebook-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--p1);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notebook-item:hover {
+  border-color: var(--ln);
+}
+
+.notebook-item.on {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
+}
+
+.notebook-item:focus-visible,
+.notebook-filter:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.notebook-item-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notebook-item-preview {
+  overflow: hidden;
+  color: var(--mu);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notebook-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.notebook-empty {
+  margin: 0;
+}
+
+.notebook-editor-head {
+  display: flex;
+  gap: 8px;
+}
+
+.notebook-editor-head .notebook-title {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.notebook-editor-head .notebook-kind {
+  flex: 0 0 170px;
+  width: 170px;
+}
+
+.notebook-body {
+  flex: 1 1 auto;
+  min-height: 360px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.notebook-editor-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notebook-editor-foot p,
+.notebook-editor .er {
+  margin: 0;
+}
+
 @media (max-width: 720px) {
   .tools-screen-body {
     padding: 0 16px 16px;
@@ -402,6 +549,7 @@
   }
 
   .flashcard-layout,
+  .notebook-layout,
   .checkpoint-selects,
   .graveyard-checks {
     grid-template-columns: minmax(0, 1fr);

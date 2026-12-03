@@ -116,7 +116,7 @@ describe('deriveHomeDashboardStats', () => {
       toolsUnlocked: 1,
       fieldTipsPracticed: 0,
       fieldTipsUnlocked: 0,
-      recentlyUnlockedTools: [{ tab: 'notes', label: 'Notes', week: 1, day: 1 }],
+      recentlyUnlockedTools: [{ tab: 'notes', label: 'Notebook', week: 1, day: 1 }],
     });
     expect(stats.weeks).toEqual([
       {

@@ -160,10 +160,104 @@ describe('cross-cutting course tools', () => {
     expect(screen.getByRole('status').textContent).toContain('No likely secrets found');
   });
 
-  it('opens lesson Notes from the Notes tool tab', () => {
+  it('writes Notebook notes that are saved and reopen after a restart', async () => {
+    const first = renderTools();
+    openTab('Notebook');
+    expect(screen.getByText('No notes yet. Press New note to start one.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+    fireEvent.change(screen.getByLabelText('Note title'), {
+      target: { value: 'Rate limit research' },
+    });
+    fireEvent.change(screen.getByLabelText('Kind of note'), { target: { value: 'research' } });
+    fireEvent.change(screen.getByLabelText('Note text'), {
+      target: { value: 'The free tier allows 60 requests a minute.' },
+    });
+    await waitFor(() =>
+      expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('60 requests a minute'),
+    );
+    first.unmount();
+
     renderTools();
-    openTab('Notes');
-    fireEvent.click(screen.getByRole('button', { name: 'Open lesson notes' }));
+    openTab('Notebook');
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe(
+      'Rate limit research',
+    );
+    expect(screen.getByRole('button', { name: /Rate limit research/ })).toBeTruthy();
+    expect(screen.getByText('1 note')).toBeTruthy();
+  });
+
+  it('filters and searches Notebook notes, and deletes one only after confirming', () => {
+    renderTools();
+    openTab('Notebook');
+    for (const [title, kind] of [
+      ['Week 2 review', 'review'],
+      ['API notes', 'research'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+      fireEvent.change(screen.getByLabelText('Note title'), { target: { value: title } });
+      fireEvent.change(screen.getByLabelText('Kind of note'), { target: { value: kind } });
+    }
+    const list = (): string[] =>
+      screen
+        .queryAllByRole('listitem')
+        .map((item) => item.querySelector('.notebook-item-title')?.textContent ?? '');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review exercise' }));
+    expect(list()).toEqual(['Week 2 review']);
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.change(screen.getByLabelText('Search notes'), { target: { value: 'api' } });
+    expect(list()).toEqual(['API notes']);
+
+    fireEvent.click(screen.getByRole('button', { name: /API notes/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(list()).toEqual(['API notes']);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.change(screen.getByLabelText('Search notes'), { target: { value: '' } });
+    expect(list()).toEqual(['Week 2 review']);
+  });
+
+  it('warns when a Notebook note looks like it holds a key', () => {
+    renderTools();
+    openTab('Notebook');
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+    fireEvent.change(screen.getByLabelText('Note text'), {
+      target: { value: `token ghp_${'a'.repeat(36)}` },
+    });
+    expect(screen.getByRole('alert').textContent).toContain('GitHub token, line 1');
+  });
+
+  it('keeps tool data saved before the Notebook existed', () => {
+    localStorage.setItem(
+      TOOL_STORAGE_KEY,
+      JSON.stringify({
+        prompts: [],
+        graveyard: [],
+        flashcards: [{ id: 'c1', front: 'Old card', back: 'Kept', reviewCount: 0 }],
+      }),
+    );
+    renderTools();
+    expect(screen.queryByText('Saved tool data is invalid and was not loaded.')).toBeNull();
+    openTab('Flashcards');
+    expect(screen.getByText('Old card')).toBeTruthy();
+  });
+
+  it('links from the Notebook to the current lesson notes', () => {
+    render(
+      <ToolsScreen
+        workspace={{
+          ...workspace,
+          lesson: { ...({} as NonNullable<LessonWorkspaceModel['lesson']>), week: 1, day: 3 },
+        }}
+        onOpenWorkspace={onOpenWorkspace}
+        onOpenLessonTab={onOpenLessonTab}
+        onOpenSpecPack={onOpenSpecPack}
+        onOpenLesson={onOpenLesson}
+        initialTab="notes"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open notes for Week 1 · Day 3' }));
     expect(onOpenLessonTab).toHaveBeenCalledExactlyOnceWith('notes');
   });
 
