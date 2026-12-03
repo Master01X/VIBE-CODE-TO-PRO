@@ -14,6 +14,41 @@ import './quick-actions.css';
 /** Fired after a quick action saves tool data, so an open Tools screen reloads it. */
 export const TOOLS_DATA_CHANGED_EVENT = 'vibely:tools-data-changed';
 
+/** Fired by a + button in the menu to open or close the quick actions beside it. */
+const QUICK_ACTIONS_TOGGLE_EVENT = 'vibely:quick-actions-toggle';
+
+/** The + button in the menu rail ("rail") or the expanded menu ("side"). */
+export const QuickActionsButton = ({ variant }: { variant: 'rail' | 'side' }) => (
+  <button
+    className={variant === 'rail' ? 'rb rb-add' : 'sl'}
+    type="button"
+    aria-label="Quick add: note, prompt or checkpoint"
+    title="Quick add · Ctrl+Shift+N for a note"
+    aria-haspopup="dialog"
+    data-quick-actions-trigger=""
+    onClick={(event) =>
+      window.dispatchEvent(
+        new CustomEvent<HTMLElement>(QUICK_ACTIONS_TOGGLE_EVENT, { detail: event.currentTarget }),
+      )
+    }
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+    {variant === 'side' && 'Quick add'}
+  </button>
+);
+
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** Read, change and save the tool data in one step. Returns an error message or null. */
@@ -50,7 +85,10 @@ export const QuickActions = ({
   const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const firstField = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The + button that opened the menu: the pop-up sits beside it and focus returns to it.
+  const trigger = useRef<HTMLElement | null>(null);
+  const [anchor, setAnchor] = useState<{ left: number; bottom: number }>({ left: 72, bottom: 48 });
 
   const open = (next: Panel): void => {
     setStatus(null);
@@ -65,13 +103,50 @@ export const QuickActions = ({
 
   const close = (): void => {
     setPanel(null);
-    button.current?.focus();
+    trigger.current?.focus();
   };
+
+  const placeBeside = (element: HTMLElement | null): void => {
+    trigger.current = element;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    setAnchor({
+      left: Math.round(rect.right + 10),
+      bottom: Math.max(16, Math.round(window.innerHeight - rect.bottom)),
+    });
+  };
+
+  useEffect(() => {
+    const toggle = (event: Event): void => {
+      const element = (event as CustomEvent<HTMLElement>).detail ?? null;
+      if (panel !== null && trigger.current === element) {
+        close();
+        return;
+      }
+      placeBeside(element);
+      open('menu');
+    };
+    const outside = (event: MouseEvent): void => {
+      const target = event.target as Element | null;
+      if (panel === null || !target) return;
+      if (panelRef.current?.contains(target) || target.closest('[data-quick-actions-trigger]')) {
+        return;
+      }
+      setPanel(null);
+    };
+    window.addEventListener(QUICK_ACTIONS_TOGGLE_EVENT, toggle);
+    document.addEventListener('mousedown', outside);
+    return () => {
+      window.removeEventListener(QUICK_ACTIONS_TOGGLE_EVENT, toggle);
+      document.removeEventListener('mousedown', outside);
+    };
+  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'n') {
         event.preventDefault();
+        placeBeside(document.querySelector<HTMLElement>('[data-quick-actions-trigger]'));
         open('note');
       } else if (event.key === 'Escape' && panel !== null) {
         close();
@@ -142,10 +217,13 @@ export const QuickActions = ({
     }
   };
 
+  if (panel === null) return null;
+
   return (
-    <div className="quick-actions">
-      {panel !== null && (
+    <div className="quick-actions" style={{ left: anchor.left, bottom: anchor.bottom }}>
+      {
         <div
+          ref={panelRef}
           className="quick-panel"
           role="dialog"
           aria-label={
@@ -250,24 +328,7 @@ export const QuickActions = ({
             </p>
           )}
         </div>
-      )}
-      <button
-        ref={button}
-        className={`quick-fab${panel !== null ? ' open' : ''}`}
-        type="button"
-        aria-label={panel !== null ? 'Close quick actions' : 'Quick actions'}
-        aria-expanded={panel !== null}
-        onClick={() => (panel !== null ? close() : open('menu'))}
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 5v14M5 12h14"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
+      }
     </div>
   );
 };

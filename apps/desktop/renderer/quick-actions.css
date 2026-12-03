@@ -1,36 +1,7 @@
 /* The floating + button and its pop-ups. */
 .quick-actions {
   position: fixed;
-  right: 24px;
-  bottom: 40px;
   z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.quick-fab {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ac);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
-  color: #17120a;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.quick-fab.open {
-  transform: rotate(45deg);
-}
-
-.quick-fab:focus-visible {
-  outline: 2px solid var(--tx);
-  outline-offset: 3px;
 }
 
 .quick-panel {
@@ -114,14 +85,8 @@
 }
 
 /* Keep clear of a right-hand pane (Tutor in a lesson, AI partner in a lab). */
-/* Lesson and lab screens: keep clear of the right-hand pane (Tutor or AI partner) and sit
-   above the step card's Back / Next footer. */
-#shell:has(#tutor-panel:not(.off)) .quick-actions {
-  right: 368px;
-  bottom: 96px;
-}
 
-#shell:has(.lab-shell > .lab-ai) .quick-actions {
-  right: 404px;
-  bottom: 96px;
+/* The + button in the icon rail. */
+.rb-add {
+  color: var(--ac);
 }

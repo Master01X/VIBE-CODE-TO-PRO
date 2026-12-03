@@ -21,7 +21,7 @@ import { useLessonWorkspace, type LessonWorkspaceModel } from './useLessonWorksp
 import { CurriculumScreen, type CurriculumPhaseId } from './CurriculumScreen.js';
 import { ToolsScreen } from './ToolsScreen.js';
 import { SpecPackScreen } from './SpecPackScreen.js';
-import { QuickActions } from './QuickActions.js';
+import { QuickActions, QuickActionsButton } from './QuickActions.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -622,6 +622,7 @@ const AppFrame = ({
               </button>
             ))}
             <span className="sp" />
+            <QuickActionsButton variant="rail" />
             <button
               className="rb"
               id="railExpand"
@@ -729,6 +730,7 @@ const AppFrame = ({
             ])}
           </nav>
           <div className="sf">
+            <QuickActionsButton variant="side" />
             <button
               className="sl"
               type="button"
