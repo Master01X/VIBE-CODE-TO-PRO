@@ -94,23 +94,24 @@ export const ToolsScreen = ({
     isCourseResourceUnlocked(workspace.lessonProgress, workspace.catalog, activeTool.unlock);
 
   return (
-    <section className="view" id="v-cross" aria-label="Cross-cutting tools">
-      <header className="hd">
-        {activeTool ? (
-          <>
-            <button className="bt sm tools-back" type="button" onClick={() => chooseTab(null)}>
-              ← All tools
-            </button>
-            <span className="lbl">Tools</span>
-            <h1 className="h1">{activeTool.label}</h1>
-          </>
-        ) : (
-          <>
-            <span className="lbl">Your working kit</span>
-            <h1 className="h1">Tools</h1>
-          </>
-        )}
-      </header>
+    <section
+      className={`view${activeTab === 'notes' ? ' tools-fit' : ''}`}
+      id="v-cross"
+      aria-label="Cross-cutting tools"
+    >
+      {activeTool ? (
+        <header className="hd tools-open-head">
+          <button className="bt sm" type="button" onClick={() => chooseTab(null)}>
+            ← All tools
+          </button>
+          <h1 className="h1">{activeTool.label}</h1>
+        </header>
+      ) : (
+        <header className="hd">
+          <span className="lbl">Your working kit</span>
+          <h1 className="h1">Tools</h1>
+        </header>
+      )}
       <div className="tools-screen-body">
         {storageError && (
           <p className="sm er tools-storage-error" role="alert">

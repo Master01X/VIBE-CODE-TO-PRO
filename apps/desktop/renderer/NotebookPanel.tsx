@@ -123,7 +123,9 @@ export const NotebookPanel = ({
     <div className="tools-column notebook">
       <div className="tools-intro-row">
         <p className="tools-intro">
-          Notes stay on this PC. Lesson notes are separate and stay with each lesson.
+          {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'} · Research logs,
+          review exercises, experiments or anything else. Notes stay on this PC; lesson notes stay
+          with each lesson.
         </p>
         {lessonTitle && (
           <button className="bt sm" type="button" onClick={onOpenLessonNotes}>
