@@ -323,14 +323,12 @@ export const attemptFromResponse = (response: ScorerSubmitResponse): LabAttempt 
       }
     : null;
 
-/** Session fields the lab itself keeps; they are not part of the learner's work in the tool. */
-const LAB_FIELDS = new Set([
-  'labAttempts',
-  'labLessonPractice',
-  'labScoreResponse',
-  'labScoredWork',
-  'labGuideConversation',
-]);
+/**
+ * Session fields the lab itself keeps all start with `lab` (attempts, score, Guide chat, lesson
+ * practice, and the practice chat of earlier builds); they are not the learner's work in the
+ * tool, which never uses that prefix.
+ */
+const isLabField = (field: string): boolean => /^lab[A-Z]/.test(field);
 
 const MAX_WORK_CHARS = 20_000;
 
@@ -351,7 +349,7 @@ const readable = (value: string): string => {
 export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): string => {
   const session = content.toolSessions[lab.toolId] ?? {};
   const fields = Object.entries(session)
-    .filter(([field, value]) => !LAB_FIELDS.has(field) && value.trim())
+    .filter(([field, value]) => !isLabField(field) && value.trim())
     .map(([field, value]) => `${field}:\n${readable(value)}`);
   const output = lab.output ? content.outputs[lab.output].trim() : '';
   return [...fields, ...(output ? [`Spec Pack output:\n${output}`] : [])]
