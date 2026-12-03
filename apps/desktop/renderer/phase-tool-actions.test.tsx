@@ -9,12 +9,7 @@ import {
   type PublicRubric,
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
-import {
-  PhaseThreeDataTools,
-  PhaseThreeInterviewTools,
-  PhaseThreePipelineTools,
-  PhaseThreeStackTools,
-} from './PhaseThreeTools.js';
+import { PhaseThreeInterviewTools } from './PhaseThreeTools.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -61,46 +56,6 @@ const assertToolSaved = (props: SpecPackToolScreenProps, toolIds: readonly strin
 };
 
 describe('Spec Pack tool actions', () => {
-  it('saves edits and generated work across Phase 3 pipeline, data, and stack tools', () => {
-    const pipeline = createProps();
-    render(<PhaseThreePipelineTools {...pipeline} />);
-    fireEvent.change(screen.getByLabelText('Who exactly has this problem?'), {
-      target: { value: 'Home gardeners' },
-    });
-    fireEvent.change(screen.getByLabelText('Product summary'), {
-      target: { value: 'Track plant care.' },
-    });
-    fireEvent.change(screen.getByLabelText('User stories'), {
-      target: { value: 'As a gardener, I can track watering so that plants thrive.' },
-    });
-    fireEvent.change(screen.getByLabelText('New MVP feature'), {
-      target: { value: 'Watering reminders' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add feature' }));
-    assertToolSaved(pipeline, ['idea-to-spec', 'prd-builder', 'user-stories-flow', 'mvp-cutter']);
-
-    cleanup();
-    const data = createProps();
-    render(<PhaseThreeDataTools {...data} />);
-    fireEvent.change(screen.getByLabelText('Entity definitions'), {
-      target: { value: 'users: id TEXT PRIMARY KEY' },
-    });
-    fireEvent.change(screen.getByLabelText('New wireframe screen'), {
-      target: { value: 'Plant list' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add screen' }));
-    assertToolSaved(data, ['data-modeler', 'wireframe-board']);
-
-    cleanup();
-    const stack = createProps();
-    render(<PhaseThreeStackTools {...stack} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Database' })[0]!);
-    fireEvent.change(screen.getByLabelText('Frontend choice'), {
-      target: { value: 'React' },
-    });
-    assertToolSaved(stack, ['stack-explorer', 'stack-chooser']);
-  });
-
   it('saves interview notes and uses a fake Tutor provider for the AI interview', async () => {
     const now = '2026-01-01T00:00:00.000Z';
     const tutorConversation: TutorMessage[] = [

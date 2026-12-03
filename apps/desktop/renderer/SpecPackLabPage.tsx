@@ -116,6 +116,7 @@ export const SpecPackLabPage = ({
   onBackToArea,
   onOpenTeachingLesson,
   onReturnToLesson,
+  onChangeOutput = () => undefined,
 }: {
   lab: SpecPackLab;
   content: SpecPackContent;
@@ -128,6 +129,8 @@ export const SpecPackLabPage = ({
   onBackToArea: () => void;
   onOpenTeachingLesson: () => void;
   onReturnToLesson: (lessonId: string, sectionId: string | null) => void;
+  /** For a project builder: saves the Spec Pack output it writes. */
+  onChangeOutput?: (output: keyof SpecPackContent['outputs'], value: string) => void;
 }) => {
   const toolId = lab.toolId;
   const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
@@ -139,10 +142,14 @@ export const SpecPackLabPage = ({
     session?.labOffline === '1' && !messages.some((message) => message.role === 'assistant');
   const guideConversation = session?.labGuideConversation ?? '';
   // The learner's answers are what they told the Guide this round.
-  const answer = parseSavedConversation(guideConversation)
-    .messages.filter((message) => message.role === 'user')
-    .map((message) => message.content)
-    .join(String.fromCharCode(10));
+  // A project builder's work is its Spec Pack document; otherwise the answers told to the Guide.
+  const builder = lab.output !== undefined;
+  const answer = lab.output
+    ? content.outputs[lab.output]
+    : parseSavedConversation(guideConversation)
+        .messages.filter((message) => message.role === 'user')
+        .map((message) => message.content)
+        .join(String.fromCharCode(10));
   const attempts = readLabAttempts(session);
   const best = labBestScore(session);
   const practice = readLessonPractice(session);
@@ -221,7 +228,7 @@ export const SpecPackLabPage = ({
 
   const newRound = (): void => {
     save('labConversation', '');
-    save('labGuideConversation', '');
+    if (!builder) save('labGuideConversation', '');
     save('labOffline', '');
     save('labScoreResponse', '');
     save('labScoredAnswer', '');
@@ -264,13 +271,19 @@ export const SpecPackLabPage = ({
     step === 0
       ? 'Next: Practise with the AI'
       : step === 1
-        ? hasMaterial
-          ? 'Next: Your turn, on what the AI gave you'
-          : 'Send a request to the AI first'
+        ? builder
+          ? 'Next: write it yourself'
+          : hasMaterial
+            ? 'Next: Your turn, on what the AI gave you'
+            : 'Send a request to the AI first'
         : step === 2
-          ? answer
-            ? 'Scores the answers you gave the Guide'
-            : 'Type your answers to the Guide first'
+          ? builder
+            ? answer.trim()
+              ? 'Scores your draft against the rubric'
+              : 'Write your draft first'
+            : answer
+              ? 'Scores the answers you gave the Guide'
+              : 'Type your answers to the Guide first'
           : 'Start again with a fresh AI answer';
 
   return (
@@ -308,7 +321,9 @@ export const SpecPackLabPage = ({
                       type="button"
                       className={`lesson-step-list-item${step === index ? ' current' : ''}${stepDone[index] ? ' done' : ''}`}
                       aria-current={step === index ? 'step' : undefined}
-                      disabled={(index === 2 && !hasMaterial) || (index === 3 && !lastScore)}
+                      disabled={
+                        (index === 2 && !hasMaterial && !builder) || (index === 3 && !lastScore)
+                      }
                       onClick={() => setStep(index as Step)}
                     >
                       <span className="lesson-step-list-num" aria-hidden="true">
@@ -496,7 +511,41 @@ export const SpecPackLabPage = ({
                     />
                   )}
 
-                  {step === 2 && (
+                  {step === 2 && lab.output && (
+                    <div className="lab-turn lab-builder">
+                      <p className="lab-turn-instructions">
+                        {lab.turn.instructions}{' '}
+                        <strong>Ask the Guide to review it as you go →</strong>
+                      </p>
+                      {!answer.trim() && lab.turn.template && (
+                        <p className="sm mu">
+                          <button
+                            className="bt sm"
+                            type="button"
+                            onClick={() => onChangeOutput(lab.output!, lab.turn.template!)}
+                          >
+                            Start from the template
+                          </button>{' '}
+                          or write it your own way.
+                        </p>
+                      )}
+                      <textarea
+                        className="in lesson-textarea lab-answer"
+                        aria-label={lab.turn.heading}
+                        maxLength={32_000}
+                        placeholder={lab.turn.placeholder}
+                        value={answer}
+                        onChange={(event) => onChangeOutput(lab.output!, event.currentTarget.value)}
+                      />
+                      {error && (
+                        <p className="scorer-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {step === 2 && !lab.output && (
                     <div className="lab-turn">
                       <p className="lab-turn-instructions">
                         {lab.turn.instructions} <strong>Type your answers to the Guide →</strong>
@@ -540,7 +589,7 @@ export const SpecPackLabPage = ({
                     <button
                       className="bt pr"
                       type="button"
-                      disabled={!hasMaterial}
+                      disabled={!hasMaterial && !builder}
                       onClick={() => setStep(2)}
                     >
                       Next step
@@ -553,7 +602,7 @@ export const SpecPackLabPage = ({
                       disabled={busy || !answer.trim()}
                       onClick={() => void score()}
                     >
-                      {busy ? 'Scoring…' : 'Score my answers'}
+                      {busy ? 'Scoring…' : builder ? 'Score my draft' : 'Score my answers'}
                     </button>
                   )}
                   {step === 3 && (
@@ -607,12 +656,20 @@ export const SpecPackLabPage = ({
           onSave={saveGuide}
           label="Guide conversation"
           assistantLabel="Guide"
-          placeholder={step === 2 ? lab.turn.placeholder : 'Ask the Guide for a hint…'}
+          placeholder={
+            builder
+              ? 'Ask the Guide to review your draft…'
+              : step === 2
+                ? lab.turn.placeholder
+                : 'Ask the Guide for a hint…'
+          }
           empty={() => (
             <p className="tutor-empty-prompt">
-              {hasMaterial
-                ? `${lab.turn.heading}: type your answers here, one per line or one per message. The Guide reviews them as you go and will not give the answers away.`
-                : 'Ask for a hint or an explanation any time. Once the practice AI has answered, you type your answers here.'}
+              {builder
+                ? 'Ask for a review of your draft any time: the Guide points out gaps and contradictions without writing it for you.'
+                : hasMaterial
+                  ? `${lab.turn.heading}: type your answers here, one per line or one per message. The Guide reviews them as you go and will not give the answers away.`
+                  : 'Ask for a hint or an explanation any time. Once the practice AI has answered, you type your answers here.'}
             </p>
           )}
         />

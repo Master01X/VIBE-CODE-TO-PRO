@@ -10,12 +10,7 @@ import {
   type SpecPackContent,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import {
-  PhaseThreeDataTools,
-  PhaseThreeInterviewTools,
-  PhaseThreePipelineTools,
-  PhaseThreeStackTools,
-} from './PhaseThreeTools.js';
+import { PhaseThreeInterviewTools } from './PhaseThreeTools.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
 import { SPEC_PACK_LABS } from './spec-pack-labs.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
@@ -75,9 +70,6 @@ const tutorApi = {
 };
 
 const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
-  ['pipeline', PhaseThreePipelineTools],
-  ['data', PhaseThreeDataTools],
-  ['stack', PhaseThreeStackTools],
   [
     'interview',
     (props) => (

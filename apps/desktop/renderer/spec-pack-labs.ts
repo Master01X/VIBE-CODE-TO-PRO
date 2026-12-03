@@ -11,6 +11,7 @@ import {
 } from '@learn-to-vibe-code/shared';
 import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
+import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
 
 /**
@@ -39,7 +40,14 @@ export interface SpecPackLab {
     readonly heading: string;
     readonly instructions: string;
     readonly placeholder: string;
+    /** For a project builder: the outline the learner can start the document from. */
+    readonly template?: string;
   };
+  /**
+   * A project builder writes one of the Spec Pack outputs in Your turn (an editor in the step
+   * card) instead of answering the Guide; the Scorer grades that document.
+   */
+  readonly output?: keyof SpecPackContent['outputs'];
   readonly rubric: PublicRubric;
 }
 
@@ -242,6 +250,7 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
 export const SPEC_PACK_LABS: readonly SpecPackLab[] = [
   ...AI_FOUNDATIONS_LABS,
   ...PRACTICE_STAGE_LABS,
+  ...PLAN_STAGE_LABS,
   ...BUILD_STAGE_LABS,
 ];
 
@@ -402,13 +411,19 @@ export const buildGuideContext = (
 ): string =>
   [
     `Lab guide for ${toolTitle(lab.toolId)}. ${lab.brief.what}`,
-    'Guide the learner through this lab like a tutor. The learner types their answers to the exercise to you. Review each answer against the practice material: say whether it is right and why, ask why it matters when they did not say, and tell them roughly how much is still missing, but never list or name the specific assumptions, problems or answers they have not found yet. Give hints and explain ideas when asked. When the learner has a score, help them understand what they missed and how to improve next round.',
+    lab.output
+      ? 'Guide the learner as a reviewer of their own project document. When asked, review the current draft against what good looks like: point out gaps, vague parts and contradictions, and ask questions. Never write or rewrite the document for them.'
+      : 'Guide the learner through this lab like a tutor. The learner types their answers to the exercise to you. Review each answer against the practice material: say whether it is right and why, ask why it matters when they did not say, and tell them roughly how much is still missing, but never list or name the specific assumptions, problems or answers they have not found yet. Give hints and explain ideas when asked. When the learner has a score, help them understand what they missed and how to improve next round.',
     `What good looks like: ${lab.brief.good.join(' ')}`,
     `The exercise: ${lab.turn.instructions}`,
     material
       ? `Practice material the learner is examining:\n${material}`
       : 'The learner has not asked the practice AI for material yet.',
-    answer.trim() ? `Answers the learner has given so far:\n${answer.trim()}` : '',
+    answer.trim()
+      ? lab.output
+        ? `The learner's current draft:\n${answer.trim()}`
+        : `Answers the learner has given so far:\n${answer.trim()}`
+      : '',
     feedback ? `Latest score feedback:\n${feedback}` : '',
   ]
     .filter(Boolean)

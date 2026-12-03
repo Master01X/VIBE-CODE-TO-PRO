@@ -120,11 +120,14 @@ describe('LessonPlayer editor interactions', () => {
     const tools = within(getByRole('navigation', { name: 'Spec Pack tools for this lesson' }));
 
     expect(tools.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      '🔒 One-page PRD Builder ↗',
-      '🔒 MVP Cutter ↗',
+      '🔒 Practise: One-page PRD Builder · 3 rounds',
+      '🔒 Practise: MVP Cutter · 3 rounds',
     ]);
     fireEvent.click(tools.getByRole('button', { name: /MVP Cutter/ }));
-    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith('mvp-cutter', undefined);
+    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith(
+      'mvp-cutter',
+      expect.objectContaining({ lessonId: 'week-4-day-2' }),
+    );
   });
 
   it('starts three practice rounds for a tool that is a lab', () => {

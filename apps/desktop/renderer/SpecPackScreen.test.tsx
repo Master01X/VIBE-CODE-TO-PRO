@@ -134,13 +134,13 @@ describe('Spec Pack work areas', () => {
     expect(onReturnToLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4', 'step-2');
   });
 
-  it('still frames tools of work areas that are not labs yet', async () => {
+  it('still frames the interview tools, which are not labs', async () => {
     renderSpecPack({
-      catalog: [...catalog, lesson(4, 1, 'From Idea to Spec'), lesson(4, 2, 'The PRD')],
+      catalog: [...catalog, lesson(5, 1, 'Interview the AI'), lesson(5, 2, 'Your Spec Pack')],
       lessonProgress: [
         ...passedDay4,
         {
-          lessonId: 'week-4-day-1',
+          lessonId: 'week-5-day-1',
           locked: false,
           passed: true,
           bestScore: 80,
@@ -148,11 +148,9 @@ describe('Spec Pack work areas', () => {
           note: '',
         },
       ],
-      focusTool: { toolId: 'prd-builder', request: 1 },
+      focusTool: { toolId: 'final-spec-summary', request: 1 },
     });
-    expect(
-      await screen.findByRole('region', { name: 'One-page PRD Builder, locked' }),
-    ).toBeTruthy();
-    expect(document.getElementById('spec-tool-prd-builder')).not.toBeNull();
+    expect(await screen.findByRole('region', { name: 'Final spec summary, locked' })).toBeTruthy();
+    expect(document.getElementById('spec-tool-final-spec-summary')).not.toBeNull();
   });
 });

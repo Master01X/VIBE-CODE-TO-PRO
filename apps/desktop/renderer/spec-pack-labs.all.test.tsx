@@ -117,6 +117,9 @@ const Harness = ({
           },
         }))
       }
+      onChangeOutput={(output, value) =>
+        setContent((current) => ({ ...current, outputs: { ...current.outputs, [output]: value } }))
+      }
       areaLabel="Work area"
       lessonTitle="Lesson"
       onBackToArea={vi.fn()}
@@ -132,6 +135,17 @@ const sendTo = (label: string, text: string) => {
   fireEvent.keyDown(box, { key: 'Enter' });
 };
 
+/** A practice lab takes answers in the Guide chat; a project builder takes its document. */
+const doTheWork = (lab: SpecPackLab) => {
+  if (lab.output) {
+    fireEvent.change(screen.getByRole('textbox', { name: lab.turn.heading }), {
+      target: { value: 'My draft.' },
+    });
+  } else {
+    sendTo('Guide conversation', 'My answer.');
+  }
+};
+
 afterEach(cleanup);
 
 describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s', (toolId, lab) => {
@@ -145,6 +159,7 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     expect(lab.chat.focus.length).toBeGreaterThan(80);
     expect(lab.chat.offlineExample.trim()).not.toBe('');
     expect(lab.turn.instructions.trim()).not.toBe('');
+    if (lab.output) expect(lab.turn.template?.trim()).toBeTruthy();
   });
 
   it('runs a full round: practice AI, answers to the Guide, a saved score', async () => {
@@ -161,11 +176,17 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     tutor.reply('Practice material for the exercise.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    sendTo('Guide conversation', 'My answer.');
-    expect(
-      (tutor.api.sendTutorMessage.mock.calls[1]![0].payload as unknown as { mode: string }).mode,
-    ).toBe('coach');
-    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
+    doTheWork(lab);
+    if (!lab.output) {
+      expect(
+        (tutor.api.sendTutorMessage.mock.calls[1]![0].payload as unknown as { mode: string }).mode,
+      ).toBe('coach');
+    } else {
+      expect(latest.outputs[lab.output]).toBe('My draft.');
+    }
+    fireEvent.click(
+      screen.getByRole('button', { name: lab.output ? 'Score my draft' : 'Score my answers' }),
+    );
     await screen.findByRole('region', { name: 'Review and score' });
     const scored = scorer.submitForScore.mock.calls[0]![0].payload as unknown as {
       rubric: { id: string };
@@ -183,8 +204,10 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
     expect(document.querySelector('.lab-material')?.textContent?.trim()).not.toBe('');
-    sendTo('Guide conversation', 'My answer.');
-    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
+    doTheWork(lab);
+    fireEvent.click(
+      screen.getByRole('button', { name: lab.output ? 'Score my draft' : 'Score my answers' }),
+    );
     await waitFor(() => expect(readLabAttempts(latest.toolSessions[toolId])).toHaveLength(1));
     expect(
       (scorer.submitForScore.mock.calls[0]![0].payload as unknown as { submission: string })

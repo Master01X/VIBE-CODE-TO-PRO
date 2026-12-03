@@ -12,12 +12,7 @@ import type { LessonProgressEntry } from './lesson-progress.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
-import {
-  PhaseThreeDataTools,
-  PhaseThreeInterviewTools,
-  PhaseThreePipelineTools,
-  PhaseThreeStackTools,
-} from './PhaseThreeTools.js';
+import { PhaseThreeInterviewTools } from './PhaseThreeTools.js';
 import type { SpecPackOutputId } from './spec-pack-tool-types.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import {
@@ -473,16 +468,13 @@ export const SpecPackScreen = ({
       case 'mindset':
       case 'literacy':
       case 'developer-tools':
+      case 'pipeline':
+      case 'data-wireframes':
+      case 'stack':
       case 'prompting':
       case 'workflow':
       case 'full-stack':
         return null;
-      case 'pipeline':
-        return <PhaseThreePipelineTools {...toolProps} />;
-      case 'data-wireframes':
-        return <PhaseThreeDataTools {...toolProps} />;
-      case 'stack':
-        return <PhaseThreeStackTools {...toolProps} />;
       case 'interview':
         return (
           <PhaseThreeInterviewTools
@@ -511,6 +503,7 @@ export const SpecPackScreen = ({
           tutorApi={tutorApi}
           scorerApi={scorerApi}
           onChangeToolField={updateToolField}
+          onChangeOutput={updateOutput}
           areaLabel={SPEC_PACK_PHASES.find(({ id }) => id === activePhase)!.label}
           lessonTitle={toolAccess.lessonTitle(openLab.toolId)}
           onBackToArea={() => setOpenToolId(null)}
