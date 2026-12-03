@@ -2,6 +2,13 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-04: Spec Pack labs (AI practice, scoring, lesson hand-off, + button)
+
+- Task: owner request to turn every Spec Pack tool into a working, AI-assisted practice lab connected to the lessons
+- Decision: adopt `docs/spec-pack-labs-plan.md`. Each tool becomes a lab on its own page with Learn, Practise with the AI, Your turn, and Review and score (Scorer, rubric per tool). Lessons send the learner to a lab for 3 rounds (target 70) and the result is shown as a ticked "done when" item when they return. Add Tutor roles careless assistant, bug reporter and literal model. Add a floating + button with New note, Save a prompt and Create checkpoint. Build M1 (foundation plus the AI foundations pilot) first, then stop for owner review.
+- Decided by: owner
+- Alternatives considered: converting all 35 tools at once; practice not counting towards the lesson; one round only; a New flashcard quick action.
+
 ## 2026-12-03: Connect lessons and the Spec Pack; per-tool unlocks; three stages
 
 - Task: owner request "connect the lesson with the spec pack, reorganize the pack and make sure they work as intended"
