@@ -16,11 +16,12 @@ import type { SettingsScreenApi } from './settings-preferences.js';
 import { initialKeyStatuses, type KeyStatusSummary } from './key-status.js';
 import './lesson-player.css';
 import { LessonBrief } from './LessonBrief.js';
-import { LessonPlayer } from './LessonPlayer.js';
+import { LessonPlayer, type LessonPracticeTarget } from './LessonPlayer.js';
 import { useLessonWorkspace, type LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CurriculumScreen, type CurriculumPhaseId } from './CurriculumScreen.js';
 import { ToolsScreen } from './ToolsScreen.js';
 import { SpecPackScreen } from './SpecPackScreen.js';
+import { QuickActions } from './QuickActions.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -383,7 +384,7 @@ const AppFrame = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestedToolTab, setRequestedToolTab] = useState<ToolTabId | undefined>();
   const [specPackFocus, setSpecPackFocus] = useState<
-    { toolId: SpecPackToolId; request: number } | undefined
+    { toolId: SpecPackToolId; request: number; practice?: LessonPracticeTarget } | undefined
   >();
   const previousNavigation = useRef(state.activeNavigation);
   const curriculumPhase = memory.memory.curriculumPhase;
@@ -504,9 +505,16 @@ const AppFrame = ({
     });
   };
 
-  const openSpecPackTool = (toolId: SpecPackToolId): void => {
-    setSpecPackFocus({ toolId, request: Date.now() });
+  const openSpecPackTool = (toolId: SpecPackToolId, practice?: LessonPracticeTarget): void => {
+    setSpecPackFocus({ toolId, request: Date.now(), ...(practice ? { practice } : {}) });
     selectNavigation('spec-pack');
+  };
+
+  // Back from a lab's lesson practice: the lesson reopens where it was left, with fresh
+  // Spec Pack results for its practice items.
+  const returnToLesson = (lessonId: string): void => {
+    lessonWorkspace.refreshLessonProgress();
+    openCourseLesson(lessonId);
   };
 
   const openTools = (tab?: ToolTabId): void => {
@@ -913,6 +921,7 @@ const AppFrame = ({
               catalog={lessonWorkspace.catalog}
               lessonProgress={lessonWorkspace.lessonProgress}
               onOpenLesson={openCourseLesson}
+              onReturnToLesson={returnToLesson}
               {...(specPackFocus === undefined ? {} : { focusTool: specPackFocus })}
             />
           ) : (
@@ -977,6 +986,18 @@ const AppFrame = ({
           onDismiss={onDismissOverlay}
         />
       )}
+      <QuickActions
+        contextLabel={
+          state.activeNavigation === 'workspace' && lessonWorkspace.lesson
+            ? `Week ${lessonWorkspace.lesson.week} · Day ${lessonWorkspace.lesson.day}: ${lessonWorkspace.lesson.title}`
+            : (selectedNavigation?.label ?? '')
+        }
+        lessonOpen={
+          lessonWorkspace.lesson !== null &&
+          lessonWorkspace.playerState?.activeLessonId === lessonWorkspace.lesson.id
+        }
+        onCreateCheckpoint={lessonWorkspace.createCheckpoint}
+      />
     </div>
   );
 };

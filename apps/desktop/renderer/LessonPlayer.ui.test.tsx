@@ -124,7 +124,36 @@ describe('LessonPlayer editor interactions', () => {
       '🔒 MVP Cutter ↗',
     ]);
     fireEvent.click(tools.getByRole('button', { name: /MVP Cutter/ }));
-    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith('mvp-cutter');
+    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith('mvp-cutter', undefined);
+  });
+
+  it('starts three practice rounds for a tool that is a lab', () => {
+    const labLesson: MarkdownLessonContent = {
+      ...lesson,
+      id: 'week-1-day-4',
+      week: 1,
+      day: 4,
+      title: 'Hallucinations',
+    };
+    const onOpenSpecPackTool = vi.fn();
+    const workspace = {
+      ...createWorkspace({ ...initialState('lesson'), activeLessonId: labLesson.id }, vi.fn()),
+      lesson: labLesson,
+    };
+    const { container } = render(
+      <LessonPlayer workspace={workspace} onOpenSpecPackTool={onOpenSpecPackTool} />,
+    );
+    const button = within(
+      within(container).getByRole('navigation', { name: 'Spec Pack tools for this lesson' }),
+    ).getByRole('button');
+
+    expect(button.textContent).toBe('🔒 Practise: Hallucination Spotter · 3 rounds');
+    fireEvent.click(button);
+    expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith('hallucination-spotter', {
+      lessonId: 'week-1-day-4',
+      lessonTitle: 'Week 1 · Day 4: Hallucinations',
+      sectionId: 'core-idea',
+    });
   });
 
   it('updates practice word count and keeps the scoring button compact', () => {

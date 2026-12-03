@@ -23,6 +23,7 @@ import {
   SPEC_PACK_TOOL_UNLOCKS,
   specPackToolsForLesson,
 } from './course-resource-unlocks.js';
+import { LAB_ROUNDS_FOR_LESSON, labFor, lessonPracticeResult } from './spec-pack-labs.js';
 import { lessonPositionLabel } from './lesson-progress.js';
 
 const tabIds = ['lesson', 'practice', 'quiz', 'notes'] as const;
@@ -439,7 +440,16 @@ const NotesTabContent = ({
   );
 };
 
-/** Spec Pack tools this lesson teaches or names, each opening straight to the tool. */
+export interface LessonPracticeTarget {
+  lessonId: string;
+  lessonTitle: string;
+  sectionId: string | null;
+}
+
+/**
+ * Spec Pack tools this lesson teaches or names. A tool rebuilt as a lab starts this lesson's
+ * practice rounds; others open straight at the tool.
+ */
 const LessonSpecPackTools = ({
   lesson,
   workspace,
@@ -447,10 +457,18 @@ const LessonSpecPackTools = ({
 }: {
   lesson: MarkdownLessonContent;
   workspace: LessonWorkspaceModel;
-  onOpen: (toolId: SpecPackToolId) => void;
+  onOpen: (toolId: SpecPackToolId, practice?: LessonPracticeTarget) => void;
 }) => {
   const tools = specPackToolsForLesson(lesson);
   if (tools.length === 0) return null;
+  const practiceLabel = (toolId: SpecPackToolId, title: string): string => {
+    if (!labFor(toolId)) return `${title} ↗`;
+    const result = lessonPracticeResult(workspace.specPackContent, toolId, lesson.id);
+    if (!result) return `Practise: ${title} · ${LAB_ROUNDS_FOR_LESSON} rounds`;
+    return result.complete
+      ? `✓ ${title} · best ${result.best ?? '–'}`
+      : `Practise: ${title} · ${result.done} of ${result.rounds} done`;
+  };
   return (
     <nav className="lesson-spec-tools" aria-label="Spec Pack tools for this lesson">
       <span className="lbl">Use it in the Spec Pack</span>
@@ -467,10 +485,21 @@ const LessonSpecPackTools = ({
             type="button"
             className="bt sm"
             title={unlocked ? `Open ${title}` : `${title} opens when you pass this lesson`}
-            onClick={() => onOpen(toolId)}
+            onClick={() =>
+              onOpen(
+                toolId,
+                labFor(toolId)
+                  ? {
+                      lessonId: lesson.id,
+                      lessonTitle: `Week ${lesson.week} · Day ${lesson.day}: ${lesson.title}`,
+                      sectionId: workspace.playerState?.activeSectionId ?? null,
+                    }
+                  : undefined,
+              )
+            }
           >
             {unlocked ? '' : '🔒 '}
-            {title} ↗
+            {practiceLabel(toolId, title)}
           </button>
         );
       })}
@@ -483,7 +512,7 @@ export const LessonPlayer = ({
   onOpenSpecPackTool,
 }: {
   workspace: LessonWorkspaceModel;
-  onOpenSpecPackTool?: (toolId: SpecPackToolId) => void;
+  onOpenSpecPackTool?: (toolId: SpecPackToolId, practice?: LessonPracticeTarget) => void;
 }) => {
   const lesson = workspace.lesson;
   const state = currentState(workspace);

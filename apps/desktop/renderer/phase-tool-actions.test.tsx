@@ -9,7 +9,6 @@ import {
   type PublicRubric,
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
-import { PhaseOneTools } from './PhaseOneTools.js';
 import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
 import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
@@ -67,19 +66,6 @@ const assertToolSaved = (props: SpecPackToolScreenProps, toolIds: readonly strin
 };
 
 describe('Spec Pack tool actions', () => {
-  it('saves checklist, review, and manifesto changes for every Phase 1 tool', () => {
-    const props = createProps();
-    render(<PhaseOneTools {...props} />);
-
-    fireEvent.click(screen.getByLabelText('It chose a framework without asking'));
-    fireEvent.click(screen.getByRole('button', { name: /Fake package/ }));
-    fireEvent.change(screen.getByLabelText('Your personal AI working manifesto'), {
-      target: { value: 'I review every change.' },
-    });
-
-    assertToolSaved(props, ['assumption-hunter', 'hallucination-spotter', 'manifesto-editor']);
-  });
-
   it('runs every Phase 2 exercise as a saved local simulation', () => {
     const literacy = createProps();
     render(<PhaseTwoLiteracyTools {...literacy} />);

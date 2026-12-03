@@ -4,6 +4,7 @@ import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonW
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { CheckpointPanel } from './CheckpointPanel.js';
 import { NotebookPanel } from './NotebookPanel.js';
+import { TOOLS_DATA_CHANGED_EVENT } from './QuickActions.js';
 import {
   COURSE_TOOL_TABS,
   isCourseResourceUnlocked,
@@ -74,6 +75,16 @@ export const ToolsScreen = ({
   useEffect(() => {
     if (initialTab !== undefined) setActiveTab(initialTab);
   }, [initialTab]);
+
+  // A quick action (the + button) saved a note or prompt: pick it up.
+  useEffect(() => {
+    const reload = (): void => {
+      const latest = readToolsData();
+      if (!latest.error) setData(latest.data);
+    };
+    window.addEventListener(TOOLS_DATA_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TOOLS_DATA_CHANGED_EVENT, reload);
+  }, []);
 
   const recoverStorage = (): void => {
     try {

@@ -36,11 +36,6 @@
   min-width: 0;
   flex: 1;
 }
-.phase-check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .phase-check-row {
   align-items: flex-start;
   cursor: pointer;
@@ -51,72 +46,15 @@
   margin: 3px 2px 0 0;
   flex: none;
 }
-.phase-assumption-copy,
 .phase-terminal-output {
   padding: 10px 12px;
   border: 1px solid var(--ln);
   border-radius: 6px;
   background: #0b0d10;
 }
-.phase-assumption-copy {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  line-height: 1.75;
-  color: #cbd3de;
-}
-.phase-issue-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.phase-issue {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  color: var(--tx);
-  cursor: pointer;
-}
-.phase-issue.flagged {
-  border-color: #6b5320;
-}
-.phase-issue-mark {
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 4px;
-  background: var(--er);
-  color: #17120a;
-  font-weight: 700;
-}
-.phase-issue-mark.found {
-  background: var(--ok);
-}
-.phase-issue strong {
-  font-size: 13px;
-}
 .phase-code {
   max-width: 100%;
   overflow: auto;
-}
-.phase-manifesto {
-  grid-column: 1/-1;
-}
-.phase-manifesto-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.36fr);
-  gap: 16px;
-}
-.phase-manifesto-input {
-  min-height: 180px;
-  resize: vertical;
-  line-height: 1.65;
-}
-.phase-manifesto-prompts {
-  align-self: start;
 }
 .phase-terminal-output {
   min-height: 190px;
@@ -358,11 +296,7 @@
   .phase-tools-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .phase-manifesto {
-    grid-column: auto;
-  }
-  .phase-git-layout,
-  .phase-manifesto-body {
+  .phase-git-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -10,7 +10,6 @@ import {
   type SpecPackContent,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import { PhaseOneTools } from './PhaseOneTools.js';
 import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
 import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
@@ -80,7 +79,6 @@ const tutorApi = {
 };
 
 const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
-  ['one', PhaseOneTools],
   ['literacy', PhaseTwoLiteracyTools],
   ['developer', PhaseTwoDeveloperTools],
   ['pipeline', PhaseThreePipelineTools],
@@ -155,7 +153,13 @@ describe('every Spec Pack tool', () => {
       ({ id }) => id,
     );
     // Spec Pack review edits the outputs themselves, so it has no session of its own.
-    expect(never).toEqual(['spec-pack-review']);
+    // AI foundations tools are labs, covered by the lab tests instead.
+    expect(never).toEqual([
+      'assumption-hunter',
+      'hallucination-spotter',
+      'manifesto-editor',
+      'spec-pack-review',
+    ]);
     expect([...outputs].sort()).toEqual([
       'architecture',
       'interview',

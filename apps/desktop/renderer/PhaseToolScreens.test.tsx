@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { SpecPackContentSchema, type SpecPackContent } from '@learn-to-vibe-code/shared';
-import { PhaseOneTools } from './PhaseOneTools.js';
 import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
 import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import { PhaseFourTools } from './PhaseFourTools.js';
@@ -32,14 +31,6 @@ const createProps = (
 });
 
 describe('Spec Pack phase tool screens', () => {
-  it('renders the Phase 1 mindset tools as local exercises', () => {
-    const markup = renderToStaticMarkup(<PhaseOneTools {...createProps()} />);
-    expect(markup).toContain('Assumption Hunter');
-    expect(markup).toContain('Hallucination Spotter');
-    expect(markup).toContain('Manifesto Editor');
-    expect(markup).toContain('This exercise runs without AI.');
-  });
-
   it('renders the Phase 2 literacy tools without running commands or requests', () => {
     const markup = renderToStaticMarkup(<PhaseTwoLiteracyTools {...createProps()} />);
     expect(markup).toContain('Terminal Sandbox');

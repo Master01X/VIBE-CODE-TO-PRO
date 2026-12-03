@@ -80,25 +80,69 @@ describe('Spec Pack work areas', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Spec Pack' })).toBeTruthy();
   });
 
-  it('locks each tool until its own lesson is passed and links back to that lesson', async () => {
+  it('shows a lab work area as tool cards and opens one lab at a time', async () => {
     const onOpenLesson = vi.fn();
     renderSpecPack({ onOpenLesson });
     await screen.findAllByText(/of 8 outputs/);
     fireEvent.click(screen.getByRole('button', { name: 'AI foundations' }));
 
-    expect(screen.getByRole('region', { name: 'Assumption Hunter, locked' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Hallucination Spotter, locked' })).toBeNull();
-    expect(screen.getByText('Taught in Week 1 · Day 4: Hallucinations')).toBeTruthy();
+    const tools = within(screen.getByRole('list', { name: 'Tools in this work area' }));
+    expect(tools.getByRole('button', { name: 'Assumption Hunter, locked' })).toBeTruthy();
+    fireEvent.click(tools.getByRole('button', { name: 'Open Hallucination Spotter' }));
 
-    const spotter = document.getElementById('spec-tool-hallucination-spotter')!;
-    fireEvent.click(within(spotter).getByRole('button', { name: 'Open lesson' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Hallucination Spotter' })).toBeTruthy();
+    const steps = within(screen.getByRole('navigation', { name: 'Lab steps' }));
+    expect(steps.getAllByRole('button').map((step) => step.textContent)).toEqual([
+      '1Learn',
+      '2Practise with the AI',
+      '3Your turn',
+      '4Review and score',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Read the lesson: Hallucinations' }));
     expect(onOpenLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4');
+
+    fireEvent.click(screen.getByRole('button', { name: '← AI foundations' }));
+    expect(screen.getByRole('list', { name: 'Tools in this work area' })).toBeTruthy();
   });
 
-  it('opens the work area of a tool requested from a lesson', async () => {
-    renderSpecPack({ focusTool: { toolId: 'manifesto-editor', request: 1 } });
-    await screen.findAllByText(/of 8 outputs/);
-    expect(screen.getByRole('button', { name: '← All work areas' })).toBeTruthy();
-    expect(document.getElementById('spec-tool-manifesto-editor')).not.toBeNull();
+  it('opens a lab for lesson practice and offers the way back', async () => {
+    const onReturnToLesson = vi.fn();
+    renderSpecPack({
+      onReturnToLesson,
+      focusTool: {
+        toolId: 'hallucination-spotter',
+        request: 1,
+        practice: {
+          lessonId: 'week-1-day-4',
+          lessonTitle: 'Week 1 · Day 4: Hallucinations',
+          sectionId: 'step-2',
+        },
+      },
+    });
+
+    const banner = await screen.findByText(/Practice for Week 1 · Day 4: Hallucinations/);
+    expect(banner.closest('[role="status"]')?.textContent).toContain('round 1 of 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the lesson' }));
+    expect(onReturnToLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4', 'step-2');
+  });
+
+  it('still frames tools of work areas that are not labs yet', async () => {
+    renderSpecPack({
+      catalog: [...catalog, lesson(2, 1, 'How the Internet Works'), lesson(2, 4, 'The Terminal')],
+      lessonProgress: [
+        ...passedDay4,
+        {
+          lessonId: 'week-2-day-1',
+          locked: false,
+          passed: true,
+          bestScore: 80,
+          attempts: 1,
+          note: '',
+        },
+      ],
+      focusTool: { toolId: 'terminal-sandbox', request: 1 },
+    });
+    expect(await screen.findByRole('region', { name: 'Terminal Sandbox, locked' })).toBeTruthy();
+    expect(document.getElementById('spec-tool-terminal-sandbox')).not.toBeNull();
   });
 });

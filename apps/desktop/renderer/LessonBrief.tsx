@@ -1,4 +1,6 @@
-import type { LessonPlayerState } from '@learn-to-vibe-code/shared';
+import { SPEC_PACK_TOOLS, type LessonPlayerState } from '@learn-to-vibe-code/shared';
+import { specPackToolsForLesson } from './course-resource-unlocks.js';
+import { LAB_ROUNDS_FOR_LESSON, labFor, lessonPracticeResult } from './spec-pack-labs.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { LessonStepList } from './LessonStepList.js';
 import { lessonPositionLabel } from './lesson-progress.js';
@@ -25,6 +27,21 @@ export const LessonBrief = ({ workspace }: { workspace: LessonWorkspaceModel }) 
     );
   }
 
+  // Lab practice the lesson sends the learner to counts here, ticked automatically.
+  const practiceItems = specPackToolsForLesson(lesson)
+    .filter((toolId) => labFor(toolId))
+    .map((toolId) => {
+      const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
+      const result = lessonPracticeResult(workspace.specPackContent, toolId, lesson.id);
+      return {
+        toolId,
+        complete: result?.complete ?? false,
+        label: result
+          ? `Practise in ${title}: ${Math.min(result.done, result.rounds)} of ${result.rounds} rounds${result.best !== null ? `, best ${result.best}` : ''}`
+          : `Practise in ${title}: ${LAB_ROUNDS_FOR_LESSON} rounds (open it from the lesson)`,
+      };
+    });
+
   return (
     <div className="lesson-brief-content">
       <p className="r wr">
@@ -49,11 +66,17 @@ export const LessonBrief = ({ workspace }: { workspace: LessonWorkspaceModel }) 
           <p>{lesson.keyIdea}</p>
         </>
       )}
-      {lesson.doneWhen && lesson.doneWhen.length > 0 && (
+      {((lesson.doneWhen && lesson.doneWhen.length > 0) || practiceItems.length > 0) && (
         <>
           <h3 className="lbl">Done when</h3>
           <div className="c">
-            {lesson.doneWhen.map((item) => (
+            {practiceItems.map((item) => (
+              <label key={item.toolId} className="r lesson-practice-item">
+                <input type="checkbox" checked={item.complete} disabled readOnly />
+                <span>{item.label}</span>
+              </label>
+            ))}
+            {(lesson.doneWhen ?? []).map((item) => (
               <label key={item.id} className="r">
                 <input
                   type="checkbox"

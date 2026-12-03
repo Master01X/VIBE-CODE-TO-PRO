@@ -142,6 +142,31 @@ describe('Tutor streaming service', () => {
     expect(systemMessages.join(' ')).toContain('Do not invent details');
   });
 
+  it.each([
+    ['careless-assistant', 'Never point out, label or hint at the assumptions or problems'],
+    ['bug-reporter', 'Do not diagnose, name the cause or suggest fixes'],
+    ['literal-model', 'follows the learner prompt exactly and literally'],
+  ] as const)('applies the %s practice-lab role', async (mode, instruction) => {
+    const harness = await createHarness({
+      tutorKey: TUTOR_KEY,
+      responses: [successSse()],
+    });
+
+    await harness.service.streamTutor(
+      { ...tutorRequest(`req-${mode}`), mode },
+      () => {},
+      new AbortController().signal,
+    );
+
+    const system = messagesFrom(harness.mock.calls[0]!.body)
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content))
+      .join(' ');
+    expect(system).toContain(`Tutor mode: ${mode}.`);
+    expect(system).toContain(instruction);
+    expect(system).toContain('never reveal private rubric weights');
+  });
+
   it('parses SSE across arbitrary chunk boundaries and emits ordered, request-scoped events', async () => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,

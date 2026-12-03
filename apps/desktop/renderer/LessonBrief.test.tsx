@@ -61,6 +61,55 @@ const workspace: LessonWorkspaceModel = {
 };
 
 describe('LessonBrief', () => {
+  it('ticks the lab practice a lesson sends the learner to once its rounds are done', () => {
+    const labLesson = { ...lesson, id: 'week-1-day-4', week: 1, day: 4, title: 'Hallucinations' };
+    const at = (minute: number) => `2026-12-04T10:0${minute}:00.000Z`;
+    const markup = renderToStaticMarkup(
+      <LessonBrief
+        workspace={{
+          ...workspace,
+          lesson: labLesson,
+          playerState: { ...state, activeLessonId: labLesson.id },
+          specPackContent: {
+            projectName: '',
+            outputs: {
+              pipelineSheet: '',
+              prd: '',
+              storiesAndFlow: '',
+              mvpList: '',
+              schemaSql: '',
+              architecture: '',
+              wireframes: '',
+              interview: '',
+            },
+            toolSessions: {
+              'hallucination-spotter': {
+                labLessonPractice: JSON.stringify({
+                  lessonId: 'week-1-day-4',
+                  lessonTitle: 'Week 1 · Day 4: Hallucinations',
+                  sectionId: null,
+                  rounds: 3,
+                  target: 70,
+                  startedAt: at(0),
+                }),
+                labAttempts: JSON.stringify(
+                  [55, 82, 74].map((score, index) => ({
+                    at: at(index + 1),
+                    score,
+                    verdict: score >= 70 ? 'pass' : 'revise',
+                    nextAction: 'Keep going.',
+                  })),
+                ),
+              },
+            },
+          },
+        }}
+      />,
+    );
+    expect(markup).toContain('Practise in Hallucination Spotter: 3 of 3 rounds, best 82');
+    expect(markup).toMatch(/<input type="checkbox" disabled="" readOnly="" checked=""/);
+  });
+
   it('renders source-backed details and does not fabricate rubric values', () => {
     const markup = renderToStaticMarkup(<LessonBrief workspace={workspace} />);
     expect(markup).toContain('You&#x27;ll learn');
