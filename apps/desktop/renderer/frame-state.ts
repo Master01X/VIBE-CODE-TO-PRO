@@ -27,8 +27,9 @@ export interface ShortcutEvent {
   targetIsEditable: boolean;
 }
 
+/** The app always opens on Home; the last lesson and tabs are remembered in ui-memory. */
 export const initialFrameState: FrameState = {
-  activeNavigation: 'workspace',
+  activeNavigation: 'home',
   briefVisible: true,
   tutorVisible: true,
   narrow: false,

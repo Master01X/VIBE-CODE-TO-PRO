@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { SPEC_PACK_PHASES, type SpecPackPhaseId } from '@learn-to-vibe-code/shared';
 import type { CurriculumPhaseId } from './CurriculumScreen.js';
-import type { NavigationItem } from './frame-state.js';
 
 export const PROMPTING_TOOL_TABS = [
   'phase-four-anatomy',
@@ -12,8 +11,8 @@ export const PROMPTING_TOOL_TABS = [
 
 export type PromptingToolTabId = (typeof PROMPTING_TOOL_TABS)[number];
 
+/** Where the learner was inside screens. The screen itself is not remembered: the app opens on Home. */
 export interface UiMemory {
-  activeNavigation: NavigationItem;
   lastLessonId: string | null;
   curriculumPhase: CurriculumPhaseId | null;
   expandedCurriculumPhase: CurriculumPhaseId | null;
@@ -27,18 +26,7 @@ export interface UiMemorySnapshot {
 }
 
 const storageKey = 'learn-to-vibe-code:ui-memory:v1';
-const navigationItems: NavigationItem[] = [
-  'home',
-  'workspace',
-  'curriculum',
-  'tools',
-  'scorer',
-  'spec-pack',
-  'settings',
-];
-
 export const defaultUiMemory: UiMemory = {
-  activeNavigation: 'workspace',
   lastLessonId: null,
   curriculumPhase: null,
   expandedCurriculumPhase: null,
@@ -60,7 +48,6 @@ const isCurriculumPhase = (value: unknown): value is CurriculumPhaseId | null =>
 
 const isUiMemory = (value: unknown): value is UiMemory =>
   isRecord(value) &&
-  navigationItems.some((item) => item === value.activeNavigation) &&
   (value.lastLessonId === null ||
     (typeof value.lastLessonId === 'string' && value.lastLessonId.length <= 256)) &&
   isCurriculumPhase(value.curriculumPhase) &&
@@ -88,7 +75,14 @@ export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemor
 
     const parsed: unknown = JSON.parse(stored);
     return isUiMemory(parsed)
-      ? createSnapshot(parsed)
+      ? createSnapshot({
+          // Pick the known fields: data saved by 0.3.1 and earlier also holds the last screen.
+          lastLessonId: parsed.lastLessonId,
+          curriculumPhase: parsed.curriculumPhase,
+          expandedCurriculumPhase: parsed.expandedCurriculumPhase,
+          specPackPhase: parsed.specPackPhase,
+          promptingToolTab: parsed.promptingToolTab,
+        })
       : createSnapshot(
           defaultUiMemory,
           'Saved screen location is invalid. The app will open at its default screen.',

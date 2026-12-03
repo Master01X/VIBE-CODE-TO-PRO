@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { initialFrameState, shortcutAction, transitionFrame } from './frame-state.js';
 
 describe('app frame interactions', () => {
+  it('opens on Home', () => {
+    expect(initialFrameState.activeNavigation).toBe('home');
+  });
+
   it('selects a rail destination and toggles wide panes independently', () => {
     const selected = transitionFrame(initialFrameState, {
       type: 'select-navigation',

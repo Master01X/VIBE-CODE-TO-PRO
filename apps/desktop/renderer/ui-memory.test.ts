@@ -14,11 +14,10 @@ class TestStorage implements Pick<Storage, 'getItem' | 'setItem'> {
 }
 
 describe('UI location memory', () => {
-  it('restores a saved screen and its nested menu selections', () => {
+  it('restores the nested menu selections and last lesson', () => {
     const storage = new TestStorage();
     const memory: UiMemory = {
       ...defaultUiMemory,
-      activeNavigation: 'spec-pack',
       curriculumPhase: 3,
       expandedCurriculumPhase: 2,
       specPackPhase: 'interview',
@@ -30,11 +29,24 @@ describe('UI location memory', () => {
     expect(loadUiMemory(storage)).toEqual({ memory, error: null });
   });
 
-  it('falls back to the default screen when stored location data is invalid', () => {
+  it('keeps the rest of data saved by 0.3.1 and drops its remembered screen', () => {
     const storage = new TestStorage();
     storage.setItem(
       'learn-to-vibe-code:ui-memory:v1',
-      JSON.stringify({ ...defaultUiMemory, activeNavigation: 'unknown-screen' }),
+      JSON.stringify({ ...defaultUiMemory, activeNavigation: 'settings', curriculumPhase: 4 }),
+    );
+
+    expect(loadUiMemory(storage)).toEqual({
+      memory: { ...defaultUiMemory, curriculumPhase: 4 },
+      error: null,
+    });
+  });
+
+  it('falls back to the defaults when stored location data is invalid', () => {
+    const storage = new TestStorage();
+    storage.setItem(
+      'learn-to-vibe-code:ui-memory:v1',
+      JSON.stringify({ ...defaultUiMemory, specPackPhase: 'unknown-phase' }),
     );
 
     expect(loadUiMemory(storage)).toEqual({

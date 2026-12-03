@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import { AppFrame } from './App.js';
 import { initialFrameState, type FrameState } from './frame-state.js';
+
+const workspaceFrame: FrameState = { ...initialFrameState, activeNavigation: 'workspace' };
 import { initialKeyStatuses } from './key-status.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -220,7 +222,7 @@ describe('app frame presentation', () => {
   });
 
   it('renders the prototype frame, real service states, workspace controls, and app version', () => {
-    const markup = renderFrame(initialFrameState);
+    const markup = renderFrame(workspaceFrame);
     expect(markup).toContain('id="shell"');
     expect(markup).toContain('data-theme="system"');
     expect(markup).toContain('data-text-size="medium"');
@@ -246,7 +248,7 @@ describe('app frame presentation', () => {
   });
 
   it('matches the prototype rail and grouped screen menu without a top Settings icon', () => {
-    const markup = renderFrame(initialFrameState);
+    const markup = renderFrame(workspaceFrame);
     const rail = markup.slice(
       markup.indexOf('<nav id="rail"'),
       markup.indexOf('</nav>', markup.indexOf('<nav id="rail"')),
@@ -277,7 +279,7 @@ describe('app frame presentation', () => {
   });
 
   it('keeps lesson panes around the workspace in prototype order', () => {
-    const markup = renderFrame(initialFrameState);
+    const markup = renderFrame(workspaceFrame);
     const railIndex = markup.indexOf('id="rail"');
     const briefIndex = markup.indexOf('id="brief-panel"');
     const workspaceIndex = markup.indexOf('<main aria-label="Workspace"');
@@ -295,7 +297,7 @@ describe('app frame presentation', () => {
   });
 
   it('provides a safe error message and a retry action when version loading fails', () => {
-    const markup = renderFrame(initialFrameState, 'error');
+    const markup = renderFrame(workspaceFrame, 'error');
     expect(markup).toContain('role="alert"');
     expect(markup).toContain('App version unavailable');
     expect(markup).toContain('aria-label="Application status"');
@@ -378,7 +380,7 @@ describe('app frame presentation', () => {
         },
       ],
     };
-    const markup = renderFrame(initialFrameState, 'ready', true, lesson);
+    const markup = renderFrame(workspaceFrame, 'ready', true, lesson);
     expect(markup).toContain('Week 5 Day 3:');
     expect(markup).toContain('The Anatomy of an Excellent Prompt');
     expect(markup).not.toContain('Build a safe file path');
@@ -390,7 +392,7 @@ describe('app frame presentation', () => {
 
   it('marks a narrow pane as a dismissible dialog', () => {
     const markup = renderFrame({
-      ...initialFrameState,
+      ...workspaceFrame,
       narrow: true,
       openPane: 'brief',
     });
@@ -400,7 +402,7 @@ describe('app frame presentation', () => {
   });
 
   it('renders the command palette with screen and workspace actions', () => {
-    const markup = renderFrame({ ...initialFrameState, commandPaletteOpen: true });
+    const markup = renderFrame({ ...workspaceFrame, commandPaletteOpen: true });
 
     expect(markup).toContain('aria-label="Command palette"');
     expect(markup).toContain('role="listbox" aria-label="Screens and actions"');

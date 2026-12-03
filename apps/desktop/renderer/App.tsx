@@ -491,10 +491,7 @@ const AppFrame = ({
   const selectNavigation = (item: NavigationItem, phase?: CurriculumPhaseId): void => {
     if (item !== 'tools') setRequestedToolTab(undefined);
     setMenuOpen(false);
-    memory.update({
-      activeNavigation: item,
-      ...(item === 'curriculum' && phase !== undefined && { curriculumPhase: phase }),
-    });
+    if (item === 'curriculum' && phase !== undefined) memory.update({ curriculumPhase: phase });
     onSelectNavigation(item);
   };
 
@@ -975,10 +972,7 @@ const AppFrame = ({
 export const App = () => {
   const memory = useUiMemory();
   const lessonWorkspace = useLessonWorkspace();
-  const [frameState, dispatch] = useReducer(transitionFrame, {
-    ...initialFrameState,
-    activeNavigation: memory.memory.activeNavigation,
-  });
+  const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
   const [keyStatuses, setKeyStatuses] = useState(initialKeyStatuses);
   const rootRef = useRef<HTMLDivElement>(null);
