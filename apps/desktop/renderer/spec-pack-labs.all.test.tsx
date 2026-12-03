@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// Every Spec Pack lab: a valid definition, a full round with the AI, and the offline path.
-import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+// Every Spec Pack lab: a valid definition, its real tool as the only thing in the workspace,
+// and a full round (work in the tool, then a saved score).
+import { useState, type ComponentType } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -9,15 +10,35 @@ import {
   SPEC_PACK_TOOLS,
   SpecPackContentSchema,
   type SpecPackContent,
-  type TutorStreamEvent,
+  type SpecPackPhaseId,
+  type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
+import { PhaseOneTools } from './PhaseOneTools.js';
+import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
+import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
+import {
+  PhaseThreeDataTools,
+  PhaseThreePipelineTools,
+  PhaseThreeStackTools,
+} from './PhaseThreeTools.js';
+import { PhaseFourTools } from './PhaseFourTools.js';
+import { PhaseFiveTools } from './PhaseFiveTools.js';
+import { PhaseSixTools } from './PhaseSixTools.js';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
-import { SPEC_PACK_LABS, readLabAttempts, type SpecPackLab } from './spec-pack-labs.js';
+import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
+import {
+  LAB_PROMPTING_TABS,
+  SPEC_PACK_LABS,
+  readLabAttempts,
+  type SpecPackLab,
+} from './spec-pack-labs.js';
+import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
+import { updateUiMemory } from './ui-memory.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
 
 const empty = SpecPackContentSchema.parse({
-  projectName: '',
+  projectName: 'Focus Garden',
   toolSessions: {},
   outputs: {
     pipelineSheet: '',
@@ -31,41 +52,23 @@ const empty = SpecPackContentSchema.parse({
   },
 });
 
-const fakeTutor = () => {
-  const listeners = new Set<(event: { payload: TutorStreamEvent }) => void>();
-  const api = {
-    sendTutorMessage: vi.fn(async (request: { payload: { requestId: string } }) => ({
-      schemaVersion: IPC_SCHEMA_VERSION,
-      payload: { requestId: request.payload.requestId, accepted: true },
-    })),
-    cancelTutorRequest: vi.fn(),
-    onTutorStream: vi.fn((listener: (event: { payload: TutorStreamEvent }) => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    }),
-  };
-  const reply = (content: string) => {
-    const { requestId } = api.sendTutorMessage.mock.calls.at(-1)![0].payload;
-    act(() =>
-      listeners.forEach((listener) =>
-        listener({
-          payload: {
-            type: 'done',
-            requestId,
-            message: {
-              id: `${requestId}:assistant`,
-              role: 'assistant',
-              mode: 'coach',
-              content,
-              createdAt: new Date().toISOString(),
-            },
-          } as TutorStreamEvent,
-        }),
-      ),
-    );
-  };
-  return { api: api as unknown as TutorTestApi & typeof api, reply };
+const PHASE_TOOLS: Partial<Record<SpecPackPhaseId, ComponentType<SpecPackToolScreenProps>>> = {
+  mindset: PhaseOneTools,
+  literacy: PhaseTwoLiteracyTools,
+  'developer-tools': PhaseTwoDeveloperTools,
+  pipeline: PhaseThreePipelineTools,
+  'data-wireframes': PhaseThreeDataTools,
+  stack: PhaseThreeStackTools,
+  prompting: PhaseFourTools,
+  workflow: PhaseFiveTools,
+  'full-stack': PhaseSixTools,
 };
+
+const tutor = {
+  sendTutorMessage: vi.fn(async () => Promise.reject(new Error('offline'))),
+  cancelTutorRequest: vi.fn(),
+  onTutorStream: vi.fn(() => () => undefined),
+} as unknown as TutorTestApi;
 
 const fakeScorer = (lab: SpecPackLab) => ({
   submitForScore: vi.fn(async (request: { payload: { requestId: string } }) => ({
@@ -91,35 +94,48 @@ const fakeScorer = (lab: SpecPackLab) => ({
 
 let latest: SpecPackContent = empty;
 
-const Harness = ({
-  lab,
-  tutor,
-  scorer,
-}: {
-  lab: SpecPackLab;
-  tutor: TutorTestApi;
-  scorer: ScorerTestApi;
-}) => {
+const Harness = ({ lab, scorer }: { lab: SpecPackLab; scorer: ScorerTestApi }) => {
   const [content, setContent] = useState(empty);
   latest = content;
+  const phase = SPEC_PACK_TOOLS.find(({ id }) => id === lab.toolId)!.phase;
+  const Phase = PHASE_TOOLS[phase]!;
+  const onChangeToolField = (toolId: SpecPackToolId, field: string, value: string) =>
+    setContent((current) => ({
+      ...current,
+      toolSessions: {
+        ...current.toolSessions,
+        [toolId]: { ...(current.toolSessions[toolId] ?? {}), [field]: value },
+      },
+    }));
   return (
     <SpecPackLabPage
       lab={lab}
       content={content}
+      workspace={
+        <SpecPackToolAccessProvider
+          value={{
+            isUnlocked: () => true,
+            lessonTitle: () => 'Lesson',
+            openLesson: vi.fn(),
+            only: lab.toolId,
+          }}
+        >
+          <Phase
+            content={content}
+            onChangeToolField={onChangeToolField}
+            onChangeOutput={(id, value) =>
+              setContent((current) => ({
+                ...current,
+                outputs: { ...current.outputs, [id]: value },
+              }))
+            }
+            onChangeProjectName={() => undefined}
+          />
+        </SpecPackToolAccessProvider>
+      }
       tutorApi={tutor}
       scorerApi={scorer}
-      onChangeToolField={(toolId, field, value) =>
-        setContent((current) => ({
-          ...current,
-          toolSessions: {
-            ...current.toolSessions,
-            [toolId]: { ...(current.toolSessions[toolId] ?? {}), [field]: value },
-          },
-        }))
-      }
-      onChangeOutput={(output, value) =>
-        setContent((current) => ({ ...current, outputs: { ...current.outputs, [output]: value } }))
-      }
+      onChangeToolField={onChangeToolField}
       areaLabel="Work area"
       lessonTitle="Lesson"
       onBackToArea={vi.fn()}
@@ -129,20 +145,23 @@ const Harness = ({
   );
 };
 
-const sendTo = (label: string, text: string) => {
-  const box = screen.getByRole('textbox', { name: `Message: ${label}` });
-  fireEvent.change(box, { target: { value: text } });
-  fireEvent.keyDown(box, { key: 'Enter' });
-};
-
-/** A practice lab takes answers in the Guide chat; a project builder takes its document. */
-const doTheWork = (lab: SpecPackLab) => {
-  if (lab.output) {
-    fireEvent.change(screen.getByRole('textbox', { name: lab.turn.heading }), {
-      target: { value: 'My draft.' },
+/** Fills every field and presses every button of the tool, like a learner trying it out. */
+const workInTool = async (tool: HTMLElement) => {
+  for (const field of [...tool.querySelectorAll<HTMLElement>('input, textarea, select')]) {
+    if (field instanceof HTMLSelectElement) {
+      const option = field.options[field.options.length - 1];
+      if (option) fireEvent.change(field, { target: { value: option.value } });
+    } else if ((field as HTMLInputElement).type === 'checkbox') {
+      fireEvent.click(field);
+    } else {
+      fireEvent.change(field, { target: { value: 'Users plan tasks; title, due date' } });
+    }
+  }
+  for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {
+    if (button.disabled) continue;
+    await act(async () => {
+      fireEvent.click(button);
     });
-  } else {
-    sendTo('Guide conversation', 'My answer.');
   }
 };
 
@@ -155,63 +174,33 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     expect(lab.rubric.id).toBe(`lab-${toolId}`);
     expect(lab.brief.what && lab.brief.why).toBeTruthy();
     expect(lab.brief.good.length).toBeGreaterThanOrEqual(3);
-    expect(lab.chat.starters).toHaveLength(3);
-    expect(lab.chat.focus.length).toBeGreaterThan(80);
-    expect(lab.chat.offlineExample.trim()).not.toBe('');
+    expect(lab.turn.heading.trim()).not.toBe('');
     expect(lab.turn.instructions.trim()).not.toBe('');
-    if (lab.output) expect(lab.turn.template?.trim()).toBeTruthy();
   });
 
-  it('runs a full round: practice AI, answers to the Guide, a saved score', async () => {
-    const tutor = fakeTutor();
+  it('shows only its own tool in the workspace, and scores the work done in it', async () => {
+    const tab = LAB_PROMPTING_TABS[toolId];
+    if (tab) updateUiMemory({ promptingToolTab: tab });
     const scorer = fakeScorer(lab);
-    render(<Harness lab={lab} tutor={tutor.api} scorer={scorer as never} />);
+    render(<Harness lab={lab} scorer={scorer as never} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    const practice = within(screen.getByRole('log', { name: 'Practice conversation' }));
-    fireEvent.click(practice.getByRole('button', { name: lab.chat.starters[0]! }));
-    const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
-    expect(sent.mode).toBe(lab.chat.mode);
-    expect(sent.workInProgress).toBe(lab.chat.focus);
-    tutor.reply('Practice material for the exercise.');
+    const tools = [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')];
+    expect(tools.map((tool) => tool.dataset.tool)).toEqual([toolId]);
+    await workInTool(tools[0]!);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    doTheWork(lab);
-    if (!lab.output) {
-      expect(
-        (tutor.api.sendTutorMessage.mock.calls[1]![0].payload as unknown as { mode: string }).mode,
-      ).toBe('coach');
-    } else {
-      expect(latest.outputs[lab.output]).toBe('My draft.');
-    }
-    fireEvent.click(
-      screen.getByRole('button', { name: lab.output ? 'Score my draft' : 'Score my answers' }),
-    );
+    const scoreButton = screen.getByRole('button', { name: 'Score my work' });
+    expect((scoreButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(scoreButton);
     await screen.findByRole('region', { name: 'Review and score' });
     const scored = scorer.submitForScore.mock.calls[0]![0].payload as unknown as {
       rubric: { id: string };
       submission: string;
     };
     expect(scored.rubric.id).toBe(lab.rubric.id);
-    expect(scored.submission).toContain('Practice material for the exercise.');
-    expect(readLabAttempts(latest.toolSessions[toolId]).map((a) => a.score)).toEqual([75]);
-  });
-
-  it('works offline with its built-in example', async () => {
-    const scorer = fakeScorer(lab);
-    render(<Harness lab={lab} tutor={fakeTutor().api} scorer={scorer as never} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(document.querySelector('.lab-material')?.textContent?.trim()).not.toBe('');
-    doTheWork(lab);
-    fireEvent.click(
-      screen.getByRole('button', { name: lab.output ? 'Score my draft' : 'Score my answers' }),
+    expect(scored.submission).toContain(
+      `work in the ${SPEC_PACK_TOOLS.find(({ id }) => id === toolId)!.title} tool`,
     );
-    await waitFor(() => expect(readLabAttempts(latest.toolSessions[toolId])).toHaveLength(1));
-    expect(
-      (scorer.submitForScore.mock.calls[0]![0].payload as unknown as { submission: string })
-        .submission,
-    ).toContain('built-in example');
+    expect(readLabAttempts(latest.toolSessions[toolId]).map((a) => a.score)).toEqual([75]);
   });
 });

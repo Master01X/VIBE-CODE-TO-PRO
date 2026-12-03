@@ -14,9 +14,6 @@ const rubric = (toolId: SpecPackToolId, dimensions: Dimension[]): PublicRubric =
   })),
 });
 
-const interview = (topic: string, document: string): string =>
-  `${topic} practice. Interview the learner about their own project, one focused question at a time, to help them write their ${document}. Ask about what is missing or vague, help them separate facts, assumptions and open questions, and push for specific, observable answers. Never write the ${document} or any part of it for them. Use fictional placeholders only; never ask for real keys, passwords or personal data.`;
-
 /**
  * Labs for the Plan your project stage (week 4). Most are project builders: the learner writes
  * one Spec Pack output in Your turn, the Guide reviews the draft, and the Scorer grades it.
@@ -34,27 +31,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'Evidence, assumptions and open questions are labelled, not guessed.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('Idea to Spec', 'idea-to-spec sheet'),
-      intro:
-        'Describe your idea in a sentence. The interviewer asks one question at a time to sharpen it. Then write your idea-to-spec sheet in Your turn.',
-      starters: [
-        'I want an app that helps people stick to habits.',
-        'I want a site where neighbours can lend each other tools.',
-        'I want a tool that reminds students of assignment deadlines.',
-      ],
-      placeholder: 'Describe your idea…',
-      offlineExample:
-        'Interviewer: Who exactly has this problem — can you describe one real person? What do they do today instead, and what goes wrong? What is the one thing your app must do for them? How would you know, in a month, that it worked? What do you know for sure, and what are you assuming?',
-    },
     turn: {
       heading: 'Write your idea-to-spec sheet',
       instructions:
         'Fill in each part for your project. Label each statement as evidence, assumption or open question.',
-      placeholder: 'Your idea-to-spec sheet…',
-      template:
-        'Idea:\nUser problem:\nTarget audience:\nCore feature:\nIn scope:\nOut of scope:\nConstraints:\nSuccess criterion (measurable):\nEvidence:\nAssumptions:\nOpen questions:\n',
     },
     rubric: rubric('idea-to-spec', [
       [
@@ -95,27 +75,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'Facts, assumptions and open questions are labelled.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('One-page PRD', 'PRD'),
-      intro:
-        'Share your idea-to-spec or describe the project. The interviewer asks what a PRD needs. Then write your one-page PRD.',
-      starters: [
-        'Help me turn my habit app idea into a PRD.',
-        'Which features should be must-haves for my tool-lending site?',
-        'How do I write success measures for my deadline reminder app?',
-      ],
-      placeholder: 'Describe your project or paste your idea-to-spec…',
-      offlineExample:
-        'Interviewer: Which three things must the first version do, and why each? What will you deliberately not build yet? What could make this fail — users, time, data? What number would tell you it is working? Which of these are you sure about, and which are guesses?',
-    },
     turn: {
       heading: 'Write your one-page PRD',
       instructions:
         'Write the PRD for your project on one page. Keep must-haves to the few the product needs; name what is out of scope.',
-      placeholder: 'Your one-page PRD…',
-      template:
-        'Problem and context:\nTarget user:\nGoal:\nMust-haves:\n- \nNice-to-haves:\n- \nOut of scope:\n- \nConstraints and assumptions:\nRisks:\nSuccess measures:\nOpen questions:\n',
     },
     rubric: rubric('prd-builder', [
       [
@@ -146,27 +109,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'The flow covers the happy path and at least one empty or error state.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('User Stories and Flow', 'user stories and flow'),
-      intro:
-        'Describe the main thing a user does in your product. The interviewer asks about users, goals and what can go wrong. Then write your stories and flow.',
-      starters: [
-        'The main thing users do in my habit app is tick off a habit.',
-        'In my lending site, a neighbour borrows a drill.',
-        'A student adds an assignment deadline.',
-      ],
-      placeholder: 'Describe the main thing a user does…',
-      offlineExample:
-        'Interviewer: Who is doing this — what kind of user? Why do they want to? How would you check that it worked, from the screen? What do they see the very first time, when there is nothing yet? What happens if something fails, for example no internet?',
-    },
     turn: {
       heading: 'Write your stories and flow',
       instructions:
         'Write 3 to 5 user stories with acceptance criteria, then the main flow step by step, including an empty or error state.',
-      placeholder: 'Your user stories and flow…',
-      template:
-        'Story 1: As a [user], I want [capability], so that [benefit].\nAcceptance criteria:\n- \n\nStory 2:\n\nMain flow:\n1. Start state:\n2. User action:\n3. System response:\n4. Next screen:\n5. Done when:\n\nEmpty state:\nError state:\n',
     },
     rubric: rubric('user-stories-flow', [
       [
@@ -202,27 +148,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'Each remaining feature has a reason it is necessary.',
       ],
     },
-    chat: {
-      mode: 'critic',
-      focus: `MVP Cutter practice. The learner shares their planned feature list. Challenge it like a critic: for each feature ask whether it produces evidence for the key assumption, point out features that can wait, and push for a "cut it in half" pass. Do not make the list for them. Use fictional placeholders only.`,
-      intro:
-        'Paste your planned feature list. The critic challenges what is really needed. Then write your prioritised MVP list.',
-      starters: [
-        'My habit app: habits, streaks, reminders, friends, badges, charts, dark mode, export.',
-        'My lending site: listings, search, chat, ratings, maps, payments, insurance.',
-        'My deadline app: deadlines, calendar sync, reminders, groups, file uploads, grades.',
-      ],
-      placeholder: 'Paste your planned feature list…',
-      offlineExample:
-        'Critic: Eight features for a first version. Which single assumption are you testing — that people will tick habits daily? Then do friends, badges, export and dark mode give you any evidence about that? If you cut the list in half, which four stay, and why is each one necessary?',
-    },
     turn: {
       heading: 'Write your MVP list',
       instructions:
         'State the core user, problem, key assumption and learning criterion, then sort features into Essential (with a reason each), Nice-to-have and Out of scope.',
-      placeholder: 'Your prioritised MVP list…',
-      template:
-        'Core user:\nCore problem:\nKey assumption:\nHow we will learn (observable):\n\nEssential (why each):\n- \nNice-to-have:\n- \nOut of scope:\n- \n',
     },
     rubric: rubric('mvp-cutter', [
       [
@@ -253,27 +182,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'You collect only what the product needs, with no passwords or real personal data.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('Data Modeler', 'data model'),
-      intro:
-        'Describe what your product needs to remember. The interviewer asks about the things, their details and how they connect. Then write your data model.',
-      starters: [
-        'My habit app needs to remember users, habits and each day a habit was done.',
-        'My lending site has people, tools and loans.',
-        'My deadline app has students, courses and assignments.',
-      ],
-      placeholder: 'Describe what your product needs to remember…',
-      offlineExample:
-        'Interviewer: What are the main "things" — users, habits, check-ins? For each, what details must you store, and which can you leave out? Can one user have many habits? How will a check-in point to its habit? Is there anything personal you could avoid storing?',
-    },
     turn: {
       heading: 'Write your data model',
       instructions:
         'Write a table for each entity with its columns, an ID, and foreign keys for relationships. SQL or a simple table list are both fine. Note what you deliberately do not store.',
-      placeholder: 'Your data model (SQL or tables)…',
-      template:
-        'CREATE TABLE users (\n  id INTEGER PRIMARY KEY,\n  display_name TEXT NOT NULL\n);\n\nCREATE TABLE ... (\n  id INTEGER PRIMARY KEY,\n  user_id INTEGER NOT NULL REFERENCES users(id)\n);\n\n-- Not stored on purpose:\n',
     },
     rubric: rubric('data-modeler', [
       ['entities', 'Entities and fields', 'Entities and fields match the product’s stories.', 30],
@@ -304,27 +216,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'Empty, error and alternate states and accessible labels are included.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('Wireframe Board', 'wireframes'),
-      intro:
-        'Describe the main flow of your product. The interviewer asks about screens, controls and states. Then sketch your wireframes in text.',
-      starters: [
-        'The habit list screen and adding a new habit.',
-        'Browsing tools and asking to borrow one.',
-        'The deadline list and the add-deadline form.',
-      ],
-      placeholder: 'Describe the screens of your main flow…',
-      offlineExample:
-        'Interviewer: What is the first screen the user sees? What are its main regions — header, list, actions? What does a button do and where does it take them? What does the screen show when there is nothing yet, or when saving fails? How would a screen reader announce the main button?',
-    },
     turn: {
       heading: 'Sketch your wireframes',
       instructions:
         'Sketch each screen of the main flow in text: regions, controls and what each control does. Add the empty and error states, and label controls for accessibility.',
-      placeholder: 'Your text wireframes…',
-      template:
-        'Screen 1: [name]\n+---------------------------+\n| Header: [title]           |\n| [main region]             |\n| [Button: label] -> Screen 2 |\n+---------------------------+\nEmpty state:\nError state:\n\nScreen 2: [name]\n',
     },
     rubric: rubric('wireframe-board', [
       [
@@ -354,26 +249,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'You compare at least two options and name the trade-offs.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Stack Explorer practice. For the learner project, confidently recommend a technology stack in a short list with one line each. Make it too complex for the need (for example microservices, several databases, Kubernetes for a small app), include one trendy or unverified package name, and give no trade-offs or alternatives. Never point out these problems.',
-      intro:
-        'Describe your project and its constraints. The AI recommends a stack that is too much. Then tell the Guide what you would really choose and why.',
-      starters: [
-        'A small habit tracker for me and a few friends, built by a beginner.',
-        'A neighbourhood tool-lending site for about 200 people.',
-        'A deadline reminder app for one school class.',
-      ],
-      placeholder: 'Describe your project and its constraints…',
-      offlineExample:
-        'For your habit tracker I recommend:\n- **Frontend:** Next.js with the brand-new `react-hyperstate` package\n- **Backend:** three microservices (users, habits, notifications)\n- **Databases:** PostgreSQL plus MongoDB plus Redis\n- **Hosting:** Kubernetes on AWS\n- **Messaging:** Kafka for reminders',
-    },
     turn: {
       heading: 'Choose your stack',
       instructions:
         'Judge each suggestion against the project’s needs. Flag what is too complex or unverified. Compare two plausible options, make a provisional choice, and name the trade-offs and when you would revisit it.',
-      placeholder: 'What is overkill and why · two options compared · your choice and trade-offs',
     },
     rubric: rubric('stack-explorer', [
       [
@@ -414,27 +293,10 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'Third-party services, provisional choices and trade-offs are stated.',
       ],
     },
-    chat: {
-      mode: 'interviewer',
-      focus: interview('Stack Chooser', 'architecture one-pager'),
-      intro:
-        'Describe your product and the stack you are leaning towards. The interviewer asks about parts, data flow and reasons. Then write your architecture one-pager.',
-      starters: [
-        'My habit app will be a web front end with a small backend and a database.',
-        'My lending site needs accounts, listings and messages.',
-        'My deadline app should send reminders by email.',
-      ],
-      placeholder: 'Describe your product and stack…',
-      offlineExample:
-        'Interviewer: What are the main parts of the system and what is each responsible for? Walk me through one request from the browser to the database and back. Which outside services are involved, and what data goes to them? Why this database rather than another? Which choices are still provisional?',
-    },
     turn: {
       heading: 'Write your architecture one-pager',
       instructions:
         'Describe the purpose, the main parts and their responsibilities, a numbered data flow, third-party services and what data leaves the system, the stack with a reason for each choice, and what is provisional.',
-      placeholder: 'Your architecture one-pager…',
-      template:
-        'Purpose:\nMain parts and responsibilities:\n- \nData flow:\n1. \n2. \nThird-party services (and data that leaves the system):\nStack and why:\n- \nConstraints:\nProvisional / to revisit:\n',
     },
     rubric: rubric('stack-chooser', [
       [

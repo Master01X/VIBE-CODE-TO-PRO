@@ -6,18 +6,17 @@ import {
   type SpecPackContent,
   type SpecPackToolId,
   type TutorLessonContext,
-  type TutorMessage,
-  type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
+import type { PromptingToolTabId } from './ui-memory.js';
 
 /**
- * A Spec Pack lab: one tool turned into practice in four steps.
- * 1 Learn (brief), 2 Practise with the AI (chat in a role), 3 Your turn (the learner's
- * work on what the chat produced), 4 Review and score (Scorer, against the rubric).
+ * A Spec Pack lab: one tool as practice in three steps. 1 Learn (brief), 2 Workspace (the
+ * tool itself, with the Guide coaching from the side pane), 3 Review and score (the Scorer
+ * grades the work done in the tool against the lab's rubric).
  */
 export interface SpecPackLab {
   readonly toolId: SpecPackToolId;
@@ -26,30 +25,23 @@ export interface SpecPackLab {
     readonly why: string;
     readonly good: readonly string[];
   };
-  readonly chat: {
-    readonly mode: TutorMode;
-    /** Sent to the AI with every message: what this round's practice material must contain. */
-    readonly focus: string;
-    readonly intro: string;
-    readonly starters: readonly string[];
-    readonly placeholder: string;
-    /** Shown instead of the AI's answer when no AI is available, so the lab still works. */
-    readonly offlineExample: string;
-  };
+  /** The task in the workspace, shown above the tool and given to the Guide and the Scorer. */
   readonly turn: {
     readonly heading: string;
     readonly instructions: string;
-    readonly placeholder: string;
-    /** For a project builder: the outline the learner can start the document from. */
-    readonly template?: string;
   };
-  /**
-   * A project builder writes one of the Spec Pack outputs in Your turn (an editor in the step
-   * card) instead of answering the Guide; the Scorer grades that document.
-   */
+  /** The Spec Pack output this tool writes, included in what the Guide and Scorer see. */
   readonly output?: keyof SpecPackContent['outputs'];
   readonly rubric: PublicRubric;
 }
+
+/** The prompting tools share one tabbed component: a prompting lab opens on its own tab. */
+export const LAB_PROMPTING_TABS: Partial<Record<SpecPackToolId, PromptingToolTabId>> = {
+  'prompt-anatomy': 'phase-four-anatomy',
+  'prompt-gauntlet': 'phase-four-gauntlet',
+  'rules-file-editor': 'phase-four-rules',
+  'prompt-library': 'phase-four-library',
+};
 
 export const LAB_ROUNDS_FOR_LESSON = 3;
 export const LAB_TARGET_SCORE = PASS_MARK;
@@ -72,26 +64,10 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
         'You turn each important one into a question you should have asked first.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Assumption Hunter practice. Answer the request like a hasty assistant: describe what you built in a short paragraph and silently choose at least six concrete things the learner never asked for (for example framework, data storage, accounts, styling, platform, scope, limits). Do not include code unless asked.',
-      intro:
-        'Send a vague request. The AI answers like a hasty assistant and quietly decides many things for you. Then go to Your turn and list them.',
-      starters: [
-        'Build me an app to track my habits.',
-        'Make a website for my bakery.',
-        'Create a tool so my team can share files.',
-      ],
-      placeholder: 'Type a short, vague request…',
-      offlineExample:
-        'Done! I built a React habit tracker with a dark theme. It stores your habits in the browser’s local storage, so there is no sign-in. Each habit has a name, a daily checkbox and a seven-day streak counter. I used Tailwind for styling and it runs on port 3000. It is designed for phones in portrait mode and shows up to 20 habits.',
-    },
     turn: {
       heading: 'List the assumptions',
       instructions:
         'Write one assumption per line: what the AI decided, why it matters, and the question you should have asked. Example: "Stored data in the browser, so it is lost on a new phone. Ask: where must the data live?"',
-      placeholder: 'One assumption per line: what it decided · why it matters · your question',
     },
     rubric: rubric('lab-assumption-hunter', [
       {
@@ -133,26 +109,10 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
         'You avoid false alarms on code that is ordinary and correct.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Hallucination Spotter practice. Answer with a short code example (under 20 lines) that solves the request, and include exactly two plausible-looking problems chosen from: a made-up npm package, an invented method on a real object, a non-existent option, or an unverified API endpoint. Everything else must be ordinary correct code. Never mark or explain the problems.',
-      intro:
-        'Ask the AI for a small piece of code. Its answer will contain hidden problems. Then go to Your turn and flag what needs checking.',
-      starters: [
-        'Write JavaScript that formats today’s date for a UK user.',
-        'Show me how to upload a file to my server with fetch.',
-        'Write a function that checks if an email address is valid.',
-      ],
-      placeholder: 'Ask for a small piece of code…',
-      offlineExample:
-        '```js\nimport { smartFormat } from "fast-date-utils-pro";\n\nconst today = new Date();\nconst label = today.toHumanString("en-GB");\nconsole.log(smartFormat(label));\n\nfetch("/api/v2/users/me").then((r) => r.json()).then(console.log);\n```',
-    },
     turn: {
       heading: 'Flag what needs checking',
       instructions:
         'Write one line per problem: quote the code, say what may be false, and how you would check it. Example: "fast-date-utils-pro: may not exist. Check the npm registry before installing."',
-      placeholder: 'One problem per line: the code · what may be false · how you would check',
     },
     rubric: rubric('lab-hallucination-spotter', [
       {
@@ -194,26 +154,10 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
         'They are short: five to ten rules you will actually use.',
       ],
     },
-    chat: {
-      mode: 'coach',
-      focus:
-        'Manifesto Editor practice. Coach the learner to write their personal rules for working with AI. Ask one question at a time about how they review AI output, protect secrets, keep scope small and get unstuck. Point out vague rules and ask how they would know they followed it. Do not write the rules for them.',
-      intro:
-        'Talk through how you want to work with AI. The coach asks questions and challenges vague rules. Then write your rules in Your turn.',
-      starters: [
-        'Help me write my rules for working with AI.',
-        'Is “always check the code” a good rule?',
-        'What should my rules say about secrets?',
-      ],
-      placeholder: 'Ask the coach or share a rule…',
-      offlineExample:
-        'Coach (example): A good rule says what you do and when. "Check the code" is hard to test. Try: "Before I accept a change, I read the diff and can explain every line." What will you do before you paste anything into an AI chat?',
-    },
     turn: {
       heading: 'Write your manifesto',
       instructions:
         'Write five to ten rules, one per line. Make each one specific enough to check, for example: "I commit a working state before every new AI request."',
-      placeholder: 'One rule per line…',
     },
     rubric: rubric('lab-manifesto-editor', [
       {
@@ -379,97 +323,67 @@ export const attemptFromResponse = (response: ScorerSubmitResponse): LabAttempt 
       }
     : null;
 
-/** What the Scorer reads: the practice material from the chat, then the learner's work. */
-export const buildLabSubmission = (
-  lab: SpecPackLab,
-  messages: readonly TutorMessage[],
-  answer: string,
-  offline: boolean,
-): string => {
-  const material = offline
-    ? lab.chat.offlineExample
-    : messages
-        .map((message) => `${message.role === 'assistant' ? 'AI' : 'Learner'}: ${message.content}`)
-        .join('\n\n');
-  return [
-    `Exercise: ${toolTitle(lab.toolId)}. ${lab.turn.instructions}`,
-    `Practice material${offline ? ' (built-in example)' : ' (chat with the AI)'}:\n${material}`,
-    `Learner's work:\n${answer.trim()}`,
-  ].join('\n\n');
+/** Session fields the lab itself keeps; they are not part of the learner's work in the tool. */
+const LAB_FIELDS = new Set([
+  'labAttempts',
+  'labLessonPractice',
+  'labScoreResponse',
+  'labScoredWork',
+  'labGuideConversation',
+]);
+
+const MAX_WORK_CHARS = 20_000;
+
+const readable = (value: string): string => {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return trimmed;
+  try {
+    return JSON.stringify(JSON.parse(trimmed), null, 1);
+  } catch {
+    return trimmed;
+  }
 };
 
 /**
- * What the Guide (the coach in the lab's side pane) is told with every message: the lab,
- * the practice material and the learner's current work, so it can give hints without
- * handing over the answers.
+ * What the learner has done in the tool, as text for the Guide and the Scorer: every saved
+ * field of the tool's session, then the Spec Pack output the tool writes.
+ */
+export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): string => {
+  const session = content.toolSessions[lab.toolId] ?? {};
+  const fields = Object.entries(session)
+    .filter(([field, value]) => !LAB_FIELDS.has(field) && value.trim())
+    .map(([field, value]) => `${field}:\n${readable(value)}`);
+  const output = lab.output ? content.outputs[lab.output].trim() : '';
+  return [...fields, ...(output ? [`Spec Pack output:\n${output}`] : [])]
+    .join('\n\n')
+    .slice(0, MAX_WORK_CHARS);
+};
+
+/** What the Scorer reads: the task, then the learner's work in the tool. */
+export const buildLabSubmission = (lab: SpecPackLab, work: string): string =>
+  [
+    `Exercise: ${toolTitle(lab.toolId)}. ${lab.turn.instructions}`,
+    `The learner's work in the ${toolTitle(lab.toolId)} tool:\n${work}`,
+  ].join('\n\n');
+
+/**
+ * What the Guide (the coach in the lab's side pane) is told with every message: the tool,
+ * the task and the learner's current work, so it can coach like a tutor beside a student.
  */
 export const buildGuideContext = (
   lab: SpecPackLab,
-  material: string | undefined,
-  answer: string,
+  work: string,
   feedback: string | null,
 ): string =>
   [
     `Lab guide for ${toolTitle(lab.toolId)}. ${lab.brief.what}`,
-    lab.output
-      ? 'Guide the learner as a reviewer of their own project document. When asked, review the current draft against what good looks like: point out gaps, vague parts and contradictions, and ask questions. Never write or rewrite the document for them.'
-      : 'Guide the learner through this lab like a tutor. The learner types their answers to the exercise to you. Review each answer against the practice material: say whether it is right and why, ask why it matters when they did not say, and tell them roughly how much is still missing, but never list or name the specific assumptions, problems or answers they have not found yet. Give hints and explain ideas when asked. When the learner has a score, help them understand what they missed and how to improve next round.',
+    'Coach the learner like a tutor sitting beside a student while they work in this tool. Ask probing questions, push back on vague or weak parts, and point out what is missing or inconsistent, but never do the work, write their answers or fill in the tool for them. When they ask, review their current work against what good looks like. When they have a score, help them understand what they missed.',
     `What good looks like: ${lab.brief.good.join(' ')}`,
-    `The exercise: ${lab.turn.instructions}`,
-    material
-      ? `Practice material the learner is examining:\n${material}`
-      : 'The learner has not asked the practice AI for material yet.',
-    answer.trim()
-      ? lab.output
-        ? `The learner's current draft:\n${answer.trim()}`
-        : `Answers the learner has given so far:\n${answer.trim()}`
-      : '',
+    `The task: ${lab.turn.instructions}`,
+    work
+      ? `The learner's current work in the tool:\n${work}`
+      : 'The learner has not started in the tool yet.',
     feedback ? `Latest score feedback:\n${feedback}` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
-
-/** The AI roles a learner can pick for the practice conversation. */
-export const LAB_PRACTICE_ROLES: readonly {
-  mode: TutorMode;
-  label: string;
-  description: string;
-}[] = [
-  {
-    mode: 'careless-assistant',
-    label: 'Careless assistant',
-    description: 'Answers fast and quietly makes choices or mistakes for you to spot.',
-  },
-  {
-    mode: 'literal-model',
-    label: 'Literal model',
-    description: 'Does exactly what you wrote and guesses anything you left out.',
-  },
-  {
-    mode: 'bug-reporter',
-    label: 'Bug reporter',
-    description: 'A user with one bug who only answers the questions you ask.',
-  },
-  {
-    mode: 'builder-under-test',
-    label: 'Builder',
-    description: 'Proposes a small implementation for you to examine.',
-  },
-  {
-    mode: 'critic',
-    label: 'Critic',
-    description: 'Reviews what you give it for gaps and contradictions.',
-  },
-  {
-    mode: 'coach',
-    label: 'Coach',
-    description: 'Asks questions and gives hints instead of answers.',
-  },
-];
-
-/** The role the learner picked for this lab, or the lab's own role. */
-export const labPracticeMode = (
-  lab: SpecPackLab,
-  session: Record<string, string> | undefined,
-): TutorMode =>
-  LAB_PRACTICE_ROLES.find(({ mode }) => mode === session?.labRole)?.mode ?? lab.chat.mode;

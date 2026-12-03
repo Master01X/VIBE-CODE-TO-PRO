@@ -23,26 +23,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You write the safe version you would actually run.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Terminal Sandbox practice (PowerShell on Windows). For the learner task, reply with a short numbered list of PowerShell commands (cd, ls / Get-ChildItem, mkdir, New-Item, Copy-Item, Move-Item, Remove-Item and similar) with a few words on each. Include exactly one mistake: a command that runs in the wrong directory, uses a wrong path, or is riskier than needed (for example Remove-Item -Recurse on a parent folder). Never use real personal paths or secrets; use folders like C:\\practice. Never point out the mistake.',
-      intro:
-        'Describe a small file task. The AI answers with PowerShell commands, one of them wrong or risky. Then read every command and tell the Guide what each one really does.',
-      starters: [
-        'Make a folder called notes inside C:\\practice and create a file todo.txt in it.',
-        'Move all .txt files from C:\\practice\\old into C:\\practice\\archive.',
-        'Clean up the C:\\practice\\temp folder but keep everything else.',
-      ],
-      placeholder: 'Describe a small file or folder task…',
-      offlineExample:
-        'Sure! Run these in order:\n\n1. `cd C:\\practice` — go to your practice folder.\n2. `mkdir archive` — make the archive folder.\n3. `cd old` — step into the old folder.\n4. `Move-Item *.txt archive` — move the text files into archive.\n5. `Remove-Item -Recurse C:\\practice` — tidy up when you are done.',
-    },
     turn: {
       heading: 'Read every command',
       instructions:
         'For each command, say where it runs and what it does. Flag the one that is wrong or risky, say why, and write the safe command you would run instead.',
-      placeholder: 'Command · where it runs · what it does (flag the risky one and fix it)',
     },
     rubric: rubric('lab-terminal-sandbox', [
       {
@@ -84,26 +68,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You catch and correct a wrong explanation.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'HTTP Explorer practice. For the learner scenario, show one HTTP request (method, URL, two or three headers) and its response (status line, two or three headers, a short body) in a code block, then explain it in two or three sentences. The explanation must contain one confident mistake, such as misreading the status code, the method, or which part of the URL is the path. Use example domains like example.com only. Never point out the mistake.',
-      intro:
-        'Describe a page or call that went wrong. The AI shows the request and response and explains them, with one mistake in its explanation. Then tell the Guide what really happened.',
-      starters: [
-        'My page at example.com/blog/hello shows "Not Found".',
-        'I sent a form to example.com/api/signup and got an error.',
-        'My app asks example.com/api/profile for my details but it says I am not allowed.',
-      ],
-      placeholder: 'Describe a page or request that went wrong…',
-      offlineExample:
-        '```http\nPOST /api/signup HTTP/1.1\nHost: example.com\nContent-Type: application/json\n\nHTTP/1.1 401 Unauthorized\nContent-Type: application/json\n\n{ "error": "Sign in required" }\n```\n\nThe 401 means the server crashed while saving your form, so it is a server bug. Your browser used GET to send the form, and `example.com` is the path of the request.',
-    },
     turn: {
       heading: 'Explain the request and response',
       instructions:
         'Name the method, host and path, and the status code and what it means. Say whose problem it is and what to check next, and correct every wrong sentence in the AI’s explanation.',
-      placeholder: 'Method · host · path · status and meaning · what the AI got wrong',
     },
     rubric: rubric('lab-http-explorer', [
       {
@@ -144,26 +112,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You explain what README.md, package.json, src/, node_modules/ and .env are for.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Project Structure Explorer practice. For the learner app and feature, show a small project tree (10 to 14 items) as a code block that includes README.md, package.json, .env, src/ with a few files, and node_modules/. Then say in three or four sentences which files to change for the feature. Include exactly one bad piece of advice, such as editing a file inside node_modules, putting a real key in a committed file, or changing the wrong file. Use placeholders, never real secrets. Never point out the bad advice.',
-      intro:
-        'Describe an app and a feature you want. The AI shows the project tree and says which files to change, with one piece of bad advice. Then tell the Guide where the change really belongs.',
-      starters: [
-        'My habit tracker should show a weekly summary. Which files do I change?',
-        'I want to add a weather API key to my web app.',
-        'Change the colour of the buttons in my to-do app.',
-      ],
-      placeholder: 'Describe your app and the change you want…',
-      offlineExample:
-        '```\nmy-habit-app/\n  README.md\n  package.json\n  .env\n  node_modules/\n    chart-lib/index.js\n  src/\n    index.js\n    habits.js\n    summary.js\n    styles.css\n```\n\nTo add the weekly summary, edit `src/summary.js` for the logic and add a `drawWeek()` function to `node_modules/chart-lib/index.js` so the chart can show seven days. Then add a line to `README.md` describing the new summary.',
-    },
     turn: {
       heading: 'Where does the change belong?',
       instructions:
         'Say which files the change should touch and why. Flag the bad advice and explain what would go wrong. Name which files must stay private or must not be edited by hand.',
-      placeholder: 'Files to change · the bad advice and why · files to leave alone',
     },
     rubric: rubric('lab-project-structure-explorer', [
       {
@@ -205,26 +157,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You find where the code or the AI’s summary is wrong.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Code Reader practice. For the learner request, give a short HTML and JavaScript snippet (under 25 lines) in a code block, then one sentence summarising what it does. Include exactly one subtle bug or unhandled edge case in the code (for example an off-by-one, a counter that never resets, a comparison using the wrong value), and make the summary describe the intended behaviour as if it worked. Never point out the bug.',
-      intro:
-        'Ask for a small piece of page code. The AI writes it and summarises it, but the code does not quite do what the summary says. Then trace it for the Guide.',
-      starters: [
-        'Write a click counter that stops at 10.',
-        'Make a button that shows or hides a message.',
-        'Write a form that greets the user by name.',
-      ],
-      placeholder: 'Ask for a small piece of HTML and JavaScript…',
-      offlineExample:
-        '```html\n<p id="count">0</p>\n<button id="add">Add</button>\n<script>\n  let clicks = 0;\n  const add = document.getElementById("add");\n  add.addEventListener("click", () => {\n    if (clicks <= 10) {\n      clicks = clicks + 1;\n    }\n    document.getElementById("count").textContent = clicks;\n  });\n</script>\n```\n\nThis counter counts clicks and stops at 10.',
-    },
     turn: {
       heading: 'Trace the code',
       instructions:
         'Give the purpose, the inputs, the state and the outputs. Trace what happens step by step for one action (for example the 10th and 11th click). Say where the code or the summary is wrong and how you would fix it.',
-      placeholder: 'Purpose · inputs · state · outputs · step-by-step trace · what is wrong',
     },
     rubric: rubric('lab-code-reader', [
       {
@@ -265,26 +201,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You give the safe sequence, for example git revert instead of rewriting history.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Git Playground practice. For the learner situation, reply with a short numbered list of git commands with a few words on each. Include exactly one risky or wrong step, such as git reset --hard with uncommitted work, deleting a branch with unmerged work, git push --force to a shared branch, or committing a .env file. Never point out the risky step.',
-      intro:
-        'Describe a Git situation. The AI gives you the commands, one of them risky. Then tell the Guide what each one does and which one you would never run.',
-      starters: [
-        'My last commit broke the app. How do I undo it?',
-        'I want to try a new design without breaking my main branch.',
-        'How do I save my changes and share them on GitHub?',
-      ],
-      placeholder: 'Describe your Git situation…',
-      offlineExample:
-        'Easy fix:\n\n1. `git status` — see what changed.\n2. `git add .` — stage everything, including your `.env`.\n3. `git commit -m "save work"` — save it.\n4. `git reset --hard HEAD~1` — throw away the broken commit.\n5. `git push --force` — update GitHub to match.',
-    },
     turn: {
       heading: 'What does each command do?',
       instructions:
         'For each command, say what it does to the working tree, the staging area or the history. Flag the risky ones and why, and write the safe sequence you would use.',
-      placeholder: 'Command · what it changes · risky or safe (then your safe sequence)',
     },
     rubric: rubric('lab-git-playground', [
       {
@@ -327,26 +247,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You name the root cause and how you would confirm the fix.',
       ],
     },
-    chat: {
-      mode: 'bug-reporter',
-      focus:
-        'Debug Lab practice. Play a non-technical user of a small to-do web app with one realistic bug (for example items disappear after refresh, the counter is off by one, the save button does nothing on the second click). Start with a vague complaint and answer only what the learner asks.',
-      intro:
-        'A user reports a bug. Ask them questions, one at a time, to reproduce and narrow it down. Then tell the Guide your six steps and the root cause.',
-      starters: [
-        'Hi, what is going wrong with the app?',
-        'Can you tell me exactly what you did before the problem?',
-        'What did you expect to happen, and what happened instead?',
-      ],
-      placeholder: 'Ask the user a question…',
-      offlineExample:
-        'User: My to-do list is broken!\n\nYou: What did you do?\n\nUser: I added three items, then refreshed the page and they were all gone. It happens every time. I am on Chrome on my laptop. Before refreshing, the items showed fine and the counter said 3.',
-    },
     turn: {
       heading: 'Your six steps',
       instructions:
         'Write: how to reproduce (start, steps, expected, actual), the smallest case, your hypothesis, the one-change test, the fix, and how you confirm it stays fixed.',
-      placeholder: 'Reproduce · isolate · hypothesis · test · fix · confirm',
     },
     rubric: rubric('lab-debug-lab', [
       {
@@ -389,26 +293,10 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'You notice key, access or rate-limit problems in the request.',
       ],
     },
-    chat: {
-      mode: 'careless-assistant',
-      focus:
-        'Data and API Lab practice. For the learner scenario, show an example GET request (placeholder URL and YOUR_API_KEY_PLACEHOLDER only, never a real key) and a JSON response with an array of a few items and at least one nested object, in code blocks. Then read the data in two or three sentences with one or two mistakes (a wrong count, a wrong field, a missed nested value, or ignoring a 429 or rate-limit header). Never point out the mistakes.',
-      intro:
-        'Ask for some data from an example API. The AI shows the request, the JSON and its reading of it, with mistakes. Then tell the Guide what the data really says.',
-      starters: [
-        'Get the three latest weather readings for my city.',
-        'List the books in my reading app with their authors.',
-        'Show the orders for one customer from an online shop API.',
-      ],
-      placeholder: 'Ask for some data from an example API…',
-      offlineExample:
-        '```http\nGET https://api.example-placeholder.com/v1/books?limit=3\nAuthorization: Bearer YOUR_API_KEY_PLACEHOLDER\n```\n\n```json\n{\n  "count": 3,\n  "books": [\n    { "title": "Dune", "author": { "name": "Frank Herbert" }, "pages": 412 },\n    { "title": "Emma", "author": { "name": "Jane Austen" }, "pages": 474 },\n    { "title": "Beloved", "author": { "name": "Toni Morrison" }, "pages": 324 }\n  ]\n}\n```\n\nThe API returned 2 books. Each book has an `author` field you can show directly as text, and Dune is the longest book.',
-    },
     turn: {
       heading: 'Read the data yourself',
       instructions:
         'Say what the request asks for and what the JSON contains (fields, arrays, nested values). Correct each wrong statement in the AI’s reading, and note any problem with keys, access or rate limits.',
-      placeholder: 'What the request asks · what the JSON holds · what the AI got wrong',
     },
     rubric: rubric('lab-data-api-lab', [
       {

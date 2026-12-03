@@ -10,9 +10,19 @@ import {
   type SpecPackContent,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import { PhaseThreeInterviewTools } from './PhaseThreeTools.js';
+import { PhaseOneTools } from './PhaseOneTools.js';
+import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
+import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
+import {
+  PhaseThreeDataTools,
+  PhaseThreeInterviewTools,
+  PhaseThreePipelineTools,
+  PhaseThreeStackTools,
+} from './PhaseThreeTools.js';
+import { PhaseFourTools } from './PhaseFourTools.js';
+import { PhaseFiveTools } from './PhaseFiveTools.js';
+import { PhaseSixTools } from './PhaseSixTools.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
-import { SPEC_PACK_LABS } from './spec-pack-labs.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 
 const empty = SpecPackContentSchema.parse({
@@ -70,6 +80,12 @@ const tutorApi = {
 };
 
 const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
+  ['one', PhaseOneTools],
+  ['literacy', PhaseTwoLiteracyTools],
+  ['developer', PhaseTwoDeveloperTools],
+  ['pipeline', PhaseThreePipelineTools],
+  ['data', PhaseThreeDataTools],
+  ['stack', PhaseThreeStackTools],
   [
     'interview',
     (props) => (
@@ -85,6 +101,9 @@ const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
       />
     ),
   ],
+  ['four', PhaseFourTools],
+  ['five', PhaseFiveTools],
+  ['six', PhaseSixTools],
 ];
 
 afterEach(cleanup);
@@ -136,14 +155,7 @@ describe('every Spec Pack tool', () => {
       ({ id }) => id,
     );
     // Spec Pack review edits the outputs themselves, so it has no session of its own.
-    // Tools rebuilt as labs are covered by the lab tests instead.
-    expect(never).toEqual(
-      [...SPEC_PACK_LABS.map(({ toolId }) => toolId), 'spec-pack-review'].sort(
-        (a, b) =>
-          SPEC_PACK_TOOLS.findIndex((t) => t.id === a) -
-          SPEC_PACK_TOOLS.findIndex((t) => t.id === b),
-      ),
-    );
+    expect(never).toEqual(['spec-pack-review']);
     expect([...outputs].sort()).toEqual([
       'architecture',
       'interview',

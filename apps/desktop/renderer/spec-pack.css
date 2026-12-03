@@ -445,191 +445,61 @@
   color: var(--ok);
 }
 
-.lab-starters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-
-/* Practise: the conversation with the practice AI fills the step card. */
-.lab-shell .lesson-player .lab-body-1 {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 0;
-  overflow: hidden;
-}
-
-.lab-exercise-chat {
-  flex: 1;
-  min-height: 0;
-}
-
-/* In the step card the conversation reads like the lesson text: the AI's reply is plain
-   body copy, your message a compact bubble on the right, and the input sits on the card. */
-.lab-exercise-chat > .tutor-messages {
-  gap: 14px;
-  padding: 2px 0 12px;
-}
-
-.lab-exercise-chat .msg.tu {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tx);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.lab-exercise-chat .msg.me {
-  padding: 8px 12px;
-  font-size: 13.5px;
-}
-
-.lab-exercise-chat .tutor-message-content pre {
-  margin: 10px 0;
-}
-
-/* The built-in example, shown as the first message while no AI is used. */
-.lab-exercise-chat .msg.tu .lbl {
-  margin: 0 0 6px;
-}
-
-/* The message box sits right on the footer line, with the footer's own 12px spacing. */
-.lab-exercise-chat > .tutor-question-form {
-  padding: 4px 0 12px;
-  border-top: 0;
-  background: transparent;
-}
-
-.lab-exercise-chat > .tutor-question-form textarea {
-  min-height: 0;
-  resize: none;
-}
-
-.lab-chat-start p {
-  margin: 0 0 8px;
-}
-
-/* Your turn: the material being examined fills the card; answers go to the Guide. */
-.lab-body-2 {
-  display: flex;
-  flex-direction: column;
-}
-
-.lab-turn {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.lab-turn-instructions {
-  margin: 0;
+/* The task, under the Workspace step title. */
+.lab-task {
+  max-width: 80ch;
+  margin: 6px 0 0;
+  color: var(--mu);
   line-height: 1.55;
 }
 
-.lab-material {
-  display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 14px 16px;
+/* Workspace: the tool itself fills the step card and scrolls inside it. */
+.lab-shell .lesson-player .lab-body-1 {
   overflow: auto;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
 }
 
-.lab-material > :first-child,
-.lab-material .doc > :first-child {
-  margin-top: 0;
+.lab-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
-/* A project builder's editor fills the card (the lesson textarea style would keep it short). */
-.lab-shell .lesson-player .lab-answer {
-  flex: 1 1 0;
-  height: auto;
-  min-height: 160px;
-  resize: none;
-  line-height: 1.6;
+/* A work area renders only this lab's tool: its page heading, tabs and multi-tool grids are
+   not needed, so the one tool takes the card's full width. */
+.lab-workspace .phase-tools,
+.lab-workspace .phase-four-tools,
+.lab-workspace .phase-five-tools,
+.lab-workspace .phase-six-tools {
+  gap: 12px;
+  padding: 0;
 }
 
-/* Code in a lab wraps instead of running past the pane or card edge. */
+.lab-workspace .phase-tools-heading,
+.lab-workspace .phase-four-tools__heading,
+.lab-workspace .phase-four-tools__tabs,
+.lab-workspace .phase-five-tools__heading,
+.lab-workspace .phase-five-tools__tabs,
+.lab-workspace .phase-six-tools__heading,
+.lab-workspace .phase-six-tools__tabs {
+  display: none;
+}
+
+.lab-workspace .phase-tools-grid,
+.lab-workspace .g2:has(> .sp-tool-solo),
+.lab-workspace .g3:has(> .sp-tool-solo) {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-workspace .sp-tool-solo {
+  min-width: 0;
+}
+
 .lab-shell pre,
 .lab-shell pre code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* The practice AI's role, chosen from a small menu. */
-.lesson-step-title-row:has(.lab-role) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.lab-role {
-  position: relative;
-  flex: none;
-}
-
-.lab-role-button {
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-}
-
-.lab-role-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  width: 320px;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  background: var(--p1);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 40%);
-  list-style: none;
-}
-
-.lab-role-option {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--tx);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.lab-role-option strong {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.lab-role-option span:not(.tag) {
-  color: var(--mu);
-  font-size: 12px;
-}
-
-.lab-role-option:hover,
-.lab-role-option.on {
-  border-color: var(--ln);
-  background: var(--p2);
 }
 
 .lab-chat {

@@ -25,8 +25,8 @@ export const serializeLabConversation = (messages: readonly TutorMessage[]): str
 type Status = 'idle' | 'sending' | 'streaming' | 'cancelling' | 'cancelled' | 'error';
 
 /**
- * A lab conversation, used twice: the exercise (the AI in the lab's practice role, in the
- * step card) and the Guide (a coach in the side pane). Each is saved with the tool.
+ * A lab conversation with the AI (the Guide, coaching in the lab's side pane), saved with the
+ * tool.
  */
 export const LabChat = ({
   api,
@@ -39,9 +39,6 @@ export const LabChat = ({
   assistantLabel,
   placeholder,
   empty,
-  className = '',
-  lead,
-  onBeforeSend,
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
@@ -55,11 +52,6 @@ export const LabChat = ({
   placeholder: string;
   /** Shown while the conversation is empty, given a way to send a starter message. */
   empty: (send: (text: string) => void, busy: boolean) => ReactNode;
-  className?: string;
-  /** Shown at the top of the conversation, for example the built-in example. */
-  lead?: ReactNode;
-  /** Called when the learner sends a message, before it goes to the AI. */
-  onBeforeSend?: () => void;
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>(
     () => parseSavedConversation(saved).messages,
@@ -117,7 +109,6 @@ export const LabChat = ({
   const send = async (text: string): Promise<void> => {
     const message = text.trim();
     if (busy || !message) return;
-    onBeforeSend?.();
     const requestId = crypto.randomUUID();
     requestIdRef.current = requestId;
     const userMessage: TutorMessage = {
@@ -188,10 +179,9 @@ export const LabChat = ({
   };
 
   return (
-    <div className={`tutor-test-panel lab-chat ${className}`.trim()}>
+    <div className="tutor-test-panel lab-chat">
       <div className="tutor-messages" ref={logRef} role="log" aria-label={label}>
-        {lead}
-        {!lead && messages.length === 0 && !partial && empty((text) => void send(text), busy)}
+        {messages.length === 0 && !partial && empty((text) => void send(text), busy)}
         {messages.map((message) => (
           <article
             key={message.id}

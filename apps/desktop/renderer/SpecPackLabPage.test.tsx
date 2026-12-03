@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
   SpecPackContentSchema,
   type SpecPackContent,
+  type SpecPackToolId,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
@@ -52,7 +53,7 @@ const createTutor = () => {
             message: {
               id: `${request.requestId}:assistant`,
               role: 'assistant',
-              mode: 'careless-assistant',
+              mode: 'coach',
               content,
               createdAt: new Date().toISOString(),
             },
@@ -87,32 +88,52 @@ const scoredBy = (lab: SpecPackLab, score: number) =>
 
 let latest: SpecPackContent = empty;
 
+/** Stands in for a real tool: one field saved to the tool's session, like the playgrounds. */
+const FakeTool = ({
+  toolId,
+  content,
+  onChange,
+}: {
+  toolId: SpecPackToolId;
+  content: SpecPackContent;
+  onChange: (toolId: SpecPackToolId, field: string, value: string) => void;
+}) => (
+  <textarea
+    aria-label="Tool notes"
+    value={content.toolSessions[toolId]?.notes ?? ''}
+    onChange={(event) => onChange(toolId, 'notes', event.target.value)}
+  />
+);
+
 const Harness = ({
   lab,
   tutorApi,
   scorerApi,
+  initial = empty,
 }: {
   lab: SpecPackLab;
   tutorApi: TutorTestApi;
   scorerApi: ScorerTestApi;
+  initial?: SpecPackContent;
 }) => {
-  const [content, setContent] = useState(empty);
+  const [content, setContent] = useState(initial);
   latest = content;
+  const change = (toolId: SpecPackToolId, field: string, value: string) =>
+    setContent((current) => ({
+      ...current,
+      toolSessions: {
+        ...current.toolSessions,
+        [toolId]: { ...(current.toolSessions[toolId] ?? {}), [field]: value },
+      },
+    }));
   return (
     <SpecPackLabPage
       lab={lab}
       content={content}
+      workspace={<FakeTool toolId={lab.toolId} content={content} onChange={change} />}
       tutorApi={tutorApi}
       scorerApi={scorerApi}
-      onChangeToolField={(toolId, field, value) =>
-        setContent((current) => ({
-          ...current,
-          toolSessions: {
-            ...current.toolSessions,
-            [toolId]: { ...(current.toolSessions[toolId] ?? {}), [field]: value },
-          },
-        }))
-      }
+      onChangeToolField={change}
       areaLabel="AI foundations"
       lessonTitle="Exercise: The Assumption Hunter"
       onBackToArea={vi.fn()}
@@ -124,103 +145,82 @@ const Harness = ({
 
 afterEach(cleanup);
 
-const typeTo = (label: string, text: string) => {
-  const box = screen.getByRole('textbox', { name: `Message: ${label}` });
-  fireEvent.change(box, { target: { value: text } });
-  fireEvent.keyDown(box, { key: 'Enter' });
-};
-
-describe('Spec Pack lab', () => {
-  it('keeps the practice input while showing the built-in example, and returns to the AI', () => {
-    const lab = labFor('assumption-hunter')!;
-    const tutor = createTutor();
-    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
-    expect(latest.toolSessions['assumption-hunter']?.labOffline).toBe('1');
-
-    typeTo('Practice conversation', 'Make a website for my bakery.');
-    expect(latest.toolSessions['assumption-hunter']?.labOffline).toBe('');
-    expect(tutor.api.sendTutorMessage).toHaveBeenCalledOnce();
+const typeInTool = (text: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tool notes' }), {
+    target: { value: text },
   });
 
-  it('practises in the card, takes answers in the Guide chat, then saves a score', async () => {
+describe('Spec Pack lab', () => {
+  it('opens on Learn, shows the tool as the workspace, then scores the work in it', async () => {
     const lab = labFor('assumption-hunter')!;
-    const tutor = createTutor();
     const submitForScore = scoredBy(lab, 82);
-    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{ submitForScore } as never} />);
+    render(
+      <Harness lab={lab} tutorApi={createTutor().api} scorerApi={{ submitForScore } as never} />,
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    const practice = within(screen.getByRole('log', { name: 'Practice conversation' }));
-    fireEvent.click(practice.getByRole('button', { name: lab.chat.starters[0]! }));
-    const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
-    expect(sent.mode).toBe('careless-assistant');
-    expect(sent.workInProgress).toBe(lab.chat.focus);
-    expect((sent.lesson as { id: string }).id).toBe('spec-pack-lab-assumption-hunter');
-    tutor.reply('Built it in React with local storage and no login.');
+    expect(screen.queryByRole('textbox', { name: 'Tool notes' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    const scoreButton = screen.getByRole('button', { name: 'Score my work' });
+    expect((scoreButton as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(document.querySelector('.lab-material')?.textContent).toContain('Built it in React');
+    typeInTool('React app, local storage, no login.');
+    expect((scoreButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(scoreButton);
 
-    typeTo('Guide conversation', 'Stored data in the browser. Ask: where must data live?');
-    const guide = tutor.api.sendTutorMessage.mock.calls[1]![0].payload as Record<string, unknown>;
-    expect(guide.mode).toBe('coach');
-    expect(String(guide.workInProgress)).toContain('Built it in React');
-    tutor.reply('Good one. There are at least four more choices.');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
     await screen.findByRole('region', { name: 'Review and score' });
     const scored = submitForScore.mock.calls[0]![0].payload as unknown as {
       submission: string;
       rubric: { id: string };
     };
     expect(scored.rubric.id).toBe('lab-assumption-hunter');
-    expect(scored.submission).toContain('AI: Built it in React');
-    expect(scored.submission).toContain("Learner's work:\nStored data in the browser.");
-    expect(readLabAttempts(latest.toolSessions['assumption-hunter']).map((a) => a.score)).toEqual([
-      82,
-    ]);
+    expect(scored.submission).toContain(lab.turn.instructions);
+    expect(scored.submission).toContain('notes:\nReact app, local storage, no login.');
+    const session = latest.toolSessions['assumption-hunter'];
+    expect(readLabAttempts(session).map((a) => a.score)).toEqual([82]);
     expect(document.querySelector('.lesson-player-title')?.textContent).toContain('Best 82');
+    // The tool's own result summary is the tool's to write, not the lab's.
+    expect(session?.result).toBeUndefined();
+    // A fresh score is current until the work changes.
+    expect(screen.queryByText(/You changed your work after this score/)).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'New round' }));
-    expect(latest.toolSessions['assumption-hunter']?.labGuideConversation).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the workspace' }));
+    typeInTool('React app, local storage, no login, Tailwind.');
+    fireEvent.click(screen.getByRole('button', { name: /Review and score/ }));
+    expect(screen.getByText(/You changed your work after this score/)).toBeTruthy();
   });
 
-  it('lets the learner choose the role of the practice AI', () => {
+  it('gives the Guide the work in the tool so it can coach', () => {
     const lab = labFor('assumption-hunter')!;
     const tutor = createTutor();
     render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    typeInTool('Stored data in the browser.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Careless assistant ▾' }));
-    fireEvent.click(screen.getByRole('option', { name: /Literal model/ }));
-    expect(screen.getByRole('button', { name: 'Literal model ▾' })).toBeTruthy();
-
-    typeTo('Practice conversation', 'Build me a habit tracker.');
+    const box = screen.getByRole('textbox', { name: 'Message: Guide conversation' });
+    fireEvent.change(box, { target: { value: 'What am I missing?' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
     const sent = tutor.api.sendTutorMessage.mock.calls[0]![0].payload as Record<string, unknown>;
-    expect(sent.mode).toBe('literal-model');
-    expect(String(sent.workInProgress)).toContain('chose the Literal model role');
+    expect(sent.mode).toBe('coach');
+    expect(String(sent.workInProgress)).toContain('Stored data in the browser.');
+    expect(String(sent.workInProgress)).toContain('never do the work');
+
+    tutor.reply('Where must the data live?');
+    expect(latest.toolSessions['assumption-hunter']?.labGuideConversation).toContain(
+      'Where must the data live?',
+    );
   });
 
-  it('works without the AI by using the built-in example', async () => {
-    const lab = labFor('hallucination-spotter')!;
+  it('opens straight on the workspace when the tool already has work', () => {
+    const lab = labFor('assumption-hunter')!;
+    const initial: SpecPackContent = {
+      ...empty,
+      toolSessions: { 'assumption-hunter': { notes: 'Earlier work.' } },
+    };
     render(
-      <Harness
-        lab={lab}
-        tutorApi={createTutor().api}
-        scorerApi={{ submitForScore: scoredBy(lab, 60) } as never}
-      />,
+      <Harness lab={lab} tutorApi={createTutor().api} scorerApi={{} as never} initial={initial} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
-    expect(screen.getByRole('article', { name: 'Built-in example' })).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'Message: Practice conversation' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(document.querySelector('.lab-material')?.textContent).toContain('fast-date-utils-pro');
-    typeTo('Guide conversation', 'fast-date-utils-pro may not exist; check npm.');
-    fireEvent.click(screen.getByRole('button', { name: 'Score my answers' }));
-    await waitFor(() =>
-      expect(readLabAttempts(latest.toolSessions['hallucination-spotter'])).toHaveLength(1),
+    expect((screen.getByRole('textbox', { name: 'Tool notes' }) as HTMLTextAreaElement).value).toBe(
+      'Earlier work.',
     );
   });
 });

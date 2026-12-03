@@ -1,0 +1,217 @@
+.phase-six-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  color: var(--tx);
+}
+
+.phase-six-tools__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phase-six-tools__heading p,
+.phase-six-tools__heading h1 {
+  margin: 0;
+}
+
+.phase-six-tools__heading h1 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.phase-six-tools__tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ln);
+}
+
+.phase-six-tools__tab {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  color: var(--mu);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.phase-six-tools__tab:hover,
+.phase-six-tools__tab:focus-visible,
+.phase-six-tools__tab.is-selected {
+  color: var(--tx);
+  background: var(--p1);
+  border-color: var(--ln);
+}
+
+.phase-six-tools__top,
+.phase-six-tools__lower {
+  align-items: stretch;
+}
+
+.phase-six-tools__selectors {
+  align-items: center;
+}
+
+.phase-six-tools__preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.phase-six-tools__mock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 130px;
+}
+
+.phase-six-tools__mock-card > .bt {
+  width: 100%;
+}
+
+.phase-six-tools__skeleton {
+  display: block;
+  width: 72%;
+  height: 12px;
+  background: var(--ln);
+  border-radius: 4px;
+}
+
+.phase-six-tools__skeleton--short {
+  width: 42%;
+  height: 26px;
+}
+
+.phase-six-tools__snippet,
+.phase-six-tools__code {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.phase-six-tools__endpoint-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.phase-six-tools__endpoint {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) minmax(80px, 0.75fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.phase-six-tools__endpoint code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+}
+
+.phase-six-tools__request {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.3fr) minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.phase-six-tools__request select {
+  max-width: 110px;
+}
+
+.phase-six-tools__body {
+  resize: vertical;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+}
+
+.phase-six-tools__response {
+  align-items: flex-start;
+}
+
+.phase-six-tools__sql {
+  min-height: 100px;
+  resize: vertical;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+}
+
+.phase-six-tools__check {
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.phase-six-tools__check input {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--ok);
+}
+
+.phase-six-tools__check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.phase-six-tools__lower .pb {
+  gap: 10px;
+}
+
+.phase-six-tools__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.phase-six-tools__tabs a:focus-visible,
+.phase-six-tools button:focus-visible,
+.phase-six-tools input:focus-visible,
+.phase-six-tools textarea:focus-visible,
+.phase-six-tools select:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+@media (max-width: 950px) {
+  .phase-six-tools__top,
+  .phase-six-tools__lower {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .phase-six-tools__lower > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .phase-six-tools__heading h1 {
+    font-size: 20px;
+  }
+
+  .phase-six-tools__top,
+  .phase-six-tools__lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phase-six-tools__lower > :last-child {
+    grid-column: auto;
+  }
+
+  .phase-six-tools__request {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phase-six-tools__request select {
+    max-width: none;
+  }
+
+  .phase-six-tools__selectors {
+    align-items: flex-start;
+  }
+}

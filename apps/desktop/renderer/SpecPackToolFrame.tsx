@@ -7,6 +7,11 @@ export interface SpecPackToolAccess {
   /** Title of the lesson that teaches the tool, or null when the course has no such lesson. */
   lessonTitle: (toolId: SpecPackToolId) => string | null;
   openLesson: (toolId: SpecPackToolId) => void;
+  /**
+   * In a lab, only this tool is shown, as the lab's workspace (the lab itself shows where it
+   * is taught). The work area's other tools render nothing.
+   */
+  only?: SpecPackToolId;
 }
 
 const SpecPackToolAccessContext = createContext<SpecPackToolAccess | null>(null);
@@ -29,6 +34,13 @@ export const SpecPackTool = ({
 }) => {
   const access = useContext(SpecPackToolAccessContext);
   if (!access) return <>{children}</>;
+  if (access.only !== undefined) {
+    return access.only === toolId ? (
+      <div className="sp-tool sp-tool-solo" data-tool={toolId}>
+        {children}
+      </div>
+    ) : null;
+  }
   const target = SPEC_PACK_TOOL_UNLOCKS[toolId];
   const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
   const lessonTitle = access.lessonTitle(toolId);

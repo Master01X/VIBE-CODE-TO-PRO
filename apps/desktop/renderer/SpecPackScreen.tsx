@@ -12,7 +12,18 @@ import type { LessonProgressEntry } from './lesson-progress.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
-import { PhaseThreeInterviewTools } from './PhaseThreeTools.js';
+import { PhaseOneTools } from './PhaseOneTools.js';
+import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
+import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
+import {
+  PhaseThreeDataTools,
+  PhaseThreeInterviewTools,
+  PhaseThreePipelineTools,
+  PhaseThreeStackTools,
+} from './PhaseThreeTools.js';
+import { PhaseFourTools } from './PhaseFourTools.js';
+import { PhaseFiveTools } from './PhaseFiveTools.js';
+import { PhaseSixTools } from './PhaseSixTools.js';
 import type { SpecPackOutputId } from './spec-pack-tool-types.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import {
@@ -31,6 +42,7 @@ import {
 import { SpecPackLabPage } from './SpecPackLabPage.js';
 import { SpecPackToolList } from './SpecPackToolList.js';
 import {
+  LAB_PROMPTING_TABS,
   LAB_ROUNDS_FOR_LESSON,
   LAB_TARGET_SCORE,
   labFor,
@@ -39,7 +51,7 @@ import {
 } from './spec-pack-labs.js';
 import { exportSpecPack, loadSpecPack, saveSpecPack } from './spec-pack-api.js';
 import { readSavedConversation } from './SpecPackAiConversation.js';
-import { useUiMemory } from './ui-memory.js';
+import { updateUiMemory, useUiMemory } from './ui-memory.js';
 import {
   buildInterviewScoreSubmission,
   CLIENT_INTERVIEW_RUBRIC,
@@ -157,6 +169,11 @@ export const SpecPackScreen = ({
   const [phaseOpen, setPhaseOpen] = useState(false);
   // In a work area whose tools are all labs: the lab on its own page, or null for the list.
   const [openToolId, setOpenToolId] = useState<SpecPackToolId | null>(null);
+  const openTool = useCallback((toolId: SpecPackToolId): void => {
+    const tab = LAB_PROMPTING_TABS[toolId];
+    if (tab) updateUiMemory({ promptingToolTab: tab });
+    setOpenToolId(toolId);
+  }, []);
   const openPhase = (id: SpecPackPhaseId | null): void => {
     setOpenToolId(null);
     if (id !== null) {
@@ -320,7 +337,7 @@ export const SpecPackScreen = ({
       setFocusedTool(tool.id);
       return;
     }
-    setOpenToolId(tool.id);
+    openTool(tool.id);
     const practice = focusTool.practice;
     if (!practice) return;
     // Keep an existing practice for the same lesson, so its rounds and result carry on.
@@ -334,7 +351,7 @@ export const SpecPackScreen = ({
     };
     updateToolField(tool.id, 'labLessonPractice', JSON.stringify(started));
     // memory.update is a stable module function.
-  }, [focusTool, loadStatus, updateToolField]);
+  }, [focusTool, loadStatus, openTool, updateToolField]);
 
   const updateOutput = useCallback(
     (outputId: SpecPackOutputId, value: string): void => {
@@ -464,17 +481,24 @@ export const SpecPackScreen = ({
 
   const renderPhase = () => {
     switch (activePhase) {
-      // Work areas rebuilt as labs: shown by SpecPackToolList / SpecPackLabPage.
       case 'mindset':
+        return <PhaseOneTools {...toolProps} />;
       case 'literacy':
+        return <PhaseTwoLiteracyTools {...toolProps} />;
       case 'developer-tools':
+        return <PhaseTwoDeveloperTools {...toolProps} />;
       case 'pipeline':
+        return <PhaseThreePipelineTools {...toolProps} />;
       case 'data-wireframes':
+        return <PhaseThreeDataTools {...toolProps} />;
       case 'stack':
+        return <PhaseThreeStackTools {...toolProps} />;
       case 'prompting':
+        return <PhaseFourTools {...toolProps} />;
       case 'workflow':
+        return <PhaseFiveTools {...toolProps} />;
       case 'full-stack':
-        return null;
+        return <PhaseSixTools {...toolProps} />;
       case 'interview':
         return (
           <PhaseThreeInterviewTools
@@ -503,7 +527,11 @@ export const SpecPackScreen = ({
           tutorApi={tutorApi}
           scorerApi={scorerApi}
           onChangeToolField={updateToolField}
-          onChangeOutput={updateOutput}
+          workspace={
+            <SpecPackToolAccessProvider value={{ ...toolAccess, only: openLab.toolId }}>
+              {renderPhase()}
+            </SpecPackToolAccessProvider>
+          }
           areaLabel={SPEC_PACK_PHASES.find(({ id }) => id === activePhase)!.label}
           lessonTitle={toolAccess.lessonTitle(openLab.toolId)}
           onBackToArea={() => setOpenToolId(null)}
@@ -691,7 +719,7 @@ export const SpecPackScreen = ({
                     phase={activePhase}
                     content={content}
                     access={toolAccess}
-                    onOpenTool={setOpenToolId}
+                    onOpenTool={openTool}
                   />
                 ) : (
                   <SpecPackToolAccessProvider value={toolAccess}>

@@ -101,11 +101,17 @@ describe('Spec Pack work areas', () => {
     ).not.toHaveLength(0);
     const steps = within(screen.getByRole('navigation', { name: 'Lab steps' }));
     expect(steps.getAllByRole('button').map((step) => step.textContent)).toEqual([
-      '1Learn',
-      '2Practise with the AI',
-      '3Your turn',
-      '4Review and score',
+      '1Learn✓',
+      '2Workspace',
+      '3Review and score',
     ]);
+    // The workspace is the real tool, and only that tool.
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')].map(
+        (tool) => tool.dataset.tool,
+      ),
+    ).toEqual(['hallucination-spotter']);
     fireEvent.click(screen.getByRole('button', { name: 'Read the lesson: Hallucinations' }));
     expect(onOpenLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4');
 

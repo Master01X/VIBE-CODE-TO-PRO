@@ -2,12 +2,22 @@ import { useSyncExternalStore } from 'react';
 import { SPEC_PACK_PHASES, type SpecPackPhaseId } from '@learn-to-vibe-code/shared';
 import type { CurriculumPhaseId } from './CurriculumScreen.js';
 
+export const PROMPTING_TOOL_TABS = [
+  'phase-four-anatomy',
+  'phase-four-gauntlet',
+  'phase-four-rules',
+  'phase-four-library',
+] as const;
+
+export type PromptingToolTabId = (typeof PROMPTING_TOOL_TABS)[number];
+
 /** Where the learner was inside screens. The screen itself is not remembered: the app opens on Home. */
 export interface UiMemory {
   lastLessonId: string | null;
   curriculumPhase: CurriculumPhaseId | null;
   expandedCurriculumPhase: CurriculumPhaseId | null;
   specPackPhase: SpecPackPhaseId;
+  promptingToolTab: PromptingToolTabId;
 }
 
 export interface UiMemorySnapshot {
@@ -21,6 +31,7 @@ export const defaultUiMemory: UiMemory = {
   curriculumPhase: null,
   expandedCurriculumPhase: null,
   specPackPhase: 'pipeline',
+  promptingToolTab: 'phase-four-anatomy',
 };
 
 const createSnapshot = (memory: UiMemory, error: string | null = null): UiMemorySnapshot => ({
@@ -41,7 +52,8 @@ const isUiMemory = (value: unknown): value is UiMemory =>
     (typeof value.lastLessonId === 'string' && value.lastLessonId.length <= 256)) &&
   isCurriculumPhase(value.curriculumPhase) &&
   isCurriculumPhase(value.expandedCurriculumPhase) &&
-  SPEC_PACK_PHASES.some(({ id }) => id === value.specPackPhase);
+  SPEC_PACK_PHASES.some(({ id }) => id === value.specPackPhase) &&
+  PROMPTING_TOOL_TABS.some((tab) => tab === value.promptingToolTab);
 
 export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemorySnapshot => {
   let source = storage;
@@ -69,6 +81,7 @@ export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemor
           curriculumPhase: parsed.curriculumPhase,
           expandedCurriculumPhase: parsed.expandedCurriculumPhase,
           specPackPhase: parsed.specPackPhase,
+          promptingToolTab: parsed.promptingToolTab,
         })
       : createSnapshot(
           defaultUiMemory,
