@@ -131,6 +131,19 @@ const typeTo = (label: string, text: string) => {
 };
 
 describe('Spec Pack lab', () => {
+  it('keeps the practice input while showing the built-in example, and returns to the AI', () => {
+    const lab = labFor('assumption-hunter')!;
+    const tutor = createTutor();
+    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
+    expect(latest.toolSessions['assumption-hunter']?.labOffline).toBe('1');
+
+    typeTo('Practice conversation', 'Make a website for my bakery.');
+    expect(latest.toolSessions['assumption-hunter']?.labOffline).toBe('');
+    expect(tutor.api.sendTutorMessage).toHaveBeenCalledOnce();
+  });
+
   it('practises in the card, takes answers in the Guide chat, then saves a score', async () => {
     const lab = labFor('assumption-hunter')!;
     const tutor = createTutor();
@@ -200,6 +213,8 @@ describe('Spec Pack lab', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Start practising' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use the built-in example' }));
+    expect(screen.getByRole('article', { name: 'Built-in example' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Message: Practice conversation' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
     expect(document.querySelector('.lab-material')?.textContent).toContain('fast-date-utils-pro');
     typeTo('Guide conversation', 'fast-date-utils-pro may not exist; check npm.');

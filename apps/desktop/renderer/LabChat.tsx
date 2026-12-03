@@ -40,6 +40,8 @@ export const LabChat = ({
   placeholder,
   empty,
   className = '',
+  lead,
+  onBeforeSend,
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
@@ -54,6 +56,10 @@ export const LabChat = ({
   /** Shown while the conversation is empty, given a way to send a starter message. */
   empty: (send: (text: string) => void, busy: boolean) => ReactNode;
   className?: string;
+  /** Shown at the top of the conversation, for example the built-in example. */
+  lead?: ReactNode;
+  /** Called when the learner sends a message, before it goes to the AI. */
+  onBeforeSend?: () => void;
 }) => {
   const [messages, setMessages] = useState<TutorMessage[]>(
     () => parseSavedConversation(saved).messages,
@@ -111,6 +117,7 @@ export const LabChat = ({
   const send = async (text: string): Promise<void> => {
     const message = text.trim();
     if (busy || !message) return;
+    onBeforeSend?.();
     const requestId = crypto.randomUUID();
     requestIdRef.current = requestId;
     const userMessage: TutorMessage = {
@@ -183,7 +190,8 @@ export const LabChat = ({
   return (
     <div className={`tutor-test-panel lab-chat ${className}`.trim()}>
       <div className="tutor-messages" ref={logRef} role="log" aria-label={label}>
-        {messages.length === 0 && !partial && empty((text) => void send(text), busy)}
+        {lead}
+        {!lead && messages.length === 0 && !partial && empty((text) => void send(text), busy)}
         {messages.map((message) => (
           <article
             key={message.id}

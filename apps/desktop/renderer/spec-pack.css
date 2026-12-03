@@ -490,6 +490,11 @@
   margin: 10px 0;
 }
 
+/* The built-in example, shown as the first message while no AI is used. */
+.lab-exercise-chat .msg.tu .lbl {
+  margin: 0 0 6px;
+}
+
 /* The message box sits right on the footer line, with the footer's own 12px spacing. */
 .lab-exercise-chat > .tutor-question-form {
   padding: 4px 0 12px;
@@ -504,18 +509,6 @@
 
 .lab-chat-start p {
   margin: 0 0 8px;
-}
-
-.lab-offline {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lab-offline p {
-  margin: 0;
 }
 
 /* Your turn: the material being examined fills the card; answers go to the Guide. */

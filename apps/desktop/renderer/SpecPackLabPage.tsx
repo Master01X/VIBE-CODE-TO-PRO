@@ -11,6 +11,7 @@ import {
   type TutorMode,
 } from '@learn-to-vibe-code/shared';
 import { LabChat } from './LabChat.js';
+import { TutorMessageContent } from './TutorPanel.js';
 import { MarkdownContent } from './MarkdownContent.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { parseSavedConversation } from './SpecPackAiConversation.js';
@@ -133,7 +134,9 @@ export const SpecPackLabPage = ({
   const session = content.toolSessions[toolId];
   const conversation = session?.labConversation ?? '';
   const messages = parseSavedConversation(conversation).messages;
-  const offline = session?.labOffline === '1';
+  // The built-in example is used only until the practice AI has replied.
+  const offline =
+    session?.labOffline === '1' && !messages.some((message) => message.role === 'assistant');
   const guideConversation = session?.labGuideConversation ?? '';
   // The learner's answers are what they told the Guide this round.
   const answer = parseSavedConversation(guideConversation)
@@ -435,68 +438,63 @@ export const SpecPackLabPage = ({
                     </div>
                   )}
 
-                  {step === 1 &&
-                    (offline ? (
-                      <div className="lab-offline">
-                        <p className="sm mu">
-                          Using the built-in example instead of the AI.{' '}
-                          <button
-                            className="bt sm"
-                            type="button"
-                            onClick={() => save('labOffline', '')}
-                          >
-                            Use the AI instead
-                          </button>
-                        </p>
-                        <div className="lab-material">
-                          <MarkdownContent source={lab.chat.offlineExample} />
-                        </div>
-                      </div>
-                    ) : (
-                      <LabChat
-                        api={tutorApi}
-                        lab={lab}
-                        mode={practiceMode}
-                        context={practiceContext}
-                        saved={conversation}
-                        onSave={saveConversation}
-                        label="Practice conversation"
-                        assistantLabel={roleLabel[practiceMode]}
-                        placeholder={lab.chat.placeholder}
-                        className="lab-exercise-chat"
-                        empty={(send, sending) => (
-                          <div className="lab-chat-start">
-                            <p>{lab.chat.intro}</p>
+                  {step === 1 && (
+                    <LabChat
+                      api={tutorApi}
+                      lab={lab}
+                      mode={practiceMode}
+                      context={practiceContext}
+                      saved={conversation}
+                      onSave={saveConversation}
+                      label="Practice conversation"
+                      assistantLabel={roleLabel[practiceMode]}
+                      placeholder={lab.chat.placeholder}
+                      className="lab-exercise-chat"
+                      lead={
+                        offline ? (
+                          <article className="msg tu" aria-label="Built-in example">
+                            <p className="lbl">Built-in example · no AI used</p>
+                            <TutorMessageContent content={lab.chat.offlineExample} />
                             <p className="sm mu">
-                              Write your own below, or start with one of these:
+                              Type a request below to practise with the AI instead.
                             </p>
-                            <div className="lab-starters">
-                              {lab.chat.starters.map((starter) => (
-                                <button
-                                  key={starter}
-                                  className="bt"
-                                  type="button"
-                                  disabled={sending}
-                                  onClick={() => send(starter)}
-                                >
-                                  {starter}
-                                </button>
-                              ))}
-                            </div>
-                            <p className="sm mu">
-                              No AI key or over today&apos;s limit?{' '}
+                          </article>
+                        ) : undefined
+                      }
+                      onBeforeSend={() => {
+                        if (offline) save('labOffline', '');
+                      }}
+                      empty={(send, sending) => (
+                        <div className="lab-chat-start">
+                          <p>{lab.chat.intro}</p>
+                          <p className="sm mu">Write your own below, or start with one of these:</p>
+                          <div className="lab-starters">
+                            {lab.chat.starters.map((starter) => (
                               <button
-                                className="bt sm"
+                                key={starter}
+                                className="bt"
                                 type="button"
-                                onClick={() => save('labOffline', '1')}
+                                disabled={sending}
+                                onClick={() => send(starter)}
                               >
-                                Use the built-in example
+                                {starter}
                               </button>
-                            </p>
+                            ))}
                           </div>
-                        )}
-                      />
-                    ))}
+                          <p className="sm mu">
+                            No AI key or over today&apos;s limit?{' '}
+                            <button
+                              className="bt sm"
+                              type="button"
+                              onClick={() => save('labOffline', '1')}
+                            >
+                              Use the built-in example
+                            </button>
+                          </p>
+                        </div>
+                      )}
+                    />
+                  )}
 
                   {step === 2 && (
                     <div className="lab-turn">
