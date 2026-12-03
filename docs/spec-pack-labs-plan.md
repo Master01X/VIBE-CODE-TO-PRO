@@ -1,6 +1,6 @@
 # Spec Pack Labs: plan
 
-Status: **approved by the owner on 2026-12-04** (see section 6). Milestone M1 is in progress.
+Status: **approved by the owner on 2026-12-04** (see section 6). M1 to M4 are built (31 of 35 tools are labs); the 4 interview and review tools keep their existing AI flow; M5 (personal learning) is not started.
 
 ## 1. The problem today
 

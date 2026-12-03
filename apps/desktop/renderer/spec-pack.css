@@ -546,6 +546,15 @@
   margin-top: 0;
 }
 
+/* A project builder's editor fills the card (the lesson textarea style would keep it short). */
+.lab-shell .lesson-player .lab-answer {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 160px;
+  resize: none;
+  line-height: 1.6;
+}
+
 /* Code in a lab wraps instead of running past the pane or card edge. */
 .lab-shell pre,
 .lab-shell pre code {
