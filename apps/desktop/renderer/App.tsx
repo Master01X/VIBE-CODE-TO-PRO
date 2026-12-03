@@ -970,7 +970,6 @@ const AppFrame = ({
 };
 
 export const App = () => {
-  const memory = useUiMemory();
   const lessonWorkspace = useLessonWorkspace();
   const [frameState, dispatch] = useReducer(transitionFrame, initialFrameState);
   const [version, setVersion] = useState<VersionStatus>({ status: 'loading' });
