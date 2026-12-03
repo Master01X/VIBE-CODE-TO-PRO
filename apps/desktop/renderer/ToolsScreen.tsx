@@ -34,8 +34,6 @@ const TOOL_DESCRIPTIONS: Record<ToolTabId, string> = {
   flashcards: 'Turn key terms and quiz facts into cards you can review.',
 };
 
-const TOOL_TAB_STORAGE_KEY = 'learn-to-vibe-code:tools:active-tab:v1';
-
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const formatDate = (date: string): string => {
@@ -43,21 +41,6 @@ const formatDate = (date: string): string => {
   return Number.isNaN(parsed.getTime())
     ? 'Date unavailable'
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
-};
-
-const getSavedTab = (): { tab: ToolTabId; error: string | null } => {
-  if (typeof window === 'undefined') return { tab: 'checkpoints', error: null };
-  try {
-    const saved = window.localStorage.getItem(TOOL_TAB_STORAGE_KEY);
-    return {
-      tab: COURSE_TOOL_TABS.some((item) => item.id === saved)
-        ? (saved as ToolTabId)
-        : 'checkpoints',
-      error: null,
-    };
-  } catch {
-    return { tab: 'checkpoints', error: 'The selected tool could not be restored.' };
-  }
 };
 
 export const ToolsScreen = ({
@@ -77,24 +60,15 @@ export const ToolsScreen = ({
 }) => {
   const [stored] = useState(readToolsData);
   const [data, setData] = useState(stored.data);
-  const [activeTabState] = useState(getSavedTab);
-  const [activeTab, setActiveTab] = useState(initialTab ?? activeTabState.tab);
-  const [storageError, setStorageError] = useState(stored.error ?? activeTabState.error);
+  // null shows every tool; choosing one opens it on its own page with a way back.
+  const [activeTab, setActiveTab] = useState<ToolTabId | null>(initialTab ?? null);
+  const [storageError, setStorageError] = useState(stored.error);
 
   useEffect(() => {
     if (stored.error || storageError) return;
     const error = writeToolsData(data);
     if (error) setStorageError(error);
   }, [data, storageError, stored.error]);
-
-  useEffect(() => {
-    if (activeTabState.error || storageError) return;
-    try {
-      window.localStorage.setItem(TOOL_TAB_STORAGE_KEY, activeTab);
-    } catch {
-      setStorageError('The selected tool could not be saved.');
-    }
-  }, [activeTab, activeTabState.error, storageError]);
 
   useEffect(() => {
     if (initialTab !== undefined) setActiveTab(initialTab);
@@ -110,7 +84,10 @@ export const ToolsScreen = ({
     }
   };
 
-  const chooseTab = (tab: ToolTabId): void => setActiveTab(tab);
+  const chooseTab = (tab: ToolTabId | null): void => {
+    setActiveTab(tab);
+    document.getElementById('v-cross')?.scrollIntoView?.({ block: 'start' });
+  };
   const activeTool = COURSE_TOOL_TABS.find((tab) => tab.id === activeTab);
   const activeToolUnlocked =
     activeTool !== undefined &&
@@ -119,8 +96,20 @@ export const ToolsScreen = ({
   return (
     <section className="view" id="v-cross" aria-label="Cross-cutting tools">
       <header className="hd">
-        <span className="lbl">Your working kit</span>
-        <h1 className="h1">Tools</h1>
+        {activeTool ? (
+          <>
+            <button className="bt sm tools-back" type="button" onClick={() => chooseTab(null)}>
+              ← All tools
+            </button>
+            <span className="lbl">Tools</span>
+            <h1 className="h1">{activeTool.label}</h1>
+          </>
+        ) : (
+          <>
+            <span className="lbl">Your working kit</span>
+            <h1 className="h1">Tools</h1>
+          </>
+        )}
       </header>
       <div className="tools-screen-body">
         {storageError && (
@@ -131,141 +120,135 @@ export const ToolsScreen = ({
             </button>
           </p>
         )}
-        <nav className="tools-tabs" role="tablist" aria-label="Tools">
-          {COURSE_TOOL_TABS.map((tab) => {
-            const unlocked = isCourseResourceUnlocked(
-              workspace.lessonProgress,
-              workspace.catalog,
-              tab.unlock,
-            );
-            return (
-              <button
-                key={tab.id}
-                className={`tools-tab tools-card${activeTab === tab.id ? ' on' : ''}${unlocked ? '' : ' locked'}`}
-                id={`tools-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                aria-controls="tools-panel"
-                aria-label={
-                  unlocked ? tab.label : `${tab.label}, locked until its lesson is passed`
-                }
-                onClick={() => chooseTab(tab.id)}
-              >
-                <span className="tools-card-head">
-                  <span className="tools-card-name">{tab.label}</span>
-                  <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
-                    {unlocked ? 'Open' : 'Locked'}
+        {!activeTool && (
+          <nav className="tools-tabs" aria-label="Tools">
+            {COURSE_TOOL_TABS.map((tab) => {
+              const unlocked = isCourseResourceUnlocked(
+                workspace.lessonProgress,
+                workspace.catalog,
+                tab.unlock,
+              );
+              return (
+                <button
+                  key={tab.id}
+                  className={`tools-tab tools-card${unlocked ? '' : ' locked'}`}
+                  type="button"
+                  aria-label={
+                    unlocked ? tab.label : `${tab.label}, locked until its lesson is passed`
+                  }
+                  onClick={() => chooseTab(tab.id)}
+                >
+                  <span className="tools-card-head">
+                    <span className="tools-card-name">{tab.label}</span>
+                    <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
+                      {unlocked ? 'Open' : 'Locked'}
+                    </span>
                   </span>
+                  <span className="tools-card-desc">{TOOL_DESCRIPTIONS[tab.id]}</span>
+                  <span className="tools-card-unlock">
+                    {tab.unlock === null
+                      ? 'Always available'
+                      : unlocked
+                        ? `Unlocked after Week ${tab.unlock.week} · Day ${tab.unlock.day}`
+                        : `Unlocks after Week ${tab.unlock.week} · Day ${tab.unlock.day}`}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+        {activeTool && (
+          <section className="pn tools-panel full" aria-label={activeTool.label}>
+            <div className="ph">
+              <span className="mu sm">{TOOL_DESCRIPTIONS[activeTool.id]}</span>
+              {activeTab === 'checkpoints' && (
+                <span className="tag ac">{workspace.checkpoints.length} saved</span>
+              )}
+              {activeTab === 'notepad' && (
+                <span className="tag ac">{data.prompts.length} prompts</span>
+              )}
+              {activeTab === 'graveyard' && (
+                <span className="tag ac">{data.graveyard.length} features tracked</span>
+              )}
+              {activeTab === 'flashcards' && (
+                <span className="tag ac">{data.flashcards.length} cards</span>
+              )}
+              {activeTab === 'notes' && (
+                <span className="tag ac">
+                  {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'}
                 </span>
-                <span className="tools-card-desc">{TOOL_DESCRIPTIONS[tab.id]}</span>
-                <span className="tools-card-unlock">
-                  {tab.unlock === null
-                    ? 'Always available'
-                    : unlocked
-                      ? `Unlocked after Week ${tab.unlock.week} · Day ${tab.unlock.day}`
-                      : `Unlocks after Week ${tab.unlock.week} · Day ${tab.unlock.day}`}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-        <section
-          className="pn tools-panel"
-          id="tools-panel"
-          role="tabpanel"
-          aria-labelledby={`tools-tab-${activeTab}`}
-          tabIndex={0}
-        >
-          <div className="ph">
-            <h2 className="h2">{activeTool?.label}</h2>
-            {activeTab === 'checkpoints' && (
-              <span className="tag ac">{workspace.checkpoints.length} saved</span>
-            )}
-            {activeTab === 'notepad' && (
-              <span className="tag ac">{data.prompts.length} prompts</span>
-            )}
-            {activeTab === 'graveyard' && (
-              <span className="tag ac">{data.graveyard.length} features tracked</span>
-            )}
-            {activeTab === 'flashcards' && (
-              <span className="tag ac">{data.flashcards.length} cards</span>
-            )}
-            {activeTab === 'notes' && (
-              <span className="tag ac">
-                {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'}
-              </span>
-            )}
-            {activeTab === 'secrets' && <span className="tag">Local scan</span>}
-          </div>
-          <div className="pb tools-panel-body">
-            {!activeToolUnlocked && activeTool?.unlock ? (
-              <div className="tools-locked">
-                <CourseResourceLock
-                  title={activeTool.label}
-                  target={activeTool.unlock}
-                  catalog={workspace.catalog}
-                  onOpenLesson={onOpenLesson}
-                  compact
-                />
-              </div>
-            ) : (
-              <>
-                {activeTab === 'checkpoints' && (
-                  <CheckpointPanel workspace={workspace} onOpenWorkspace={onOpenWorkspace} />
-                )}
-                {activeTab === 'notepad' && (
-                  <PromptNotepad
-                    data={data}
-                    setData={setData}
-                    checkpoints={workspace.checkpoints}
-                    storageError={storageError}
+              )}
+              {activeTab === 'secrets' && <span className="tag">Local scan</span>}
+            </div>
+            <div className="pb tools-panel-body">
+              {!activeToolUnlocked && activeTool.unlock ? (
+                <div className="tools-locked">
+                  <CourseResourceLock
+                    title={activeTool.label}
+                    target={activeTool.unlock}
+                    catalog={workspace.catalog}
+                    onOpenLesson={onOpenLesson}
+                    compact
                   />
-                )}
-                {activeTab === 'graveyard' && (
-                  <BuildGraveyard data={data} setData={setData} storageError={storageError} />
-                )}
-                {activeTab === 'spec-pack' && (
-                  <div className="tools-intro-row">
-                    <p className="tools-intro">
-                      Your project decisions from every phase, kept in one place.
-                    </p>
-                    <button className="bt sm pr" type="button" onClick={onOpenSpecPack}>
-                      Open Spec Pack
-                    </button>
-                  </div>
-                )}
-                {activeTab === 'secrets' && <SecretsScanner />}
-                {activeTab === 'notes' && (
-                  <NotebookPanel
-                    data={data}
-                    setData={setData}
-                    storageError={storageError}
-                    makeId={makeId}
-                    lessonTitle={
-                      workspace.lesson
-                        ? `Week ${workspace.lesson.week} · Day ${workspace.lesson.day}`
-                        : null
-                    }
-                    onOpenLessonNotes={() => onOpenLessonTab('notes')}
-                  />
-                )}
-                {activeTab === 'flashcards' && (
-                  <FlashcardPanel
-                    data={data}
-                    setData={setData}
-                    storageError={storageError}
-                    lessonHasQuiz={Boolean(
-                      workspace.lesson?.quizQuestions?.length ||
-                      workspace.lesson?.sections.some((section) => section.kind === 'quiz'),
-                    )}
-                    onOpenLessonTab={onOpenLessonTab}
-                  />
-                )}
-              </>
-            )}
-          </div>
-        </section>
+                </div>
+              ) : (
+                <>
+                  {activeTab === 'checkpoints' && (
+                    <CheckpointPanel workspace={workspace} onOpenWorkspace={onOpenWorkspace} />
+                  )}
+                  {activeTab === 'notepad' && (
+                    <PromptNotepad
+                      data={data}
+                      setData={setData}
+                      checkpoints={workspace.checkpoints}
+                      storageError={storageError}
+                    />
+                  )}
+                  {activeTab === 'graveyard' && (
+                    <BuildGraveyard data={data} setData={setData} storageError={storageError} />
+                  )}
+                  {activeTab === 'spec-pack' && (
+                    <div className="tools-intro-row">
+                      <p className="tools-intro">
+                        Your project decisions from every phase, kept in one place.
+                      </p>
+                      <button className="bt sm pr" type="button" onClick={onOpenSpecPack}>
+                        Open Spec Pack
+                      </button>
+                    </div>
+                  )}
+                  {activeTab === 'secrets' && <SecretsScanner />}
+                  {activeTab === 'notes' && (
+                    <NotebookPanel
+                      data={data}
+                      setData={setData}
+                      storageError={storageError}
+                      makeId={makeId}
+                      lessonTitle={
+                        workspace.lesson
+                          ? `Week ${workspace.lesson.week} · Day ${workspace.lesson.day}`
+                          : null
+                      }
+                      onOpenLessonNotes={() => onOpenLessonTab('notes')}
+                    />
+                  )}
+                  {activeTab === 'flashcards' && (
+                    <FlashcardPanel
+                      data={data}
+                      setData={setData}
+                      storageError={storageError}
+                      lessonHasQuiz={Boolean(
+                        workspace.lesson?.quizQuestions?.length ||
+                        workspace.lesson?.sections.some((section) => section.kind === 'quiz'),
+                      )}
+                      onOpenLessonTab={onOpenLessonTab}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        )}
       </div>
     </section>
   );

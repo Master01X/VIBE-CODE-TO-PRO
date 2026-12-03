@@ -110,6 +110,20 @@
   border-radius: 10px;
 }
 
+/* An opened tool gets the whole screen below the header. */
+.tools-panel.full {
+  flex: 1 1 auto;
+}
+
+.tools-panel.full .notebook-layout {
+  min-height: max(480px, calc(100vh - 330px));
+}
+
+.tools-back {
+  align-self: flex-start;
+  margin-bottom: 10px;
+}
+
 .tools-panel > .ph {
   padding: 14px 20px;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { ToolsScreen } from './ToolsScreen.js';
@@ -93,7 +93,9 @@ const renderTools = () =>
   );
 
 const openTab = (name: string): void => {
-  fireEvent.click(screen.getByRole('tab', { name }));
+  fireEvent.click(
+    within(screen.getByRole('navigation', { name: 'Tools' })).getByRole('button', { name }),
+  );
 };
 
 beforeEach(() => {
@@ -108,6 +110,7 @@ afterEach(cleanup);
 describe('cross-cutting course tools', () => {
   it('opens the lesson workspace from Checkpoint history when no lesson is selected', () => {
     renderTools();
+    openTab('Checkpoint history');
     fireEvent.click(screen.getByRole('button', { name: 'Open lesson workspace' }));
     expect(onOpenWorkspace).toHaveBeenCalledOnce();
   });
@@ -280,12 +283,25 @@ describe('cross-cutting course tools', () => {
     );
   });
 
-  it('shows only tool tabs and excludes course progress and field tips', () => {
+  it('shows only tool cards and excludes course progress and field tips', () => {
     renderTools();
-    expect(screen.queryByRole('tab', { name: 'Progress' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Field tips' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Prompt Notepad' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Flashcards' })).toBeTruthy();
+    const nav = within(screen.getByRole('navigation', { name: 'Tools' }));
+    expect(nav.queryByRole('button', { name: 'Progress' })).toBeNull();
+    expect(nav.queryByRole('button', { name: 'Field tips' })).toBeNull();
+    expect(nav.getByRole('button', { name: 'Prompt Notepad' })).toBeTruthy();
+    expect(nav.getByRole('button', { name: 'Flashcards' })).toBeTruthy();
+  });
+
+  it('opens a tool on its own page and goes back to all tools', () => {
+    renderTools();
+    expect(screen.queryByRole('region', { name: 'Notebook' })).toBeNull();
+    openTab('Notebook');
+    expect(screen.queryByRole('navigation', { name: 'Tools' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Notebook' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Notebook' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '← All tools' }));
+    expect(screen.getByRole('navigation', { name: 'Tools' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Notebook' })).toBeNull();
   });
 
   it('opens the requested tool tab from the Home dashboard', () => {
@@ -299,8 +315,7 @@ describe('cross-cutting course tools', () => {
         initialTab="notepad"
       />,
     );
-    expect(screen.getByRole('tab', { name: 'Prompt Notepad' }).getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Prompt Notepad' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '← All tools' })).toBeTruthy();
   });
 });

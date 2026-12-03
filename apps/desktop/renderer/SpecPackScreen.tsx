@@ -129,6 +129,16 @@ export const SpecPackScreen = ({
   const [activePhase, setActivePhase] = useState<SpecPackPhaseId>(
     () => memory.memory.specPackPhase,
   );
+  // false shows every work area; choosing one opens it on its own page with a way back.
+  const [phaseOpen, setPhaseOpen] = useState(false);
+  const openPhase = (id: SpecPackPhaseId | null): void => {
+    if (id !== null) {
+      setActivePhase(id);
+      memory.update({ specPackPhase: id });
+    }
+    setPhaseOpen(id !== null);
+    document.getElementById('v-spec-pack')?.scrollIntoView?.({ block: 'start' });
+  };
   const contentRef = useRef(content);
   const pendingContentRef = useRef<SpecPackContent | null>(null);
   const savingRef = useRef(false);
@@ -391,43 +401,52 @@ export const SpecPackScreen = ({
   return (
     <section className="view" id="v-spec-pack" aria-label="Spec Pack">
       <header className="hd spec-pack-header">
-        <span className="lbl">{phaseInfo.eyebrow}</span>
-        <h1 className="h1">{phaseInfo.title}</h1>
-        <nav className="spec-pack-phase-nav" aria-label="Project work areas">
-          {SPEC_PACK_PHASES.map(({ id, label }) => {
-            const unlocked = isCourseResourceUnlocked(
-              lessonProgress,
-              catalog,
-              SPEC_PACK_PHASE_UNLOCKS[id],
-            );
-            return (
-              <button
-                className={`spec-pack-phase-card${activePhase === id ? ' on' : ''}${unlocked ? '' : ' locked'}`}
-                type="button"
-                key={id}
-                aria-current={activePhase === id ? 'page' : undefined}
-                aria-pressed={activePhase === id}
-                aria-label={unlocked ? label : `${label}, locked until its lesson is passed`}
-                onClick={() => {
-                  setActivePhase(id);
-                  memory.update({ specPackPhase: id });
-                }}
-              >
-                <span className="spec-pack-phase-card-head">
-                  <span className="spec-pack-phase-card-name">{label}</span>
-                  <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
-                    {unlocked ? 'Open' : 'Locked'}
+        {phaseOpen ? (
+          <>
+            <button className="bt sm spec-pack-back" type="button" onClick={() => openPhase(null)}>
+              ← All work areas
+            </button>
+            <span className="lbl">{phaseInfo.eyebrow}</span>
+            <h1 className="h1">{phaseInfo.title}</h1>
+          </>
+        ) : (
+          <>
+            <span className="lbl">Your project decisions</span>
+            <h1 className="h1">Spec Pack</h1>
+          </>
+        )}
+        {!phaseOpen && (
+          <nav className="spec-pack-phase-nav" aria-label="Project work areas">
+            {SPEC_PACK_PHASES.map(({ id, label }) => {
+              const unlocked = isCourseResourceUnlocked(
+                lessonProgress,
+                catalog,
+                SPEC_PACK_PHASE_UNLOCKS[id],
+              );
+              return (
+                <button
+                  className={`spec-pack-phase-card${activePhase === id ? ' on' : ''}${unlocked ? '' : ' locked'}`}
+                  type="button"
+                  key={id}
+                  aria-label={unlocked ? label : `${label}, locked until its lesson is passed`}
+                  onClick={() => openPhase(id)}
+                >
+                  <span className="spec-pack-phase-card-head">
+                    <span className="spec-pack-phase-card-name">{label}</span>
+                    <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
+                      {unlocked ? 'Open' : 'Locked'}
+                    </span>
                   </span>
-                </span>
-                <span className="spec-pack-phase-card-goal">{phasePresentation[id].title}</span>
-                <span className="spec-pack-phase-card-unlock">
-                  {unlocked ? 'Unlocked' : 'Unlocks'} after Week {SPEC_PACK_PHASE_UNLOCKS[id].week}{' '}
-                  · Day {SPEC_PACK_PHASE_UNLOCKS[id].day}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+                  <span className="spec-pack-phase-card-goal">{phasePresentation[id].title}</span>
+                  <span className="spec-pack-phase-card-unlock">
+                    {unlocked ? 'Unlocked' : 'Unlocks'} after Week{' '}
+                    {SPEC_PACK_PHASE_UNLOCKS[id].week} · Day {SPEC_PACK_PHASE_UNLOCKS[id].day}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
         <div className="spec-pack-status-row">
           <span className="tag ac">{completedOutputs} of 8 outputs</span>
           <span className="tag" role="status" aria-live="polite">
@@ -469,34 +488,36 @@ export const SpecPackScreen = ({
           </button>
         </div>
       ) : (
-        <div className="spec-pack-phase-shell">
-          {activePhaseUnlocked ? (
-            <>
-              <div className="spec-pack-phase-toolbar">
-                <span className="mu">
-                  {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
-                </span>
-                <button className="bt sm" type="button" onClick={() => void handleExport()}>
-                  Export Markdown
-                </button>
-                <button className="bt sm" type="button" onClick={() => void handleExport('pdf')}>
-                  Export PDF
-                </button>
+        phaseOpen && (
+          <div className="spec-pack-phase-shell">
+            {activePhaseUnlocked ? (
+              <>
+                <div className="spec-pack-phase-toolbar">
+                  <span className="mu">
+                    {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
+                  </span>
+                  <button className="bt sm" type="button" onClick={() => void handleExport()}>
+                    Export Markdown
+                  </button>
+                  <button className="bt sm" type="button" onClick={() => void handleExport('pdf')}>
+                    Export PDF
+                  </button>
+                </div>
+                {renderPhase()}
+              </>
+            ) : (
+              <div className="spec-pack-locked">
+                <CourseResourceLock
+                  title={phaseInfo.eyebrow}
+                  target={SPEC_PACK_PHASE_UNLOCKS[activePhase]}
+                  catalog={catalog}
+                  onOpenLesson={onOpenLesson}
+                  compact
+                />
               </div>
-              {renderPhase()}
-            </>
-          ) : (
-            <div className="spec-pack-locked">
-              <CourseResourceLock
-                title={phaseInfo.eyebrow}
-                target={SPEC_PACK_PHASE_UNLOCKS[activePhase]}
-                catalog={catalog}
-                onOpenLesson={onOpenLesson}
-                compact
-              />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )
       )}
     </section>
   );
