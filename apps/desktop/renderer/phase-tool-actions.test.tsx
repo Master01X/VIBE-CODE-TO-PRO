@@ -15,9 +15,6 @@ import {
   PhaseThreePipelineTools,
   PhaseThreeStackTools,
 } from './PhaseThreeTools.js';
-import { PhaseFourTools } from './PhaseFourTools.js';
-import { PhaseFiveTools } from './PhaseFiveTools.js';
-import { PhaseSixTools } from './PhaseSixTools.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -243,69 +240,6 @@ describe('Spec Pack tool actions', () => {
       'client-interview',
       'final-spec-summary',
       'spec-pack-review',
-    ]);
-  });
-
-  it('saves each Phase 4 prompt editor and library action locally', () => {
-    const props = createProps();
-    render(<PhaseFourTools {...props} />);
-    fireEvent.change(screen.getByLabelText('Role and goal'), {
-      target: { value: 'You are a careful reviewer.' },
-    });
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Gauntlet' }));
-    fireEvent.change(screen.getByLabelText('Prompt 1'), {
-      target: { value: 'Build a plant tracker.' },
-    });
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Rules file' }));
-    fireEvent.change(screen.getByLabelText('Rules file contents'), {
-      target: { value: 'Never expose secrets.' },
-    });
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Library' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
-
-    assertToolSaved(props, [
-      'prompt-anatomy',
-      'prompt-gauntlet',
-      'rules-file-editor',
-      'prompt-library',
-    ]);
-  });
-
-  it('saves all Phase 5 workflow decisions and test drafts locally', () => {
-    const props = createProps();
-    render(<PhaseFiveTools {...props} />);
-
-    fireEvent.click(screen.getByLabelText('1 Pick a slice'));
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
-    fireEvent.change(screen.getByLabelText('New behavior test'), {
-      target: { value: 'The empty list explains how to add a plant.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add test' }));
-
-    assertToolSaved(props, ['build-loop-tracker', 'diff-reviewer', 'handoff-notes', 'test-writer']);
-  });
-
-  it('updates all Phase 6 interactive local simulations without real services', () => {
-    const props = createProps();
-    render(<PhaseSixTools {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Loading' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Test locally' }));
-    fireEvent.click(screen.getByLabelText('Up migration written'));
-    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
-    fireEvent.change(screen.getByLabelText('Sample payment event'), {
-      target: { value: 'invoice.paid' },
-    });
-
-    assertToolSaved(props, [
-      'component-playground',
-      'api-builder',
-      'schema-migration-lab',
-      'auth-flow-simulator',
-      'payment-sandbox',
     ]);
   });
 });

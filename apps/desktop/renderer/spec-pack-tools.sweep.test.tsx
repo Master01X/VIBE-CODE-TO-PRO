@@ -16,9 +16,6 @@ import {
   PhaseThreePipelineTools,
   PhaseThreeStackTools,
 } from './PhaseThreeTools.js';
-import { PhaseFourTools } from './PhaseFourTools.js';
-import { PhaseFiveTools } from './PhaseFiveTools.js';
-import { PhaseSixTools } from './PhaseSixTools.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
 import { SPEC_PACK_LABS } from './spec-pack-labs.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
@@ -96,9 +93,6 @@ const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
       />
     ),
   ],
-  ['four', PhaseFourTools],
-  ['five', PhaseFiveTools],
-  ['six', PhaseSixTools],
 ];
 
 afterEach(cleanup);

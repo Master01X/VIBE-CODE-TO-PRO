@@ -21,7 +21,6 @@ describe('UI location memory', () => {
       curriculumPhase: 3,
       expandedCurriculumPhase: 2,
       specPackPhase: 'interview',
-      promptingToolTab: 'phase-four-library',
       lastLessonId: 'week-2-day-4',
     };
 

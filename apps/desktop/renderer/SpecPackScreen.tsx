@@ -18,9 +18,6 @@ import {
   PhaseThreePipelineTools,
   PhaseThreeStackTools,
 } from './PhaseThreeTools.js';
-import { PhaseFourTools } from './PhaseFourTools.js';
-import { PhaseFiveTools } from './PhaseFiveTools.js';
-import { PhaseSixTools } from './PhaseSixTools.js';
 import type { SpecPackOutputId } from './spec-pack-tool-types.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import {
@@ -36,7 +33,6 @@ import {
   SpecPackToolAccessProvider,
   type SpecPackToolAccess,
 } from './SpecPackToolFrame.js';
-import type { PromptingToolTabId } from './ui-memory.js';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
 import { SpecPackToolList } from './SpecPackToolList.js';
 import {
@@ -117,14 +113,6 @@ const phasePresentation: Record<SpecPackPhaseId, { eyebrow: string; title: strin
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
-
-/** Prompting tools are tabs; opening one of them from a lesson selects its tab. */
-const PROMPTING_TOOL_TABS_BY_TOOL: Partial<Record<SpecPackToolId, PromptingToolTabId>> = {
-  'prompt-anatomy': 'phase-four-anatomy',
-  'prompt-gauntlet': 'phase-four-gauntlet',
-  'rules-file-editor': 'phase-four-rules',
-  'prompt-library': 'phase-four-library',
-};
 
 const readableError = (error: unknown): string =>
   error instanceof Error ? error.message : 'The Spec Pack could not be saved.';
@@ -329,8 +317,6 @@ export const SpecPackScreen = ({
     handledFocusRequest.current = focusTool.request;
     const tool = SPEC_PACK_TOOLS.find(({ id }) => id === focusTool.toolId);
     if (!tool) return;
-    const promptingTab = PROMPTING_TOOL_TABS_BY_TOOL[tool.id];
-    if (promptingTab) memory.update({ promptingToolTab: promptingTab });
     setActivePhase(tool.phase);
     memory.update({ specPackPhase: tool.phase });
     setPhaseOpen(true);
@@ -483,10 +469,13 @@ export const SpecPackScreen = ({
 
   const renderPhase = () => {
     switch (activePhase) {
-      // Practice labs (weeks 1-3) are all labs: shown by SpecPackToolList / SpecPackLabPage.
+      // Work areas rebuilt as labs: shown by SpecPackToolList / SpecPackLabPage.
       case 'mindset':
       case 'literacy':
       case 'developer-tools':
+      case 'prompting':
+      case 'workflow':
+      case 'full-stack':
         return null;
       case 'pipeline':
         return <PhaseThreePipelineTools {...toolProps} />;
@@ -504,12 +493,6 @@ export const SpecPackScreen = ({
             readyToPass={saveStatus === 'saved'}
           />
         );
-      case 'prompting':
-        return <PhaseFourTools {...toolProps} />;
-      case 'workflow':
-        return <PhaseFiveTools {...toolProps} />;
-      case 'full-stack':
-        return <PhaseSixTools {...toolProps} />;
     }
   };
 

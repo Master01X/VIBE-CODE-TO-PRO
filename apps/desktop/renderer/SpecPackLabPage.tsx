@@ -256,7 +256,7 @@ export const SpecPackLabPage = ({
   ];
   const stepHeading = [
     `What ${title} trains`,
-    'Get practice material from the AI',
+    `Practise with the ${roleLabel[practiceMode].toLowerCase()}`,
     lab.turn.heading,
     'Your score and feedback',
   ][step];
