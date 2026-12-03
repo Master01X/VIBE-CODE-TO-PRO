@@ -6,7 +6,7 @@ import {
   type TutorMessage,
   type TutorMode,
 } from '@learn-to-vibe-code/shared';
-import { MarkdownContent } from './MarkdownContent.js';
+import { TutorMessageContent } from './TutorPanel.js';
 import { parseSavedConversation } from './SpecPackAiConversation.js';
 import { labLessonContext, type SpecPackLab } from './spec-pack-labs.js';
 import type { TutorTestApi } from './tutor-test.js';
@@ -190,12 +190,12 @@ export const LabChat = ({
             className={`msg ${message.role === 'assistant' ? 'tu' : 'me'}`}
             aria-label={message.role === 'assistant' ? assistantLabel : 'Your message'}
           >
-            <MarkdownContent source={message.content} />
+            <TutorMessageContent content={message.content} />
           </article>
         ))}
         {partial && (
           <article className="msg tu" aria-label={`${assistantLabel} in progress`}>
-            <MarkdownContent source={partial} />
+            <TutorMessageContent content={partial} />
           </article>
         )}
         {status === 'cancelled' && <p className="mu sm">Reply cancelled.</p>}

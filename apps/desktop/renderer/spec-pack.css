@@ -465,13 +465,40 @@
   min-height: 0;
 }
 
+/* In the step card the conversation reads like the lesson text: the AI's reply is plain
+   body copy, your message a compact bubble on the right, and the input sits on the card. */
 .lab-exercise-chat > .tutor-messages {
-  padding: 4px 0 12px;
+  gap: 14px;
+  padding: 2px 0 12px;
+}
+
+.lab-exercise-chat .msg.tu {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lab-exercise-chat .msg.me {
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+.lab-exercise-chat .tutor-message-content pre {
+  margin: 10px 0;
 }
 
 .lab-exercise-chat > .tutor-question-form {
-  padding: 10px 0 14px;
-  border-top: 1px solid var(--ln);
+  padding: 4px 0 16px;
+  border-top: 0;
+  background: transparent;
+}
+
+.lab-exercise-chat > .tutor-question-form textarea {
+  min-height: 0;
+  resize: none;
 }
 
 .lab-chat-start p {
