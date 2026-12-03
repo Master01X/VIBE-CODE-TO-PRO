@@ -671,17 +671,23 @@ export const SpecPackScreen = ({
           <div className="spec-pack-phase-shell">
             {activePhaseUnlocked ? (
               <>
-                <div className="spec-pack-phase-toolbar">
-                  <span className="mu">
-                    {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
-                  </span>
-                  <button className="bt sm" type="button" onClick={() => void handleExport()}>
-                    Export Markdown
-                  </button>
-                  <button className="bt sm" type="button" onClick={() => void handleExport('pdf')}>
-                    Export PDF
-                  </button>
-                </div>
+                {!(phaseIsLabs && openLab) && (
+                  <div className="spec-pack-phase-toolbar">
+                    <span className="mu">
+                      {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
+                    </span>
+                    <button className="bt sm" type="button" onClick={() => void handleExport()}>
+                      Export Markdown
+                    </button>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      onClick={() => void handleExport('pdf')}
+                    >
+                      Export PDF
+                    </button>
+                  </div>
+                )}
                 {phaseIsLabs && openLab ? (
                   <SpecPackLabPage
                     lab={openLab}

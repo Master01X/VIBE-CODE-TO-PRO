@@ -19,10 +19,7 @@
   border-radius: 50%;
   background: var(--ac);
   box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
-  color: var(--bg, #111);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
+  color: #17120a;
   cursor: pointer;
   transition: transform 0.15s ease;
 }
