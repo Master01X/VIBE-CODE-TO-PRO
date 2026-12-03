@@ -453,7 +453,7 @@
 }
 
 /* Practise: the conversation with the practice AI fills the step card. */
-.lab-body-1 {
+.lab-shell .lesson-player .lab-body-1 {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
@@ -490,8 +490,9 @@
   margin: 10px 0;
 }
 
+/* The message box sits right on the footer line, with the footer's own 12px spacing. */
 .lab-exercise-chat > .tutor-question-form {
-  padding: 4px 0 16px;
+  padding: 4px 0 12px;
   border-top: 0;
   background: transparent;
 }
