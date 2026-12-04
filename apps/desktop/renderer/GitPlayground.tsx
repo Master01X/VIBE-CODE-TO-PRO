@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   answerReset,
   editFile,
@@ -28,6 +28,8 @@ import {
 import './terminal-sandbox.css';
 import './git-playground.css';
 
+/** Graph room kept free under the docked Files card (its width and a margin). */
+const FLOAT_ROOM = 300;
 const MAX_LINES = 250;
 const MAX_COMMANDS = 120;
 /** Fields of the earlier, button-only Git Playground. */
@@ -217,12 +219,18 @@ export const GitPlayground = ({
 
   const slots = useLabSlots();
   const filesFloat = slots.float !== null;
+  // In a lab the Files card docks inside the graph's free right side.
+  const graphRef = useRef<HTMLDivElement>(null);
   const files = <GitFiles state={state} onSave={saveEdit} />;
 
   return (
     <section className="pn term-sandbox git-playground lab-fill" aria-label="Git Playground">
       {filesFloat && (
-        <LabFloat label="Files" meta={<span className="mu sm">git-practice</span>}>
+        <LabFloat
+          label="Files"
+          meta={<span className="mu sm">git-practice</span>}
+          anchor={graphRef}
+        >
           {files}
         </LabFloat>
       )}
@@ -232,7 +240,12 @@ export const GitPlayground = ({
           {state.initialized ? `on ${state.head}` : 'not a repository yet'}
         </span>
       </div>
-      <GitGraph state={state} dirty={dirty} />
+      <GitGraph
+        state={state}
+        dirty={dirty}
+        frameRef={graphRef}
+        reserveRight={filesFloat ? FLOAT_ROOM : 0}
+      />
       <div className={`term-layout${slots.side ? ' solo' : ''}`}>
         <PracticeConsole
           label="Git terminal"

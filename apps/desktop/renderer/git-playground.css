@@ -8,6 +8,7 @@
 .git-graph {
   position: relative;
   flex: none;
+  min-height: 150px;
   max-height: 260px;
   margin: 14px 14px 0;
   overflow: auto;
@@ -21,7 +22,7 @@
 
 .git-graph.empty {
   display: grid;
-  min-height: 96px;
+  min-height: 150px;
   place-items: center;
 }
 
@@ -34,7 +35,7 @@
 .git-graph-note {
   position: absolute;
   top: 10px;
-  right: 14px;
+  left: 14px;
 }
 
 .git-graph svg {

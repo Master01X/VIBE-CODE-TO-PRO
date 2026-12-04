@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -59,11 +60,24 @@ export const PracticeConsole = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = `${label.toLowerCase().replace(/\W+/g, '-')}-input`;
 
-  // A terminal always follows its newest output.
+  // A terminal follows its newest output, and stays at the bottom when its box resizes, unless
+  // the learner scrolled up to read.
+  const pinned = useRef(true);
   useLayoutEffect(() => {
     const output = outputRef.current;
-    if (output) output.scrollTop = output.scrollHeight;
+    if (!output) return;
+    output.scrollTop = output.scrollHeight;
+    pinned.current = true;
   }, [lines, prompt]);
+  useEffect(() => {
+    const output = outputRef.current;
+    if (!output || typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) output.scrollTop = output.scrollHeight;
+    });
+    observer.observe(output);
+    return () => observer.disconnect();
+  }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -105,7 +119,16 @@ export const PracticeConsole = ({
         if (!window.getSelection()?.toString()) inputRef.current?.focus();
       }}
     >
-      <div className="term-output" ref={outputRef} role="log" aria-label={`${label} output`}>
+      <div
+        className="term-output"
+        ref={outputRef}
+        role="log"
+        aria-label={`${label} output`}
+        onScroll={(event) => {
+          const output = event.currentTarget;
+          pinned.current = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
+        }}
+      >
         {lines.length === 0 && <p className="term-line info">{intro}</p>}
         {lines.map((line, index) => (
           <p className={`term-line ${line.kind}`} key={index}>

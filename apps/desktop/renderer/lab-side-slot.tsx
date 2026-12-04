@@ -1,10 +1,13 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -38,6 +41,7 @@ export const LabSide = ({ children }: { children: ReactNode }) => {
 interface Drag {
   readonly startX: number;
   readonly startY: number;
+  readonly scale: number;
   readonly from: { x: number; y: number };
   readonly min: { x: number; y: number };
   readonly max: { x: number; y: number };
@@ -45,45 +49,139 @@ interface Drag {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
+const INSET = 12;
+
+/**
+ * On-screen pixels per CSS pixel at the slot: the app can be zoomed (CSS zoom), and rectangles are
+ * measured on screen while the card moves in CSS pixels.
+ */
+const scaleOf = (element: HTMLElement): number => {
+  const width = element.offsetWidth;
+  return width ? element.getBoundingClientRect().width / width || 1 : 1;
+};
+
 /**
  * A floating card in the lab's float slot: drag it by its header (it stays inside the step card)
- * and collapse it to its header. Renders nothing when the lab has no float slot.
+ * and collapse it to its header. By default it sits top right of the step card, or docked inside
+ * the top right of `anchor` (part of the tool, such as the Git graph), and it follows that place
+ * when the window or panes resize. A card the learner dragged is kept inside the step card.
+ * Renders nothing when the lab has no float slot.
  */
 export const LabFloat = ({
   label,
   meta,
+  anchor,
   children,
 }: {
   label: string;
   meta?: ReactNode;
+  anchor?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) => {
   const { float } = useLabSlots();
+  // Where the card docks (from the anchor), plus how far the learner dragged it from there.
+  const [base, setBase] = useState({ x: 0, y: 0 });
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<Drag | null>(null);
 
+  // Docks the card in the anchor's top right; only moves it when the dock really moved.
+  const dock = useCallback(() => {
+    const target = anchor?.current;
+    if (!float || !target) return;
+    const place = target.getBoundingClientRect();
+    const slot = float.getBoundingClientRect();
+    const scale = scaleOf(float);
+    const next = {
+      x: (place.right - slot.right) / scale - INSET,
+      y: (place.top - slot.top) / scale + INSET,
+    };
+    setBase((current) =>
+      Math.abs(current.x - next.x) < 0.5 && Math.abs(current.y - next.y) < 0.5 ? current : next,
+    );
+  }, [float, anchor]);
+
+  // The tool's own updates can move the anchor (text above it wraps, a panel grows): re-dock.
+  useLayoutEffect(dock);
+
+  useLayoutEffect(() => {
+    const area = float?.offsetParent;
+    if (!float || !area) return;
+    let frame = 0;
+    const place = () => {
+      dock();
+      // After the move, pull a dragged card back inside the step card if it no longer fits.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const panel = panelRef.current?.getBoundingClientRect();
+        const bounds = area.getBoundingClientRect();
+        if (!panel) return;
+        const dx =
+          panel.right > bounds.right
+            ? bounds.right - panel.right
+            : panel.left < bounds.left
+              ? bounds.left - panel.left
+              : 0;
+        const dy =
+          panel.bottom > bounds.bottom
+            ? bounds.bottom - panel.bottom
+            : panel.top < bounds.top
+              ? bounds.top - panel.top
+              : 0;
+        const scale = scaleOf(float);
+        if (dx || dy)
+          setOffset((current) => ({ x: current.x + dx / scale, y: current.y + dy / scale }));
+      });
+    };
+    place();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(area);
+    if (anchor?.current) observer?.observe(anchor.current);
+    window.addEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [float, anchor, dock]);
+
   const startDrag = (event: PointerEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
     const panel = panelRef.current?.getBoundingClientRect();
     const area = float?.offsetParent?.getBoundingClientRect();
-    if (!panel || !area) return;
+    if (!panel || !area || !float) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    const scale = scaleOf(float);
     drag.current = {
       startX: event.clientX,
       startY: event.clientY,
+      scale,
       from: offset,
-      min: { x: offset.x + area.left - panel.left, y: offset.y + area.top - panel.top },
-      max: { x: offset.x + area.right - panel.right, y: offset.y + area.bottom - panel.bottom },
+      min: {
+        x: offset.x + (area.left - panel.left) / scale,
+        y: offset.y + (area.top - panel.top) / scale,
+      },
+      max: {
+        x: offset.x + (area.right - panel.right) / scale,
+        y: offset.y + (area.bottom - panel.bottom) / scale,
+      },
     };
   };
   const moveDrag = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
     if (!current) return;
     setOffset({
-      x: clamp(current.from.x + event.clientX - current.startX, current.min.x, current.max.x),
-      y: clamp(current.from.y + event.clientY - current.startY, current.min.y, current.max.y),
+      x: clamp(
+        current.from.x + (event.clientX - current.startX) / current.scale,
+        current.min.x,
+        current.max.x,
+      ),
+      y: clamp(
+        current.from.y + (event.clientY - current.startY) / current.scale,
+        current.min.y,
+        current.max.y,
+      ),
     });
   };
   const endDrag = () => {
@@ -95,12 +193,15 @@ export const LabFloat = ({
     <section
       ref={panelRef}
       className={`lab-float${open ? '' : ' collapsed'}`}
-      style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
+      style={{ transform: `translate(${base.x + offset.x}px, ${base.y + offset.y}px)` }}
       aria-label={label}
     >
       <header
         className="lab-float-head"
-        title="Drag to move"
+        title="Drag to move · double-click to put it back"
+        onDoubleClick={(event) => {
+          if (!(event.target as HTMLElement).closest('button')) setOffset({ x: 0, y: 0 });
+        }}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}

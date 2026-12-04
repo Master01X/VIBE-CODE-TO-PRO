@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { shortId, type GitState } from './git-sim.js';
 
 const COLUMN = 92;
@@ -17,8 +17,21 @@ const short = (text: string, max: number) =>
  * lines to each parent (two for a merge), branch labels on their tips and HEAD marked. A dashed
  * dot after HEAD shows uncommitted work.
  */
-export const GitGraph = ({ state, dirty }: { state: GitState; dirty: boolean }) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
+export const GitGraph = ({
+  state,
+  dirty,
+  reserveRight = 0,
+  frameRef,
+}: {
+  state: GitState;
+  dirty: boolean;
+  /** Room kept free on the right, under a card docked over the graph. */
+  reserveRight?: number;
+  /** The graph's frame, for docking a floating card inside it. */
+  frameRef?: RefObject<HTMLDivElement | null>;
+}) => {
+  const ownRef = useRef<HTMLDivElement>(null);
+  const scrollRef = frameRef ?? ownRef;
   const layout = useMemo(() => {
     const lanes: string[] = ['main'];
     for (const commit of state.commits)
@@ -48,7 +61,8 @@ export const GitGraph = ({ state, dirty }: { state: GitState; dirty: boolean }) 
           y: TOP + Math.max(headLane, 0) * ROW,
         }
       : undefined;
-  const width = LEFT + Math.max(state.commits.length + (dirtyPosition ? 1 : 0), 1) * COLUMN + 40;
+  const width =
+    LEFT + Math.max(state.commits.length + (dirtyPosition ? 1 : 0), 1) * COLUMN + 40 + reserveRight;
   const height = TOP + layout.lanes.length * ROW;
 
   // Follow the newest commit.
@@ -59,7 +73,7 @@ export const GitGraph = ({ state, dirty }: { state: GitState; dirty: boolean }) 
 
   if (!state.initialized)
     return (
-      <div className="git-graph empty">
+      <div className="git-graph empty" ref={scrollRef}>
         <p className="mu">No repository yet. Run git init to start tracking history.</p>
       </div>
     );
