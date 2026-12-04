@@ -1,104 +1,108 @@
-import { PASS_MARK, type PublicRubric } from '@learn-to-vibe-code/shared';
+import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
 
-const rubric = (id: string, dimensions: PublicRubric['dimensions']): PublicRubric => ({
-  id,
+type Dimension = [id: string, name: string, description: string, weight: number];
+
+const rubric = (toolId: SpecPackToolId, dimensions: Dimension[]): PublicRubric => ({
+  id: `lab-${toolId}`,
   passMark: PASS_MARK,
-  dimensions,
+  dimensions: dimensions.map(([id, name, description, weight]) => ({
+    id,
+    name,
+    description,
+    weight,
+  })),
 });
 
 /**
- * Practice labs for weeks 2 and 3 (Web & terminal; Git, debugging & data). Each one practises
- * what its lesson teaches, on material the practice AI produces.
+ * Labs for weeks 2 and 3 (Web & terminal; Git, debugging & data). The task and rubric of each
+ * lab match what its tool asks for and saves, since that saved work is what the Scorer reads.
  */
 export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'terminal-sandbox',
     brief: {
-      what: 'A terminal command is a precise request: where you are (the current directory), what to run, and what it should change. AI often hands you commands that run in the wrong place or do more than you asked.',
-      why: 'A command pasted without reading can delete the wrong folder or change files you did not mean to touch. Reading each command before running it is the habit that keeps the terminal safe.',
+      what: 'A terminal command is a precise request: where you are (the current directory), what to run, and what it should change. The same job has different command names in PowerShell and in Bash.',
+      why: 'A command typed without knowing what it does can change the wrong folder. Knowing the few everyday commands, and checking where you are first, is the habit that keeps the terminal safe.',
       good: [
-        'You say where each command runs and what it does, in plain words.',
-        'You spot the command that is wrong, runs in the wrong place, or is riskier than needed.',
-        'You write the safe version you would actually run.',
+        'You complete the missions with the right command for each goal.',
+        'You read what a mission asks before typing, instead of guessing.',
+        'You use the command names of one shell consistently (PowerShell or Bash).',
       ],
     },
     turn: {
-      heading: 'Read every command',
+      heading: 'Complete the missions',
       instructions:
-        'For each command, say where it runs and what it does. Flag the one that is wrong or risky, say why, and write the safe command you would run instead.',
+        'Work through the six missions. For each one, type the command that does what the mission asks; it is checked, never run. Use the PowerShell or Bash names shown under the terminal. If a command is rejected, ask the Guide what the mission needs rather than trying commands at random.',
     },
-    rubric: rubric('lab-terminal-sandbox', [
-      {
-        id: 'reading',
-        name: 'Reads each command',
-        description:
-          'Correctly explains what each command does and which directory it runs in, including how cd changes the current directory.',
-        weight: 35,
-      },
-      {
-        id: 'risk',
-        name: 'Spots the mistake',
-        description:
-          'Finds the command that is wrong, runs in the wrong place, or is riskier than needed, and explains the consequence.',
-        weight: 30,
-      },
-      {
-        id: 'fix',
-        name: 'Safe fix',
-        description: 'Gives a corrected command or sequence that does only what the task asks.',
-        weight: 25,
-      },
-      {
-        id: 'clarity',
-        name: 'Plain words',
-        description: 'Uses plain, precise words for paths, folders and files.',
-        weight: 10,
-      },
+    rubric: rubric('terminal-sandbox', [
+      [
+        'completed',
+        'Missions completed',
+        'How many of the six missions the command history shows as passed (✓).',
+        40,
+      ],
+      [
+        'right-command',
+        'Right command first',
+        'Each mission is passed with a command that matches its goal, with few rejected attempts (×) before it.',
+        30,
+      ],
+      [
+        'deliberate',
+        'No guessing',
+        'The history shows deliberate attempts, not a run of unrelated commands tried at random.',
+        15,
+      ],
+      [
+        'shell',
+        'One shell',
+        'Commands consistently use one shell’s names (PowerShell or Bash) rather than mixing them.',
+        15,
+      ],
     ]),
   },
   {
     toolId: 'http-explorer',
     brief: {
-      what: 'Every page and API call is a request and a response: a method and URL going out, a status code, headers and a body coming back. The status code is the server’s short answer.',
-      why: 'When something fails, the request and response tell you where: a 404 is a wrong address, a 401 means you are not signed in, a 500 is the server’s own fault. Misreading them sends you fixing the wrong thing.',
+      what: 'Every page and API call is a request and a response: a method and path going out, a status code and a body coming back. The status code is the server’s short answer.',
+      why: 'When something fails, the request and response tell you where: a 404 is a wrong address or missing item, a 429 means too many requests, a 500 is the server’s own fault. Misreading them sends you fixing the wrong thing.',
       good: [
-        'You name the method, the parts of the URL and the status code correctly.',
-        'You say what the status code means and whose problem it is (browser, request or server).',
-        'You catch and correct a wrong explanation.',
+        'You predict the status code and body before you send a request.',
+        'You try the error cases (missing item, rate limited), not only the success.',
+        'You can say what each status code tells you to do next.',
       ],
     },
     turn: {
-      heading: 'Explain the request and response',
+      heading: 'Predict, then send',
       instructions:
-        'Name the method, host and path, and the status code and what it means. Say whose problem it is and what to check next, and correct every wrong sentence in the AI’s explanation.',
+        'Before each mock request, predict the status code and what the body will show. Then send it and compare. Try the habit detail, the missing item and the rate-limited presets, and change the path to a request of your own. Tell the Guide your predictions; it will push back if they are off.',
     },
-    rubric: rubric('lab-http-explorer', [
-      {
-        id: 'parts',
-        name: 'Request and response parts',
-        description: 'Correctly identifies the method, host, path, status code and body.',
-        weight: 30,
-      },
-      {
-        id: 'status',
-        name: 'Status code meaning',
-        description:
-          'Explains what the status code means and whether the problem is the request, sign-in, or the server.',
-        weight: 30,
-      },
-      {
-        id: 'correction',
-        name: 'Corrects the AI',
-        description: 'Finds and corrects the wrong statements in the AI explanation.',
-        weight: 30,
-      },
-      {
-        id: 'next-step',
-        name: 'Next step',
-        description: 'Suggests a sensible next check or fix.',
-        weight: 10,
-      },
+    rubric: rubric('http-explorer', [
+      [
+        'sent',
+        'Requests sent',
+        'The work shows mock requests were actually sent and a response inspected.',
+        30,
+      ],
+      [
+        'error-cases',
+        'Error cases tried',
+        'A non-success preset (missing item or rate limited) was sent, not only the 200 response.',
+        30,
+      ],
+      [
+        'own-path',
+        'Own request',
+        'The path was changed to a sensible request of the learner’s own (a real resource path), not left at the default.',
+        25,
+      ],
+      [
+        'local',
+        'Understands it is local',
+        'The saved result shows the learner worked with the local mock and no real request left the app.',
+        15,
+      ],
     ]),
   },
   {
@@ -107,223 +111,208 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
       what: 'A project folder has a shape: README.md explains it, package.json lists scripts and dependencies, src/ holds your code, node_modules/ holds downloaded code, and .env holds private values.',
       why: 'Knowing where things live tells you which files a change should touch and which you must never edit or share. AI advice that edits node_modules or commits .env causes lost work and leaked secrets.',
       good: [
-        'You say where a feature lives and which files a change should touch.',
-        'You catch advice to edit generated or downloaded files, or to share private ones.',
-        'You explain what README.md, package.json, src/, node_modules/ and .env are for.',
+        'You open the folders and read what each file is for.',
+        'You answer the quiz correctly: what package.json is for.',
+        'You can say which files must never be shared (.env) or edited by hand (node_modules).',
       ],
     },
     turn: {
-      heading: 'Where does the change belong?',
+      heading: 'Map the project',
       instructions:
-        'Say which files the change should touch and why. Flag the bad advice and explain what would go wrong. Name which files must stay private or must not be edited by hand.',
+        'Open the folders in the tree and read what each file is for. Then answer the quiz: what is package.json? Before you answer, tell the Guide which files you would never commit or edit by hand, and why.',
     },
-    rubric: rubric('lab-project-structure-explorer', [
-      {
-        id: 'files',
-        name: 'Right files',
-        description: 'Names the files the change should touch and explains why.',
-        weight: 30,
-      },
-      {
-        id: 'bad-advice',
-        name: 'Catches bad advice',
-        description:
-          'Spots advice to edit node_modules, share or commit private values, or change the wrong file, and explains the harm.',
-        weight: 35,
-      },
-      {
-        id: 'roles',
-        name: 'Knows each item',
-        description:
-          'Correctly explains the role of README.md, package.json, src/, node_modules/ and .env where relevant.',
-        weight: 25,
-      },
-      {
-        id: 'clarity',
-        name: 'Clear',
-        description: 'Explains in plain words a beginner could follow.',
-        weight: 10,
-      },
+    rubric: rubric('project-structure-explorer', [
+      [
+        'quiz',
+        'Quiz answered correctly',
+        'The saved quiz answer is the correct one: package.json lists the project’s dependencies and scripts.',
+        50,
+      ],
+      [
+        'first-try',
+        'Not a guess',
+        'The saved result shows the correct answer, with no sign the learner clicked through every option.',
+        20,
+      ],
+      [
+        'secrets',
+        'Knows what is private',
+        'The work shows the learner understands .env holds secrets that are never shared.',
+        15,
+      ],
+      [
+        'completed',
+        'Exercise completed',
+        'The tool’s result is saved, so the exercise was finished, not just opened.',
+        15,
+      ],
     ]),
   },
   {
     toolId: 'code-reader',
     brief: {
-      what: 'Reading code is a method: first the file’s purpose, then its inputs, state and outputs, then follow each function call line by line, checking with “what if this line were removed?”',
+      what: 'Reading code is a method: first the purpose, then follow each line, asking what it does and what happens if it fails.',
       why: 'You cannot judge AI code you cannot read. Tracing it shows what it really does, which is often not what the AI says it does.',
       good: [
-        'You state the purpose, inputs, state and outputs of the code.',
-        'You trace what happens step by step for a real action.',
-        'You find where the code or the AI’s summary is wrong.',
+        'You select each line and explain it in your own words.',
+        'You say what happens when the request fails and where that error goes.',
+        'Your explanation is accurate, without inventing behaviour the code does not have.',
       ],
     },
     turn: {
-      heading: 'Trace the code',
+      heading: 'Explain the code',
       instructions:
-        'Give the purpose, the inputs, the state and the outputs. Trace what happens step by step for one action (for example the 10th and 11th click). Say where the code or the summary is wrong and how you would fix it.',
+        'Select each line of the load() function and explain it in your own words in the explanation box. Answer the seeded question too: what happens to the caller when the error is thrown, and where must it be caught?',
     },
-    rubric: rubric('lab-code-reader', [
-      {
-        id: 'purpose',
-        name: 'Purpose and parts',
-        description: 'States the purpose and the inputs, state and outputs correctly.',
-        weight: 25,
-      },
-      {
-        id: 'trace',
-        name: 'Step-by-step trace',
-        description: 'Traces the flow of a real action accurately, line by line.',
-        weight: 35,
-      },
-      {
-        id: 'bug',
-        name: 'Finds the flaw',
-        description:
-          'Identifies the bug or edge case and where the summary disagrees with the code.',
-        weight: 30,
-      },
-      {
-        id: 'fix',
-        name: 'Sensible fix',
-        description: 'Suggests a small, correct fix.',
-        weight: 10,
-      },
+    rubric: rubric('code-reader', [
+      [
+        'lines',
+        'Every line explained',
+        'All five lines are marked as explained and the explanation covers each of them.',
+        25,
+      ],
+      [
+        'accurate',
+        'Accurate',
+        'Says correctly what fetch, the response.ok check, the throw and response.json() do; nothing invented.',
+        30,
+      ],
+      [
+        'failure',
+        'Failure path',
+        'Explains that the thrown error rejects the promise returned by load(), so the caller must catch it (try/catch with await, or .catch).',
+        30,
+      ],
+      ['own-words', 'Own words', 'Plain, clear explanation in the learner’s own words.', 15],
     ]),
   },
   {
     toolId: 'git-playground',
     brief: {
-      what: 'Git keeps your project’s history: you change files in the working tree, stage what you want with git add, and save it with git commit. Branches let you experiment; git revert undoes a commit safely.',
-      why: 'Git is your undo button for AI mistakes, but only if you use it safely. Advice like git reset --hard or a force push can wipe out work you can never get back.',
+      what: 'Git keeps your project’s history: a commit saves a checkpoint, a branch is a safe place to experiment, revert undoes a commit with a new commit, and merge combines work.',
+      why: 'Git is your undo button for AI mistakes, but only if you use it safely. Rewriting history (reset --hard, force push) can wipe out work you can never get back; revert keeps it.',
       good: [
-        'You say what each command does to the working tree, the staging area or the history.',
-        'You catch the command that can lose work or share something private.',
-        'You give the safe sequence, for example git revert instead of rewriting history.',
+        'You try each action and read what it does to the commit graph.',
+        'You answer the scenario: the experiment broke check-in; you restore it without erasing history.',
+        'You choose revert over rewriting history, and can say why.',
       ],
     },
     turn: {
-      heading: 'What does each command do?',
+      heading: 'Undo the broken experiment',
       instructions:
-        'For each command, say what it does to the working tree, the staging area or the history. Flag the risky ones and why, and write the safe sequence you would use.',
+        'Try commit, branch, revert and merge and read what each one does. Then solve the scenario: the experiment broke check-in. Pick the action that restores the last working state without erasing history, and tell the Guide why it is safer than the others.',
     },
-    rubric: rubric('lab-git-playground', [
-      {
-        id: 'effects',
-        name: 'Knows what each command does',
-        description:
-          'Explains each command’s effect on the working tree, staging area or history correctly.',
-        weight: 35,
-      },
-      {
-        id: 'risk',
-        name: 'Spots the danger',
-        description:
-          'Flags the steps that can lose work, rewrite shared history or leak private files, and explains why.',
-        weight: 30,
-      },
-      {
-        id: 'safe',
-        name: 'Safe sequence',
-        description:
-          'Gives a safe sequence that reaches the goal (for example git revert, a branch).',
-        weight: 25,
-      },
-      {
-        id: 'clarity',
-        name: 'Clear',
-        description: 'Uses the Git terms correctly and in plain words.',
-        weight: 10,
-      },
+    rubric: rubric('git-playground', [
+      [
+        'explored',
+        'Actions explored',
+        'The history shows the learner tried the actions (commit, branch, revert, merge) and read their outcomes.',
+        25,
+      ],
+      [
+        'safe-undo',
+        'Safe undo chosen',
+        'The learner used revert to restore the last working state (the reverted flag is set).',
+        35,
+      ],
+      [
+        'branch',
+        'Experiments on a branch',
+        'A branch was created for experimenting, keeping main safe.',
+        20,
+      ],
+      [
+        'order',
+        'Sensible order',
+        'The sequence of actions makes sense: checkpoint and branch before experimenting, revert before merging.',
+        20,
+      ],
     ]),
   },
   {
     toolId: 'debug-lab',
     brief: {
-      what: 'Debugging is a method, not guessing: reproduce the bug reliably, isolate the smallest case, state a testable hypothesis, change one thing at a time, fix it, then confirm it stays fixed.',
+      what: 'Debugging is a method, not guessing: reproduce the bug reliably, isolate it, state a testable hypothesis, test it, fix it, then confirm it stays fixed.',
       why: 'Guessing and changing many things at once hides the real cause and creates new bugs. The method finds the cause even when you do not know the code well.',
       good: [
-        'You ask the questions that reproduce the bug: start, steps, expected and actual.',
-        'You narrow it to the smallest case and a testable hypothesis.',
-        'You name the root cause and how you would confirm the fix.',
+        'You write a specific, testable hypothesis for the seeded bug.',
+        'You work through the steps in order and tick only those you have done.',
+        'You confirm the fix with the missed-day example and pick the right evidence.',
       ],
     },
     turn: {
-      heading: 'Your six steps',
+      heading: 'Fix the streak bug',
       instructions:
-        'Write: how to reproduce (start, steps, expected, actual), the smallest case, your hypothesis, the one-change test, the fix, and how you confirm it stays fixed.',
+        'The streak never resets after a missed day. Work through the six steps in order. Write your hypothesis in your own words (what is wrong and why), pick the evidence you would use, apply the fix shown and confirm it with the missed-day example. Tick a step only when you have really done it.',
     },
-    rubric: rubric('lab-debug-lab', [
-      {
-        id: 'reproduce',
-        name: 'Reproduction',
-        description:
-          'States the start, exact steps, expected and actual result, and how reliably it happens.',
-        weight: 25,
-      },
-      {
-        id: 'isolate',
-        name: 'Isolation and hypothesis',
-        description: 'Narrows to the smallest case and states a specific, testable hypothesis.',
-        weight: 25,
-      },
-      {
-        id: 'test',
-        name: 'One change at a time',
-        description:
-          'Tests the hypothesis by changing one thing and says what result would prove it.',
-        weight: 25,
-      },
-      {
-        id: 'cause',
-        name: 'Root cause and confirmation',
-        description:
-          'Names a root cause consistent with the user’s answers and how to confirm the fix.',
-        weight: 25,
-      },
+    rubric: rubric('debug-lab', [
+      [
+        'hypothesis',
+        'Testable hypothesis',
+        'The hypothesis names the cause (the reset compares dates instead of counting the days between them) and how to test it.',
+        35,
+      ],
+      [
+        'method',
+        'Method followed',
+        'Steps are ticked in order, ending with Confirm; no step skipped.',
+        25,
+      ],
+      [
+        'confirmed',
+        'Fix confirmed',
+        'The fix is applied and confirmed with the missed-day example.',
+        20,
+      ],
+      [
+        'evidence',
+        'Right evidence',
+        'The chosen evidence fits a logic bug (for example the console or a stack trace), and the learner can say why.',
+        20,
+      ],
     ]),
   },
   {
     toolId: 'data-api-lab',
     brief: {
-      what: 'APIs send data as JSON: objects with named fields, arrays of items, values nested inside. A request asks for exactly what you need, with keys kept private and within the rate limit.',
-      why: 'If you misread the JSON you show the wrong data; if you send more access than needed or ignore rate limits, you risk leaks and blocked requests. AI often reads nested data wrong.',
+      what: 'APIs send data as JSON: objects with named fields and arrays of items. A request asks for only what you need, keeps keys private and respects the rate limit.',
+      why: 'If you misread the JSON you show the wrong data; if you ask for more than you need or ignore rate limits, you risk leaks and blocked requests.',
       good: [
-        'You read the JSON correctly: fields, arrays and nested values.',
-        'You correct the AI’s wrong reading of the data.',
-        'You notice key, access or rate-limit problems in the request.',
+        'You edit the sample JSON so it stays valid and the table shows your rows.',
+        'You set a sensible request limit and call the mock API.',
+        'You can say what a check-ins table needs to point back to one habit (a habit_id).',
       ],
     },
     turn: {
-      heading: 'Read the data yourself',
+      heading: 'Shape the data',
       instructions:
-        'Say what the request asks for and what the JSON contains (fields, arrays, nested values). Correct each wrong statement in the AI’s reading, and note any problem with keys, access or rate limits.',
+        'Edit the sample JSON: add a habit of your own and keep the JSON valid, so the table shows every row. Set the row limit and call the mock API. Then answer the seeded question for the Guide: what would a check-ins table need so each row points back to one habit?',
     },
-    rubric: rubric('lab-data-api-lab', [
-      {
-        id: 'reading',
-        name: 'Reads the JSON',
-        description: 'Correctly describes the fields, arrays and nested values in the response.',
-        weight: 35,
-      },
-      {
-        id: 'correction',
-        name: 'Corrects the AI',
-        description: 'Finds and corrects each wrong statement in the AI reading of the data.',
-        weight: 35,
-      },
-      {
-        id: 'safety',
-        name: 'Keys, access and limits',
-        description:
-          'Notes placeholder keys, minimum access and rate-limit concerns where relevant.',
-        weight: 20,
-      },
-      {
-        id: 'clarity',
-        name: 'Clear',
-        description: 'Explains in plain words.',
-        weight: 10,
-      },
+    rubric: rubric('data-api-lab', [
+      [
+        'valid-json',
+        'Valid JSON',
+        'The edited JSON parses: the saved result shows rows were read, not a parse failure.',
+        35,
+      ],
+      [
+        'own-data',
+        'Own data',
+        'The JSON was changed from the sample with a sensible new record using the same fields (id, name, streak).',
+        25,
+      ],
+      [
+        'api-call',
+        'API called sensibly',
+        'The mock API was called with a limit that makes sense for the rows (not zero).',
+        25,
+      ],
+      [
+        'shape',
+        'Consistent shape',
+        'Every record has the same fields and types, so it would load into one table.',
+        15,
+      ],
     ]),
   },
 ];

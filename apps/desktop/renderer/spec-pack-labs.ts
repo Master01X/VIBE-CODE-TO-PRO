@@ -59,41 +59,42 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
       what: 'When a request is vague, the AI fills the gaps with its own choices and does not tell you. Each silent choice is an assumption.',
       why: 'Unspotted assumptions become the wrong app: the wrong framework, no accounts when you needed them, data stored where it cannot stay. Spotting them early is cheaper than undoing them later.',
       good: [
-        'You find most of the choices the answer made that you never asked for.',
-        'You say why each one matters for your project.',
-        'You turn each important one into a question you should have asked first.',
+        'You tick every choice the answer made that the prompt never asked for.',
+        'You find assumptions the list does not name, in your own words.',
+        'You write each one you add as the question you should have asked first.',
       ],
     },
     turn: {
-      heading: 'List the assumptions',
+      heading: 'Hunt the assumptions',
       instructions:
-        'Write one assumption per line: what the AI decided, why it matters, and the question you should have asked. Example: "Stored data in the browser, so it is lost on a new phone. Ask: where must the data live?"',
+        'Read the AI’s answer to “build me an app”. Tick each choice it made that the prompt never asked for. Then add at least two assumptions the list does not name, each written as the question you should have asked first (for example “What kind of app is it?”).',
     },
     rubric: rubric('lab-assumption-hunter', [
       {
         id: 'coverage',
-        name: 'Assumptions found',
+        name: 'Assumptions ticked',
         description:
-          'Finds the concrete choices in the AI answer that the request never asked for; most of them, not just one or two.',
-        weight: 40,
+          'Ticks most of the listed choices the answer really made (framework, storage, accounts, theme, styling, port, fields).',
+        weight: 35,
       },
       {
         id: 'accuracy',
         name: 'Accurate',
         description:
-          'Each listed item really is a choice made in the AI answer, not something invented.',
+          'Ticks and additions are choices the answer really made or silently relied on, not invented ones.',
         weight: 20,
       },
       {
-        id: 'impact',
-        name: 'Why it matters',
-        description: 'Explains the risk or consequence of each assumption for the project.',
-        weight: 20,
+        id: 'own-findings',
+        name: 'Own findings',
+        description:
+          'Adds at least two assumptions the list does not name (for example that it is a to-do app at all, or one user only).',
+        weight: 25,
       },
       {
         id: 'questions',
         name: 'Better questions',
-        description: 'Turns the important assumptions into clear questions to ask before building.',
+        description: 'Writes the added assumptions as clear questions to ask before building.',
         weight: 20,
       },
     ]),
@@ -104,41 +105,40 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
       what: 'A hallucination is AI output that is fluent, confident and false: a package that does not exist, a method that was never real, an API it never checked.',
       why: 'Hallucinated code often looks right and even passes a quick read. Installing a made-up package can pull in malware; an invented method fails only when the code runs.',
       good: [
-        'You flag every line that needs checking, not just the obvious one.',
-        'You say exactly how you would verify each line (official docs, the package registry, running it).',
-        'You avoid false alarms on code that is ordinary and correct.',
+        'You flag the package that may not exist.',
+        'You flag the method that Date does not have.',
+        'You flag the API call nobody has checked, and know how you would verify each one.',
       ],
     },
     turn: {
       heading: 'Flag what needs checking',
       instructions:
-        'Write one line per problem: quote the code, say what may be false, and how you would check it. Example: "fast-date-utils-pro: may not exist. Check the npm registry before installing."',
+        'Read the AI’s code and click each part that may be false and needs checking before you trust it. Leave ordinary, correct code alone. Then tell the Guide how you would verify each flag: the package registry, the official docs, or running a small test.',
     },
     rubric: rubric('lab-hallucination-spotter', [
       {
-        id: 'found',
-        name: 'Problems found',
-        description:
-          'Identifies the made-up packages, invented methods, fake options or unverified endpoints in the AI code.',
-        weight: 40,
+        id: 'package',
+        name: 'Fake package',
+        description: 'Flags the import of fast-date-utils-pro as a package that may not exist.',
+        weight: 30,
       },
       {
-        id: 'false-alarms',
-        name: 'No false alarms',
-        description: 'Does not flag ordinary, correct code as a problem.',
-        weight: 20,
+        id: 'method',
+        name: 'Invented method',
+        description: 'Flags toHumanString() as a method Date does not have.',
+        weight: 30,
       },
       {
-        id: 'verification',
-        name: 'How to verify',
+        id: 'api',
+        name: 'Unverified API',
         description:
-          'Names a concrete, reliable check for each flagged item (official docs, package registry, running a small test).',
+          'Flags the fetch to /api/users as an endpoint and response nobody has checked.',
         weight: 25,
       },
       {
-        id: 'clarity',
-        name: 'Clear',
-        description: 'Quotes the exact code and explains the problem in plain words.',
+        id: 'complete',
+        name: 'Complete review',
+        description: 'All three seeded issues are flagged in the same review; none is missed.',
         weight: 15,
       },
     ]),
@@ -146,46 +146,52 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'manifesto-editor',
     brief: {
-      what: 'Your manifesto is a short list of rules for how you work with AI: what you always check, what you never share, when you stop and restart.',
-      why: 'Under time pressure people skip checks. Written rules you can test against keep you directing the AI instead of following it.',
+      what: 'Your manifesto is a short statement, in your own words, of how you work with AI: what you always check, what you never share, how you manage context, and when you stop and restart.',
+      why: 'Under time pressure people skip checks. Rules you wrote yourself, specific enough to test, keep you directing the AI instead of following it.',
       good: [
-        'Each rule is specific enough that you could tell if you broke it.',
-        'The rules cover review, safety and secrets, scope, and getting unstuck.',
-        'They are short: five to ten rules you will actually use.',
+        'Each commitment is specific enough that you could tell if you broke it.',
+        'You answer both reflection prompts: context as a resource, and a pasted secret.',
+        'It sounds like you: you cut what every developer would write.',
       ],
     },
     turn: {
       heading: 'Write your manifesto',
       instructions:
-        'Write five to ten rules, one per line. Make each one specific enough to check, for example: "I commit a working state before every new AI request."',
+        'Write your personal manifesto for working with AI, around 250 words. Answer the two reflection prompts in it, then do the micro-challenge: cut one sentence any developer would write and keep the one only you would. Ask the Guide which line is too vague to keep.',
     },
     rubric: rubric('lab-manifesto-editor', [
       {
         id: 'specific',
         name: 'Specific and testable',
         description:
-          'Each rule states a concrete action and when it applies, so breaking it would be noticeable.',
-        weight: 35,
+          'Commitments state a concrete action and when it applies, so breaking one would be noticeable.',
+        weight: 30,
       },
       {
         id: 'coverage',
         name: 'Covers the essentials',
         description:
-          'Rules cover reviewing AI output, protecting secrets and private data, keeping changes small, and what to do when stuck.',
-        weight: 30,
+          'Covers reviewing AI output, protecting secrets and private data, and keeping changes small or getting unstuck.',
+        weight: 25,
       },
       {
-        id: 'director',
-        name: 'Learner stays in charge',
+        id: 'prompts',
+        name: 'Reflection prompts',
         description:
-          'Rules keep the learner deciding and verifying rather than accepting AI output by default.',
+          'Answers both prompts: how context is managed as a resource, and what the learner does if a secret is pasted.',
         weight: 20,
       },
       {
-        id: 'concise',
-        name: 'Short and usable',
-        description: 'Five to ten clear rules without filler.',
+        id: 'voice',
+        name: 'Own voice',
+        description: 'Personal and specific to the learner, not generic advice.',
         weight: 15,
+      },
+      {
+        id: 'length',
+        name: 'Right length',
+        description: 'Close to the 250-word guide: complete but without filler.',
+        weight: 10,
       },
     ]),
   },
