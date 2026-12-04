@@ -458,6 +458,98 @@
   overflow: auto;
 }
 
+/* A tool that fills the card (lab-fill, such as the terminal) stretches to the card's height,
+   so the card itself never scrolls. */
+.lab-shell .lesson-player .lab-body-1:has(.lab-fill) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lab-body-1:has(.lab-fill) .lab-workspace,
+.lab-workspace:has(.lab-fill) .phase-tools,
+.lab-workspace:has(.lab-fill) .phase-tools-grid,
+.lab-workspace .sp-tool-solo:has(> .lab-fill),
+.lab-workspace .lab-fill {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.lab-workspace .sp-tool-solo > .lab-fill {
+  min-height: 0;
+}
+
+/* The float slot: a tool's floating card, top right of the step card by default. */
+.lab-shell .lesson-step-card {
+  position: relative;
+}
+
+.lab-float-slot {
+  position: absolute;
+  top: 88px;
+  right: 28px;
+  z-index: 5;
+  width: 270px;
+}
+
+.lab-float {
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 35%);
+}
+
+.lab-float-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 10px;
+  border-bottom: 1px solid var(--ln);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lab-float.collapsed .lab-float-head {
+  border-bottom: 0;
+}
+
+.lab-float-head:active {
+  cursor: grabbing;
+}
+
+.lab-float-head .lbl {
+  flex: 1;
+}
+
+.lab-float-grip {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.lab-float-toggle {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p2);
+  color: var(--tx);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lab-float-body {
+  max-height: 260px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+
 .lab-workspace {
   display: flex;
   flex-direction: column;

@@ -13,6 +13,8 @@
 
 .term-shells {
   display: inline-flex;
+  margin-right: auto;
+  margin-left: 12px;
   padding: 2px;
   border: 1px solid var(--ln);
   border-radius: 8px;
@@ -51,6 +53,22 @@
 /* In a lab the side panels are in the brief pane: the terminal takes the whole card. */
 .term-layout.solo {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Filling the lab card: the terminal grows to the space left instead of a fixed height. */
+.lab-fill .term-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lab-fill .term-layout.solo .term-screen {
+  min-height: 0;
+}
+
+.lab-fill .term-layout.solo .term-output {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 220px;
 }
 
 .lab-side-slot .term-side {

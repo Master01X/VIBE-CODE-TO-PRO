@@ -21,7 +21,7 @@ import {
   type TerminalState,
 } from './terminal-sim.js';
 import { advanceMissions, TERMINAL_MISSIONS } from './terminal-missions.js';
-import { LabSide, useLabSideSlot } from './lab-side-slot.js';
+import { LabFloat, LabSide, useLabSlots } from './lab-side-slot.js';
 import './terminal-sandbox.css';
 
 const MAX_LINES = 200;
@@ -282,14 +282,33 @@ export const TerminalSandbox = ({
 
   const current = TERMINAL_MISSIONS[completed];
   const allDone = completed >= TERMINAL_MISSIONS.length;
-  // In a lab, the missions and files sit in the brief pane and the terminal takes the card.
-  const sideInBrief = useLabSideSlot() !== null;
+  // In a lab, the missions sit in the brief pane, the files float over the step card, and the
+  // terminal fills the card.
+  const slots = useLabSlots();
+  const sideInBrief = slots.side !== null;
+  const filesFloat = slots.float !== null;
+  const filesLabel = (
+    <span className="mu sm">{state.shell === 'powershell' ? 'C:\\Users\\you' : '~'}</span>
+  );
+  const fileTree = (
+    <div className="term-tree" aria-label="Your practice files">
+      <span className={`term-tree-name dir${state.cwd.length === 0 ? ' current' : ''}`}>
+        {state.shell === 'powershell' ? 'you\\' : '~/'}
+        {state.cwd.length === 0 && <span className="term-tree-here">you are here</span>}
+      </span>
+      <FileTree folder={state.home} path={[]} cwd={state.cwd} />
+    </div>
+  );
 
   return (
-    <section className="pn term-sandbox" aria-label="Terminal Sandbox">
+    <section className="pn term-sandbox lab-fill" aria-label="Terminal Sandbox">
+      {filesFloat && (
+        <LabFloat label="Your files" meta={filesLabel}>
+          {fileTree}
+        </LabFloat>
+      )}
       <div className="ph">
         <span>Terminal Sandbox</span>
-        <span className="sp" />
         <div className="term-shells" role="group" aria-label="Shell">
           {(['powershell', 'bash'] as const).map((shell) => (
             <button
@@ -402,21 +421,15 @@ export const TerminalSandbox = ({
               )}
             </div>
 
-            <div className="term-card">
-              <div className="term-card-head">
-                <span className="lbl">Your files</span>
-                <span className="mu sm">
-                  {state.shell === 'powershell' ? 'C:\\Users\\you' : '~'}
-                </span>
+            {!filesFloat && (
+              <div className="term-card">
+                <div className="term-card-head">
+                  <span className="lbl">Your files</span>
+                  {filesLabel}
+                </div>
+                {fileTree}
               </div>
-              <div className="term-tree" aria-label="Your practice files">
-                <span className={`term-tree-name dir${state.cwd.length === 0 ? ' current' : ''}`}>
-                  {state.shell === 'powershell' ? 'you\\' : '~/'}
-                  {state.cwd.length === 0 && <span className="term-tree-here">you are here</span>}
-                </span>
-                <FileTree folder={state.home} path={[]} cwd={state.cwd} />
-              </div>
-            </div>
+            )}
 
             <div className="term-reset">
               {confirmReset ? (

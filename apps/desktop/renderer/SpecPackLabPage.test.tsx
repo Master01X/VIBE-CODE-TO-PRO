@@ -10,7 +10,7 @@ import {
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
-import { LabSide } from './lab-side-slot.js';
+import { LabFloat, LabSide } from './lab-side-slot.js';
 import { labFor, readLabAttempts, type SpecPackLab } from './spec-pack-labs.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
@@ -235,6 +235,35 @@ describe('Spec Pack lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
     expect(screen.getByText('Mission list').closest('[aria-label="Lab brief"]')).not.toBeNull();
     expect(screen.getByText('Mission list').closest('.lab-workspace')).toBeNull();
+  });
+
+  it('floats a tool’s card over the step card, and it collapses', () => {
+    render(
+      <SpecPackLabPage
+        lab={labFor('assumption-hunter')!}
+        content={empty}
+        workspace={
+          <LabFloat label="Your files">
+            <p>File tree</p>
+          </LabFloat>
+        }
+        tutorApi={createTutor().api}
+        scorerApi={{} as never}
+        onChangeToolField={vi.fn()}
+        areaLabel="AI foundations"
+        lessonTitle={null}
+        onBackToArea={vi.fn()}
+        onOpenTeachingLesson={vi.fn()}
+        onReturnToLesson={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    const card = screen.getByRole('region', { name: 'Your files' });
+    expect(card.closest('.lab-float-slot')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Your files' }));
+    expect(screen.queryByText('File tree')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Your files' }));
+    expect(screen.getByText('File tree')).toBeTruthy();
   });
 
   it('opens straight on the workspace when the tool already has work', () => {

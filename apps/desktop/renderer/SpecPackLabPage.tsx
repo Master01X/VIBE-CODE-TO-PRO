@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SPEC_PACK_TOOLS,
@@ -10,7 +10,7 @@ import {
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { LabChat } from './LabChat.js';
-import { LabSideSlotProvider } from './lab-side-slot.js';
+import { LabSlotsProvider } from './lab-side-slot.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { scorerErrorMessage, type ScorerTestApi } from './scorer-test.js';
 import {
@@ -111,7 +111,12 @@ export const SpecPackLabPage = ({
   const [step, setStep] = useState<Step>(() => (work ? 1 : 0));
   const [busy, setBusy] = useState(false);
   const [sideSlot, setSideSlot] = useState<HTMLDivElement | null>(null);
+  const [floatSlot, setFloatSlot] = useState<HTMLDivElement | null>(null);
   const briefShown = useBriefPaneShown();
+  const slots = useMemo(
+    () => ({ side: briefShown ? sideSlot : null, float: floatSlot }),
+    [briefShown, sideSlot, floatSlot],
+  );
   const [error, setError] = useState('');
 
   const save = (field: string, value: string) => onChangeToolField(toolId, field, value);
@@ -288,6 +293,8 @@ export const SpecPackLabPage = ({
             </div>
             <div className="lesson-step lesson-step-layout">
               <section className="lesson-step-card" aria-labelledby="lab-step-heading">
+                {/* A tool's floating card (a file tree) sits here, top right, over the card. */}
+                <div className="lab-float-slot" ref={setFloatSlot} />
                 <header className="lesson-step-card-header">
                   <div className="lesson-step-card-meta">
                     <span className="lbl">
@@ -334,9 +341,7 @@ export const SpecPackLabPage = ({
 
                   {step === 1 && (
                     <div className="lab-workspace">
-                      <LabSideSlotProvider value={briefShown ? sideSlot : null}>
-                        {workspace}
-                      </LabSideSlotProvider>
+                      <LabSlotsProvider value={slots}>{workspace}</LabSlotsProvider>
                       {error && (
                         <p className="scorer-error" role="alert">
                           {error}
