@@ -2,6 +2,7 @@ import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { GitPlayground } from './GitPlayground.js';
 
 const GIT_ID: SpecPackToolId = 'git-playground';
 const DEBUG_ID: SpecPackToolId = 'debug-lab';
@@ -55,13 +56,8 @@ const printable = (value: unknown) =>
       : JSON.stringify(value);
 
 export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
-  const git = sessionFor(content, GIT_ID);
   const debug = sessionFor(content, DEBUG_ID);
   const data = sessionFor(content, DATA_ID);
-  const gitAction = stringField(git, 'lastAction', 'merge');
-  const gitLog = stringList(git, 'history');
-  const extraBranch = boolField(git, 'branchCreated');
-  const reverted = boolField(git, 'reverted');
   const debugChecks = debug.checks === undefined ? initialChecks : stringList(debug, 'checks');
   const hypothesis = stringField(
     debug,
@@ -75,21 +71,6 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
   const apiCalled = boolField(data, 'apiCalled');
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
 
-  const saveGitAction = (action: string) => {
-    const nextLog = [
-      ...gitLog,
-      `${action}: ${action === 'revert' ? 'returned to the last known good state' : action === 'merge' ? 'combined the practice branch' : action === 'branch' ? 'created a safe experiment branch' : 'saved a checkpoint'}`,
-    ];
-    onChangeToolField(GIT_ID, 'lastAction', action);
-    onChangeToolField(GIT_ID, 'history', JSON.stringify(nextLog));
-    if (action === 'branch') onChangeToolField(GIT_ID, 'branchCreated', 'true');
-    if (action === 'revert') onChangeToolField(GIT_ID, 'reverted', 'true');
-    onChangeToolField(
-      GIT_ID,
-      'result',
-      `Local Git simulation: ${nextLog[nextLog.length - 1]}. No Git command was run.`,
-    );
-  };
   const toggleDebugStep = (step: string) => {
     const next = debugChecks.includes(step)
       ? debugChecks.filter((item) => item !== step)
@@ -127,24 +108,6 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
     );
   };
 
-  const gitBranches = [
-    { id: 'a1', label: 'a1 init', branch: 'main', x: '6%', y: '28%' },
-    { id: 'b2', label: 'b2 habit list', branch: 'main', x: '27%', y: '28%' },
-    { id: 'c3', label: 'c3 check-in', branch: 'main', x: '48%', y: '28%' },
-    { id: 'd4', label: 'd4 streak', branch: 'try-grace-day', x: '48%', y: '70%' },
-    {
-      id: 'e5',
-      label: reverted ? 'e5 reverted' : 'e5 experiment',
-      branch: 'try-grace-day',
-      x: '69%',
-      y: '70%',
-    },
-    ...(extraBranch
-      ? [{ id: 'f6', label: 'f6 checkpoint', branch: 'try-grace-day', x: '86%', y: '70%' }]
-      : []),
-    { id: 'head', label: 'HEAD main', branch: 'head', x: '86%', y: '28%' },
-  ];
-
   return (
     <div className="phase-tools phase-tools-two">
       <header className="phase-tools-heading">
@@ -155,80 +118,10 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
       </header>
 
       <SpecPackTool toolId="git-playground">
-        <section className="pn phase-git-panel">
-          <div className="ph">
-            <span>Git Playground · “Git is your undo button for AI mistakes”</span>
-            <span className="tag">Output: practice repo</span>
-          </div>
-          <div className="pb phase-git-layout">
-            <div className="phase-git-graph" aria-label="Simulated Git history">
-              <svg
-                className="phase-git-lines"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M6 28 H86 M27 28 V70 H69 V28 M48 28 H86" />
-                <path className="phase-git-head" d="M69 70 H86 V28" />
-              </svg>
-              {gitBranches.map((node) => (
-                <div
-                  className={`phase-git-node phase-git-node-${node.branch}`}
-                  key={node.id}
-                  style={{ left: node.x, top: node.y }}
-                >
-                  <span className={`phase-git-dot${node.id === 'head' ? ' current' : ''}`} />
-                  <span className="mono">{node.label}</span>
-                </div>
-              ))}
-              <span className="tag tu phase-git-branch-label">
-                branch: {extraBranch ? 'try-grace-day' : 'main'}
-              </span>
-              {gitLog.length > 0 && (
-                <span className="tag phase-git-history-count">
-                  {gitLog.length} practice action{gitLog.length === 1 ? '' : 's'}
-                </span>
-              )}
-            </div>
-            <aside className="c">
-              <p className="sm mu">
-                Practice the idea, not Git itself. This graph is a fixed fixture.
-              </p>
-              <div className="phase-git-actions">
-                {(['commit', 'branch', 'revert', 'merge'] as const).map((action) => (
-                  <button
-                    className={`bt${gitAction === action ? ' pr' : ''}`}
-                    type="button"
-                    key={action}
-                    aria-pressed={gitAction === action}
-                    onClick={() => saveGitAction(action)}
-                  >
-                    {action}
-                  </button>
-                ))}
-              </div>
-              <div className="code phase-git-transcript" aria-live="polite">
-                <p>Local Git simulation · {gitAction}</p>
-                <p>
-                  {gitLog[gitLog.length - 1] ?? 'Select a practice action to inspect the outcome.'}
-                </p>
-                {gitLog.slice(-3, -1).map((line, index) => (
-                  <p key={`${index}-${line}`} className="mu">
-                    {line}
-                  </p>
-                ))}
-              </div>
-              <p className="msg tu">
-                The experiment broke check-in. Which action restores the last working state without
-                erasing history?
-              </p>
-            </aside>
-          </div>
-          <div className="ft">
-            <span>Practice state stays in this tool session.</span>
-            <span className="tag ac">Simulated</span>
-          </div>
-        </section>
+        <GitPlayground
+          session={content.toolSessions[GIT_ID]}
+          onChangeField={(field, value) => onChangeToolField(GIT_ID, field, value)}
+        />
       </SpecPackTool>
 
       <div className="phase-tools-grid phase-developer-grid">

@@ -129,6 +129,8 @@ describe('every Spec Pack tool', () => {
                 fireEvent.click(field);
               } else {
                 fireEvent.change(field, { target: { value: 'Users plan tasks; title, due date' } });
+                // Press Enter where the field is in a form (a terminal runs its command).
+                if (field instanceof HTMLInputElement && field.form) fireEvent.submit(field.form);
               }
             } catch (error) {
               errors.push(`${name}/${tool.dataset.tool}: ${String(error)}`);

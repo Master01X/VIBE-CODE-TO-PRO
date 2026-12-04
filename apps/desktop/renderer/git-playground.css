@@ -1,0 +1,170 @@
+/* Git Playground: the live commit graph above the git terminal. */
+.git-playground .git-branch-tag {
+  margin-right: auto;
+  margin-left: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.git-graph {
+  position: relative;
+  flex: none;
+  max-height: 260px;
+  margin: 14px 14px 0;
+  overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ln) 70%, transparent) 1px, transparent 1px) 0
+      0 / 16px 16px,
+    var(--p2);
+}
+
+.git-graph.empty {
+  display: grid;
+  min-height: 96px;
+  place-items: center;
+}
+
+.git-graph.empty p,
+.git-graph-note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.git-graph-note {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+}
+
+.git-graph svg {
+  display: block;
+}
+
+.git-lane-label {
+  fill: var(--mu);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+
+.git-lane-line {
+  stroke: var(--ln);
+  stroke-dasharray: 2 5;
+}
+
+.git-edge {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.git-edge.dashed {
+  stroke: var(--mu);
+  stroke-dasharray: 4 4;
+}
+
+.git-node {
+  fill: var(--p1);
+  stroke-width: 2.5;
+}
+
+.git-node.revert {
+  stroke-dasharray: 3 2;
+}
+
+.git-node.dirty {
+  fill: transparent;
+  stroke: var(--mu);
+  stroke-dasharray: 3 3;
+  stroke-width: 2;
+}
+
+.git-node-id {
+  fill: var(--tx);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+
+.git-node-message {
+  fill: var(--mu);
+  font-size: 10.5px;
+}
+
+.git-tag {
+  fill: var(--p1);
+  stroke: var(--ln);
+}
+
+.git-tag.head {
+  fill: var(--ac);
+  stroke: var(--ac);
+}
+
+.git-tag-text {
+  fill: var(--tx);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.git-tag.head + .git-tag-text {
+  fill: var(--oa);
+}
+
+.git-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.git-files li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-files li .mono {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.git-file-status {
+  padding: 1px 7px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  color: var(--mu);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.git-file-status.untracked,
+.git-file-status.modified {
+  border-color: var(--er);
+  color: var(--er);
+}
+
+.git-file-status.staged {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.git-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.git-editor textarea {
+  min-height: 110px;
+  font-size: 12.5px;
+  resize: vertical;
+}
+
+/* The graph takes its height; the terminal below fills the rest of the card. */
+.lab-fill.git-playground .term-layout {
+  padding-top: 12px;
+}

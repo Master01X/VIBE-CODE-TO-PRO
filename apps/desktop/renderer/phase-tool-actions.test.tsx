@@ -99,7 +99,9 @@ describe('Spec Pack tool actions', () => {
     cleanup();
     const developer = createProps();
     render(<PhaseTwoDeveloperTools {...developer} />);
-    fireEvent.click(screen.getByRole('button', { name: 'branch' }));
+    const git = screen.getByRole('textbox', { name: 'Git terminal command' });
+    fireEvent.change(git, { target: { value: 'git init' } });
+    fireEvent.submit(git);
     fireEvent.click(screen.getByRole('button', { name: 'Console' }));
     fireEvent.click(screen.getByRole('button', { name: 'Call mock' }));
     assertToolSaved(developer, ['git-playground', 'debug-lab', 'data-api-lab']);

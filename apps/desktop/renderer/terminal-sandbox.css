@@ -340,3 +340,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Diff and status colours (git). */
+.term-line.add {
+  color: var(--term-ok);
+}
+
+.term-line.del {
+  color: var(--term-er);
+}
+
+.term-line.meta {
+  color: var(--term-mu);
+  font-weight: 600;
+}

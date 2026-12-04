@@ -155,6 +155,8 @@ const workInTool = async (tool: HTMLElement) => {
       fireEvent.click(field);
     } else {
       fireEvent.change(field, { target: { value: 'Users plan tasks; title, due date' } });
+      // Press Enter where the field is in a form (a terminal runs its command).
+      if (field instanceof HTMLInputElement && field.form) fireEvent.submit(field.form);
     }
   }
   for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {

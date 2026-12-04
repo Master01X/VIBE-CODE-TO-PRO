@@ -1,11 +1,4 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useMemo, useState } from 'react';
 import {
   answerDelete,
   completeCommandLine,
@@ -17,11 +10,20 @@ import {
   type PendingDelete,
   type RunResult,
   type Shell,
-  type TermLine,
   type TerminalState,
 } from './terminal-sim.js';
 import { advanceMissions, TERMINAL_MISSIONS } from './terminal-missions.js';
 import { LabFloat, LabSide, useLabSlots } from './lab-side-slot.js';
+import {
+  isCommandRecords,
+  isConsoleLines,
+  MissionList,
+  parseSaved,
+  PracticeConsole,
+  StartOver,
+  type CommandRecord,
+  type ConsoleLine,
+} from './practice-console.js';
 import './terminal-sandbox.css';
 
 const MAX_LINES = 200;
@@ -29,45 +31,6 @@ const MAX_COMMANDS = 100;
 const LEGACY_FIELDS = ['missionIndex', 'history', 'commandDraft'] as const;
 
 const SHELL_LABEL: Record<Shell, string> = { powershell: 'PowerShell', bash: 'Bash' };
-
-interface CommandRecord {
-  readonly command: string;
-  readonly ok: boolean;
-}
-
-const parseJson = <T,>(
-  raw: string | undefined,
-  valid: (value: unknown) => value is T,
-  fallback: T,
-): T => {
-  if (!raw) return fallback;
-  try {
-    const value: unknown = JSON.parse(raw);
-    return valid(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const isLines = (value: unknown): value is TermLine[] =>
-  Array.isArray(value) &&
-  value.every(
-    (line) =>
-      line &&
-      typeof line === 'object' &&
-      typeof (line as TermLine).text === 'string' &&
-      typeof (line as TermLine).kind === 'string',
-  );
-
-const isCommands = (value: unknown): value is CommandRecord[] =>
-  Array.isArray(value) &&
-  value.every(
-    (entry) =>
-      entry &&
-      typeof entry === 'object' &&
-      typeof (entry as CommandRecord).command === 'string' &&
-      typeof (entry as CommandRecord).ok === 'boolean',
-  );
 
 const pendingPrompt = (shell: Shell): string =>
   shell === 'powershell' ? '[Y] Yes  [N] No  (default is "N"): ' : '[y/N] ';
@@ -138,32 +101,22 @@ export const TerminalSandbox = ({
     [session?.shell, session?.fs, session?.cwd],
   );
   const transcript = useMemo(
-    () => parseJson(session?.transcript, isLines, []),
+    () => parseSaved(session?.transcript, isConsoleLines, []),
     [session?.transcript],
   );
-  const commands = useMemo(() => parseJson(session?.commands, isCommands, []), [session?.commands]);
+  const commands = useMemo(
+    () => parseSaved(session?.commands, isCommandRecords, []),
+    [session?.commands],
+  );
   const completed = Math.min(
     Math.max(Number.parseInt(session?.missions ?? '0', 10) || 0, 0),
     TERMINAL_MISSIONS.length,
   );
-
-  const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<PendingDelete | null>(null);
-  const [historyIndex, setHistoryIndex] = useState<number | null>(null);
-  const [hintFor, setHintFor] = useState<number | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const outputRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // A terminal always follows its newest output.
-  useLayoutEffect(() => {
-    const output = outputRef.current;
-    if (output) output.scrollTop = output.scrollHeight;
-  }, [transcript, pending]);
 
   const save = (
     next: TerminalState,
-    lines: readonly TermLine[],
+    lines: readonly ConsoleLine[],
     nextCommands: readonly CommandRecord[],
     missions: number,
   ) => {
@@ -180,9 +133,13 @@ export const TerminalSandbox = ({
     );
   };
 
-  const finish = (result: RunResult, echoed: TermLine, nextCommands: readonly CommandRecord[]) => {
+  const finish = (
+    result: RunResult,
+    echoed: ConsoleLine,
+    nextCommands: readonly CommandRecord[],
+  ) => {
     const missions = advanceMissions(completed, result.state, result.events);
-    const earned: TermLine[] = TERMINAL_MISSIONS.slice(completed, missions).map(
+    const earned: ConsoleLine[] = TERMINAL_MISSIONS.slice(completed, missions).map(
       (mission, offset) => ({
         kind: 'success',
         text: `✓ Mission ${completed + offset + 1} complete: ${mission.title}`,
@@ -191,23 +148,16 @@ export const TerminalSandbox = ({
     const lines = result.clear ? earned : [...transcript, echoed, ...result.lines, ...earned];
     save(result.state, lines, nextCommands, missions);
     setPending(result.pending ?? null);
-    if (missions !== completed) setHintFor(null);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const line = draft;
-    setDraft('');
-    setHistoryIndex(null);
+  const prompt = pending ? pendingPrompt(state.shell) : promptFor(state);
+
+  const run = (line: string) => {
+    const echoed: ConsoleLine = { kind: 'input', text: `${prompt}${line}` };
     if (pending) {
-      finish(
-        answerDelete(state, pending, line),
-        { kind: 'input', text: `${pendingPrompt(state.shell)}${line}` },
-        commands,
-      );
+      finish(answerDelete(state, pending, line), echoed, commands);
       return;
     }
-    const echoed: TermLine = { kind: 'input', text: `${promptFor(state)}${line}` };
     if (!line.trim()) {
       save(state, [...transcript, echoed], commands, completed);
       return;
@@ -218,38 +168,6 @@ export const TerminalSandbox = ({
       commands.map((entry) => entry.command),
     );
     finish(result, echoed, [...commands, { command: line.trim(), ok: result.ok }]);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const history = commands.map((entry) => entry.command);
-    if (event.key === 'ArrowUp' && history.length && !pending) {
-      event.preventDefault();
-      const index = historyIndex === null ? history.length - 1 : Math.max(historyIndex - 1, 0);
-      setHistoryIndex(index);
-      setDraft(history[index] ?? '');
-    } else if (event.key === 'ArrowDown' && historyIndex !== null) {
-      event.preventDefault();
-      const index = historyIndex + 1;
-      setHistoryIndex(index >= history.length ? null : index);
-      setDraft(index >= history.length ? '' : (history[index] ?? ''));
-    } else if (event.key === 'Tab' && !pending) {
-      event.preventDefault();
-      setDraft(completeCommandLine(state, draft));
-    } else if (event.key === 'l' && event.ctrlKey) {
-      event.preventDefault();
-      save(state, [], commands, completed);
-    } else if (event.key === 'c' && event.ctrlKey && !window.getSelection()?.toString()) {
-      event.preventDefault();
-      const shown = pending ? pendingPrompt(state.shell) : promptFor(state);
-      save(
-        state,
-        [...transcript, { kind: 'input', text: `${shown}${draft}^C` }],
-        commands,
-        completed,
-      );
-      setDraft('');
-      setPending(null);
-    }
   };
 
   const switchShell = (shell: Shell) => {
@@ -268,20 +186,8 @@ export const TerminalSandbox = ({
       completed,
     );
     setPending(null);
-    inputRef.current?.focus();
   };
 
-  const startOver = () => {
-    const fresh = initialTerminalState(state.shell);
-    save(fresh, [], [], 0);
-    setPending(null);
-    setDraft('');
-    setHintFor(null);
-    setConfirmReset(false);
-  };
-
-  const current = TERMINAL_MISSIONS[completed];
-  const allDone = completed >= TERMINAL_MISSIONS.length;
   // In a lab, the missions sit in the brief pane, the files float over the step card, and the
   // terminal fills the card.
   const slots = useLabSlots();
@@ -324,103 +230,36 @@ export const TerminalSandbox = ({
         </div>
       </div>
       <div className={`term-layout${sideInBrief ? ' solo' : ''}`}>
-        <div
-          className="term-screen"
-          onMouseUp={() => {
-            if (!window.getSelection()?.toString()) inputRef.current?.focus();
+        <PracticeConsole
+          lines={transcript}
+          prompt={prompt}
+          history={pending ? [] : commands.map((entry) => entry.command)}
+          intro={`${state.shell === 'powershell' ? 'Windows PowerShell' : 'GNU bash'} · practice shell. Commands change pretend files only; nothing on your computer is touched. Type help for the commands.`}
+          onRun={run}
+          onComplete={pending ? undefined : (line) => completeCommandLine(state, line)}
+          onClear={() => save(state, [], commands, completed)}
+          onCancel={(line) => {
+            save(
+              state,
+              [...transcript, { kind: 'input', text: `${prompt}${line}^C` }],
+              commands,
+              completed,
+            );
+            setPending(null);
           }}
-        >
-          <div className="term-output" ref={outputRef} role="log" aria-label="Terminal output">
-            {transcript.length === 0 && (
-              <p className="term-line info">
-                {state.shell === 'powershell' ? 'Windows PowerShell' : 'GNU bash'} · practice shell.
-                Commands change pretend files only; nothing on your computer is touched. Type help
-                for the commands.
-              </p>
-            )}
-            {transcript.map((line, index) => (
-              <p className={`term-line ${line.kind}`} key={index}>
-                {line.text}
-              </p>
-            ))}
-            <form className="term-input-row" onSubmit={submit}>
-              <label className="term-prompt" htmlFor="term-input">
-                {pending ? pendingPrompt(state.shell) : promptFor(state)}
-              </label>
-              <input
-                id="term-input"
-                ref={inputRef}
-                className="term-input"
-                aria-label="Terminal command"
-                value={draft}
-                spellCheck={false}
-                autoComplete="off"
-                autoCapitalize="off"
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  setHistoryIndex(null);
-                }}
-                onKeyDown={onKeyDown}
-              />
-            </form>
-          </div>
-          <p className="term-keys mu sm">
-            <kbd>Enter</kbd> run · <kbd>↑</kbd> <kbd>↓</kbd> earlier commands · <kbd>Tab</kbd>{' '}
-            complete a name · <kbd>Ctrl</kbd>+<kbd>L</kbd> clear · <kbd>Ctrl</kbd>+<kbd>C</kbd>{' '}
-            cancel
-          </p>
-        </div>
+        />
 
         <LabSide>
           <aside className="term-side" aria-label="Terminal missions and files">
-            <div className="term-card">
-              <div className="term-card-head">
-                <span className="lbl">Missions</span>
-                <span className={`tag${allDone ? ' ok' : ''}`}>
-                  {completed} / {TERMINAL_MISSIONS.length}
-                </span>
-              </div>
-              <ol className="term-missions">
-                {TERMINAL_MISSIONS.map((mission, index) => {
-                  const status = index < completed ? 'done' : index === completed ? 'now' : 'later';
-                  return (
-                    <li key={mission.title} className={`term-mission ${status}`}>
-                      <span className="term-mission-mark" aria-hidden="true">
-                        {status === 'done' ? '✓' : index + 1}
-                      </span>
-                      <div>
-                        <span className="term-mission-title">
-                          {mission.title}
-                          {status === 'done' && <span className="sr-only"> (done)</span>}
-                        </span>
-                        {status === 'now' && current && (
-                          <>
-                            <p className="term-mission-goal">{current.goal(state.shell)}</p>
-                            {hintFor === index ? (
-                              <code className="term-hint">{current.hint(state.shell)}</code>
-                            ) : (
-                              <button
-                                type="button"
-                                className="term-hint-button"
-                                onClick={() => setHintFor(index)}
-                              >
-                                Show a hint
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-              {allDone && (
-                <p className="msg ok term-all-done" role="status">
-                  All missions complete. Score your work, or keep exploring.
-                </p>
-              )}
-            </div>
-
+            <MissionList
+              missions={TERMINAL_MISSIONS.map((mission) => ({
+                title: mission.title,
+                goal: mission.goal(state.shell),
+                hint: mission.hint(state.shell),
+              }))}
+              completed={completed}
+              doneMessage="All missions complete. Score your work, or keep exploring."
+            />
             {!filesFloat && (
               <div className="term-card">
                 <div className="term-card-head">
@@ -430,24 +269,13 @@ export const TerminalSandbox = ({
                 {fileTree}
               </div>
             )}
-
-            <div className="term-reset">
-              {confirmReset ? (
-                <>
-                  <span className="sm">Reset your practice files and missions?</span>
-                  <button type="button" className="bt sm er" onClick={startOver}>
-                    Start over
-                  </button>
-                  <button type="button" className="bt sm" onClick={() => setConfirmReset(false)}>
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="bt sm" onClick={() => setConfirmReset(true)}>
-                  Start over
-                </button>
-              )}
-            </div>
+            <StartOver
+              what="your practice files and missions"
+              onConfirm={() => {
+                save(initialTerminalState(state.shell), [], [], 0);
+                setPending(null);
+              }}
+            />
           </aside>
         </LabSide>
       </div>
