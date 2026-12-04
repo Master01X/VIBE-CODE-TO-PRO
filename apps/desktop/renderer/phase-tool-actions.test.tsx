@@ -83,10 +83,9 @@ describe('Spec Pack tool actions', () => {
   it('runs every Phase 2 exercise as a saved local simulation', () => {
     const literacy = createProps();
     render(<PhaseTwoLiteracyTools {...literacy} />);
-    fireEvent.change(screen.getByLabelText('Simulated PowerShell command'), {
-      target: { value: 'Get-Location' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    const terminal = screen.getByRole('textbox', { name: 'Terminal command' });
+    fireEvent.change(terminal, { target: { value: 'Get-Location' } });
+    fireEvent.submit(terminal);
     fireEvent.click(screen.getByRole('button', { name: 'Send mock' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lists project dependencies and scripts' }));
     fireEvent.click(screen.getByRole('button', { name: /async function load/ }));

@@ -1,8 +1,8 @@
-import type { FormEvent } from 'react';
 import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { TerminalSandbox } from './TerminalSandbox.js';
 
 const TERMINAL_ID: SpecPackToolId = 'terminal-sandbox';
 const HTTP_ID: SpecPackToolId = 'http-explorer';
@@ -16,8 +16,6 @@ const sessionFor = (content: SpecPackToolScreenProps['content'], toolId: SpecPac
 
 const stringField = (session: Session, field: string, fallback = ''): string =>
   session[field] ?? fallback;
-const numberField = (session: Session, field: string, fallback: number): number =>
-  Number.isFinite(Number(session[field])) ? Number(session[field]) : fallback;
 const stringList = (session: Session, field: string): string[] => {
   try {
     const value: unknown = JSON.parse(session[field] ?? '[]');
@@ -30,18 +28,6 @@ const stringList = (session: Session, field: string): string[] => {
 };
 const encode = (value: unknown): string =>
   typeof value === 'string' ? value : (JSON.stringify(value) ?? 'null');
-
-const missions = [
-  { task: 'Show the current folder', accepted: ['pwd', 'get-location'] },
-  { task: 'List the files here', accepted: ['ls', 'dir', 'get-childitem'] },
-  {
-    task: 'Create a folder named habits',
-    accepted: ['mkdir habits', 'new-item habits -itemtype directory'],
-  },
-  { task: 'Move into the habits folder', accepted: ['cd habits', 'set-location habits'] },
-  { task: 'Return to the project folder', accepted: ['cd ..', 'set-location ..'] },
-  { task: 'Make a local note file', accepted: ['new-item note.txt', 'ni note.txt'] },
-] as const;
 
 const requestPresets = [
   {
@@ -82,13 +68,9 @@ const codeLines = [
 ] as const;
 
 export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
-  const terminal = sessionFor(content, TERMINAL_ID);
   const http = sessionFor(content, HTTP_ID);
   const tree = sessionFor(content, TREE_ID);
   const reader = sessionFor(content, READER_ID);
-  const missionIndex = Math.min(numberField(terminal, 'missionIndex', 0), missions.length);
-  const history = stringList(terminal, 'history');
-  const commandDraft = stringField(terminal, 'commandDraft');
   const presetId = stringField(http, 'presetId', 'habit');
   const selectedPreset =
     requestPresets.find((preset) => preset.id === presetId) ?? requestPresets[0]!;
@@ -96,40 +78,6 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
   const treeComplete = treeAnswer === 'correct';
   const explainedLines = stringList(reader, 'explainedLines');
   const explanation = stringField(reader, 'explanation');
-
-  const saveTerminal = (field: string, value: unknown, result: string) => {
-    onChangeToolField(TERMINAL_ID, field, encode(value));
-    onChangeToolField(TERMINAL_ID, 'result', result);
-  };
-  const runMission = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (missionIndex >= missions.length) return;
-    const normalized = commandDraft.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!normalized) return;
-    const accepted = missions[missionIndex]!.accepted as readonly string[];
-    const success = accepted.includes(normalized);
-    const nextIndex = success ? Math.min(missionIndex + 1, missions.length) : missionIndex;
-    const nextHistory = [
-      ...history,
-      `PS> ${commandDraft.trim()}${success ? '\n  ✓ Local simulation: mission step complete.' : '\n  × Try a command from the PowerShell examples.'}`,
-    ];
-    saveTerminal(
-      'history',
-      nextHistory,
-      `Mission ${success ? Math.min(missionIndex + 2, missions.length) : missionIndex + 1} of ${missions.length}: ${success ? 'step complete' : 'command not recognized'}. Transcript has ${nextHistory.length} entries.`,
-    );
-    if (success)
-      saveTerminal(
-        'missionIndex',
-        nextIndex,
-        `Mission ${Math.min(nextIndex + 1, missions.length)} of ${missions.length}: step complete.`,
-      );
-    saveTerminal(
-      'commandDraft',
-      '',
-      `Mission ${success ? Math.min(nextIndex + 1, missions.length) : missionIndex + 1} of ${missions.length}: ${success ? 'step complete' : 'command not recognized'}.`,
-    );
-  };
 
   const choosePreset = (id: string) => {
     onChangeToolField(HTTP_ID, 'presetId', id);
@@ -173,79 +121,16 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
       <header className="phase-tools-heading">
         <h1 className="h1">Learn the shape of the work</h1>
         <p className="mu">
-          Terminal and HTTP panels below are local simulations. No commands run and no network
+          The terminal and HTTP panels are practice simulations. No commands run and no network
           request is sent.
         </p>
       </header>
       <div className="phase-tools-grid phase-literacy-grid">
         <SpecPackTool toolId="terminal-sandbox">
-          <section className="pn">
-            <div className="ph">
-              <span>Terminal Sandbox</span>
-              <span className="tag ac">
-                Mission {Math.min(missionIndex + 1, missions.length)} of {missions.length}
-              </span>
-            </div>
-            <div className="pb">
-              <div className="r phase-tools-between">
-                <strong>
-                  {missionIndex >= missions.length
-                    ? 'All missions complete'
-                    : missions[missionIndex]!.task}
-                </strong>
-                <span className="tag">Simulation</span>
-              </div>
-              <div className="phase-terminal-output" aria-live="polite">
-                <p className="mono mu">PS&gt; Get-Location</p>
-                <p className="mono">Path · [practice workspace]</p>
-                {history.map((line, index) => (
-                  <p className="mono phase-terminal-line" key={`${index}-${line}`}>
-                    {line}
-                  </p>
-                ))}
-                <p className="mono mu">
-                  Type a command below; it is checked locally, never executed.
-                </p>
-              </div>
-              <form className="r phase-tools-add" onSubmit={runMission}>
-                <input
-                  className="in mono"
-                  aria-label="Simulated PowerShell command"
-                  placeholder="Example: Get-ChildItem"
-                  value={commandDraft}
-                  onChange={(event) =>
-                    saveTerminal(
-                      'commandDraft',
-                      event.target.value,
-                      `Drafting mission ${missionIndex + 1}: ${event.target.value || 'empty command'}.`,
-                    )
-                  }
-                />
-                <button className="bt pr" type="submit" disabled={missionIndex >= missions.length}>
-                  Check
-                </button>
-              </form>
-              <div className="phase-command-guides">
-                <div className="card">
-                  <span className="lbl">PowerShell</span>
-                  <p className="mono">Get-ChildItem · Set-Location · New-Item</p>
-                </div>
-                <div className="card">
-                  <span className="lbl">Git Bash / macOS</span>
-                  <p className="mono">ls · cd · mkdir</p>
-                </div>
-              </div>
-              <p className="msg">
-                Windows paths use backslashes. This guided exercise does not touch the filesystem.
-              </p>
-            </div>
-            <div className="ft">
-              <span>Commands are matched against practice missions only.</span>
-              <span className="tag ok">
-                {Math.min(missionIndex, missions.length)} / {missions.length} done
-              </span>
-            </div>
-          </section>
+          <TerminalSandbox
+            session={content.toolSessions[TERMINAL_ID]}
+            onChangeField={(field, value) => onChangeToolField(TERMINAL_ID, field, value)}
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="http-explorer">

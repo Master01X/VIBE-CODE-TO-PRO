@@ -178,3 +178,14 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   13. Open: T-03 "New reply ↓" button, awaiting the owner.
   14. Open: deletion of the untracked `.env.example`, awaiting the owner.
   15. Open: whether local commits on a feature branch need owner approval (currently allowed).
+
+## 2026-12-04: Terminal Sandbox and Git Playground are realistic simulations
+
+- Task: Spec Pack tool upgrades, batch 1 (owner request)
+- Decided by: owner
+- Decision: The upgraded Terminal Sandbox and Git Playground are built-in simulations (a
+  pretend file system and Git that respond like PowerShell, Bash and git) instead of running
+  real commands in the workspace folder, as the course plan §26 describes. Missions check the
+  resulting state, not the exact words typed. Nothing touches the disk.
+- Why: running real commands would add command execution to the app (a new security surface,
+  AGENTS.md §7.3), needs Git installed, and takes much longer to build safely.

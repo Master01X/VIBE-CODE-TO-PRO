@@ -46,35 +46,9 @@
   margin: 3px 2px 0 0;
   flex: none;
 }
-.phase-terminal-output {
-  padding: 10px 12px;
-  border: 1px solid var(--ln);
-  border-radius: 6px;
-  background: #0b0d10;
-}
 .phase-code {
   max-width: 100%;
   overflow: auto;
-}
-.phase-terminal-output {
-  min-height: 190px;
-  overflow: auto;
-  line-height: 1.8;
-}
-.phase-terminal-line {
-  white-space: pre-wrap;
-}
-.phase-command-guides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.phase-command-guides .card {
-  min-width: 0;
-}
-.phase-command-guides .mono {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .phase-tools .code {
   white-space: pre;
@@ -304,7 +278,6 @@
   .phase-tools {
     padding: 12px;
   }
-  .phase-command-guides,
   .phase-tree-layout,
   .phase-reader-layout {
     grid-template-columns: minmax(0, 1fr);
