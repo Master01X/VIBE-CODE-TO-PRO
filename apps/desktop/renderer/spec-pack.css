@@ -357,6 +357,60 @@
   border-right: 1px solid var(--ln);
 }
 
+/* You'll practise: a heading that folds (it folds itself while a tool's panels use the pane). */
+.lab-practise > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lab-practise > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lab-practise > summary::after {
+  content: '▸';
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.lab-practise[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+/* Compact brief: no scrolling; the tool's panels take the space left. */
+.lab-shell > .lab-brief.compact > .pb {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.lab-brief.compact .lesson-brief-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.lab-brief.compact .lesson-brief-content > h2 {
+  margin-bottom: 0;
+}
+
+.lab-brief.compact .lab-side-slot {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.lab-brief.compact .lab-side-slot > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .lab-shell > .lab-brief > .ph {
   margin: -16px -16px 0;
   padding: 18px 22px 6px;

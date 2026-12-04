@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -211,7 +211,7 @@ describe('Spec Pack lab', () => {
     );
   });
 
-  it('shows a tool’s side panels in the brief pane, so the tool uses the whole card', () => {
+  it('shows a tool’s side panels in the brief pane, so the tool uses the whole card', async () => {
     const lab = labFor('assumption-hunter')!;
     render(
       <SpecPackLabPage
@@ -235,6 +235,12 @@ describe('Spec Pack lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
     expect(screen.getByText('Mission list').closest('[aria-label="Lab brief"]')).not.toBeNull();
     expect(screen.getByText('Mission list').closest('.lab-workspace')).toBeNull();
+    // The brief compacts so the panel fits: You'll practise folds up.
+    const brief = screen.getByRole('complementary', { name: 'Lab brief' });
+    await waitFor(() => expect(brief.classList.contains('compact')).toBe(true));
+    expect(brief.querySelector('details.lab-practise')?.hasAttribute('open')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(brief.classList.contains('compact')).toBe(false));
   });
 
   it('floats a tool’s card over the step card, and it collapses', () => {

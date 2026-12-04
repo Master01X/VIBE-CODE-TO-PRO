@@ -113,6 +113,16 @@ export const SpecPackLabPage = ({
   const [sideSlot, setSideSlot] = useState<HTMLDivElement | null>(null);
   const [floatSlot, setFloatSlot] = useState<HTMLDivElement | null>(null);
   const briefShown = useBriefPaneShown();
+  // While a tool has panels in the brief pane, the brief compacts so they fit without scrolling.
+  const [sideUsed, setSideUsed] = useState(false);
+  useEffect(() => {
+    if (!sideSlot) return;
+    const update = () => setSideUsed(sideSlot.childElementCount > 0);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(sideSlot, { childList: true });
+    return () => observer.disconnect();
+  }, [sideSlot]);
   const slots = useMemo(
     () => ({ side: briefShown ? sideSlot : null, float: floatSlot }),
     [briefShown, sideSlot, floatSlot],
@@ -180,7 +190,7 @@ export const SpecPackLabPage = ({
 
   return (
     <div className="lesson bd lab-shell" aria-label={`${title} lab`}>
-      <aside className="side nf lab-brief" aria-label="Lab brief">
+      <aside className={`side nf lab-brief${sideUsed ? ' compact' : ''}`} aria-label="Lab brief">
         <div className="ph">
           <button className="bt sm" type="button" onClick={onBackToArea}>
             ← {areaLabel}
@@ -195,12 +205,15 @@ export const SpecPackLabPage = ({
               </span>
             </p>
             <h2>{title}</h2>
-            <h3 className="lbl">You&apos;ll practise</h3>
-            <ul>
-              {lab.brief.good.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            {/* Folded while a tool's panels use the pane; open again any time. */}
+            <details className="lab-practise" open={!sideUsed} key={String(sideUsed)}>
+              <summary className="lbl">You&apos;ll practise</summary>
+              <ul>
+                {lab.brief.good.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
             <nav className="lesson-step-list" aria-label="Lab steps">
               <div className="lesson-step-list-head">
                 <h3 className="lbl">Steps</h3>

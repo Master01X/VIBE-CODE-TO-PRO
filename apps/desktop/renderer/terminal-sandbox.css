@@ -72,7 +72,22 @@
 }
 
 .lab-side-slot .term-side {
-  margin-top: 18px;
+  margin-top: 14px;
+}
+
+/* In a compact brief pane the missions card takes the height left; only its list would scroll
+   on a very short window. */
+.lab-brief.compact .term-side > .term-card:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.lab-brief.compact .term-side .term-missions {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .term-screen {
