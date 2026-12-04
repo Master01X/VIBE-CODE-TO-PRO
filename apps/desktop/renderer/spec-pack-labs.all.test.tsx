@@ -187,6 +187,11 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
 
     const tools = [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')];
     expect(tools.map((tool) => tool.dataset.tool)).toEqual([toolId]);
+    // Nothing else from the work area: every panel in the workspace belongs to this tool.
+    const stray = [...document.querySelectorAll<HTMLElement>('.lab-workspace .pn')].filter(
+      (panel) => !panel.closest('.sp-tool-solo'),
+    );
+    expect(stray.map((panel) => panel.textContent?.slice(0, 40))).toEqual([]);
     await workInTool(tools[0]!);
 
     const scoreButton = screen.getByRole('button', { name: 'Score my work' });

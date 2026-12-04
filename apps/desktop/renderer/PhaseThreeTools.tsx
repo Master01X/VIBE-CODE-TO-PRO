@@ -1291,192 +1291,200 @@ export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="stack-explorer">
-        <section className="pn" aria-labelledby="p3-stack-explorer-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-stack-explorer-heading">
-              Layer cards
-            </h2>
-            <div className="r wr" role="group" aria-label="Technology layer">
-              {layerNames.map((layer) => (
+        <>
+          <section className="pn" aria-labelledby="p3-stack-explorer-heading">
+            <header className="ph">
+              <h2 className="h2" id="p3-stack-explorer-heading">
+                Layer cards
+              </h2>
+              <div className="r wr" role="group" aria-label="Technology layer">
+                {layerNames.map((layer) => (
+                  <button
+                    className={`tag${activeLayer === layer ? ' ac' : ''}`}
+                    type="button"
+                    aria-pressed={activeLayer === layer}
+                    key={layer}
+                    onClick={() => updateLayer(layer)}
+                  >
+                    {layer}
+                  </button>
+                ))}
+              </div>
+            </header>
+            <div className="pb">
+              <div className="g4 p3-stack-cards">
+                {stackLayers[activeLayer].map(({ name, does, learning, ai }) => (
+                  <article className="card c" key={name}>
+                    <strong>{name}</strong>
+                    <span className="sm mu">Does: {does}</span>
+                    <span className="sm">
+                      Learning curve: {learning} · AI familiarity: {ai}
+                    </span>
+                    <span className="sm mu">Research current costs and docs before choosing.</span>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+          <section className="pn">
+            <header className="ph">
+              <h2 className="h2">Knowledge check</h2>
+              <span className="tag">Local practice</span>
+            </header>
+            <div className="pb">
+              <p className="b">Which layer stores data permanently?</p>
+              {['Frontend', 'Database', 'Auth'].map((answer) => (
                 <button
-                  className={`tag${activeLayer === layer ? ' ac' : ''}`}
+                  className={`card p3-answer${quizAnswer === answer ? ' on' : ''}`}
                   type="button"
-                  aria-pressed={activeLayer === layer}
-                  key={layer}
-                  onClick={() => updateLayer(layer)}
+                  aria-pressed={quizAnswer === answer}
+                  key={answer}
+                  onClick={() => updateQuiz(answer)}
                 >
-                  {layer}
+                  {answer}
                 </button>
               ))}
+              {quizAnswer && (
+                <p className={`msg${quizAnswer === 'Database' ? ' ok' : ' tu'}`} role="status">
+                  {quizAnswer === 'Database'
+                    ? 'Correct: the database stores persistent application data.'
+                    : 'Not quite: the database stores persistent application data.'}
+                </p>
+              )}
             </div>
-          </header>
-          <div className="pb">
-            <div className="g4 p3-stack-cards">
-              {stackLayers[activeLayer].map(({ name, does, learning, ai }) => (
-                <article className="card c" key={name}>
-                  <strong>{name}</strong>
-                  <span className="sm mu">Does: {does}</span>
-                  <span className="sm">
-                    Learning curve: {learning} · AI familiarity: {ai}
-                  </span>
-                  <span className="sm mu">Research current costs and docs before choosing.</span>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+          </section>
+        </>
       </SpecPackTool>
 
-      <div className="g3 p3-stack-comparison">
-        <section className="pn">
-          <header className="ph">
-            <h2 className="h2">Project requirements</h2>
-          </header>
-          <div className="pb c">
-            <p className="sm mu">These decisions should fit the PRD rather than a preset recipe.</p>
-            <pre className="code p3-sql-preview">
-              {productSummary || 'Write the product summary in the PRD Builder first.'}
-            </pre>
-          </div>
-        </section>
-        <section className="pn">
-          <header className="ph">
-            <h2 className="h2">Decision readiness</h2>
-            <span className="tag">
-              {decisions.filter((decision) => decision.choice.trim() && decision.why.trim()).length}{' '}
-              of {decisions.length} justified
-            </span>
-          </header>
-          <div className="pb c">
-            <p className="msg tu">
-              Each layer needs a concrete choice and a reason that reflects the project's needs,
-              complexity, and alternatives.
-            </p>
-            <span className="sm mu">
-              A decision is ready when both its technology and trade-off rationale are recorded.
-            </span>
-          </div>
-        </section>
-        <section className="pn">
-          <header className="ph">
-            <h2 className="h2">Knowledge check</h2>
-            <span className="tag">Local practice</span>
-          </header>
-          <div className="pb">
-            <p className="b">Which layer stores data permanently?</p>
-            {['Frontend', 'Database', 'Auth'].map((answer) => (
-              <button
-                className={`card p3-answer${quizAnswer === answer ? ' on' : ''}`}
-                type="button"
-                aria-pressed={quizAnswer === answer}
-                key={answer}
-                onClick={() => updateQuiz(answer)}
-              >
-                {answer}
-              </button>
-            ))}
-            {quizAnswer && (
-              <p className={`msg${quizAnswer === 'Database' ? ' ok' : ' tu'}`} role="status">
-                {quizAnswer === 'Database'
-                  ? 'Correct: the database stores persistent application data.'
-                  : 'Not quite: the database stores persistent application data.'}
-              </p>
-            )}
-          </div>
-        </section>
-      </div>
-
       <SpecPackTool toolId="stack-chooser">
-        <section className="pn" aria-labelledby="p3-stack-chooser-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-stack-chooser-heading">
-              Stack decisions and architecture
-            </h2>
-            <div className="r wr">
-              <span className="tag">Output: Architecture one-pager</span>
-              <span className="tag">
-                {
-                  decisions.filter((decision) => decision.choice.trim() && decision.why.trim())
-                    .length
-                }{' '}
-                of 6 decisions justified
-              </span>
-            </div>
-          </header>
-          <div className="pb">
-            <div className="p3-table-scroll">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Choice</th>
-                    <th>Why this, why not the alternative</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stackDecisionCategories.map((category) => (
-                    <tr key={category}>
-                      <td>{category}</td>
-                      <td>
-                        <input
-                          className="in p3-choice-input"
-                          aria-label={`${category} choice`}
-                          value={readField(
-                            props.content,
-                            'stack-chooser',
-                            `choice-${category.toLowerCase()}`,
-                          )}
-                          placeholder="Choose a technology or service"
-                          maxLength={300}
-                          onChange={(event) =>
-                            updateStackChoice(category, event.currentTarget.value)
-                          }
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="in p3-choice-input"
-                          aria-label={`Why ${category}`}
-                          value={readField(
-                            props.content,
-                            'stack-chooser',
-                            `why-${category.toLowerCase()}`,
-                          )}
-                          placeholder="Explain the trade-off"
-                          maxLength={1_000}
-                          onChange={(event) => {
-                            updateStackReason(category, event.currentTarget.value);
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="sm mu">
-              Do not choose a service just because it is familiar. Check current documentation,
-              cost, maintenance, security, and how the decision supports this PRD.
-            </p>
-            <label className="c">
-              <span className="lbl">End-to-end data flow</span>
-              <span className="sm mu">
-                Describe the path from a primary user action through the interface, application
-                logic, external services, and stored data.
-              </span>
-              <textarea
-                className="in"
-                rows={4}
-                maxLength={4_000}
-                value={dataFlow}
-                onChange={(event) => updateDataFlow(event.currentTarget.value)}
-                aria-label="End-to-end data flow"
-                placeholder="User action → UI → application/API → data store; note external services and response."
-              />
-            </label>
-            <pre className="code p3-sql-preview">{architecture}</pre>
+        <>
+          <div className="g2 p3-stack-comparison">
+            <section className="pn">
+              <header className="ph">
+                <h2 className="h2">Project requirements</h2>
+              </header>
+              <div className="pb c">
+                <p className="sm mu">
+                  These decisions should fit the PRD rather than a preset recipe.
+                </p>
+                <pre className="code p3-sql-preview">
+                  {productSummary || 'Write the product summary in the PRD Builder first.'}
+                </pre>
+              </div>
+            </section>
+            <section className="pn">
+              <header className="ph">
+                <h2 className="h2">Decision readiness</h2>
+                <span className="tag">
+                  {
+                    decisions.filter((decision) => decision.choice.trim() && decision.why.trim())
+                      .length
+                  }{' '}
+                  of {decisions.length} justified
+                </span>
+              </header>
+              <div className="pb c">
+                <p className="msg tu">
+                  Each layer needs a concrete choice and a reason that reflects the project's needs,
+                  complexity, and alternatives.
+                </p>
+                <span className="sm mu">
+                  A decision is ready when both its technology and trade-off rationale are recorded.
+                </span>
+              </div>
+            </section>
           </div>
-        </section>
+          <section className="pn" aria-labelledby="p3-stack-chooser-heading">
+            <header className="ph">
+              <h2 className="h2" id="p3-stack-chooser-heading">
+                Stack decisions and architecture
+              </h2>
+              <div className="r wr">
+                <span className="tag">Output: Architecture one-pager</span>
+                <span className="tag">
+                  {
+                    decisions.filter((decision) => decision.choice.trim() && decision.why.trim())
+                      .length
+                  }{' '}
+                  of 6 decisions justified
+                </span>
+              </div>
+            </header>
+            <div className="pb">
+              <div className="p3-table-scroll">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Choice</th>
+                      <th>Why this, why not the alternative</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stackDecisionCategories.map((category) => (
+                      <tr key={category}>
+                        <td>{category}</td>
+                        <td>
+                          <input
+                            className="in p3-choice-input"
+                            aria-label={`${category} choice`}
+                            value={readField(
+                              props.content,
+                              'stack-chooser',
+                              `choice-${category.toLowerCase()}`,
+                            )}
+                            placeholder="Choose a technology or service"
+                            maxLength={300}
+                            onChange={(event) =>
+                              updateStackChoice(category, event.currentTarget.value)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            className="in p3-choice-input"
+                            aria-label={`Why ${category}`}
+                            value={readField(
+                              props.content,
+                              'stack-chooser',
+                              `why-${category.toLowerCase()}`,
+                            )}
+                            placeholder="Explain the trade-off"
+                            maxLength={1_000}
+                            onChange={(event) => {
+                              updateStackReason(category, event.currentTarget.value);
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="sm mu">
+                Do not choose a service just because it is familiar. Check current documentation,
+                cost, maintenance, security, and how the decision supports this PRD.
+              </p>
+              <label className="c">
+                <span className="lbl">End-to-end data flow</span>
+                <span className="sm mu">
+                  Describe the path from a primary user action through the interface, application
+                  logic, external services, and stored data.
+                </span>
+                <textarea
+                  className="in"
+                  rows={4}
+                  maxLength={4_000}
+                  value={dataFlow}
+                  onChange={(event) => updateDataFlow(event.currentTarget.value)}
+                  aria-label="End-to-end data flow"
+                  placeholder="User action → UI → application/API → data store; note external services and response."
+                />
+              </label>
+              <pre className="code p3-sql-preview">{architecture}</pre>
+            </div>
+          </section>
+        </>
       </SpecPackTool>
     </div>
   );
