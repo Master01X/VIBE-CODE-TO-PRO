@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   SPEC_PACK_TOOLS,
@@ -10,6 +10,7 @@ import {
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { LabChat } from './LabChat.js';
+import { LabSideSlotProvider } from './lab-side-slot.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { scorerErrorMessage, type ScorerTestApi } from './scorer-test.js';
 import {
@@ -28,6 +29,23 @@ import type { TutorTestApi } from './tutor-test.js';
 
 const STEPS = ['Learn', 'Workspace', 'Review and score'] as const;
 type Step = 0 | 1 | 2;
+
+/** Below this width the brief pane is hidden (see spec-pack.css), so tools keep their side panels. */
+const NARROW_LAB = '(max-width: 1100px)';
+
+const useBriefPaneShown = (): boolean => {
+  const [shown, setShown] = useState(
+    () => typeof window.matchMedia !== 'function' || !window.matchMedia(NARROW_LAB).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(NARROW_LAB);
+    const update = () => setShown(!query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return shown;
+};
 
 const formatWhen = (date: string): string => {
   const parsed = new Date(date);
@@ -92,6 +110,8 @@ export const SpecPackLabPage = ({
 
   const [step, setStep] = useState<Step>(() => (work ? 1 : 0));
   const [busy, setBusy] = useState(false);
+  const [sideSlot, setSideSlot] = useState<HTMLDivElement | null>(null);
+  const briefShown = useBriefPaneShown();
   const [error, setError] = useState('');
 
   const save = (field: string, value: string) => onChangeToolField(toolId, field, value);
@@ -246,6 +266,8 @@ export const SpecPackLabPage = ({
                 Read the lesson: {lessonTitle}
               </button>
             )}
+            {/* The tool's side panels (missions, files) go here, so the tool uses the whole card. */}
+            <div className="lab-side-slot" ref={setSideSlot} />
           </div>
         </div>
       </aside>
@@ -312,7 +334,9 @@ export const SpecPackLabPage = ({
 
                   {step === 1 && (
                     <div className="lab-workspace">
-                      {workspace}
+                      <LabSideSlotProvider value={briefShown ? sideSlot : null}>
+                        {workspace}
+                      </LabSideSlotProvider>
                       {error && (
                         <p className="scorer-error" role="alert">
                           {error}

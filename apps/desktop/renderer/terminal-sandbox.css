@@ -1,6 +1,7 @@
 /* Terminal Sandbox: a dark terminal (in both themes, like a real one) beside the missions and
    a live view of the practice files. */
-.term-sandbox {
+.term-sandbox,
+.term-side {
   --term-bg: #0b0d10;
   --term-tx: #e7eaee;
   --term-mu: #8b95a3;
@@ -45,6 +46,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(240px, 290px);
   gap: 14px;
   padding: 14px;
+}
+
+/* In a lab the side panels are in the brief pane: the terminal takes the whole card. */
+.term-layout.solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lab-side-slot .term-side {
+  margin-top: 18px;
 }
 
 .term-screen {

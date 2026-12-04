@@ -10,6 +10,7 @@ import {
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
+import { LabSide } from './lab-side-slot.js';
 import { labFor, readLabAttempts, type SpecPackLab } from './spec-pack-labs.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
@@ -208,6 +209,32 @@ describe('Spec Pack lab', () => {
     expect(latest.toolSessions['assumption-hunter']?.labGuideConversation).toContain(
       'Where must the data live?',
     );
+  });
+
+  it('shows a tool’s side panels in the brief pane, so the tool uses the whole card', () => {
+    const lab = labFor('assumption-hunter')!;
+    render(
+      <SpecPackLabPage
+        lab={lab}
+        content={empty}
+        workspace={
+          <LabSide>
+            <p>Mission list</p>
+          </LabSide>
+        }
+        tutorApi={createTutor().api}
+        scorerApi={{} as never}
+        onChangeToolField={vi.fn()}
+        areaLabel="AI foundations"
+        lessonTitle={null}
+        onBackToArea={vi.fn()}
+        onOpenTeachingLesson={vi.fn()}
+        onReturnToLesson={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    expect(screen.getByText('Mission list').closest('[aria-label="Lab brief"]')).not.toBeNull();
+    expect(screen.getByText('Mission list').closest('.lab-workspace')).toBeNull();
   });
 
   it('opens straight on the workspace when the tool already has work', () => {

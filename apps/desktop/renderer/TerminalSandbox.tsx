@@ -21,6 +21,7 @@ import {
   type TerminalState,
 } from './terminal-sim.js';
 import { advanceMissions, TERMINAL_MISSIONS } from './terminal-missions.js';
+import { LabSide, useLabSideSlot } from './lab-side-slot.js';
 import './terminal-sandbox.css';
 
 const MAX_LINES = 200;
@@ -281,6 +282,8 @@ export const TerminalSandbox = ({
 
   const current = TERMINAL_MISSIONS[completed];
   const allDone = completed >= TERMINAL_MISSIONS.length;
+  // In a lab, the missions and files sit in the brief pane and the terminal takes the card.
+  const sideInBrief = useLabSideSlot() !== null;
 
   return (
     <section className="pn term-sandbox" aria-label="Terminal Sandbox">
@@ -301,7 +304,7 @@ export const TerminalSandbox = ({
           ))}
         </div>
       </div>
-      <div className="term-layout">
+      <div className={`term-layout${sideInBrief ? ' solo' : ''}`}>
         <div
           className="term-screen"
           onMouseUp={() => {
@@ -349,87 +352,91 @@ export const TerminalSandbox = ({
           </p>
         </div>
 
-        <aside className="term-side">
-          <div className="term-card">
-            <div className="term-card-head">
-              <span className="lbl">Missions</span>
-              <span className={`tag${allDone ? ' ok' : ''}`}>
-                {completed} / {TERMINAL_MISSIONS.length}
-              </span>
-            </div>
-            <ol className="term-missions">
-              {TERMINAL_MISSIONS.map((mission, index) => {
-                const status = index < completed ? 'done' : index === completed ? 'now' : 'later';
-                return (
-                  <li key={mission.title} className={`term-mission ${status}`}>
-                    <span className="term-mission-mark" aria-hidden="true">
-                      {status === 'done' ? '✓' : index + 1}
-                    </span>
-                    <div>
-                      <span className="term-mission-title">
-                        {mission.title}
-                        {status === 'done' && <span className="sr-only"> (done)</span>}
+        <LabSide>
+          <aside className="term-side" aria-label="Terminal missions and files">
+            <div className="term-card">
+              <div className="term-card-head">
+                <span className="lbl">Missions</span>
+                <span className={`tag${allDone ? ' ok' : ''}`}>
+                  {completed} / {TERMINAL_MISSIONS.length}
+                </span>
+              </div>
+              <ol className="term-missions">
+                {TERMINAL_MISSIONS.map((mission, index) => {
+                  const status = index < completed ? 'done' : index === completed ? 'now' : 'later';
+                  return (
+                    <li key={mission.title} className={`term-mission ${status}`}>
+                      <span className="term-mission-mark" aria-hidden="true">
+                        {status === 'done' ? '✓' : index + 1}
                       </span>
-                      {status === 'now' && current && (
-                        <>
-                          <p className="term-mission-goal">{current.goal(state.shell)}</p>
-                          {hintFor === index ? (
-                            <code className="term-hint">{current.hint(state.shell)}</code>
-                          ) : (
-                            <button
-                              type="button"
-                              className="term-hint-button"
-                              onClick={() => setHintFor(index)}
-                            >
-                              Show a hint
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            {allDone && (
-              <p className="msg ok term-all-done" role="status">
-                All missions complete. Score your work, or keep exploring.
-              </p>
-            )}
-          </div>
-
-          <div className="term-card">
-            <div className="term-card-head">
-              <span className="lbl">Your files</span>
-              <span className="mu sm">{state.shell === 'powershell' ? 'C:\\Users\\you' : '~'}</span>
+                      <div>
+                        <span className="term-mission-title">
+                          {mission.title}
+                          {status === 'done' && <span className="sr-only"> (done)</span>}
+                        </span>
+                        {status === 'now' && current && (
+                          <>
+                            <p className="term-mission-goal">{current.goal(state.shell)}</p>
+                            {hintFor === index ? (
+                              <code className="term-hint">{current.hint(state.shell)}</code>
+                            ) : (
+                              <button
+                                type="button"
+                                className="term-hint-button"
+                                onClick={() => setHintFor(index)}
+                              >
+                                Show a hint
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              {allDone && (
+                <p className="msg ok term-all-done" role="status">
+                  All missions complete. Score your work, or keep exploring.
+                </p>
+              )}
             </div>
-            <div className="term-tree" aria-label="Your practice files">
-              <span className={`term-tree-name dir${state.cwd.length === 0 ? ' current' : ''}`}>
-                {state.shell === 'powershell' ? 'you\\' : '~/'}
-                {state.cwd.length === 0 && <span className="term-tree-here">you are here</span>}
-              </span>
-              <FileTree folder={state.home} path={[]} cwd={state.cwd} />
-            </div>
-          </div>
 
-          <div className="term-reset">
-            {confirmReset ? (
-              <>
-                <span className="sm">Reset your practice files and missions?</span>
-                <button type="button" className="bt sm er" onClick={startOver}>
+            <div className="term-card">
+              <div className="term-card-head">
+                <span className="lbl">Your files</span>
+                <span className="mu sm">
+                  {state.shell === 'powershell' ? 'C:\\Users\\you' : '~'}
+                </span>
+              </div>
+              <div className="term-tree" aria-label="Your practice files">
+                <span className={`term-tree-name dir${state.cwd.length === 0 ? ' current' : ''}`}>
+                  {state.shell === 'powershell' ? 'you\\' : '~/'}
+                  {state.cwd.length === 0 && <span className="term-tree-here">you are here</span>}
+                </span>
+                <FileTree folder={state.home} path={[]} cwd={state.cwd} />
+              </div>
+            </div>
+
+            <div className="term-reset">
+              {confirmReset ? (
+                <>
+                  <span className="sm">Reset your practice files and missions?</span>
+                  <button type="button" className="bt sm er" onClick={startOver}>
+                    Start over
+                  </button>
+                  <button type="button" className="bt sm" onClick={() => setConfirmReset(false)}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="bt sm" onClick={() => setConfirmReset(true)}>
                   Start over
                 </button>
-                <button type="button" className="bt sm" onClick={() => setConfirmReset(false)}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button type="button" className="bt sm" onClick={() => setConfirmReset(true)}>
-                Start over
-              </button>
-            )}
-          </div>
-        </aside>
+              )}
+            </div>
+          </aside>
+        </LabSide>
       </div>
     </section>
   );
