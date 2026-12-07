@@ -16,6 +16,8 @@ import { SpecPackTool } from './SpecPackToolFrame.js';
 import { IdeaToSpec } from './IdeaToSpec.js';
 import { PrdBuilder } from './PrdBuilder.js';
 import { readPrdDoc } from './prd-doc.js';
+import { StoriesFlowMapper } from './StoriesFlowMapper.js';
+export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -121,92 +123,6 @@ export const buildMvpArtifact = (features: readonly MvpFeature[]): string => {
   ].join('\n');
 };
 
-export const buildStoryFlowArtifact = (
-  storyText: string,
-  flowText: string,
-  terminalText: string,
-): string => {
-  const stories = storyText
-    .split('\n')
-    .map((story) => story.trim())
-    .filter(Boolean);
-  const storyIssues = stories.filter((story) => !/^as a .+,?\s+i can .+ so that .+$/i.test(story));
-  const rawTransitions = flowText
-    .split('\n')
-    .map((transition) => transition.trim())
-    .filter(Boolean);
-  const transitions = rawTransitions.flatMap((line) => {
-    const parts = line.split('->').map((part) => part.trim());
-    return parts.length === 3 && parts.every(Boolean)
-      ? [{ from: parts[0]!, action: parts[1]!, to: parts[2]! }]
-      : [];
-  });
-  const screens = new Set(transitions.flatMap(({ from, to }) => [from, to]));
-  const outgoing = new Map<string, string[]>();
-  for (const { from, to } of transitions) {
-    outgoing.set(from, [...(outgoing.get(from) ?? []), to]);
-  }
-  const reachable = new Set<string>();
-  const start = transitions[0]?.from;
-  if (start) {
-    const queue = [start];
-    while (queue.length) {
-      const current = queue.shift()!;
-      if (reachable.has(current)) continue;
-      reachable.add(current);
-      queue.push(...(outgoing.get(current) ?? []));
-    }
-  }
-  const terminals = new Set(
-    terminalText
-      .split(',')
-      .map((screen) => screen.trim())
-      .filter(Boolean),
-  );
-  const disconnected = [...screens].filter((screen) => !reachable.has(screen));
-  const unmarkedEnds = [...screens].filter(
-    (screen) => !outgoing.get(screen)?.length && !terminals.has(screen),
-  );
-  const unusedTerminals = [...terminals].filter((screen) => !screens.has(screen));
-  const checks = [
-    stories.length > 0 && storyIssues.length === 0
-      ? 'Stories use the requested format.'
-      : `${storyIssues.length || 'No'} user stories need the “As a…, I can…, so that…” format.`,
-    rawTransitions.length > 0 && rawTransitions.length === transitions.length
-      ? 'Every flow row has a source, action, and destination.'
-      : 'Add transitions as “Screen A -> action -> Screen B”.',
-    screens.size > 0 && disconnected.length === 0
-      ? 'Every screen is reachable from the first flow screen.'
-      : `Connect these screens to the start: ${disconnected.join(', ') || 'add a flow'}.`,
-    unmarkedEnds.length === 0
-      ? 'Every end screen is explicitly marked.'
-      : `Mark end screens or add a next step: ${unmarkedEnds.join(', ')}.`,
-    unusedTerminals.length === 0
-      ? 'All marked end screens appear in the flow.'
-      : `These marked end screens are not in the flow: ${unusedTerminals.join(', ')}.`,
-  ];
-
-  return [
-    '# User stories and flow',
-    '',
-    '## User stories',
-    '',
-    ...(stories.length ? stories.map((story) => `- ${story}`) : ['- No stories drafted.']),
-    '',
-    '## Screen transitions',
-    '',
-    ...(transitions.length
-      ? transitions.map(({ from, action, to }) => `- ${from} — ${action} → ${to}`)
-      : ['- No transitions drafted.']),
-    '',
-    `End screens: ${[...terminals].join(', ') || 'none marked'}`,
-    '',
-    '## Coverage checks',
-    '',
-    ...checks.map((check) => `- ${check}`),
-  ].join('\n');
-};
-
 export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
   const prd = readPrdDoc(props.content.toolSessions['prd-builder']);
   const mvpSession = props.content.toolSessions['mvp-cutter'] ?? {};
@@ -257,23 +173,6 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
     setFeatureDraft('');
   };
 
-  const storySession = props.content.toolSessions['user-stories-flow'] ?? {};
-  const story = storySession.story ?? '';
-  const flow = storySession.flow ?? '';
-  const terminalScreens = storySession.terminalScreens ?? '';
-  const storyResult = buildStoryFlowArtifact(story, flow, terminalScreens);
-  const updateStoryField = (field: 'story' | 'flow' | 'terminalScreens', value: string): void => {
-    const next = { ...storySession, [field]: value };
-    const result = buildStoryFlowArtifact(
-      next.story ?? '',
-      next.flow ?? '',
-      next.terminalScreens ?? '',
-    );
-    updateField(props, 'user-stories-flow', field, value);
-    saveResult(props, 'user-stories-flow', result);
-    props.onChangeOutput('storiesAndFlow', result);
-  };
-
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="idea-to-spec">
@@ -296,75 +195,12 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
       </SpecPackTool>
 
       <SpecPackTool toolId="user-stories-flow">
-        <section className="pn" aria-labelledby="p3-stories-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-stories-heading">
-              User Stories and Flow Mapper
-            </h2>
-            <span className="tag">Output: Stories and flow</span>
-          </header>
-          <div className="pb p3-story-layout">
-            <div className="c p3-story-list">
-              <label className="c">
-                <span className="lbl">User stories · one per line</span>
-                <span className="sm mu">As a [user], I can [action] so that [outcome].</span>
-                <textarea
-                  className="in"
-                  rows={6}
-                  maxLength={8_000}
-                  value={story}
-                  onChange={(event) => updateStoryField('story', event.currentTarget.value)}
-                  aria-label="User stories"
-                  placeholder="As a gardener, I can record watering so that I know which plants need care."
-                />
-              </label>
-              <label className="c">
-                <span className="lbl">Screen flow · one transition per line</span>
-                <span className="sm mu">Format: Screen A -&gt; action -&gt; Screen B</span>
-                <textarea
-                  className="in"
-                  rows={5}
-                  maxLength={8_000}
-                  value={flow}
-                  onChange={(event) => updateStoryField('flow', event.currentTarget.value)}
-                  aria-label="Screen transitions"
-                  placeholder={
-                    'Plant list -> select plant -> Plant detail\nPlant detail -> mark watered -> Confirmation'
-                  }
-                />
-              </label>
-              <label className="c">
-                <span className="lbl">End screens</span>
-                <span className="sm mu">Comma-separated screens where a journey can finish.</span>
-                <input
-                  className="in"
-                  value={terminalScreens}
-                  onChange={(event) =>
-                    updateStoryField('terminalScreens', event.currentTarget.value)
-                  }
-                  aria-label="End screens"
-                  placeholder="Confirmation"
-                />
-              </label>
-              <pre className="code p3-sql-preview" aria-live="polite">
-                {storyResult}
-              </pre>
-            </div>
-            <div className="c">
-              <span className="lbl">Flow validation</span>
-              <p className="msg tu">
-                Every row is parsed as a source screen, an action, and a destination. The first
-                source is the entry point; disconnected screens and unmarked endings are reported.
-              </p>
-              <span className={`tag${story.trim() ? ' ok' : ' ac'}`} aria-live="polite">
-                {story.trim() ? 'Stories drafted' : 'Stories required'}
-              </span>
-              <span className="sm mu">
-                Add user stories that cover each must-have behavior in the PRD.
-              </span>
-            </div>
-          </div>
-        </section>
+        <StoriesFlowMapper
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['user-stories-flow']}
+          onChangeField={(field, value) => updateField(props, 'user-stories-flow', field, value)}
+          onChangeStoriesAndFlow={(value) => props.onChangeOutput('storiesAndFlow', value)}
+        />
       </SpecPackTool>
 
       <SpecPackTool toolId="mvp-cutter">
