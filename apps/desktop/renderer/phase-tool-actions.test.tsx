@@ -89,7 +89,9 @@ describe('Spec Pack tool actions', () => {
     fireEvent.submit(terminal);
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open README.md' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Work out a basket total with tax and print it' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Work out a basket total with tax and print it' }),
+    );
     assertToolSaved(literacy, [
       'terminal-sandbox',
       'http-explorer',
@@ -103,7 +105,7 @@ describe('Spec Pack tool actions', () => {
     const git = screen.getByRole('textbox', { name: 'Git terminal command' });
     fireEvent.change(git, { target: { value: 'git init' } });
     fireEvent.submit(git);
-    fireEvent.click(screen.getByRole('button', { name: 'Console' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Run' })[0]!);
     fireEvent.click(screen.getByRole('button', { name: 'Call mock' }));
     assertToolSaved(developer, ['git-playground', 'debug-lab', 'data-api-lab']);
   });
