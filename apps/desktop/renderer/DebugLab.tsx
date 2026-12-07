@@ -305,19 +305,6 @@ export const DebugLab = ({
     <section className="pn lab-fill debug-lab" aria-label="Debug Lab">
       <div className="debug-lab-layout">
         <main className="debug-work">
-          <div className="debug-head">
-            <div>
-              <span className="tag ac">{TIER_NAMES[item.tier]}</span>
-              <strong>{item.title}</strong>
-            </div>
-            {twisted && <span className="tag er">Twist landed</span>}
-          </div>
-          {twisted && (
-            <p className="debug-twist" role="alert">
-              <strong>Twist:</strong> {item.twist}
-            </p>
-          )}
-
           {step === 0 && (
             <div className="debug-step">
               <p className="debug-report">
@@ -443,8 +430,12 @@ export const DebugLab = ({
                       if (!snapshots) return <p className="msg er">line {probeLine} never ran</p>;
                       return (
                         <table className="tbl debug-probe-table">
+                          <caption>
+                            Values just before line {probeLine} runs, each time it runs
+                          </caption>
                           <thead>
                             <tr>
+                              <th>Time</th>
                               {probe?.watch.map((name) => (
                                 <th key={name}>{name}</th>
                               ))}
@@ -453,6 +444,7 @@ export const DebugLab = ({
                           <tbody>
                             {snapshots.map((snapshot, index) => (
                               <tr key={index}>
+                                <td>{index + 1}</td>
                                 {probe?.watch.map((name) => (
                                   <td key={name}>{snapshot[name] ?? '—'}</td>
                                 ))}
@@ -552,6 +544,7 @@ export const DebugLab = ({
                     <thead>
                       <tr>
                         <th>Run</th>
+                        <th>Expected</th>
                         <th>Before</th>
                         <th>After</th>
                       </tr>
@@ -565,6 +558,7 @@ export const DebugLab = ({
                           return (
                             <tr key={scenario.id}>
                               <td>{scenario.label}</td>
+                              <td>{scenario.expected}</td>
                               <td className={before === scenario.expected ? 'ok' : 'er'}>
                                 {before}
                               </td>
@@ -682,6 +676,7 @@ export const DebugLab = ({
                       <thead>
                         <tr>
                           <th>Regression run</th>
+                          <th>Expected</th>
                           <th>Result</th>
                         </tr>
                       </thead>
@@ -700,9 +695,10 @@ export const DebugLab = ({
                                 <td>
                                   {scenario.label}
                                   {scenario.id === pinned && (
-                                    <span className="tag ac"> your reproduction</span>
+                                    <span className="tag ac debug-pinned">your reproduction</span>
                                   )}
                                 </td>
+                                <td>{scenario.expected}</td>
                                 <td className={result === scenario.expected ? 'ok' : 'er'}>
                                   {result ?? 'not run'} ·{' '}
                                   {result === scenario.expected ? 'pass' : 'fail'}
