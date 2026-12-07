@@ -99,6 +99,29 @@ describe('Project Structure Explorer', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('starting over clears answers, labels, searches and the twist', () => {
+    render(
+      <Harness
+        initial={{
+          answers: JSON.stringify({
+            button: { file: 'src/App.jsx', line: 2, note: '', noFile: false, reason: '' },
+          }),
+          labels: JSON.stringify({ '.env': 'Secret (never share)' }),
+          searches: JSON.stringify(['Pay now']),
+          labTwist: 'my-react-app',
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start over' })[0]!);
+    expect([saved.answers, saved.labels, saved.searches, saved.labTwist]).toEqual([
+      '{}',
+      '{}',
+      '[]',
+      '',
+    ]);
+  });
+
   it('does not reveal answers before the verdict and shows a debrief after', () => {
     const item = PROJECT_CASES[0]!;
     const initial = {

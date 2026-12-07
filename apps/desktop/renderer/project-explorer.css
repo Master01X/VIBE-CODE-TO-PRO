@@ -5,8 +5,9 @@
 
 .px-layout {
   display: grid;
+  flex: 1 1 auto;
   min-height: 420px;
-  grid-template-columns: minmax(180px, 0.65fr) minmax(260px, 1.35fr);
+  grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
   gap: 10px;
   padding: 10px;
 }
@@ -18,7 +19,8 @@
 }
 
 .px-explorer {
-  border-right: 1px solid var(--ln);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
   background: var(--p2);
   overflow: auto;
 }
@@ -82,6 +84,7 @@
 
 .px-work {
   display: flex;
+  min-height: 0;
   flex-direction: column;
   gap: 8px;
 }
@@ -130,6 +133,7 @@
 }
 
 .px-editor {
+  flex: 1 1 auto;
   min-height: 220px;
   overflow: auto;
   border: 1px solid #28313d;
@@ -139,6 +143,11 @@
 }
 
 .px-editor .px-tab {
+  position: sticky;
+  top: 0;
+  background: var(--px-editor);
+  text-transform: none;
+  font-family: 'JetBrains Mono', monospace;
   border-bottom-color: #28313d;
   color: #aeb8c5;
 }
@@ -328,7 +337,7 @@
 
 @container (max-width: 720px) {
   .px-layout {
-    grid-template-columns: minmax(150px, 0.55fr) minmax(220px, 1.45fr);
+    grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
   }
 
   .px-search-row {

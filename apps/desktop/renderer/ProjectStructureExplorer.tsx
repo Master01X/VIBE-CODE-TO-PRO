@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CASE_FIELDS, caseClosed, currentCase, readCaseLog, TIER_NAMES } from './lab-engine.js';
 import { LabSide } from './lab-side-slot.js';
+import { StartOver } from './practice-console.js';
 import {
   projectFile,
   projectFiles,
@@ -353,7 +354,6 @@ export const ProjectStructureExplorer = ({
     <section className="pn px-lab lab-fill" aria-label="Project Structure Explorer">
       <div className="ph">
         <span>Project Structure Explorer · {item.title}</span>
-        <span className="tag">{TIER_NAMES[item.tier]}</span>
       </div>
       <div className="px-layout">
         <aside className="px-explorer" aria-label="Explorer">
@@ -570,6 +570,19 @@ export const ProjectStructureExplorer = ({
               </label>
             ))}
           </div>
+          {!closed && (
+            <StartOver
+              what="this case’s answers, labels and searches"
+              onConfirm={() => {
+                save({}, {}, [], [], false);
+                if (twisted) onChangeField(CASE_FIELDS.twist, '');
+                setSelectedTicket(null);
+                setOpenLine(null);
+                setQuery('');
+                setRanQuery('');
+              }}
+            />
+          )}
         </aside>
       </LabSide>
     </section>
