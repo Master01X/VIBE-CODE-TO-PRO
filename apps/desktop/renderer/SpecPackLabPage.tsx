@@ -30,6 +30,7 @@ import {
   buildGuideContext,
   buildLabSubmission,
   describeToolWork,
+  keepsField,
   labBestScore,
   labModeOf,
   lessonPracticeProgress,
@@ -206,7 +207,7 @@ export const SpecPackLabPage = ({
   /** A new case starts clean: the work on the last one is cleared, its scores stay in the log. */
   const startCase = (next: LabCase) => {
     for (const [field, value] of Object.entries(session ?? {})) {
-      const kept = lab.keepFields?.includes(field) ?? false;
+      const kept = keepsField(lab, field);
       if (!/^lab[A-Z]/.test(field) && !kept && value) save(field, '');
     }
     save(CASE_FIELDS.current, next.id);

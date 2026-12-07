@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SpecPackContentSchema } from '@learn-to-vibe-code/shared';
-import { describeToolWork, labFor, labModeOf } from './spec-pack-labs.js';
+import { describeToolWork, keepsField, labFor, labModeOf } from './spec-pack-labs.js';
 
 const withSession = (session: Record<string, string>) =>
   SpecPackContentSchema.parse({
@@ -65,6 +65,28 @@ describe('labs with an own project and practice cases', () => {
     // A lab without modes still sends everything, as before.
     expect(describeToolWork(labFor('assumption-hunter')!, withSession(session))).toContain(
       'Practice pick',
+    );
+  });
+
+  it('keeps fields named by a prefix ending in *, such as one field per screen', () => {
+    const board = { ...labFor('assumption-hunter')!, keepFields: ['screens', 'blocks-*'] };
+    expect(keepsField(board, 'screens')).toBe(true);
+    expect(keepsField(board, 'blocks-Home')).toBe(true);
+    expect(keepsField(board, 'blocks-')).toBe(true);
+    expect(keepsField(board, 'blocks')).toBe(false);
+    expect(keepsField(board, 'practiceScreens')).toBe(false);
+    expect(keepsField(lab, 'notes')).toBe(true);
+    expect(keepsField(lab, 'notesExtra')).toBe(false);
+    expect(keepsField(labFor('assumption-hunter')!, 'notes')).toBe(false);
+    // Own blocks never make the board look like practice, and score only in own mode.
+    expect(labModeOf(board, { 'blocks-Home': 'Header' })).toBe('own');
+    expect(labModeOf(board, { 'blocks-Home': 'Header', practiceScreens: '{}' })).toBe('practice');
+    const session = { 'blocks-Home': 'Header', practiceScreens: '{"s1":"needed"}' };
+    expect(describeToolWork(board, withSession({ ...session, labMode: 'own' }))).not.toContain(
+      'practiceScreens',
+    );
+    expect(describeToolWork(board, withSession({ ...session, labMode: 'practice' }))).not.toContain(
+      'blocks-Home',
     );
   });
 });

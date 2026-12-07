@@ -42,9 +42,18 @@ export interface SpecPackLab {
   readonly persona?: { readonly name: string; readonly voice: string };
   /** Problems to draw from, by level; the tool holds each case's own data. */
   readonly cases?: readonly LabCase[];
-  /** Own-project fields to preserve when starting a new case. Lab fields are never listed. */
+  /**
+   * Own-project fields to preserve when starting a new case. Lab fields are never listed.
+   * An entry ending in `*` keeps every field that starts with the text before it.
+   */
   readonly keepFields?: readonly string[];
 }
+
+/** Whether a lab keeps this field as own-project work. */
+export const keepsField = (lab: Pick<SpecPackLab, 'keepFields'>, field: string): boolean =>
+  lab.keepFields?.some((kept) =>
+    kept.endsWith('*') ? field.startsWith(kept.slice(0, -1)) : kept === field,
+  ) ?? false;
 
 /** The prompting tools share one tabbed component: a prompting lab opens on its own tab. */
 export const LAB_PROMPTING_TABS: Partial<Record<SpecPackToolId, PromptingToolTabId>> = {
@@ -409,12 +418,11 @@ export const labModeOf = (
   lab: Pick<SpecPackLab, 'keepFields'>,
   session: Readonly<Record<string, string>> | undefined,
 ): LabMode | undefined => {
-  const kept = lab.keepFields;
-  if (!kept) return undefined;
+  if (!lab.keepFields) return undefined;
   const saved = session?.[LAB_MODE_FIELD];
   if (saved === 'own' || saved === 'practice') return saved;
   return Object.entries(session ?? {}).some(
-    ([field, value]) => !isLabField(field) && !kept.includes(field) && value.trim(),
+    ([field, value]) => !isLabField(field) && !keepsField(lab, field) && value.trim(),
   )
     ? 'practice'
     : 'own';
@@ -439,7 +447,7 @@ export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): st
   // A lab with two modes is scored on the mode the learner is in, never a mix of both.
   const mode = labModeOf(lab, session);
   const inMode = (field: string): boolean =>
-    mode === undefined || (lab.keepFields?.includes(field) ?? false) === (mode === 'own');
+    mode === undefined || keepsField(lab, field) === (mode === 'own');
   const fields = Object.entries(session)
     .filter(([field, value]) => !isLabField(field) && inMode(field) && value.trim())
     .map(([field, value]) => `${field}:\n${readable(value)}`);
