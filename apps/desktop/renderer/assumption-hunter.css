@@ -1,0 +1,239 @@
+/* Assumption Hunter: the AI conversation as evidence beside the case file. */
+.hunt-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.hunt-evidence,
+.hunt-file {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.hunt-file {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.hunt-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 92%;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p2);
+}
+
+.hunt-msg p {
+  margin: 0;
+}
+
+.hunt-msg.you {
+  align-self: flex-end;
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.hunt-msg.ai {
+  align-self: flex-start;
+}
+
+.hunt-msg.late {
+  border-color: color-mix(in srgb, var(--ac) 60%, var(--ln));
+  animation: hunt-arrive 0.4s ease;
+}
+
+@keyframes hunt-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hunt-msg.late {
+    animation: none;
+  }
+}
+
+.hunt-who {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hunt-text {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.hunt-msg.code .hunt-text {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+/* Every judgeable part is a button that reads as text until hovered. */
+.hunt-part {
+  padding: 1px 2px;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hunt-part.line {
+  white-space: pre;
+}
+
+.hunt-part:hover:not(:disabled) {
+  border-bottom-color: var(--mu);
+  background: color-mix(in srgb, var(--tx) 6%, transparent);
+}
+
+.hunt-part:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.hunt-part.flagged {
+  background: color-mix(in srgb, var(--ac) 26%, transparent);
+  box-shadow: inset 0 -2px 0 var(--ac);
+}
+
+.hunt-part:disabled {
+  cursor: default;
+}
+
+/* The debrief marks what was found, missed and wrongly flagged. */
+.hunt-part.hit {
+  background: color-mix(in srgb, var(--ok) 24%, transparent);
+  box-shadow: inset 0 -2px 0 var(--ok);
+}
+
+.hunt-part.miss {
+  box-shadow: inset 0 -2px 0 var(--er);
+}
+
+.hunt-part.wrong {
+  background: color-mix(in srgb, var(--er) 18%, transparent);
+  text-decoration: line-through;
+}
+
+.hunt-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.hunt-findings li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hunt-quote {
+  font-size: 13px;
+  font-style: italic;
+}
+
+.hunt-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hunt-extra-row,
+.hunt-extra-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hunt-extra-row .hunt-quote {
+  flex: 0 1 40%;
+}
+
+.hunt-extra-row .in,
+.hunt-extra-add .in {
+  flex: 1 1 auto;
+}
+
+.hunt-rewrite {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hunt-file .hunt-meter {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ac);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-size: 12.5px;
+}
+
+.hunt-file .hunt-meter.ok {
+  border-left-color: var(--ok);
+}
+
+.hunt-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hunt-debrief p {
+  margin: 0;
+}
+
+.hunt-debrief ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.hunt-debrief li {
+  padding: 6px 8px;
+  border-left: 3px solid var(--ok);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+}
+
+.hunt-debrief li.miss {
+  border-left-color: var(--er);
+}
+
+@media (max-width: 1000px) {
+  .hunt-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hunt-file {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+}

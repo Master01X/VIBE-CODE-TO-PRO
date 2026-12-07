@@ -10,6 +10,17 @@ import {
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { LabChat } from './LabChat.js';
+import { LabCaseBar } from './LabCaseBar.js';
+import {
+  CASE_FIELDS,
+  caseClosed,
+  currentCase,
+  LAB_FORMATS,
+  readCaseLog,
+  recordCaseScore,
+  serializeCaseLog,
+  type LabCase,
+} from './lab-engine.js';
 import { LabSlotsProvider } from './lab-side-slot.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { scorerErrorMessage, type ScorerTestApi } from './scorer-test.js';
@@ -107,6 +118,13 @@ export const SpecPackLabPage = ({
   const progress = practice ? lessonPracticeProgress(practice, attempts) : null;
   const lastScore = readScore(session?.labScoreResponse, lab);
   const scoreIsCurrent = lastScore !== null && session?.labScoredWork === work;
+  const format = lab.format ? LAB_FORMATS[lab.format] : null;
+  const steps = format?.steps ?? STEPS;
+  const labCase = lab.cases ? currentCase(lab.cases, session) : undefined;
+  const twisted = Boolean(labCase && session?.[CASE_FIELDS.twist] === labCase.id);
+  const caseLog = readCaseLog(session);
+  // A case takes one verdict; after it the debrief shows the answers, so the next round is a new case.
+  const closed = labCase ? caseClosed(caseLog, labCase.id) : false;
 
   const [step, setStep] = useState<Step>(() => (work ? 1 : 0));
   const [busy, setBusy] = useState(false);
@@ -145,7 +163,7 @@ export const SpecPackLabPage = ({
         payload: {
           requestId: crypto.randomUUID(),
           lessonId: lab.rubric.id,
-          submission: buildLabSubmission(lab, work),
+          submission: buildLabSubmission(lab, work, labCase, twisted),
           rubric: lab.rubric,
           evidence: {
             hintCount: 0,
@@ -169,6 +187,11 @@ export const SpecPackLabPage = ({
       save('labScoredWork', work);
       const attempt = attemptFromResponse(response);
       if (attempt) save('labAttempts', addLabAttempt(attempts, attempt));
+      if (attempt && labCase)
+        save(
+          CASE_FIELDS.log,
+          serializeCaseLog(recordCaseScore(caseLog, labCase, attempt.score, attempt.at)),
+        );
       setStep(2);
     } catch (caught) {
       setError(scorerErrorMessage(caught));
@@ -177,15 +200,30 @@ export const SpecPackLabPage = ({
     }
   };
 
+  /** A new case starts clean: the work on the last one is cleared, its scores stay in the log. */
+  const startCase = (next: LabCase) => {
+    for (const [field, value] of Object.entries(session ?? {}))
+      if (!/^lab[A-Z]/.test(field) && value) save(field, '');
+    save(CASE_FIELDS.current, next.id);
+    save(CASE_FIELDS.twist, '');
+    setStep(1);
+  };
+
   const stepDone = [true, Boolean(work), scoreIsCurrent];
-  const stepHeading = [`What ${title} trains`, lab.turn.heading, 'Your score and feedback'][step];
+  const stepHeading = [
+    `What ${title} trains`,
+    lab.turn.heading,
+    format ? `${format.steps[2]}: your score and feedback` : 'Your score and feedback',
+  ][step];
   const nextLabel =
     step === 0
       ? `Next: open ${title}`
       : step === 1
-        ? work
-          ? 'Scores your work in the tool against the rubric'
-          : 'Work in the tool first'
+        ? closed
+          ? 'Case closed: start a new case from the case bar'
+          : work
+            ? 'Scores your work in the tool against the rubric'
+            : 'Work in the tool first'
         : 'Keep improving your work, then score it again';
 
   return (
@@ -218,11 +256,11 @@ export const SpecPackLabPage = ({
               <div className="lesson-step-list-head">
                 <h3 className="lbl">Steps</h3>
                 <span className="mu sm">
-                  {stepDone.filter(Boolean).length} of {STEPS.length} done
+                  {stepDone.filter(Boolean).length} of {steps.length} done
                 </span>
               </div>
               <ol>
-                {STEPS.map((label, index) => (
+                {steps.map((label, index) => (
                   <li key={label}>
                     <button
                       type="button"
@@ -311,19 +349,29 @@ export const SpecPackLabPage = ({
                 <header className="lesson-step-card-header">
                   <div className="lesson-step-card-meta">
                     <span className="lbl">
-                      Step {step + 1} of {STEPS.length} · {STEPS[step]}
+                      Step {step + 1} of {steps.length} · {steps[step]}
                     </span>
                     <span className="mu sm">
-                      {stepDone.filter(Boolean).length} of {STEPS.length} complete
+                      {stepDone.filter(Boolean).length} of {steps.length} complete
                     </span>
                   </div>
                   <div className="lesson-step-bar" aria-hidden="true">
-                    <i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+                    <i style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
                   </div>
                   <div className="lesson-step-title-row">
                     <h2 id="lab-step-heading">{stepHeading}</h2>
                   </div>
                   {step === 1 && <p className="lab-task">{lab.turn.instructions}</p>}
+                  {step === 1 && lab.cases && labCase && (
+                    <LabCaseBar
+                      cases={lab.cases}
+                      current={labCase}
+                      log={caseLog}
+                      twisted={twisted}
+                      hasWork={Boolean(work)}
+                      onStart={startCase}
+                    />
+                  )}
                 </header>
 
                 <div className={`lesson-step-body lab-body lab-body-${step}`}>
@@ -341,6 +389,18 @@ export const SpecPackLabPage = ({
                       <h3>Your task</h3>
                       <p>{lab.turn.instructions}</p>
                       <h3>How it works</h3>
+                      {format && (
+                        <p>
+                          <span className="tag tu">{format.label}</span> {format.how}
+                        </p>
+                      )}
+                      {lab.cases && (
+                        <p>
+                          This lab has {lab.cases.length} cases over three levels. Every new case is
+                          one you have not done yet, and some change halfway through. Pass a case to
+                          open the next level.
+                        </p>
+                      )}
                       <ol>
                         <li>Work in the {title} itself, the way you would in the real tool.</li>
                         <li>
@@ -396,10 +456,10 @@ export const SpecPackLabPage = ({
                     <button
                       className="bt pr"
                       type="button"
-                      disabled={busy || !work}
+                      disabled={busy || !work || closed}
                       onClick={() => void score()}
                     >
-                      {busy ? 'Scoring…' : 'Score my work'}
+                      {busy ? 'Scoring…' : (format?.scoreAction ?? 'Score my work')}
                     </button>
                   )}
                   {step === 2 && (
@@ -432,7 +492,7 @@ export const SpecPackLabPage = ({
             <span>Guide</span>
           </span>
           <span className="sp" />
-          <span className="tag tu">Coach</span>
+          <span className="tag tu">{lab.persona?.name ?? 'Coach'}</span>
         </div>
         <p className="tutor-test-context">
           {title}: <strong>hints, not answers</strong>
@@ -447,6 +507,8 @@ export const SpecPackLabPage = ({
             lastScore?.status === 'scored'
               ? `${lastScore.score.overallScore}/100. Gaps: ${lastScore.score.gaps.join(' ')} Next: ${lastScore.score.nextAction}`
               : null,
+            labCase,
+            twisted,
           )}
           saved={session?.labGuideConversation ?? ''}
           onSave={saveGuide}

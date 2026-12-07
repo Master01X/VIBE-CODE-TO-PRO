@@ -146,6 +146,12 @@ const Harness = ({
 
 afterEach(cleanup);
 
+/** A lab without its format and cases: the plain Learn, Workspace, Review and score. */
+const plainLab = (toolId: SpecPackToolId): SpecPackLab => {
+  const { toolId: id, brief, turn, output, rubric } = labFor(toolId)!;
+  return { toolId: id, brief, turn, rubric, ...(output ? { output } : {}) };
+};
+
 const typeInTool = (text: string) =>
   fireEvent.change(screen.getByRole('textbox', { name: 'Tool notes' }), {
     target: { value: text },
@@ -153,7 +159,7 @@ const typeInTool = (text: string) =>
 
 describe('Spec Pack lab', () => {
   it('opens on Learn, shows the tool as the workspace, then scores the work in it', async () => {
-    const lab = labFor('assumption-hunter')!;
+    const lab = plainLab('assumption-hunter');
     const submitForScore = scoredBy(lab, 82);
     render(
       <Harness lab={lab} tutorApi={createTutor().api} scorerApi={{ submitForScore } as never} />,
@@ -191,7 +197,7 @@ describe('Spec Pack lab', () => {
   });
 
   it('gives the Guide the work in the tool so it can coach', () => {
-    const lab = labFor('assumption-hunter')!;
+    const lab = plainLab('assumption-hunter');
     const tutor = createTutor();
     render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
@@ -212,7 +218,7 @@ describe('Spec Pack lab', () => {
   });
 
   it('shows a tool’s side panels in the brief pane, so the tool uses the whole card', async () => {
-    const lab = labFor('assumption-hunter')!;
+    const lab = plainLab('assumption-hunter');
     render(
       <SpecPackLabPage
         lab={lab}
@@ -246,7 +252,7 @@ describe('Spec Pack lab', () => {
   it('floats a tool’s card over the step card, and it collapses', () => {
     render(
       <SpecPackLabPage
-        lab={labFor('assumption-hunter')!}
+        lab={plainLab('assumption-hunter')}
         content={empty}
         workspace={
           <LabFloat label="Your files">
@@ -273,7 +279,7 @@ describe('Spec Pack lab', () => {
   });
 
   it('opens straight on the workspace when the tool already has work', () => {
-    const lab = labFor('assumption-hunter')!;
+    const lab = plainLab('assumption-hunter');
     const initial: SpecPackContent = {
       ...empty,
       toolSessions: { 'assumption-hunter': { notes: 'Earlier work.' } },
@@ -284,5 +290,66 @@ describe('Spec Pack lab', () => {
     expect((screen.getByRole('textbox', { name: 'Tool notes' }) as HTMLTextAreaElement).value).toBe(
       'Earlier work.',
     );
+  });
+});
+
+describe('Spec Pack lab with cases', () => {
+  it('scores against the case in play, closes it, then starts a new case clean', async () => {
+    const lab = labFor('assumption-hunter')!;
+    const submitForScore = scoredBy(lab, 82);
+    const tutor = createTutor();
+    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{ submitForScore } as never} />);
+
+    // The format names the steps and the persona names the Guide.
+    expect(screen.getByRole('button', { name: /Case brief/ })).toBeTruthy();
+    expect(screen.getByText('Senior reviewer')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    const bar = screen.getByRole('region', { name: 'Case' });
+    expect(bar.textContent).toContain('Build me an app');
+    expect((screen.getByRole('button', { name: /Level 2/ }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    typeInTool('Flagged the framework.');
+    fireEvent.click(screen.getByRole('button', { name: 'File my verdict' }));
+    await screen.findByRole('region', { name: 'Review and score' });
+    const scored = submitForScore.mock.calls[0]![0].payload as unknown as { submission: string };
+    expect(scored.submission).toContain('Case (level 1): Build me an app.');
+    expect(scored.submission).toContain('Grading key for this case');
+
+    // The case is closed: no second verdict, and the pass opened Level 2.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the workspace' }));
+    expect(
+      (screen.getByRole('button', { name: 'File my verdict' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/Case closed: start a new case/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Level 2/ }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+
+    // A new case asks first while there is work, then clears the work but keeps the record.
+    fireEvent.click(screen.getByRole('button', { name: 'New case' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start it' }));
+    const session = latest.toolSessions['assumption-hunter']!;
+    expect(session.notes).toBe('');
+    expect(session.labCase).not.toBe('todo-app');
+    expect(JSON.parse(session.labCaseLog!)).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Case' }).textContent).toContain(
+      '1 of 8 cases solved',
+    );
+  });
+
+  it('tells the Guide the case but never its grading key', () => {
+    const lab = labFor('assumption-hunter')!;
+    const tutor = createTutor();
+    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{} as never} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    const box = screen.getByRole('textbox', { name: 'Message: Guide conversation' });
+    fireEvent.change(box, { target: { value: 'hint please' } });
+    fireEvent.submit(box.closest('form')!);
+    const sent = JSON.stringify(tutor.api.sendTutorMessage.mock.calls[0]![0]);
+    expect(sent).toContain('Build me an app');
+    expect(sent).toContain('Senior reviewer');
+    expect(sent).not.toContain('Planted assumptions');
   });
 });

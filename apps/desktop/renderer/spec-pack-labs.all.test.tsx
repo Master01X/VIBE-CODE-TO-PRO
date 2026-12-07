@@ -24,6 +24,7 @@ import {
 import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
+import { LAB_FORMATS, readCaseLog } from './lab-engine.js';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
 import {
@@ -178,6 +179,13 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     expect(lab.brief.good.length).toBeGreaterThanOrEqual(3);
     expect(lab.turn.heading.trim()).not.toBe('');
     expect(lab.turn.instructions.trim()).not.toBe('');
+    if (lab.cases) {
+      // Enough cases to replay, at every level, each with its own id and grading key.
+      expect(lab.cases.length).toBeGreaterThanOrEqual(8);
+      expect(new Set(lab.cases.map((c) => c.id)).size).toBe(lab.cases.length);
+      for (const tier of [1, 2, 3]) expect(lab.cases.some((c) => c.tier === tier)).toBe(true);
+      for (const item of lab.cases) expect(item.answerKey.trim()).not.toBe('');
+    }
   });
 
   it('shows only its own tool in the workspace, and scores the work done in it', async () => {
@@ -196,7 +204,9 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     expect(stray.map((panel) => panel.textContent?.slice(0, 40))).toEqual([]);
     await workInTool(tools[0]!);
 
-    const scoreButton = screen.getByRole('button', { name: 'Score my work' });
+    const scoreButton = screen.getByRole('button', {
+      name: lab.format ? LAB_FORMATS[lab.format].scoreAction : 'Score my work',
+    });
     expect((scoreButton as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(scoreButton);
     await screen.findByRole('region', { name: 'Review and score' });
@@ -209,5 +219,10 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
       `work in the ${SPEC_PACK_TOOLS.find(({ id }) => id === toolId)!.title} tool`,
     );
     expect(readLabAttempts(latest.toolSessions[toolId]).map((a) => a.score)).toEqual([75]);
+    if (lab.cases) {
+      // A case lab scores against the case in play, and records it in the case log.
+      expect(scored.submission).toContain('Grading key for this case');
+      expect(readCaseLog(latest.toolSessions[toolId]).map((r) => r.score)).toEqual([75]);
+    }
   });
 });

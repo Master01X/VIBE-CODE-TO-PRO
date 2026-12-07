@@ -2,23 +2,11 @@ import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { AssumptionHunter } from './AssumptionHunter.js';
 
 const ASSUMPTION_ID: SpecPackToolId = 'assumption-hunter';
 const HALLUCINATION_ID: SpecPackToolId = 'hallucination-spotter';
 const MANIFESTO_ID: SpecPackToolId = 'manifesto-editor';
-
-const assumptions = [
-  ['framework', 'It chose a framework without asking'],
-  ['accounts', 'It decided there are no user accounts'],
-  ['storage', 'It chose where data is stored'],
-  ['theme', 'It chose a visual theme'],
-  ['tasks', 'It added titles and due dates'],
-  ['port', 'It picked a development port'],
-  ['styling', 'It chose a styling system'],
-  ['responsive', 'It assumed a screen size'],
-  ['auth', 'It skipped sign-in'],
-  ['offline', 'It assumed an internet connection'],
-] as const;
 
 const seededIssues = [
   {
@@ -64,48 +52,12 @@ const encode = (value: unknown): string =>
 
 export function PhaseOneTools(props: SpecPackToolScreenProps) {
   const { content, onChangeToolField } = props;
-  const assumptionsSession = sessionFor(content, ASSUMPTION_ID);
   const hallucinationSession = sessionFor(content, HALLUCINATION_ID);
   const manifestoSession = sessionFor(content, MANIFESTO_ID);
 
-  const selectedAssumptions = stringList(assumptionsSession, 'selected');
-  const customAssumptions = stringList(assumptionsSession, 'custom');
-  const assumptionDraft = stringField(assumptionsSession, 'draft');
   const flaggedIssues = stringList(hallucinationSession, 'flagged');
   const manifesto = stringField(manifestoSession, 'manifesto', seededManifesto);
   const words = manifesto.trim() ? manifesto.trim().split(/\s+/).length : 0;
-
-  const saveAssumptions = (field: 'selected' | 'custom' | 'draft', value: string | string[]) => {
-    const updatedSelected =
-      field === 'selected' && Array.isArray(value) ? value : selectedAssumptions;
-    const updatedCustom = field === 'custom' && Array.isArray(value) ? value : customAssumptions;
-    onChangeToolField(ASSUMPTION_ID, field, encode(value));
-    onChangeToolField(
-      ASSUMPTION_ID,
-      'result',
-      `${updatedSelected.length + updatedCustom.length} assumptions identified: ${
-        [
-          ...assumptions.filter(([id]) => updatedSelected.includes(id)).map(([, label]) => label),
-          ...updatedCustom,
-        ].join('; ') || 'none yet'
-      }.`,
-    );
-  };
-
-  const toggleAssumption = (id: string) => {
-    const next = selectedAssumptions.includes(id)
-      ? selectedAssumptions.filter((item) => item !== id)
-      : [...selectedAssumptions, id];
-    saveAssumptions('selected', next);
-  };
-
-  const addAssumption = () => {
-    const value = assumptionDraft.trim();
-    if (!value) return;
-    const next = [...customAssumptions, value];
-    saveAssumptions('custom', next);
-    saveAssumptions('draft', '');
-  };
 
   const toggleIssue = (id: string) => {
     const next = flaggedIssues.includes(id)
@@ -141,80 +93,10 @@ export function PhaseOneTools(props: SpecPackToolScreenProps) {
 
       <div className="phase-tools-grid phase-one-grid">
         <SpecPackTool toolId="assumption-hunter">
-          <section className="pn">
-            <div className="ph">
-              <span>Assumption Hunter</span>
-              <span className="tag">Output: assumption list</span>
-            </div>
-            <div className="pb">
-              <div className="card">
-                <p className="lbl">Baseline prompt</p>
-                <p className="mono">build me an app</p>
-              </div>
-              <div className="r phase-tools-between">
-                <span className="lbl">What did the answer assume?</span>
-                <span className="sm mu">
-                  {selectedAssumptions.length + customAssumptions.length} found
-                </span>
-              </div>
-              <p className="phase-assumption-copy">
-                “I built a React to-do app with local storage, a dark theme and no login. Tasks have
-                a title and a due date. It uses Tailwind and runs on port 3000.”
-              </p>
-              <div className="phase-check-list">
-                {assumptions.map(([id, label]) => (
-                  <label className="r phase-check-row" key={id}>
-                    <input
-                      type="checkbox"
-                      checked={selectedAssumptions.includes(id)}
-                      onChange={() => toggleAssumption(id)}
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-                {customAssumptions.map((label, index) => (
-                  <div className="r phase-check-row" key={`custom-${index}`}>
-                    <span>{label}</span>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      aria-label={`Remove assumption: ${label}`}
-                      onClick={() =>
-                        saveAssumptions(
-                          'custom',
-                          customAssumptions.filter((_, itemIndex) => itemIndex !== index),
-                        )
-                      }
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <form
-                className="r phase-tools-add"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  addAssumption();
-                }}
-              >
-                <input
-                  className="in"
-                  aria-label="Add an assumption"
-                  placeholder="Add an assumption you spotted…"
-                  value={assumptionDraft}
-                  onChange={(event) => saveAssumptions('draft', event.target.value)}
-                />
-                <button className="bt pr" type="submit" disabled={!assumptionDraft.trim()}>
-                  Add
-                </button>
-              </form>
-            </div>
-            <div className="ft">
-              <span>Ask what it never asked you.</span>
-              <span className="tag ac">Saved locally</span>
-            </div>
-          </section>
+          <AssumptionHunter
+            session={content.toolSessions[ASSUMPTION_ID]}
+            onChangeField={(field, value) => onChangeToolField(ASSUMPTION_ID, field, value)}
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="hallucination-spotter">

@@ -8,10 +8,12 @@ import {
   type TutorLessonContext,
 } from '@learn-to-vibe-code/shared';
 import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
+import { ASSUMPTION_CASES } from './assumption-cases.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
 import type { PromptingToolTabId } from './ui-memory.js';
+import type { LabCase, LabFormat } from './lab-engine.js';
 
 /**
  * A Spec Pack lab: one tool as practice in three steps. 1 Learn (brief), 2 Workspace (the
@@ -33,6 +35,12 @@ export interface SpecPackLab {
   /** The Spec Pack output this tool writes, included in what the Guide and Scorer see. */
   readonly output?: keyof SpecPackContent['outputs'];
   readonly rubric: PublicRubric;
+  /** The lab's shape; labs without one keep the plain Learn, Workspace, Review and score. */
+  readonly format?: LabFormat;
+  /** Who the Guide plays in this lab, and how it pushes the learner. */
+  readonly persona?: { readonly name: string; readonly voice: string };
+  /** Problems to draw from, by level; the tool holds each case's own data. */
+  readonly cases?: readonly LabCase[];
 }
 
 /** The prompting tools share one tabbed component: a prompting lab opens on its own tab. */
@@ -55,46 +63,62 @@ const rubric = (id: string, dimensions: PublicRubric['dimensions']): PublicRubri
 const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'assumption-hunter',
+    format: 'case-file',
+    persona: {
+      name: 'Senior reviewer',
+      voice:
+        'A calm senior developer who has shipped the wrong app before. Answer questions with questions ("who decided that?", "what breaks if that guess is wrong?") and make the learner say why each choice matters.',
+    },
+    cases: ASSUMPTION_CASES,
     brief: {
       what: 'When a request is vague, the AI fills the gaps with its own choices and does not tell you. Each silent choice is an assumption.',
-      why: 'Unspotted assumptions become the wrong app: the wrong framework, no accounts when you needed them, data stored where it cannot stay. Spotting them early is cheaper than undoing them later.',
+      why: 'Unspotted assumptions become the wrong app: the wrong framework, no accounts when you needed them, card numbers stored where they must never be. Spotting them early is cheaper than undoing them later.',
       good: [
-        'You tick every choice the answer made that the prompt never asked for.',
-        'You find assumptions the list does not name, in your own words.',
-        'You write each one you add as the question you should have asked first.',
+        'You flag the choices the AI made that the request never asked for, and leave the rest alone.',
+        'You write each one as the question you should have asked first.',
+        'You name what the reply relies on without saying it.',
+        'You rewrite the request so the AI has nothing left to guess.',
       ],
     },
     turn: {
-      heading: 'Hunt the assumptions',
+      heading: 'Investigate the reply',
       instructions:
-        'Read the AI’s answer to “build me an app”. Tick each choice it made that the prompt never asked for. Then add at least two assumptions the list does not name, each written as the question you should have asked first (for example “What kind of app is it?”).',
+        'Click every part of the AI’s reply that is a choice nobody asked for, and write the question you should have asked. Watch for a follow-up message. Add what the reply assumes without saying, then rewrite the request so nothing is left to guess.',
     },
     rubric: rubric('lab-assumption-hunter', [
       {
         id: 'coverage',
-        name: 'Assumptions ticked',
+        name: 'Silent choices found',
         description:
-          'Ticks most of the listed choices the answer really made (framework, storage, accounts, theme, styling, port, fields).',
-        weight: 35,
+          'Flags most of the planted choices in the case’s grading key, including those in the follow-up message.',
+        weight: 30,
       },
       {
         id: 'accuracy',
         name: 'Accurate',
         description:
-          'Ticks and additions are choices the answer really made or silently relied on, not invented ones.',
-        weight: 20,
-      },
-      {
-        id: 'own-findings',
-        name: 'Own findings',
-        description:
-          'Adds at least two assumptions the list does not name (for example that it is a to-do app at all, or one user only).',
-        weight: 25,
+          'Does not flag neutral parts of the reply; every flag is a real choice the request never made.',
+        weight: 15,
       },
       {
         id: 'questions',
         name: 'Better questions',
-        description: 'Writes the added assumptions as clear questions to ask before building.',
+        description:
+          'Each flag has a clear question that would have settled the choice before building.',
+        weight: 20,
+      },
+      {
+        id: 'unstated',
+        name: 'Unstated assumptions',
+        description:
+          'Names at least one thing the reply relies on but never states (for example one user only, or an internet connection).',
+        weight: 15,
+      },
+      {
+        id: 'rewrite',
+        name: 'Rewritten request',
+        description:
+          'The rewritten request settles the most important choices up front, especially the risky ones (data, privacy, money).',
         weight: 20,
       },
     ]),
@@ -364,9 +388,21 @@ export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): st
 };
 
 /** What the Scorer reads: the task, then the learner's work in the tool. */
-export const buildLabSubmission = (lab: SpecPackLab, work: string): string =>
+export const buildLabSubmission = (
+  lab: SpecPackLab,
+  work: string,
+  labCase?: LabCase,
+  twisted = false,
+): string =>
   [
     `Exercise: ${toolTitle(lab.toolId)}. ${lab.turn.instructions}`,
+    ...(labCase
+      ? [
+          `Case (level ${labCase.tier}): ${labCase.title}. ${labCase.brief}`,
+          ...(twisted && labCase.twist ? [`Twist the learner received: ${labCase.twist}`] : []),
+          `Grading key for this case (never shown to the learner): ${labCase.answerKey}`,
+        ]
+      : []),
     `The learner's work in the ${toolTitle(lab.toolId)} tool:\n${work}`,
   ].join('\n\n');
 
@@ -378,9 +414,17 @@ export const buildGuideContext = (
   lab: SpecPackLab,
   work: string,
   feedback: string | null,
+  labCase?: LabCase,
+  twisted = false,
 ): string =>
   [
     `Lab guide for ${toolTitle(lab.toolId)}. ${lab.brief.what}`,
+    lab.persona
+      ? `Play this role while coaching: ${lab.persona.name}. ${lab.persona.voice} Stay a coach: never give the answer.`
+      : '',
+    labCase
+      ? `The learner is working on case "${labCase.title}" (level ${labCase.tier}): ${labCase.brief}${twisted && labCase.twist ? ` Twist now in play: ${labCase.twist}` : ''} You do not know the case's answer key; do not guess it for them.`
+      : '',
     'Coach the learner like a tutor sitting beside a student while they work in this tool. Ask probing questions, push back on vague or weak parts, and point out what is missing or inconsistent, but never do the work, write their answers or fill in the tool for them. When they ask, review their current work against what good looks like. When they have a score, help them understand what they missed.',
     `What good looks like: ${lab.brief.good.join(' ')}`,
     `The task: ${lab.turn.instructions}`,

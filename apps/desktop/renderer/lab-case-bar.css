@@ -1,0 +1,101 @@
+/* The case in play, above a lab's workspace. */
+.case-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--tu);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.case-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.case-bar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-bar-title strong {
+  font-size: 14px;
+}
+
+.case-tier.t2 {
+  color: var(--ac);
+}
+
+.case-tier.t3 {
+  color: var(--er);
+}
+
+.case-bar-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.case-level {
+  padding: 3px 9px;
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  background: var(--p1);
+  color: var(--mu);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.case-level.on {
+  border-color: var(--tu);
+  color: var(--tx);
+}
+
+.case-level:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.case-level:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.case-bar .case-bar-brief,
+.case-bar .case-twist,
+.case-bar .case-bar-record {
+  margin: 0;
+}
+
+.case-bar-brief {
+  font-size: 13px;
+}
+
+.case-twist {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  font-size: 13px;
+}
+
+.case-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ln);
+}

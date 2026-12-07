@@ -71,7 +71,7 @@ describe('Spec Pack tool actions', () => {
     const props = createProps();
     render(<PhaseOneTools {...props} />);
 
-    fireEvent.click(screen.getByLabelText('It chose a framework without asking'));
+    fireEvent.click(screen.getByRole('button', { name: 'I built a to-do app' }));
     fireEvent.click(screen.getByRole('button', { name: /Fake package/ }));
     fireEvent.change(screen.getByLabelText('Your personal AI working manifesto'), {
       target: { value: 'I review every change.' },

@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  caseBest,
+  caseClosed,
+  caseStats,
+  currentCase,
+  drawCase,
+  highestOpenTier,
+  readCaseLog,
+  recordCaseScore,
+  serializeCaseLog,
+  tierOpen,
+  type CaseRecord,
+  type LabCase,
+} from './lab-engine.js';
+
+const make = (id: string, tier: 1 | 2 | 3): LabCase => ({
+  id,
+  tier,
+  title: id,
+  brief: `${id} brief`,
+  answerKey: `${id} key`,
+});
+
+const bank = [make('a', 1), make('b', 1), make('c', 1), make('d', 2), make('e', 3)];
+const at = (n: number) => `2026-12-07T10:00:0${n}.000Z`;
+
+describe('lab engine', () => {
+  it('reads the case log safely and keeps only the latest entries', () => {
+    expect(readCaseLog(undefined)).toEqual([]);
+    expect(readCaseLog({ labCaseLog: 'not json' })).toEqual([]);
+    expect(readCaseLog({ labCaseLog: '[{"caseId":1}]' })).toEqual([]);
+    const log = recordCaseScore([], bank[0]!, 80, at(1));
+    expect(readCaseLog({ labCaseLog: serializeCaseLog(log) })).toEqual(log);
+    const long = Array.from({ length: 70 }, (_, i) => ({
+      caseId: `x${i}`,
+      tier: 1 as const,
+      score: 50,
+      at: at(0),
+    }));
+    expect(JSON.parse(serializeCaseLog(long))).toHaveLength(60);
+  });
+
+  it('plays the saved case, or the first level-1 case', () => {
+    expect(currentCase(bank, {})?.id).toBe('a');
+    expect(currentCase(bank, { labCase: 'd' })?.id).toBe('d');
+    expect(currentCase(bank, { labCase: 'gone' })?.id).toBe('a');
+  });
+
+  it('draws an unplayed case at the level, never the one in play', () => {
+    const log = [...recordCaseScore([], bank[0]!, 60, at(1))];
+    // b and c are unplayed; with random 0 the first of them is drawn.
+    expect(drawCase(bank, 1, log, 'a', () => 0)?.id).toBe('b');
+    expect(drawCase(bank, 1, log, 'a', () => 0.99)?.id).toBe('c');
+  });
+
+  it('when every case has been played, draws the one played longest ago', () => {
+    let log: CaseRecord[] = [];
+    log = recordCaseScore(log, bank[1]!, 60, at(1));
+    log = recordCaseScore(log, bank[0]!, 60, at(2));
+    log = recordCaseScore(log, bank[2]!, 60, at(3));
+    expect(drawCase(bank, 1, log, 'c', () => 0)?.id).toBe('b');
+  });
+
+  it('keeps a lone case at its level drawable', () => {
+    expect(drawCase(bank, 2, [], 'd')?.id).toBe('d');
+    expect(drawCase([make('a', 1)], 2, [], undefined)).toBeUndefined();
+  });
+
+  it('opens a level when a case below it passes on its first verdict', () => {
+    expect(tierOpen([], 1)).toBe(true);
+    expect(tierOpen([], 2)).toBe(false);
+    const failed = recordCaseScore([], bank[0]!, 50, at(1));
+    expect(tierOpen(failed, 2)).toBe(false);
+    // A later score on the same case does not count: its debrief already showed the answers.
+    const rescored = recordCaseScore(failed, bank[0]!, 95, at(2));
+    expect(tierOpen(rescored, 2)).toBe(false);
+    const passed = recordCaseScore(rescored, bank[1]!, 75, at(3));
+    expect(tierOpen(passed, 2)).toBe(true);
+    expect(tierOpen(passed, 3)).toBe(false);
+    expect(highestOpenTier(passed)).toBe(2);
+    expect(highestOpenTier(recordCaseScore(passed, bank[3]!, 80, at(4)))).toBe(3);
+  });
+
+  it('closes a case at its verdict and reports stats from verdicts', () => {
+    let log = recordCaseScore([], bank[0]!, 50, at(1));
+    log = recordCaseScore(log, bank[0]!, 99, at(2));
+    log = recordCaseScore(log, bank[1]!, 80, at(3));
+    expect(caseClosed(log, 'a')).toBe(true);
+    expect(caseClosed(log, 'c')).toBe(false);
+    expect(caseBest(log, 'a')).toBe(50);
+    expect(caseBest(log, 'c')).toBeNull();
+    expect(caseStats(log)).toEqual({ solved: 1, played: 2, best: 80 });
+    expect(caseStats([])).toEqual({ solved: 0, played: 0, best: null });
+  });
+});
