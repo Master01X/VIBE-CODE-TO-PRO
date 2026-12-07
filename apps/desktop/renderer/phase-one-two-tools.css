@@ -26,9 +26,6 @@
 .phase-tools .pb {
   overflow: auto;
 }
-.phase-tools-between {
-  justify-content: space-between;
-}
 .phase-tools-add {
   align-items: stretch;
 }

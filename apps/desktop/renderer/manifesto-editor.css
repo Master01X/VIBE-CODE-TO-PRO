@@ -1,0 +1,346 @@
+/* Manifesto Editor: the learner's document, with a reviewer's notes in the margin. */
+.mf {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.mf .ph > span:first-child {
+  margin-right: auto;
+}
+
+.mf .ph {
+  gap: 6px;
+}
+
+.mf-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.mf-tab {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.mf-tab.on {
+  border-bottom-color: var(--ac);
+  color: var(--tx);
+}
+
+.mf-tab:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: -2px;
+}
+
+.mf-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+}
+
+/* Each part of the document sits beside its margin notes. */
+.mf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  gap: 14px;
+  align-items: start;
+}
+
+.mf-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mf-field textarea,
+.mf-prompt textarea,
+.mf-case textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.mf-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mf-rule-row {
+  margin-top: -6px;
+}
+
+.mf-rule {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 4px 6px;
+  align-items: center;
+}
+
+.mf-rule .in {
+  width: 100%;
+  min-width: 0;
+}
+
+.mf-num {
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.mf-check {
+  grid-column: 2 / 4;
+  font-size: 12px;
+}
+
+.mf-remove {
+  min-width: 26px;
+  justify-content: center;
+}
+
+.mf-margin {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mf-note {
+  margin: 0;
+  padding: 5px 8px;
+  border-left: 3px solid var(--ac);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--ac) 10%, transparent);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mf-note.copied,
+.mf-note.vague {
+  border-left-color: var(--er);
+  background: color-mix(in srgb, var(--er) 10%, transparent);
+}
+
+.mf-note.missing {
+  border-left-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 10%, transparent);
+}
+
+.mf-whole {
+  padding-top: 10px;
+  border-top: 1px solid var(--ln);
+}
+
+.mf-whole .lbl {
+  margin: 0 0 6px;
+}
+
+.mf-whole .mf-margin {
+  max-width: 640px;
+}
+
+/* Pressure test */
+.mf-pressure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mf-pressure > p {
+  margin: 0;
+}
+
+.mf-case {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.mf-case.gap {
+  border-color: color-mix(in srgb, var(--ac) 60%, var(--ln));
+}
+
+.mf-case .in {
+  width: 100%;
+}
+
+.mf-situation {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mf-gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Versions */
+.mf-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mf-save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.mf-save .in {
+  width: 100%;
+  min-width: 0;
+}
+
+.mf-versions > p {
+  margin: 0;
+}
+
+.mf-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mf-version {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mf-version:hover,
+.mf-version.on {
+  background: var(--p2);
+}
+
+.mf-version.on {
+  border-color: var(--ac);
+}
+
+.mf-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.mf-compare .lbl {
+  margin: 0;
+}
+
+.mf-diff {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.mf-diff ins {
+  background: color-mix(in srgb, var(--ok) 24%, transparent);
+  text-decoration: none;
+}
+
+.mf-diff del {
+  background: color-mix(in srgb, var(--er) 22%, transparent);
+  color: var(--mu);
+}
+
+.mf-rule-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.mf-rule-changes li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mf-rule-changes .mf-diff {
+  margin: 0;
+}
+
+.mf-rule-changes li.removed > span:last-child {
+  color: var(--mu);
+  text-decoration: line-through;
+}
+
+/* Prompts, in the brief pane beside the lab. */
+.mf-prompts .pb {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mf-prompt-text {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.mf-earlier[open] > summary {
+  margin-bottom: 10px;
+}
+
+.mf-earlier > summary {
+  color: var(--mu);
+  cursor: pointer;
+}
+
+.mf-earlier > .mf-prompt + .mf-prompt {
+  margin-top: 12px;
+}
+
+.mf-prompts p {
+  margin: 0;
+}
+
+@container (max-width: 900px) {
+  .mf-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

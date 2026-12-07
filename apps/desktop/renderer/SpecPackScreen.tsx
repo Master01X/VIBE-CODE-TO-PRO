@@ -191,6 +191,7 @@ export const SpecPackScreen = ({
   const toolAccess = useMemo<SpecPackToolAccess>(
     () => ({
       isUnlocked: toolUnlocked,
+      isReached: (target) => isCourseResourceUnlocked(lessonProgress, catalog, target),
       lessonTitle: (toolId) =>
         findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[toolId])?.title ?? null,
       openLesson: (toolId) => {
@@ -198,7 +199,7 @@ export const SpecPackScreen = ({
         if (lesson) onOpenLesson(lesson.id);
       },
     }),
-    [catalog, onOpenLesson, toolUnlocked],
+    [catalog, lessonProgress, onOpenLesson, toolUnlocked],
   );
 
   // Open the requested tool: its lab page when it has one, otherwise its work area,

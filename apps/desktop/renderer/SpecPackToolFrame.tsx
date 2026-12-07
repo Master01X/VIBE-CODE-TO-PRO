@@ -1,12 +1,14 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { SPEC_PACK_TOOLS, type SpecPackToolId } from '@learn-to-vibe-code/shared';
-import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
+import { SPEC_PACK_TOOL_UNLOCKS, type CourseLessonTarget } from './course-resource-unlocks.js';
 
 export interface SpecPackToolAccess {
   isUnlocked: (toolId: SpecPackToolId) => boolean;
   /** Title of the lesson that teaches the tool, or null when the course has no such lesson. */
   lessonTitle: (toolId: SpecPackToolId) => string | null;
   openLesson: (toolId: SpecPackToolId) => void;
+  /** Whether the learner has passed the lesson at this point of the course. */
+  isReached?: (target: CourseLessonTarget) => boolean;
   /**
    * In a lab, only this tool is shown, as the lab's workspace (the lab itself shows where it
    * is taught). The work area's other tools render nothing.
@@ -17,6 +19,12 @@ export interface SpecPackToolAccess {
 const SpecPackToolAccessContext = createContext<SpecPackToolAccess | null>(null);
 
 export const SpecPackToolAccessProvider = SpecPackToolAccessContext.Provider;
+
+const NOT_REACHED = () => false;
+
+/** Whether a point of the course is reached; nothing is, without a provider (as in tests). */
+export const useCourseReached = (): ((target: CourseLessonTarget) => boolean) =>
+  useContext(SpecPackToolAccessContext)?.isReached ?? NOT_REACHED;
 
 export const specPackToolAnchor = (toolId: SpecPackToolId): string => `spec-tool-${toolId}`;
 

@@ -186,52 +186,68 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'manifesto-editor',
+    format: 'studio',
+    persona: {
+      name: 'Mentor',
+      voice:
+        'A senior developer who has mentored many juniors. Kind but exacting: asks "how would you know you broke that rule?" and "what would you actually do at 11pm before a demo?". Points at the weakest line; never writes rules for the learner.',
+    },
     brief: {
-      what: 'Your manifesto is a short statement, in your own words, of how you work with AI: what you always check, what you never share, how you manage context, and when you stop and restart.',
-      why: 'Under time pressure people skip checks. Rules you wrote yourself, specific enough to test, keep you directing the AI instead of following it.',
+      what: 'Your manifesto is your own “How I’ll work with AI”: your role, what you hand to the AI, what you keep, at least five rules you could be caught breaking, what you do when things go wrong, and one promise. It grows with you: each week of the course adds a prompt and new hard moments to test it against.',
+      why: 'Under time pressure people skip checks. Rules you wrote yourself, specific enough to test, keep you directing the AI instead of following it, and only a hard moment shows whether a rule holds.',
       good: [
-        'Each commitment is specific enough that you could tell if you broke it.',
-        'You answer both reflection prompts: context as a resource, and a pasted secret.',
-        'It sounds like you: you cut what every developer would write.',
+        'Each rule says what you do and when, with how you would know you kept it.',
+        'The reviewer’s margin notes are cleared: nothing vague, copied from the sample or generic.',
+        'In the pressure test, your rules cover the hard moments, and you add rules for the gaps.',
+        'You answer each week’s prompt and save versions that show what changed and why.',
       ],
     },
     turn: {
-      heading: 'Write your manifesto',
+      heading: 'Write it, then test it',
       instructions:
-        'Write your personal manifesto for working with AI, around 250 words. Answer the two reflection prompts in it, then do the micro-challenge: cut one sentence any developer would write and keep the one only you would. Ask the Guide which line is too vague to keep.',
+        'Write your manifesto in the six parts from the lesson, with at least five rules and how you will know you kept each. Clear the reviewer’s margin notes. Then run the pressure test: for each hard moment, pick the rule that covers it or admit the gap and add a rule. Answer the prompts and save a version. Come back each week: new prompts and moments open as you move through the course.',
     },
     rubric: rubric('lab-manifesto-editor', [
       {
         id: 'specific',
         name: 'Specific and testable',
         description:
-          'Commitments state a concrete action and when it applies, so breaking one would be noticeable.',
-        weight: 30,
+          'Rules state a concrete action and when it applies, each with a check that shows whether it was kept. Vague words like "be careful" count against it.',
+        weight: 25,
       },
       {
         id: 'coverage',
         name: 'Covers the essentials',
         description:
-          'Covers reviewing AI output, protecting secrets and private data, and keeping changes small or getting unstuck.',
-        weight: 25,
+          'Covers reviewing AI output, protecting secrets and private data, small steps with a saved working state, verifying claims and packages, and managing context.',
+        weight: 20,
+      },
+      {
+        id: 'pressure',
+        name: 'Holds under pressure',
+        description:
+          'In the pressure test, the chosen rule truly tells the learner what to do in each moment, the action is concrete, and gaps found led to new rules.',
+        weight: 20,
       },
       {
         id: 'prompts',
-        name: 'Reflection prompts',
+        name: 'Reflections',
         description:
-          'Answers both prompts: how context is managed as a resource, and what the learner does if a secret is pasted.',
-        weight: 20,
+          'Answers the open prompts honestly and specifically, including both Week 1 prompts: context as a resource, and a pasted secret.',
+        weight: 15,
       },
       {
         id: 'voice',
         name: 'Own voice',
-        description: 'Personal and specific to the learner, not generic advice.',
-        weight: 15,
+        description:
+          'Personal and tied to the learner’s own work; not copied from the lesson sample or generic advice.',
+        weight: 10,
       },
       {
-        id: 'length',
-        name: 'Right length',
-        description: 'Close to the 250-word guide: complete but without filler.',
+        id: 'evolution',
+        name: 'Revised over time',
+        description:
+          'A version is saved with a note on what changed and why. With several versions, later ones sharpen or add rules. With one, judge whether it is a sound first version.',
         weight: 10,
       },
     ]),

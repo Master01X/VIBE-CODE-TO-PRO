@@ -74,7 +74,7 @@ describe('Spec Pack tool actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I built a to-do app' }));
     fireEvent.click(screen.getByRole('button', { name: /fast-date-utils-pro/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Search the registry' }));
-    fireEvent.change(screen.getByLabelText('Your personal AI working manifesto'), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Rule 1' }), {
       target: { value: 'I review every change.' },
     });
 
