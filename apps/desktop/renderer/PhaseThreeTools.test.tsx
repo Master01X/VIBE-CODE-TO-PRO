@@ -4,7 +4,6 @@ import { SpecPackContentSchema } from '@learn-to-vibe-code/shared';
 import {
   buildMvpArtifact,
   buildArchitectureOnePager,
-  buildSpecPackPrd,
   parseDataModel,
   buildStoryFlowArtifact,
   PhaseThreeDataTools,
@@ -59,22 +58,7 @@ describe('Phase 3 Spec Pack tools', () => {
     expect(markup).not.toContain('Add habit');
   });
 
-  it('builds a project-specific PRD from the pipeline and checks MVP cuts', () => {
-    const prd = buildSpecPackPrd(
-      'Focus Garden',
-      {},
-      {
-        problem: 'People forget when to water plants.',
-        audience: 'Apartment gardeners with a few plants.',
-        coreFeature: 'Track each plant and its watering schedule.',
-        scope: 'No social sharing.',
-        success: 'A new user adds three plants in two minutes.',
-      },
-    );
-    expect(prd).toContain('# Focus Garden');
-    expect(prd).toContain('## User problem\n\nPeople forget when to water plants.');
-    expect(prd).toContain('## Explicitly out of scope\n\nNo social sharing.');
-
+  it('checks MVP cuts', () => {
     const validMvp = buildMvpArtifact([
       {
         id: 'one',

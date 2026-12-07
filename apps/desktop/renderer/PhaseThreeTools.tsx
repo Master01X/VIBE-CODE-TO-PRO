@@ -14,7 +14,8 @@ import type { ScorerTestApi } from './scorer-test.js';
 import './phase-three-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { IdeaToSpec } from './IdeaToSpec.js';
-import { readIdeaSpec } from './idea-spec.js';
+import { PrdBuilder } from './PrdBuilder.js';
+import { readPrdDoc } from './prd-doc.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -53,48 +54,6 @@ const updateField = (
 
 const saveResult = (props: SpecPackToolScreenProps, toolId: SpecPackToolId, result: string): void =>
   props.onChangeToolField(toolId, 'result', result);
-
-/** The pipeline answers the PRD starts from, by the PRD's seed names. */
-const pipelineSeeds = (session: Record<string, string> | undefined): Record<string, string> => {
-  const spec = readIdeaSpec(session);
-  return {
-    problem: spec.problem,
-    audience: spec.audience,
-    coreFeature: spec.coreFeature,
-    scope: spec.scopeOut.join('\n'),
-    success: spec.successChecks.join('\n'),
-  };
-};
-
-const prdFields = [
-  { id: 'summary', label: 'Product summary', seed: 'coreFeature' },
-  { id: 'users', label: 'Target users', seed: 'audience' },
-  { id: 'problem', label: 'User problem', seed: 'problem' },
-  { id: 'mustHave', label: 'Must-have behavior', seed: 'coreFeature' },
-  { id: 'niceToHave', label: 'Nice-to-have behavior' },
-  { id: 'outOfScope', label: 'Explicitly out of scope', seed: 'scope' },
-  { id: 'risks', label: 'Risks and open questions' },
-  { id: 'success', label: 'Measurable success criteria', seed: 'success' },
-] as const;
-
-const prdValue = (
-  session: Record<string, string>,
-  pipeline: Record<string, string>,
-  field: { id: string; label: string; seed?: string },
-): string => session[field.id] ?? (field.seed ? (pipeline[field.seed] ?? '') : '');
-
-export const buildSpecPackPrd = (
-  projectName: string,
-  session: Record<string, string>,
-  pipeline: Record<string, string>,
-): string =>
-  [
-    `# ${projectName.trim() || 'Product requirements'}`,
-    ...prdFields.flatMap((field) => {
-      const value = prdValue(session, pipeline, field).trim();
-      return value ? ['', `## ${field.label}`, '', value] : [];
-    }),
-  ].join('\n');
 
 interface MvpFeature {
   id: string;
@@ -249,15 +208,11 @@ export const buildStoryFlowArtifact = (
 };
 
 export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
-  const values = pipelineSeeds(props.content.toolSessions['idea-to-spec']);
-  const prdSession = props.content.toolSessions['prd-builder'] ?? {};
+  const prd = readPrdDoc(props.content.toolSessions['prd-builder']);
   const mvpSession = props.content.toolSessions['mvp-cutter'] ?? {};
   const savedMvpFeatures = parseMvpFeatures(mvpSession.features ?? '');
-  const seededMvpFeatures = [
-    ...prdValue(prdSession, values, prdFields[3]!).split('\n'),
-    ...prdValue(prdSession, values, prdFields[4]!).split('\n'),
-  ]
-    .map((name) => name.replace(/^\s*[-*]\s*/, '').trim())
+  const seededMvpFeatures = [...prd.mustHave, ...prd.niceToHave]
+    .map((name) => name.trim())
     .filter(Boolean)
     .map((name, index): MvpFeature => ({
       id: `feature-${index + 1}`,
@@ -269,14 +224,6 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
     }));
   const features = savedMvpFeatures ?? seededMvpFeatures;
   const selectedCount = features.filter((feature) => feature.keep).length;
-
-  const updatePrd = (field: (typeof prdFields)[number]['id'], value: string): void => {
-    const nextSession = { ...prdSession, [field]: value };
-    const result = buildSpecPackPrd(props.content.projectName, nextSession, values);
-    updateField(props, 'prd-builder', field, value);
-    saveResult(props, 'prd-builder', result);
-    props.onChangeOutput('prd', result);
-  };
 
   const saveMvpFeatures = (nextFeatures: MvpFeature[]): void => {
     const result = buildMvpArtifact(nextFeatures);
@@ -339,42 +286,13 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
       </SpecPackTool>
 
       <SpecPackTool toolId="prd-builder">
-        <section className="pn" aria-labelledby="p3-prd-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-prd-heading">
-              One-page PRD Builder
-            </h2>
-            <span className="tag">Output: Product requirements</span>
-          </header>
-          <div className="pb">
-            <p className="msg tu">
-              Pipeline decisions seed this document. Refine them into a buildable, one-page brief;
-              each edit updates the Spec Pack output.
-            </p>
-            <div className="g2">
-              {prdFields.map((field) => (
-                <label className="c" key={field.id}>
-                  <span className="lbl">{field.label}</span>
-                  <textarea
-                    className="in"
-                    rows={field.id === 'summary' || field.id === 'problem' ? 2 : 3}
-                    maxLength={1_500}
-                    value={prdValue(prdSession, values, field)}
-                    onChange={(event) => updatePrd(field.id, event.currentTarget.value)}
-                    aria-label={field.label}
-                    placeholder={`Describe ${field.label.toLowerCase()} for this project…`}
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="p3-prd-preview">
-              <span className="lbl">Live PRD output</span>
-              <pre className="code p3-sql-preview">
-                {buildSpecPackPrd(props.content.projectName, prdSession, values)}
-              </pre>
-            </div>
-          </div>
-        </section>
+        <PrdBuilder
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['prd-builder']}
+          pipelineSession={props.content.toolSessions['idea-to-spec']}
+          onChangeField={(field, value) => updateField(props, 'prd-builder', field, value)}
+          onChangePrd={(value) => props.onChangeOutput('prd', value)}
+        />
       </SpecPackTool>
 
       <SpecPackTool toolId="user-stories-flow">

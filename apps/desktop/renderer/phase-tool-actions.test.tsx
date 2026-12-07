@@ -113,7 +113,7 @@ describe('Spec Pack tool actions', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'The problem' }), {
       target: { value: 'Home gardeners forget which plant needs water.' },
     });
-    fireEvent.change(screen.getByLabelText('Product summary'), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Goal' }), {
       target: { value: 'Track plant care.' },
     });
     fireEvent.change(screen.getByLabelText('User stories'), {

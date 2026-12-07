@@ -169,6 +169,10 @@ const looksLikeSeveral = (text: string): boolean =>
   (text.match(/\band\b/gi)?.length ?? 0) >= 2 ||
   /\b(also|plus|as well as)\b/i.test(text);
 
+/** The word that makes an audience too broad to design for, or null. */
+export const broadAudienceWord = (audience: string): string | null =>
+  find(audience, BROAD_AUDIENCE);
+
 const check = (
   id: string,
   stage: IdeaStageId,
