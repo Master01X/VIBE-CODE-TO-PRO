@@ -21,12 +21,14 @@ import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
 import {
   IDEA_CASES,
+  IDEA_OWN_FIELDS,
   STATEMENT_KINDS,
   type IdeaCase,
   type PitchStatement,
   type StatementKind,
 } from './idea-cases.js';
 import { CASE_FIELDS, caseClosed, readCaseLog } from './lab-engine.js';
+import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './idea-to-spec.css';
 
 const ITEM_CHARS = 400;
@@ -580,12 +582,9 @@ export const IdeaToSpec = ({
   const stage = IDEA_STAGES[stageIndex] ?? IDEA_STAGES[0]!;
   const ready = IDEA_STAGES.filter(({ id }) => stageState(checks, id) === 'ok').length;
   const slots = useLabSlots();
-  // Reopen where the learner was: practice work saved means the practice case (and its debrief).
-  const [mode, setMode] = useState<'own' | 'practice'>(() =>
-    Object.entries(session ?? {}).some(([field, value]) => field.startsWith('practice') && value)
-      ? 'practice'
-      : 'own',
-  );
+  // The mode is saved, so Back, New case and the lab frame all see the one the learner chose.
+  const mode = labModeOf({ keepFields: IDEA_OWN_FIELDS }, session) ?? 'own';
+  const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const currentCase =
     IDEA_CASES.find((item) => item.id === session?.[CASE_FIELDS.current]) ?? IDEA_CASES[0]!;
   const practiceRulings = readPracticeObject(session?.practiceRulings);

@@ -516,3 +516,22 @@ export const IDEA_CASES: readonly IdeaCase[] = [
     ],
   }),
 ];
+
+/** The learner's own-project fields: New case and practice never clear them, and they are scored only in Own project mode. */
+export const IDEA_OWN_FIELDS: readonly string[] = [
+  'idea',
+  'problem',
+  'problemBasis',
+  'audience',
+  'contact',
+  'coreFeature',
+  'scopeIn',
+  'scopeOut',
+  'constraints',
+  'successChecks',
+  'unknowns',
+  'scope',
+  'success',
+  'pipelineSheet',
+  'result',
+];

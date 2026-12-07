@@ -155,6 +155,15 @@ describe('Idea to Spec Pipeline', () => {
     expect(screen.getByRole('button', { name: 'Practice cases' }).className).toContain('pr');
   });
 
+  it('saves the chosen mode so the lab frame and Back see it', () => {
+    render(<Harness initial={{ labCase: 'gym-buddy', practiceRulings: '{"g1":"evidence"}' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Own project' }));
+    expect(saved.labMode).toBe('own');
+    expect(screen.queryByText(IDEA_CASES[0]!.client.name)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
+    expect(saved.labMode).toBe('practice');
+  });
+
   it('summarizes the next practice state and handles bad saved JSON safely', () => {
     const bad = render(<Harness initial={{ practiceRulings: '{bad', practiceAttempts: 'oops' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));

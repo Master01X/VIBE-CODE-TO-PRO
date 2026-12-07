@@ -31,6 +31,7 @@ import {
   buildLabSubmission,
   describeToolWork,
   labBestScore,
+  labModeOf,
   lessonPracticeProgress,
   readLabAttempts,
   readLessonPractice,
@@ -120,7 +121,9 @@ export const SpecPackLabPage = ({
   const scoreIsCurrent = lastScore !== null && session?.labScoredWork === work;
   const format = lab.format ? LAB_FORMATS[lab.format] : null;
   const steps = format?.steps ?? STEPS;
-  const labCase = lab.cases ? currentCase(lab.cases, session) : undefined;
+  // On the learner's own project there is no case: no case bar, twist or case score.
+  const labCase =
+    lab.cases && labModeOf(lab, session) !== 'own' ? currentCase(lab.cases, session) : undefined;
   const twisted = Boolean(labCase && session?.[CASE_FIELDS.twist] === labCase.id);
   const caseLog = readCaseLog(session);
   // A case takes one verdict; after it the debrief shows the answers, so the next round is a new case.

@@ -368,6 +368,43 @@ describe('Spec Pack lab with cases', () => {
     expect(session.labCaseLog).toBe(closedLog);
   });
 
+  it('shows no case bar or twist while the learner is on their own project', () => {
+    const lab = { ...labFor('assumption-hunter')!, keepFields: ['notes'] };
+    const at = (labMode: string) =>
+      SpecPackContentSchema.parse({
+        ...empty,
+        toolSessions: {
+          'assumption-hunter': {
+            labCase: 'todo-app',
+            labTwist: 'todo-app',
+            labMode,
+            notes: 'Mine',
+            practiceRulings: '{"g1":"evidence"}',
+          },
+        },
+      });
+    const own = render(
+      <Harness
+        lab={lab}
+        initial={at('own')}
+        tutorApi={createTutor().api}
+        scorerApi={{} as never}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'New case' })).toBeNull();
+    expect(screen.queryByText('Twist')).toBeNull();
+    own.unmount();
+    render(
+      <Harness
+        lab={lab}
+        initial={at('practice')}
+        tutorApi={createTutor().api}
+        scorerApi={{} as never}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'New case' })).toBeTruthy();
+  });
+
   it('tells the Guide the case but never its grading key', () => {
     const lab = labFor('assumption-hunter')!;
     const tutor = createTutor();

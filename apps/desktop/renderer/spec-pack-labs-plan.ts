@@ -1,6 +1,6 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
-import { IDEA_CASES } from './idea-cases.js';
+import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -30,23 +30,7 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'A product coach who asks "how do you know?" and "what is the smallest thing that would help one person this week?" Never labels a statement for the learner.',
     },
     cases: IDEA_CASES,
-    keepFields: [
-      'idea',
-      'problem',
-      'problemBasis',
-      'audience',
-      'contact',
-      'coreFeature',
-      'scopeIn',
-      'scopeOut',
-      'constraints',
-      'successChecks',
-      'unknowns',
-      'scope',
-      'success',
-      'pipelineSheet',
-      'result',
-    ],
+    keepFields: IDEA_OWN_FIELDS,
     brief: {
       what: 'An idea is not yet a spec. A first spec pass names the problem (and whether you have seen it or only believe it), exactly who has it and one person you could ask, the smallest useful action, what is in, out and limiting, measurable success, and what you still assume or need to find out.',
       why: 'Building from a vague idea means the AI fills every gap. Sharp answers tell you what to build first, and labelled guesses tell you what to check before you build.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SpecPackContentSchema } from '@learn-to-vibe-code/shared';
-import { describeToolWork, labFor } from './spec-pack-labs.js';
+import { describeToolWork, labFor, labModeOf } from './spec-pack-labs.js';
 
 const withSession = (session: Record<string, string>) =>
   SpecPackContentSchema.parse({
@@ -39,5 +39,32 @@ describe('describeToolWork', () => {
       withSession({ labOffline: '1', custom: 'Stored data in the browser.' }),
     );
     expect(work).toBe('custom:\nStored data in the browser.');
+  });
+});
+
+describe('labs with an own project and practice cases', () => {
+  const lab = { ...labFor('assumption-hunter')!, keepFields: ['notes'] };
+
+  it('reads the saved mode, or infers practice from saved practice work', () => {
+    expect(labModeOf(labFor('assumption-hunter')!, { labMode: 'own' })).toBeUndefined();
+    expect(labModeOf(lab, {})).toBe('own');
+    expect(labModeOf(lab, { notes: 'Mine' })).toBe('own');
+    expect(labModeOf(lab, { notes: 'Mine', practiceCore: 'x' })).toBe('practice');
+    expect(labModeOf(lab, { practiceCore: 'x', labMode: 'own' })).toBe('own');
+    expect(labModeOf(lab, { labMode: 'practice' })).toBe('practice');
+  });
+
+  it('scores only the work of the mode the learner is in', () => {
+    const session = { notes: 'Own note', practiceCore: 'Practice pick' };
+    const own = describeToolWork(lab, withSession({ ...session, labMode: 'own' }));
+    expect(own).toContain('Own note');
+    expect(own).not.toContain('Practice pick');
+    const practice = describeToolWork(lab, withSession({ ...session, labMode: 'practice' }));
+    expect(practice).toContain('Practice pick');
+    expect(practice).not.toContain('Own note');
+    // A lab without modes still sends everything, as before.
+    expect(describeToolWork(labFor('assumption-hunter')!, withSession(session))).toContain(
+      'Practice pick',
+    );
   });
 });

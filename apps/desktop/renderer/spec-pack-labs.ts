@@ -397,6 +397,29 @@ const isLabField = (field: string): boolean => /^lab[A-Z]/.test(field);
 
 const MAX_WORK_CHARS = 20_000;
 
+/** Where a lab with an own project and practice cases remembers which one the learner is in. */
+export const LAB_MODE_FIELD = 'labMode';
+export type LabMode = 'own' | 'practice';
+
+/**
+ * Own project or practice, for labs that keep own-project fields; undefined for the rest.
+ * Before the learner picks, saved practice work (any field the lab does not keep) means practice.
+ */
+export const labModeOf = (
+  lab: Pick<SpecPackLab, 'keepFields'>,
+  session: Readonly<Record<string, string>> | undefined,
+): LabMode | undefined => {
+  const kept = lab.keepFields;
+  if (!kept) return undefined;
+  const saved = session?.[LAB_MODE_FIELD];
+  if (saved === 'own' || saved === 'practice') return saved;
+  return Object.entries(session ?? {}).some(
+    ([field, value]) => !isLabField(field) && !kept.includes(field) && value.trim(),
+  )
+    ? 'practice'
+    : 'own';
+};
+
 const readable = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return trimmed;
@@ -413,10 +436,14 @@ const readable = (value: string): string => {
  */
 export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): string => {
   const session = content.toolSessions[lab.toolId] ?? {};
+  // A lab with two modes is scored on the mode the learner is in, never a mix of both.
+  const mode = labModeOf(lab, session);
+  const inMode = (field: string): boolean =>
+    mode === undefined || (lab.keepFields?.includes(field) ?? false) === (mode === 'own');
   const fields = Object.entries(session)
-    .filter(([field, value]) => !isLabField(field) && value.trim())
+    .filter(([field, value]) => !isLabField(field) && inMode(field) && value.trim())
     .map(([field, value]) => `${field}:\n${readable(value)}`);
-  const output = lab.output ? content.outputs[lab.output].trim() : '';
+  const output = lab.output && mode !== 'practice' ? content.outputs[lab.output].trim() : '';
   return [...fields, ...(output ? [`Spec Pack output:\n${output}`] : [])]
     .join('\n\n')
     .slice(0, MAX_WORK_CHARS);
