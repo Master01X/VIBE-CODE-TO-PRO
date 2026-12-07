@@ -97,6 +97,13 @@
   white-space: pre;
 }
 
+/* A faint dotted line under every phrase (neutral ones too) says the reply is clickable,
+   without saying which phrases are choices. */
+.hunt-part:not([aria-disabled]) {
+  text-decoration: underline dotted color-mix(in srgb, var(--mu) 70%, transparent);
+  text-underline-offset: 4px;
+}
+
 .hunt-part:hover:not([aria-disabled]) {
   text-decoration: underline dashed var(--mu);
   background: color-mix(in srgb, var(--tx) 6%, transparent);

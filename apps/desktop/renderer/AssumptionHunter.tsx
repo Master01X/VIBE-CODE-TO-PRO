@@ -177,7 +177,9 @@ export const AssumptionHunter = ({
       </div>
       <div className="hunt-body">
         <div className="hunt-evidence" aria-label="Evidence">
-          <span className="lbl">Evidence · click every part the AI decided on its own</span>
+          <span className="lbl">
+            Evidence · click a phrase to flag a choice the AI made on its own
+          </span>
           <div className="hunt-msg you">
             <span className="hunt-who">You</span>
             <p>{item.request}</p>
