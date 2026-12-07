@@ -1,5 +1,6 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
+import { IDEA_CASES } from './idea-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -22,6 +23,30 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'idea-to-spec',
     output: 'pipelineSheet',
+    format: 'case-file',
+    persona: {
+      name: 'A product coach',
+      voice:
+        'A product coach who asks "how do you know?" and "what is the smallest thing that would help one person this week?" Never labels a statement for the learner.',
+    },
+    cases: IDEA_CASES,
+    keepFields: [
+      'idea',
+      'problem',
+      'problemBasis',
+      'audience',
+      'contact',
+      'coreFeature',
+      'scopeIn',
+      'scopeOut',
+      'constraints',
+      'successChecks',
+      'unknowns',
+      'scope',
+      'success',
+      'pipelineSheet',
+      'result',
+    ],
     brief: {
       what: 'An idea is not yet a spec. A first spec pass names the problem (and whether you have seen it or only believe it), exactly who has it and one person you could ask, the smallest useful action, what is in, out and limiting, measurable success, and what you still assume or need to find out.',
       why: 'Building from a vague idea means the AI fills every gap. Sharp answers tell you what to build first, and labelled guesses tell you what to check before you build.',
@@ -42,24 +67,24 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
         'problem',
         'Specific problem',
         'Describes a concrete difficulty a person has today, not the product, and labels it as evidence or an assumption.',
-        20,
+        14,
       ],
       [
         'audience',
         'Specific audience',
         'Names a specific group in a specific situation, not a universal audience, and one real person or role the learner could ask.',
-        15,
+        11,
       ],
       [
         'core',
         'Smallest useful action',
-        'The core feature is a single, small action that delivers value, not a list of features.',
-        15,
+        'The core feature is a single, small action that delivers value, not a list of features. In Practice cases, the learner chooses the smallest useful first version and explains it by the result for one person.',
+        20,
       ],
       [
         'scope',
         'Clear scope',
-        'Lists what is in, at least two explicit exclusions and at least one real constraint, consistent with the core feature.',
+        'Lists what is in, at least two explicit exclusions and at least one real constraint, consistent with the core feature. In Practice cases, also rules unrelated twist requests as out of scope.',
         20,
       ],
       [
@@ -71,8 +96,8 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
       [
         'unknowns',
         'Honest unknowns',
-        'Separates evidence from assumptions and lists open questions instead of presenting guesses as facts.',
-        10,
+        'Separates evidence from assumptions and lists open questions instead of presenting guesses as facts. In Practice cases, the learner accurately separates pitch evidence, assumptions, solutions and success claims and completes a clear practice summary.',
+        15,
       ],
     ]),
   },

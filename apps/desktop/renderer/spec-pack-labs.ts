@@ -42,6 +42,8 @@ export interface SpecPackLab {
   readonly persona?: { readonly name: string; readonly voice: string };
   /** Problems to draw from, by level; the tool holds each case's own data. */
   readonly cases?: readonly LabCase[];
+  /** Own-project fields to preserve when starting a new case. Lab fields are never listed. */
+  readonly keepFields?: readonly string[];
 }
 
 /** The prompting tools share one tabbed component: a prompting lab opens on its own tab. */

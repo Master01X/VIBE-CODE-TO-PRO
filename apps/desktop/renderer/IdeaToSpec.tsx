@@ -19,6 +19,14 @@ import {
 } from './idea-spec.js';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
+import {
+  IDEA_CASES,
+  STATEMENT_KINDS,
+  type IdeaCase,
+  type PitchStatement,
+  type StatementKind,
+} from './idea-cases.js';
+import { CASE_FIELDS, caseClosed, readCaseLog } from './lab-engine.js';
 import './idea-to-spec.css';
 
 const ITEM_CHARS = 400;
@@ -43,6 +51,103 @@ const FIELDS = [
   'success',
   'result',
 ] as const;
+
+export interface IdeaPracticeProgress {
+  readonly rulings: number;
+  readonly rulingsTotal: number;
+  readonly rulingsRight: boolean;
+  readonly coreRight: boolean;
+  readonly twistRulings: number;
+  readonly twistTotal: number;
+  readonly twistRight: boolean;
+  readonly attempts: number;
+  readonly hintsUsed: number;
+  readonly closed: boolean;
+  readonly summary: string;
+}
+
+const readPracticeObject = (raw: string | undefined): Record<string, string> => {
+  if (!raw) return {};
+  try {
+    const value: unknown = JSON.parse(raw);
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (Object.fromEntries(
+          Object.entries(value).filter(([, item]) => typeof item === 'string'),
+        ) as Record<string, string>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+const readPracticeArray = (raw: string | undefined): string[] => {
+  if (!raw) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Pure practice state used by both the side pane and the summary saved by this tool. */
+export const ideaPracticeProgress = (
+  next: Readonly<Record<string, string>>,
+  ideaCase: IdeaCase = IDEA_CASES[0]!,
+): IdeaPracticeProgress => {
+  const rulings = readPracticeObject(next.practiceRulings);
+  const twistRulings = readPracticeObject(next.practiceTwistRulings);
+  const rulingsRight = ideaCase.statements.every(
+    (statement) => rulings[statement.id] === statement.kind,
+  );
+  const twistRight =
+    ideaCase.twistStatements.length > 0 &&
+    ideaCase.twistStatements.every((statement) => twistRulings[statement.id] === statement.kind);
+  const rulingsCount = ideaCase.statements.filter(
+    (statement) => rulings[statement.id] === statement.kind,
+  ).length;
+  const twistCount = ideaCase.twistStatements.filter(
+    (statement) => twistRulings[statement.id] === statement.kind,
+  ).length;
+  const coreRight =
+    next.practiceCoreChecked === 'true' && next.practiceCore === ideaCase.cores[ideaCase.core];
+  const attempts = Math.max(0, Number.parseInt(next.practiceAttempts ?? '', 10) || 0);
+  const hintsUsed = readPracticeArray(next.practiceHints).length;
+  const closed = caseClosed(readCaseLog(next), ideaCase.id);
+  const summary = [
+    `Practice case: ${ideaCase.title}`,
+    `Statement rulings: ${rulingsCount}/${ideaCase.statements.length}${rulingsRight ? ' (right)' : ''}`,
+    `Smallest first version: ${coreRight ? 'right' : next.practiceCore ? 'chosen, not right yet' : 'not chosen'}`,
+    `Twist rulings: ${twistCount}/${ideaCase.twistStatements.length}`,
+    `Attempts: ${attempts}`,
+    `Hints used: ${hintsUsed}`,
+    closed ? 'Case: closed' : 'Case: open',
+  ].join('\n');
+  return {
+    rulings: rulingsCount,
+    rulingsTotal: ideaCase.statements.length,
+    rulingsRight,
+    coreRight,
+    twistRulings: twistCount,
+    twistTotal: ideaCase.twistStatements.length,
+    twistRight,
+    attempts,
+    hintsUsed,
+    closed,
+    summary,
+  };
+};
+
+const ideaCaseChecked = (
+  ideaCase: IdeaCase,
+  rulings: Readonly<Record<string, string>>,
+  twist: boolean,
+) => {
+  const statements = twist ? ideaCase.twistStatements : ideaCase.statements;
+  return statements.every((statement) => rulings[statement.id] === statement.kind);
+};
 
 /**
  * A list the learner builds one item at a time: edit an item in place, remove it, or type a new
@@ -475,6 +580,17 @@ export const IdeaToSpec = ({
   const stage = IDEA_STAGES[stageIndex] ?? IDEA_STAGES[0]!;
   const ready = IDEA_STAGES.filter(({ id }) => stageState(checks, id) === 'ok').length;
   const slots = useLabSlots();
+  const [mode, setMode] = useState<'own' | 'practice'>('own');
+  const currentCase =
+    IDEA_CASES.find((item) => item.id === session?.[CASE_FIELDS.current]) ?? IDEA_CASES[0]!;
+  const practiceRulings = readPracticeObject(session?.practiceRulings);
+  const practiceTwistRulings = readPracticeObject(session?.practiceTwistRulings);
+  const practiceHintKeys = readPracticeArray(session?.practiceHints);
+  const progress = ideaPracticeProgress(session ?? {}, currentCase);
+  const rulingsChecked = session?.practiceRulingsChecked === 'true';
+  const coreChecked = session?.practiceCoreChecked === 'true';
+  const twistChecked = session?.practiceTwistChecked === 'true';
+  const closed = caseClosed(readCaseLog(session), currentCase.id);
 
   const save = (next: IdeaSpec, fields: Record<string, string>) => {
     for (const [field, value] of Object.entries(fields)) onChangeField(field, value);
@@ -498,6 +614,55 @@ export const IdeaToSpec = ({
   };
   const setUnknowns = (notes: UnknownNote[]) =>
     save({ ...spec, unknowns: notes }, { unknowns: JSON.stringify(notes) });
+
+  const savePractice = (fields: Record<string, string>) => {
+    const next = { ...(session ?? {}), ...fields };
+    for (const [field, value] of Object.entries(fields)) onChangeField(field, value);
+    onChangeField('practiceResult', ideaPracticeProgress(next, currentCase).summary);
+  };
+  const practiceAttempts = () =>
+    Math.max(0, Number.parseInt(session?.practiceAttempts ?? '', 10) || 0);
+
+  const ruleStatement = (statement: PitchStatement, kind: StatementKind, twist = false) => {
+    const field = twist ? 'practiceTwistRulings' : 'practiceRulings';
+    const checkedField = twist ? 'practiceTwistChecked' : 'practiceRulingsChecked';
+    const rulings = readPracticeObject(session?.[field]);
+    savePractice({
+      [field]: JSON.stringify({ ...rulings, [statement.id]: kind }),
+      [checkedField]: '',
+    });
+  };
+  const checkRulings = () => {
+    const checked = ideaCaseChecked(currentCase, practiceRulings, false);
+    const nextAttempts = practiceAttempts() + 1;
+    savePractice({
+      practiceRulingsChecked: 'true',
+      practiceAttempts: String(nextAttempts),
+      ...(checked && progress.coreRight ? { [CASE_FIELDS.twist]: currentCase.id } : {}),
+    });
+  };
+  const chooseCore = (choice: string) => {
+    savePractice({ practiceCore: choice, practiceCoreChecked: '' });
+  };
+  const checkCore = () => {
+    const choice = session?.practiceCore ?? '';
+    const right = choice === currentCase.cores[currentCase.core];
+    savePractice({
+      practiceCoreChecked: 'true',
+      practiceAttempts: String(practiceAttempts() + 1),
+      ...(right && progress.rulingsRight ? { [CASE_FIELDS.twist]: currentCase.id } : {}),
+    });
+  };
+  const checkTwist = () => {
+    savePractice({
+      practiceTwistChecked: 'true',
+      practiceAttempts: String(practiceAttempts() + 1),
+    });
+  };
+  const revealHint = (key: string) => {
+    if (practiceHintKeys.includes(key)) return;
+    savePractice({ practiceHints: JSON.stringify([...practiceHintKeys, key]) });
+  };
 
   const editor = (() => {
     switch (active) {
@@ -644,85 +809,325 @@ export const IdeaToSpec = ({
       }}
     />
   );
+  const statementRow = (statement: PitchStatement, twist = false) => {
+    const rulings = twist ? practiceTwistRulings : practiceRulings;
+    const checked = twist ? twistChecked : rulingsChecked;
+    const chosen = rulings[statement.id];
+    const rightKind = STATEMENT_KINDS.find((kind) => kind.id === statement.kind)!;
+    const hint = currentCase.hints?.[statement.id];
+    const hintUsed = practiceHintKeys.includes(statement.id);
+    return (
+      <article className="idea-practice-statement" key={statement.id}>
+        <p>{statement.text}</p>
+        <div className="idea-kind-buttons" aria-label={`Kinds for ${statement.id}`}>
+          {STATEMENT_KINDS.map((kind) => (
+            <button
+              key={kind.id}
+              type="button"
+              className={`bt sm${chosen === kind.id ? ' pr' : ''}`}
+              title={kind.meaning}
+              aria-label={`${kind.label}: ${kind.meaning}`}
+              aria-pressed={chosen === kind.id}
+              onClick={() => ruleStatement(statement, kind.id, twist)}
+            >
+              {kind.label}
+            </button>
+          ))}
+        </div>
+        {checked && (
+          <div className={`idea-practice-verdict ${chosen === statement.kind ? 'ok' : 'wrong'}`}>
+            <strong>{chosen === statement.kind ? 'Right' : 'Wrong'}</strong>
+            <span>
+              Right kind: {rightKind.label}. {statement.why}
+            </span>
+          </div>
+        )}
+        {hint && currentCase.tier === 1 && <p className="idea-practice-hint">Hint: {hint}</p>}
+        {hint &&
+          currentCase.tier === 2 &&
+          (hintUsed ? (
+            <p className="idea-practice-hint">Hint: {hint}</p>
+          ) : (
+            <button type="button" className="bt sm" onClick={() => revealHint(statement.id)}>
+              Hint
+            </button>
+          ))}
+      </article>
+    );
+  };
+  const coreHint = currentCase.hints?.core;
+  const coreHintUsed = practiceHintKeys.includes('core');
+  const practiceSide = (
+    <aside className="idea-practice-side" aria-label="Practice progress">
+      <div className="term-card">
+        <div className="term-card-head">
+          <span className="lbl">Practice progress</span>
+          <span className="tag">{closed ? 'Closed' : 'Open'}</span>
+        </div>
+        <p>
+          {progress.rulings}/{progress.rulingsTotal} statements right
+        </p>
+        <p>{progress.coreRight ? 'Core right' : 'Core not right yet'}</p>
+        {session?.labTwist === currentCase.id && (
+          <p>
+            {progress.twistRulings}/{progress.twistTotal} twist rulings right
+          </p>
+        )}
+        <p>{progress.attempts} attempts</p>
+        <p>{progress.hintsUsed} hints used</p>
+        <button
+          type="button"
+          className="bt sm"
+          onClick={() => {
+            for (const field of [
+              'practiceRulings',
+              'practiceRulingsChecked',
+              'practiceCore',
+              'practiceCoreChecked',
+              'practiceTwistRulings',
+              'practiceTwistChecked',
+              'practiceHints',
+              'practiceAttempts',
+              'practiceResult',
+            ])
+              onChangeField(field, '');
+            onChangeField(CASE_FIELDS.twist, '');
+            onChangeField('practiceResult', '');
+          }}
+        >
+          Start over
+        </button>
+      </div>
+    </aside>
+  );
 
   return (
     <section className="pn idea-pipeline lab-fill" aria-label="Idea to Spec Pipeline">
       <div className="ph">
         <span>Idea to Spec Pipeline</span>
-        <span className={`tag${ready === IDEA_STAGES.length ? ' ok' : ''}`}>
-          {ready} of {IDEA_STAGES.length} stages ready
-        </span>
+        <div className="idea-mode-toggle" role="group" aria-label="Idea to Spec mode">
+          <button
+            type="button"
+            className={mode === 'own' ? 'bt sm pr' : 'bt sm'}
+            aria-pressed={mode === 'own'}
+            onClick={() => setMode('own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            className={mode === 'practice' ? 'bt sm pr' : 'bt sm'}
+            aria-pressed={mode === 'practice'}
+            onClick={() => setMode('practice')}
+          >
+            Practice cases
+          </button>
+        </div>
+        {mode === 'own' && (
+          <span className={`tag${ready === IDEA_STAGES.length ? ' ok' : ''}`}>
+            {ready} of {IDEA_STAGES.length} stages ready
+          </span>
+        )}
       </div>
-      <div className="idea-top">
-        <label className="idea-rough">
-          <span className="lbl">Rough idea</span>
-          <input
-            className="in"
-            maxLength={ITEM_CHARS}
-            aria-label="Rough idea"
-            value={spec.idea}
-            placeholder="Your idea in one sentence, as rough as it is"
-            onChange={(event) => setText('idea', event.currentTarget.value)}
-          />
-        </label>
-        <ol className="idea-rail" aria-label="Pipeline stages">
-          {IDEA_STAGES.map((item, index) => {
-            const state = stageState(checks, item.id);
-            return (
-              <li key={item.id} className={`idea-stage ${state}${item.id === active ? ' on' : ''}`}>
-                <button
-                  type="button"
-                  aria-current={item.id === active ? 'step' : undefined}
-                  onClick={() => setActive(item.id)}
-                >
-                  <span className="idea-stage-mark" aria-hidden="true">
-                    {MARK[state] || index + 1}
-                  </span>
-                  <span className="idea-stage-label">{item.label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      <div className={`idea-body${slots.side ? '' : ' with-side'}`}>
-        <div className="idea-editor">
-          <div className="idea-stage-head">
-            <span className="tag">
-              Stage {stageIndex + 1} of {IDEA_STAGES.length}
-            </span>
-            <h3>{stage.question}</h3>
-          </div>
-          {editor}
-          <GuideNotes checks={checks.filter((item) => item.stage === active)} />
-          <div className="idea-nav">
-            <button
-              type="button"
-              className="bt"
-              disabled={stageIndex === 0}
-              onClick={() => setActive(IDEA_STAGES[stageIndex - 1]!.id)}
-            >
-              Back
-            </button>
-            {stageIndex < IDEA_STAGES.length - 1 && (
-              <button
-                type="button"
-                className="bt pr"
-                onClick={() => setActive(IDEA_STAGES[stageIndex + 1]!.id)}
-              >
-                Next: {IDEA_STAGES[stageIndex + 1]!.label}
-              </button>
+      {mode === 'practice' ? (
+        <div className="idea-practice-layout">
+          <div className="idea-practice-main">
+            {closed ? (
+              <section className="idea-practice-debrief" aria-label="Case debrief">
+                <h3>{currentCase.title} debrief</h3>
+                {currentCase.statements.map((statement) => (
+                  <article className="idea-practice-debrief-row" key={statement.id}>
+                    <p>{statement.text}</p>
+                    <p>
+                      Your ruling:{' '}
+                      {STATEMENT_KINDS.find((kind) => kind.id === practiceRulings[statement.id])
+                        ?.label ?? 'Not ruled'}
+                    </p>
+                    <p>
+                      Right kind:{' '}
+                      {STATEMENT_KINDS.find((kind) => kind.id === statement.kind)?.label}.{' '}
+                      {statement.why}
+                    </p>
+                  </article>
+                ))}
+                {currentCase.twistStatements.map((statement) => (
+                  <article className="idea-practice-debrief-row" key={statement.id}>
+                    <p>Twist: {statement.text}</p>
+                    <p>
+                      Your ruling:{' '}
+                      {STATEMENT_KINDS.find(
+                        (kind) => kind.id === practiceTwistRulings[statement.id],
+                      )?.label ?? 'Not ruled'}
+                    </p>
+                    <p>
+                      Right kind:{' '}
+                      {STATEMENT_KINDS.find((kind) => kind.id === statement.kind)?.label}.{' '}
+                      {statement.why}
+                    </p>
+                  </article>
+                ))}
+                <p>
+                  <strong>Core choice:</strong> {session?.practiceCore || 'Not chosen'}
+                </p>
+                <p>
+                  <strong>Why:</strong> {currentCase.coreWhy}
+                </p>
+              </section>
+            ) : (
+              <>
+                <article className="idea-practice-pitch">
+                  <span className="lbl">Pitch</span>
+                  <h3>{currentCase.client.name}</h3>
+                  <p>{currentCase.client.idea}</p>
+                  <span className="tag tu">Level {currentCase.tier}</span>
+                </article>
+                <section aria-label="Pitch statements" className="idea-practice-statements">
+                  {currentCase.statements.map((statement) => statementRow(statement))}
+                </section>
+                <div className="idea-practice-actions">
+                  <button type="button" className="bt pr" onClick={checkRulings}>
+                    Check rulings
+                  </button>
+                </div>
+                {progress.rulingsRight && (
+                  <section
+                    className="idea-practice-core"
+                    aria-label="Choose the smallest first version"
+                  >
+                    <h3>Choose the smallest first version</h3>
+                    <div className="idea-practice-choices">
+                      {currentCase.cores.map((choice) => (
+                        <button
+                          type="button"
+                          key={choice}
+                          className={`bt${session?.practiceCore === choice ? ' pr' : ''}`}
+                          aria-pressed={session?.practiceCore === choice}
+                          onClick={() => chooseCore(choice)}
+                        >
+                          {choice}
+                        </button>
+                      ))}
+                    </div>
+                    {coreHint && currentCase.tier === 1 && (
+                      <p className="idea-practice-hint">Hint: {coreHint}</p>
+                    )}
+                    {coreHint &&
+                      currentCase.tier === 2 &&
+                      (coreHintUsed ? (
+                        <p className="idea-practice-hint">Hint: {coreHint}</p>
+                      ) : (
+                        <button type="button" className="bt sm" onClick={() => revealHint('core')}>
+                          Hint
+                        </button>
+                      ))}
+                    <button type="button" className="bt pr" onClick={checkCore}>
+                      Check core choice
+                    </button>
+                    {coreChecked &&
+                      (progress.coreRight ? (
+                        <p className="idea-practice-verdict ok">
+                          <strong>Right</strong> {currentCase.coreWhy}
+                        </p>
+                      ) : (
+                        <p className="idea-practice-verdict wrong">
+                          <strong>Wrong</strong> Try the smallest action that helps one person this
+                          week.
+                        </p>
+                      ))}
+                  </section>
+                )}
+                {session?.labTwist === currentCase.id && (
+                  <section className="idea-practice-twist" aria-label="Twist statements">
+                    <h3>Twist</h3>
+                    <p>{currentCase.twist}</p>
+                    {currentCase.twistStatements.map((statement) => statementRow(statement, true))}
+                    <button type="button" className="bt pr" onClick={checkTwist}>
+                      Check twist rulings
+                    </button>
+                  </section>
+                )}
+              </>
             )}
           </div>
+          <LabSide>{practiceSide}</LabSide>
         </div>
-        <Sheet projectName={projectName} spec={spec} active={active} onOpen={setActive} />
-        <LabSide>
-          <aside className="term-side idea-side" aria-label="Pipeline checks">
-            {checksCard}
-            {startOver}
-          </aside>
-        </LabSide>
-      </div>
+      ) : (
+        <>
+          <div className="idea-top">
+            <label className="idea-rough">
+              <span className="lbl">Rough idea</span>
+              <input
+                className="in"
+                maxLength={ITEM_CHARS}
+                aria-label="Rough idea"
+                value={spec.idea}
+                placeholder="Your idea in one sentence, as rough as it is"
+                onChange={(event) => setText('idea', event.currentTarget.value)}
+              />
+            </label>
+            <ol className="idea-rail" aria-label="Pipeline stages">
+              {IDEA_STAGES.map((item, index) => {
+                const state = stageState(checks, item.id);
+                return (
+                  <li
+                    key={item.id}
+                    className={`idea-stage ${state}${item.id === active ? ' on' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      aria-current={item.id === active ? 'step' : undefined}
+                      onClick={() => setActive(item.id)}
+                    >
+                      <span className="idea-stage-mark" aria-hidden="true">
+                        {MARK[state] || index + 1}
+                      </span>
+                      <span className="idea-stage-label">{item.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className={`idea-body${slots.side ? '' : ' with-side'}`}>
+            <div className="idea-editor">
+              <div className="idea-stage-head">
+                <span className="tag">
+                  Stage {stageIndex + 1} of {IDEA_STAGES.length}
+                </span>
+                <h3>{stage.question}</h3>
+              </div>
+              {editor}
+              <GuideNotes checks={checks.filter((item) => item.stage === active)} />
+              <div className="idea-nav">
+                <button
+                  type="button"
+                  className="bt"
+                  disabled={stageIndex === 0}
+                  onClick={() => setActive(IDEA_STAGES[stageIndex - 1]!.id)}
+                >
+                  Back
+                </button>
+                {stageIndex < IDEA_STAGES.length - 1 && (
+                  <button
+                    type="button"
+                    className="bt pr"
+                    onClick={() => setActive(IDEA_STAGES[stageIndex + 1]!.id)}
+                  >
+                    Next: {IDEA_STAGES[stageIndex + 1]!.label}
+                  </button>
+                )}
+              </div>
+            </div>
+            <Sheet projectName={projectName} spec={spec} active={active} onOpen={setActive} />
+            <LabSide>
+              <aside className="term-side idea-side" aria-label="Pipeline checks">
+                {checksCard}
+                {startOver}
+              </aside>
+            </LabSide>
+          </div>
+        </>
+      )}
     </section>
   );
 };
