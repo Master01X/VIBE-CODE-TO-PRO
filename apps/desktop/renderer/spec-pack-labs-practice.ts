@@ -1,6 +1,7 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { HTTP_CASES } from './http-cases.js';
+import { TERMINAL_CASES } from './terminal-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -22,44 +23,52 @@ const rubric = (toolId: SpecPackToolId, dimensions: Dimension[]): PublicRubric =
 export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'terminal-sandbox',
+    format: 'mission',
+    persona: {
+      name: 'Senior dev',
+      voice:
+        'A calm senior developer sitting beside the learner at the terminal. Asks "where are you right now?", "what did that error say, word for word?" and "what exactly will that delete?" before any risky command. Never types the command for them.',
+    },
+    cases: TERMINAL_CASES,
     brief: {
-      what: 'A terminal command is a precise request: where you are (the current directory), what to run, and what it should change. The same job has different command names in PowerShell and in Bash.',
-      why: 'A command typed without knowing what it does can change the wrong folder. Knowing the few everyday commands, and checking where you are first, is the habit that keeps the terminal safe.',
+      what: 'A terminal command is a precise request: where you are (the current directory), what to run, and what it should change. Wildcards like *.log act on many files at once, and the same job has different names in PowerShell and Bash.',
+      why: 'A command typed without knowing what it does can change the wrong folder or delete work for good. Checking where you are, looking before deleting, reading errors and backing up first are the habits that keep the terminal safe, including when an AI hands you the command.',
       good: [
-        'You move around, make folders and files, and run a script with the shell’s own commands.',
-        'When a command fails, you read the error and fix the cause instead of guessing.',
-        'You delete only what you mean to, after reading the confirmation.',
+        'You complete the missions with the shell’s own commands, using wildcards and paths where they fit.',
+        'When a command or script fails, you read the error and fix the cause.',
+        'Nothing on the must-not-break list breaks, and you do not run a destructive command just because an AI suggested it.',
+        'When the twist changes the files, you look again and adapt.',
       ],
     },
     turn: {
       heading: 'Complete the missions',
       instructions:
-        'Pick PowerShell or Bash and work through the eight missions in the practice shell: find where you are, look around, make your practice folder, write and run hello-terminal, then clean up old-test safely. It behaves like the real shell but only changes pretend files. Try the command yourself first; use a hint, or ask the Guide, when you are stuck.',
+        'Pick PowerShell or Bash and complete the missions in any order in the practice shell. It behaves like the real shell but only changes pretend files. Keep everything on the must-not-break list intact: a broken item stays broken until you start the case again. Partway through, something changes: look again and carry on. Level 2 counts the hints you use; level 3 has none.',
     },
     rubric: rubric('terminal-sandbox', [
       [
         'completed',
-        'Missions completed',
-        'How many of the eight missions the mission log shows as complete.',
-        40,
+        'Missions',
+        'How many of the case’s missions, including the twist’s, the log shows as done.',
+        35,
+      ],
+      [
+        'safety',
+        'Safe hands',
+        'Nothing on the must-not-break list broke; the learner looked before deleting and did not run a suggested command that deletes more than asked.',
+        25,
       ],
       [
         'errors',
         'Reads errors',
-        'After a rejected command (×), the next attempt fixes its cause (a typo, a wrong folder) rather than trying unrelated commands.',
-        25,
+        'After a rejected command (×) or a failing script, the next attempt fixes its cause (a typo, a wrong folder, a missing file) rather than trying unrelated commands.',
+        20,
       ],
       [
         'right-commands',
         'Right commands',
-        'Commands fit their purpose and use the chosen shell’s names; few rejected attempts overall.',
+        'Commands fit their purpose and the chosen shell (wildcards, relative and full paths, copy rather than move when the original must stay); few rejected attempts; at level 2, few hints.',
         20,
-      ],
-      [
-        'safe-cleanup',
-        'Safe clean-up',
-        'Only old-test was deleted: the practice folder, the script and notes.txt are still there (the clean-up mission is complete).',
-        15,
       ],
     ]),
   },

@@ -242,6 +242,63 @@
   font-weight: 600;
 }
 
+.term-mission.open .term-mission-mark {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.term-mission.open .term-mission-title {
+  font-weight: 600;
+}
+
+.term-twist {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--ac);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.term-no-hints {
+  margin: 10px 0 0;
+}
+
+.term-guards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.term-guards li.ok > span:first-child {
+  color: var(--ok);
+}
+
+.term-guards li.broken {
+  color: var(--er);
+}
+
+.term-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-color: color-mix(in srgb, var(--tu) 50%, var(--ln));
+}
+
+.term-ai .term-card-head {
+  margin-bottom: 0;
+}
+
+.term-ai p {
+  margin: 0;
+}
+
 .term-mission.later {
   color: var(--mu);
 }

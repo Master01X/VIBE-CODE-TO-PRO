@@ -40,7 +40,8 @@ export type TermEvent =
   | { readonly type: 'pwd' }
   | { readonly type: 'list'; readonly path: readonly string[] }
   | { readonly type: 'read'; readonly path: readonly string[] }
-  | { readonly type: 'script'; readonly path: readonly string[]; readonly output: string };
+  | { readonly type: 'script'; readonly path: readonly string[]; readonly output: string }
+  | { readonly type: 'search'; readonly pattern: string; readonly files: readonly string[] };
 
 /** A recursive delete waiting for the learner's yes or no. */
 export interface PendingDelete {
@@ -70,35 +71,42 @@ const dir = (children: Record<string, FsNode>, at: string): FsDir => ({
   at,
 });
 
-/** The starting home folder: what a new learner's machine roughly looks like. */
-export const initialTerminalState = (shell: Shell = 'powershell'): TerminalState => {
-  const at = now();
-  return {
-    shell,
-    cwd: [],
-    home: dir(
-      {
-        Desktop: dir({}, at),
-        Documents: dir(
-          {
-            'notes.txt': file('Ideas for my first app:\n- a habit tracker\n', at),
-            'old-test': dir(
-              {
-                'draft.txt': file('An old experiment. Safe to delete.\n', at),
-                'scratch.txt': file('More old notes.\n', at),
-              },
-              at,
-            ),
-            Projects: dir({}, at),
-          },
-          at,
-        ),
-        Downloads: dir({}, at),
-      },
-      at,
+/** A folder written as nested objects: a string is a file's content, an object a folder. */
+export interface TreeSpec {
+  readonly [name: string]: string | TreeSpec;
+}
+
+export const buildHome = (tree: TreeSpec, at: string = now()): FsDir =>
+  dir(
+    Object.fromEntries(
+      Object.entries(tree).map(([name, value]) => [
+        name,
+        typeof value === 'string' ? file(value, at) : buildHome(value, at),
+      ]),
     ),
-  };
+    at,
+  );
+
+/** The first practice world: what a new learner's machine roughly looks like. */
+export const STARTER_HOME: TreeSpec = {
+  Desktop: {},
+  Documents: {
+    'notes.txt': 'Ideas for my first app:\n- a habit tracker\n',
+    'old-test': {
+      'draft.txt': 'An old experiment. Safe to delete.\n',
+      'scratch.txt': 'More old notes.\n',
+    },
+    Projects: {},
+  },
+  Downloads: {},
 };
+
+/** A fresh shell over a home folder (the starter world unless a case brings its own). */
+export const initialTerminalState = (
+  shell: Shell = 'powershell',
+  tree: TreeSpec = STARTER_HOME,
+  cwd: readonly string[] = [],
+): TerminalState => ({ shell, cwd, home: buildHome(tree) });
 
 // ---- Paths ----
 
@@ -278,6 +286,7 @@ type Canonical =
   | 'chmod'
   | 'clear'
   | 'history'
+  | 'grep'
   | 'help';
 
 const POWERSHELL_COMMANDS: Record<string, Canonical> = {
@@ -331,6 +340,8 @@ const POWERSHELL_COMMANDS: Record<string, Canonical> = {
   h: 'history',
   help: 'help',
   'get-help': 'help',
+  'select-string': 'grep',
+  sls: 'grep',
 };
 
 const BASH_COMMANDS: Record<string, Canonical> = {
@@ -348,6 +359,7 @@ const BASH_COMMANDS: Record<string, Canonical> = {
   chmod: 'chmod',
   clear: 'clear',
   history: 'history',
+  grep: 'grep',
   help: 'help',
 };
 
@@ -445,7 +457,16 @@ const flagsAndArgs = (words: readonly string[], shell: Shell) => {
     const word = words[index]!;
     if (shell === 'powershell' && /^-[a-z]/i.test(word)) {
       const name = word.slice(1).toLowerCase();
-      const takesValue = ['itemtype', 'type', 'path', 'name', 'value', 'destination', 'newname'];
+      const takesValue = [
+        'itemtype',
+        'type',
+        'path',
+        'name',
+        'value',
+        'destination',
+        'newname',
+        'pattern',
+      ];
       if (takesValue.includes(name) && index + 1 < words.length) {
         named.set(name === 'type' ? 'itemtype' : name, words[index + 1]!);
         index += 1;
@@ -580,6 +601,8 @@ const runLine = (state: TerminalState, line: string, context: Context): Outcome 
 
   const { flags, named, args } = flagsAndArgs(rest, shell);
   const command = shell === 'powershell' ? psName(canonical, first) : first;
+  const many = expandTargets(state, canonical, named, args);
+  if (many) return runEach(state, canonical, many, { flags, named, args, line, command, context });
   const result = runCommand(state, canonical, { flags, named, args, line, command, context });
 
   if (parsed.redirect && result.ok && canonical === 'echo') {
@@ -611,6 +634,7 @@ const PS_CMDLETS: Partial<Record<Canonical, string>> = {
   cp: 'Copy-Item',
   mv: 'Move-Item',
   rename: 'Rename-Item',
+  grep: 'Select-String',
 };
 
 /** PowerShell names the cmdlet in its errors (cd : … for the alias, as the real one does). */
@@ -637,6 +661,7 @@ const HELP: Record<Shell, string[]> = {
     '  Write-Output (echo) "text"   print text; add > file.txt to save it to a file',
     '  Set-Content <file> "text"    write text into a file',
     '  Copy-Item, Move-Item, Rename-Item, Remove-Item (rm)',
+    '  Select-String "text" <files> search files for text (*.log means every .log file)',
     '  .\\script.ps1                run a script in this folder',
     '  cls, Get-History',
   ],
@@ -649,7 +674,9 @@ const HELP: Record<Shell, string[]> = {
     '  touch <file>       make an empty file',
     '  cat <file>         show what is in a file',
     '  echo "text"        print text; add > file.txt to save it to a file',
-    '  cp, mv, rm, rmdir, chmod +x <file>',
+    '  grep "text" <files>  search files for text (-i any case, -r inside folders)',
+    '  ls -a              also show hidden files (names starting with a dot)',
+    '  cp, mv, rm, rmdir, chmod +x <file>   (*.txt means every .txt file)',
     '  bash script.sh     run a script (or ./script.sh after chmod +x)',
     '  clear, history',
   ],
@@ -695,7 +722,10 @@ const runCommand = (state: TerminalState, canonical: Canonical, input: CommandIn
             : [out(target!)];
         return done(state, lines, [{ type: 'list', path: resolved.path }]);
       }
-      const names = sortedNames(node);
+      // Bash hides names that start with a dot (.env, .cache) unless you ask with -a.
+      const names = sortedNames(node).filter(
+        (name) => shell === 'powershell' || flags.has('a') || !name.startsWith('.'),
+      );
       const lines =
         shell === 'powershell'
           ? psTable(state, resolved.path, names)
@@ -893,8 +923,12 @@ const runCommand = (state: TerminalState, canonical: Canonical, input: CommandIn
         return error([
           fail(`${command}: the practice shell does not delete folders from a script.`),
         ]);
-      // Deleting a folder with things in it always asks first.
       const recurse = flags.has('recurse') || flags.has('r');
+      // Forced and recursive, as in the real shells: gone at once, with no question. That is
+      // what makes rm -rf (Remove-Item -Recurse -Force) dangerous.
+      if (recurse && flags.has(shell === 'bash' ? 'f' : 'force'))
+        return done({ ...state, home: removeNode(state.home, resolved.path) });
+      // Otherwise deleting a folder with things in it asks first.
       const where = displayPath(shell, resolved.path);
       return {
         state,
@@ -991,7 +1025,95 @@ const runCommand = (state: TerminalState, canonical: Canonical, input: CommandIn
 
     case 'help':
       return done(state, HELP[shell].map(info));
+
+    case 'grep':
+      return search(state, input);
   }
+};
+
+/** grep in Bash and Select-String in PowerShell: lines of the given files that match. */
+const search = (state: TerminalState, input: CommandInput): Outcome => {
+  const { flags, named, args, line, command } = input;
+  const { shell } = state;
+  const pattern = named.get('pattern') ?? args[0];
+  const paths = named.has('path')
+    ? [named.get('path')!, ...(named.has('pattern') ? args : args.slice(1))]
+    : args.slice(1);
+  const error = (lines: TermLine[]): Outcome => ({ state, lines, ok: false, events: [] });
+  if (!pattern || paths.length === 0)
+    return error(
+      shell === 'powershell'
+        ? psError(
+            command,
+            'Supply the text to find and the files to search: Select-String "text" *.log',
+            line,
+          )
+        : [fail('Usage: grep [-i] [-n] [-r] "text" <files>')],
+    );
+  const ignoreCase = shell === 'powershell' ? !flags.has('casesensitive') : flags.has('i');
+  let test: RegExp;
+  try {
+    test = new RegExp(pattern, ignoreCase ? 'i' : '');
+  } catch {
+    test = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), ignoreCase ? 'i' : '');
+  }
+  const files: { label: string; path: string[]; content: string }[] = [];
+  const lines: TermLine[] = [];
+  let ok = true;
+  const collect = (path: string[], label: string) => {
+    const node = nodeAt(state.home, path);
+    if (node?.type === 'file') files.push({ label, path, content: node.content });
+    else if (node?.type === 'dir') {
+      if (shell === 'bash' && !flags.has('r')) {
+        lines.push(fail(`grep: ${label}: Is a directory`));
+        ok = false;
+        return;
+      }
+      for (const name of sortedNames(node))
+        collect([...path, name], `${label}${shell === 'powershell' ? '\\' : '/'}${name}`);
+    }
+  };
+  for (const raw of paths.flatMap((word) => expandWord(state, word))) {
+    const resolved = resolvePath(state, raw);
+    if (resolved.kind === 'outside') return error(outsideError(state, command, raw, line));
+    if (!nodeAt(state.home, resolved.path)) {
+      lines.push(
+        ...(shell === 'powershell'
+          ? missingError(state, command, raw, line)
+          : [fail(`grep: ${raw}: No such file or directory`)]),
+      );
+      ok = false;
+      continue;
+    }
+    collect(resolved.path, raw);
+  }
+  const many = files.length > 1 || flags.has('r');
+  for (const { label, content } of files)
+    content.split('\n').forEach((text, index) => {
+      if (!text || !test.test(text)) return;
+      const number = String(index + 1);
+      lines.push(
+        out(
+          shell === 'powershell'
+            ? `${label}:${number}:${text}`
+            : `${many ? `${label}:` : ''}${flags.has('n') ? `${number}:` : ''}${text}`,
+        ),
+      );
+    });
+  return {
+    state,
+    lines,
+    ok,
+    events: [
+      {
+        type: 'search',
+        pattern,
+        files: files
+          .filter((f) => f.content.split('\n').some((t) => t && test.test(t)))
+          .map((f) => f.path.join('/')),
+      },
+    ],
+  };
 };
 
 const runScript = (
@@ -1054,6 +1176,117 @@ const runScript = (
     ok,
     events: [...events, { type: 'script', path: resolved.path, output }],
   };
+};
+
+// ---- Wildcards and several targets ----
+
+const ONE_TARGET_EACH: readonly Canonical[] = ['ls', 'rm', 'rmdir', 'cat'];
+const SOURCES_THEN_DESTINATION: readonly Canonical[] = ['cp', 'mv'];
+const hasWildcard = (word: string) => /[*?]/.test(word);
+
+/** The names a wildcard such as *.log or report-?.txt matches, in the folder it points into. */
+const expandWildcard = (state: TerminalState, raw: string): string[] => {
+  const { shell } = state;
+  const cut = Math.max(raw.lastIndexOf('/'), shell === 'powershell' ? raw.lastIndexOf('\\') : -1);
+  const folderText = cut >= 0 ? raw.slice(0, cut) : '';
+  const pattern = cut >= 0 ? raw.slice(cut + 1) : raw;
+  if (hasWildcard(folderText)) return [];
+  const resolved = folderText
+    ? resolvePath(state, folderText)
+    : { kind: 'ok' as const, path: [...state.cwd] };
+  if (resolved.kind !== 'ok') return [];
+  const folder = nodeAt(state.home, resolved.path);
+  if (folder?.type !== 'dir') return [];
+  const test = new RegExp(
+    `^${pattern
+      .split('')
+      .map((char) =>
+        char === '*' ? '.*' : char === '?' ? '.' : char.replace(/[.+^${}()|[\]\\]/g, '\\$&'),
+      )
+      .join('')}$`,
+    shell === 'powershell' ? 'i' : '',
+  );
+  return sortedNames(folder)
+    .filter((name) => test.test(name) && (pattern.startsWith('.') || !name.startsWith('.')))
+    .map((name) => (cut >= 0 ? `${raw.slice(0, cut + 1)}${name}` : name));
+};
+
+/**
+ * A typed word as the command receives it: a wildcard becomes the names it matches. Bash passes
+ * an unmatched pattern on as it is (and the command then fails on it); PowerShell matches nothing.
+ */
+const expandWord = (state: TerminalState, raw: string): string[] => {
+  if (!hasWildcard(raw)) return [raw];
+  const matches = expandWildcard(state, raw);
+  return matches.length > 0 || state.shell === 'powershell' ? matches : [raw];
+};
+
+interface Expanded {
+  readonly targets: readonly string[];
+  readonly destination?: string;
+}
+
+/**
+ * Expands wildcards, and splits a command given several files (rm a.txt b.txt) into one run per
+ * file. Returns null when the command has one plain target, so it runs as typed.
+ */
+const expandTargets = (
+  state: TerminalState,
+  canonical: Canonical,
+  named: Map<string, string>,
+  args: readonly string[],
+): Expanded | null => {
+  const single = ONE_TARGET_EACH.includes(canonical);
+  const pair = SOURCES_THEN_DESTINATION.includes(canonical);
+  if (!single && !pair) return null;
+  const fromNamed = named.get('path');
+  const destination = pair ? (named.get('destination') ?? args[args.length - 1]) : undefined;
+  const raws = fromNamed
+    ? [fromNamed]
+    : pair
+      ? named.has('destination')
+        ? [...args]
+        : args.slice(0, -1)
+      : [...args];
+  if (raws.length === 0) return null;
+  if (raws.length === 1 && !hasWildcard(raws[0]!)) return null;
+  const targets = raws.flatMap((raw) => expandWord(state, raw));
+  return destination === undefined ? { targets } : { targets, destination };
+};
+
+/** Runs a command once per target, in order, stopping at a folder delete that asks first. */
+const runEach = (
+  state: TerminalState,
+  canonical: Canonical,
+  { targets, destination }: Expanded,
+  input: CommandInput,
+): Outcome => {
+  let current = state;
+  const lines: TermLine[] = [];
+  const events: TermEvent[] = [];
+  let ok = true;
+  const named = new Map(input.named);
+  named.delete('path');
+  named.delete('destination');
+  for (const [index, target] of targets.entries()) {
+    const args = destination === undefined ? [target] : [target, destination];
+    const result = runCommand(current, canonical, { ...input, named, args });
+    current = result.state;
+    lines.push(...result.lines);
+    events.push(...result.events);
+    if (!result.ok) ok = false;
+    if (result.pending) {
+      const left = targets.length - index - 1;
+      if (left > 0)
+        lines.push(
+          info(
+            `(${left} more item${left === 1 ? '' : 's'} not touched yet: run the command again after you answer.)`,
+          ),
+        );
+      return { state: current, lines, ok, events, pending: result.pending };
+    }
+  }
+  return { state: current, lines, ok, events };
 };
 
 /** Runs one line the learner typed. */
@@ -1131,6 +1364,7 @@ export const readTerminalState = (
   shellRaw: string | undefined,
   homeRaw: string | undefined,
   cwdRaw: string | undefined,
+  fresh: (shell: Shell) => TerminalState = initialTerminalState,
 ): TerminalState => {
   const shell: Shell = shellRaw === 'bash' ? 'bash' : 'powershell';
   try {
@@ -1148,5 +1382,5 @@ export const readTerminalState = (
   } catch {
     // Fall through to a fresh home folder.
   }
-  return initialTerminalState(shell);
+  return fresh(shell);
 };

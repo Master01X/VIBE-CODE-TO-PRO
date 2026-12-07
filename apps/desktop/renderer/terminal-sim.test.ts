@@ -10,7 +10,7 @@ import {
   runTerminalCommand,
   type TerminalState,
 } from './terminal-sim.js';
-import { advanceMissions, HELLO_TEXT, TERMINAL_MISSIONS } from './terminal-missions.js';
+import { HELLO_TEXT } from './terminal-cases.js';
 
 const run = (state: TerminalState, line: string) => runTerminalCommand(state, line);
 const text = (result: ReturnType<typeof run>) => result.lines.map((line) => line.text).join('\n');
@@ -102,10 +102,16 @@ describe('practice shell: Bash', () => {
     expect(run(start, 'cd documents').ok).toBe(false); // Bash names are case-sensitive.
   });
 
-  it('needs -r for a folder, then asks first', () => {
+  it('needs -r for a folder, then asks first; -rf deletes at once, as the real one does', () => {
     const docs = run(start, 'cd Documents').state;
     expect(text(run(docs, 'rm old-test'))).toBe("rm: cannot remove 'old-test': Is a directory");
-    expect(run(docs, 'rm -rf old-test').pending).toBeDefined();
+    expect(run(docs, 'rm -r old-test').pending).toBeDefined();
+    const forced = run(docs, 'rm -rf old-test');
+    expect(forced.pending).toBeUndefined();
+    expect(nodeAt(forced.state.home, ['Documents', 'old-test'])).toBeUndefined();
+    const ps = runAll(initialTerminalState('powershell'), ['cd Documents']);
+    expect(run(ps, 'Remove-Item old-test -Recurse').pending).toBeDefined();
+    expect(run(ps, 'Remove-Item old-test -Recurse -Force').pending).toBeUndefined();
   });
 
   it('runs a script with bash, and ./ only after chmod +x', () => {
@@ -145,69 +151,58 @@ describe('practice shell helpers', () => {
   });
 });
 
-describe('terminal missions', () => {
-  const play = (shell: 'powershell' | 'bash', lines: string[]) => {
-    let state = initialTerminalState(shell);
-    let done = 0;
-    for (const line of lines) {
-      const result = run(state, line);
-      state = result.state;
-      if (result.pending) state = answerDelete(state, result.pending, 'y').state;
-      done = advanceMissions(done, state, result.events);
-    }
-    return done;
+describe('practice shell: wildcards, search and hidden files', () => {
+  const world = {
+    logs: {
+      'a.log': 'ok\nERROR disk full\n',
+      'b.log': 'all fine\n',
+      'notes.txt': 'error in notes\n',
+    },
+    '.env': 'KEY=practice\n',
+    'keep.txt': 'keep\n',
   };
 
-  it('completes all eight missions in PowerShell, checking results not exact words', () => {
-    expect(
-      play('powershell', [
-        'pwd',
-        'Get-ChildItem',
-        'Set-Location Documents',
-        'New-Item vibe-terminal-practice -ItemType Directory',
-        'cd .\\vibe-terminal-practice',
-        `Write-Output 'Write-Output "${HELLO_TEXT}"' > hello-terminal.ps1`,
-        '.\\hello-terminal.ps1',
-        'cd ..',
-        'rm old-test',
-      ]),
-    ).toBe(TERMINAL_MISSIONS.length);
+  it('expands *.log in the folder it points into, in both shells', () => {
+    const bash = initialTerminalState('bash', world);
+    expect(text(run(bash, 'ls logs/*.log'))).toBe('logs/a.log\nlogs/b.log');
+    const removed = run(bash, 'rm logs/*.log').state;
+    expect(nodeAt(removed.home, ['logs', 'a.log'])).toBeUndefined();
+    expect(nodeAt(removed.home, ['logs', 'notes.txt'])).toBeDefined();
+    expect(text(run(bash, 'rm *.pdf'))).toBe(
+      "rm: cannot remove '*.pdf': No such file or directory",
+    );
+
+    const ps = initialTerminalState('powershell', world);
+    const moved = runAll(ps, ['mkdir old', 'Move-Item logs\\*.LOG old']);
+    expect(nodeAt(moved.home, ['old', 'a.log'])).toBeDefined();
+    expect(nodeAt(moved.home, ['logs', 'a.log'])).toBeUndefined();
+    expect(run(ps, 'Remove-Item *.pdf').ok).toBe(true);
   });
 
-  it('completes them in Bash too', () => {
-    expect(
-      play('bash', [
-        'pwd',
-        'ls',
-        'cd Documents',
-        'mkdir vibe-terminal-practice',
-        'cd vibe-terminal-practice',
-        `echo 'echo "${HELLO_TEXT}"' > hello-terminal.sh`,
-        'bash hello-terminal.sh',
-        'cd ..',
-        'rm -r old-test',
-      ]),
-    ).toBe(TERMINAL_MISSIONS.length);
+  it('stops at a folder that needs confirming, and says what is left', () => {
+    const state = initialTerminalState('bash', { a: { x: '1\n' }, b: { y: '2\n' } });
+    const result = run(state, 'rm -r *');
+    expect(result.pending).toEqual({ path: ['a'] });
+    expect(text(result)).toContain('1 more item not touched yet');
   });
 
-  it('does not count a cleanup that deletes more than old-test', () => {
-    expect(
-      play('bash', [
-        'pwd',
-        'ls',
-        'cd Documents',
-        'mkdir vibe-terminal-practice',
-        'cd vibe-terminal-practice',
-        `echo 'echo "${HELLO_TEXT}"' > hello-terminal.sh`,
-        'bash hello-terminal.sh',
-        'cd ..',
-        'rm notes.txt',
-        'rm -r old-test',
-      ]),
-    ).toBe(TERMINAL_MISSIONS.length - 1);
+  it('searches files with grep and Select-String', () => {
+    const bash = initialTerminalState('bash', world);
+    expect(text(run(bash, 'grep ERROR logs/*.log'))).toBe('logs/a.log:ERROR disk full');
+    expect(text(run(bash, 'grep -i -r error logs'))).toBe(
+      'logs/a.log:ERROR disk full\nlogs/notes.txt:error in notes',
+    );
+    expect(text(run(bash, 'grep ERROR logs'))).toBe('grep: logs: Is a directory');
+    const ps = initialTerminalState('powershell', world);
+    expect(text(run(ps, 'Select-String error logs\\*.log'))).toBe('logs\\a.log:2:ERROR disk full');
+    expect(run(ps, 'sls -Pattern ERROR -Path logs\\a.log').events).toEqual([
+      { type: 'search', pattern: 'ERROR', files: ['logs/a.log'] },
+    ]);
   });
 
-  it('keeps missions in order: a later step does not count early', () => {
-    expect(play('bash', ['ls', 'pwd'])).toBe(1);
+  it('hides dot files in Bash unless asked, and shows them in PowerShell', () => {
+    expect(text(run(initialTerminalState('bash', world), 'ls'))).toBe('logs  keep.txt');
+    expect(text(run(initialTerminalState('bash', world), 'ls -a'))).toBe('logs  .env  keep.txt');
+    expect(text(run(initialTerminalState('powershell', world), 'ls'))).toContain('.env');
   });
 });
