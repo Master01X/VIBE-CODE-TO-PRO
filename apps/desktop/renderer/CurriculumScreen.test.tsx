@@ -122,7 +122,7 @@ describe('Curriculum screen lesson access', () => {
     const markup = renderCurriculum();
 
     expect(markup).toContain('Bonus · Field tips');
-    expect(markup).toContain('0 of 15 tips unlocked · add your own');
+    expect(markup).toContain('0 of 15 taught · add your own');
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain('Tips unlock as related lessons pass');
   });
@@ -139,7 +139,7 @@ describe('Curriculum screen lesson access', () => {
       },
     ]);
 
-    expect(markup).toContain('1 of 15 tips unlocked · add your own');
+    expect(markup).toContain('1 of 15 taught · add your own');
     expect(markup).toContain('Open tips');
     expect(markup).not.toContain('field-tips-layout');
   });
@@ -164,10 +164,7 @@ describe('Curriculum screen lesson access', () => {
     const markup = renderCurriculum();
 
     expect(markup).toContain('Bonus · HTML &amp; CSS field guide');
-    expect(markup).toContain('3 parts');
-    expect(markup).toContain('HTML elements');
-    expect(markup).toContain('CSS properties');
-    expect(markup).toContain('Prompt recipes');
+    expect(markup).toContain('3 units · 11 lessons');
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain('Locked');
     expect(markup).toContain('Open course');
@@ -190,28 +187,18 @@ describe('Curriculum screen lesson access', () => {
       true,
     );
 
-    expect(markup).toContain('HTML elements');
-    expect(markup).toContain('CSS properties');
-    expect(markup).toContain('Prompt recipes');
-    expect(markup).toContain('14 practical building blocks');
-    expect(markup).toContain('Blog post · &lt;article&gt;');
-    expect(markup).toContain('Contact form · &lt;form&gt;');
-    expect(markup).toContain('Embedded content · &lt;iframe&gt;');
-    expect(markup).not.toContain('&lt;!doctype html&gt;');
-    expect(markup).not.toContain('&lt;template&gt;');
-    expect(markup).toContain('Rendered result');
-    expect(markup).toContain('class="frontend-reference-content"');
-    expect(markup).toContain('class="frontend-reference-notes"');
-    expect(markup).toContain('Focused preview of');
-    expect(markup).toContain('Account settings');
-    expect(markup).not.toContain('NORTHSTAR');
+    expect(markup).toContain('3 units · 11 lessons');
+    expect(markup).toContain('Unit 1 · HTML building blocks');
+    expect(markup).toContain('Lesson 1 · Page layout');
+    expect(markup).toContain('Unit 2 · CSS styling');
+    expect(markup).toContain('Unit 3 · Prompting styling agents');
+    expect(markup).toContain('11 lessons');
   });
 
   it('opens the HTML and CSS course in preview mode without changing lesson progress', () => {
     const markup = renderCurriculum([], 'week-1-day-1', true);
 
-    expect(markup).toContain('HTML elements');
-    expect(markup).toContain('CSS properties');
+    expect(markup).toContain('3 units · 11 lessons');
     expect(markup).not.toContain('Bonus course · HTML &amp; CSS style field guide locked');
   });
 

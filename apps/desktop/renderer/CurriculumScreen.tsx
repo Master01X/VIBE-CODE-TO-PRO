@@ -9,8 +9,8 @@ import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
-import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
 import { fieldTips } from './field-tips.js';
+import { readBonusCourseProgress } from './bonus-course-storage.js';
 import {
   COURSE_WEEK_COUNT,
   getScheduledLessonPosition,
@@ -200,6 +200,7 @@ export const CurriculumScreen = ({
   const htmlCssCourseUnlocked =
     previewHtmlCssCourse ||
     isCourseResourceUnlocked(progressEntries, workspace.catalog, HTML_CSS_REFERENCE_UNLOCK);
+  const htmlCssDoneCount = readBonusCourseProgress().progress.completedLessonIds.length;
   const unlockedFieldTips = fieldTips.filter((tip) =>
     isCourseResourceUnlocked(progressEntries, workspace.catalog, tip.unlock),
   ).length;
@@ -414,10 +415,7 @@ export const CurriculumScreen = ({
             <div className="ph">
               <span className="curriculum-phase-heading">
                 <span>Bonus · HTML & CSS field guide</span>
-                <span className="mu sm">
-                  3 parts · {HTML_ELEMENTS.length} HTML elements · {CSS_PROPERTIES.length} CSS
-                  properties · prompt recipes
-                </span>
+                <span className="mu sm">3 units · 11 lessons</span>
               </span>
               <button
                 className="curriculum-map-action"
@@ -430,9 +428,27 @@ export const CurriculumScreen = ({
               </button>
             </div>
             <div className="curriculum-phase-progress">
-              <span className={`tag ${htmlCssCourseUnlocked ? 'ac' : 'lock'}`}>
-                {htmlCssCourseUnlocked ? 'Unlocked' : 'Locked'}
-              </span>
+              {htmlCssCourseUnlocked ? (
+                <>
+                  <div
+                    className="bar"
+                    role="progressbar"
+                    aria-label="HTML and CSS bonus course progress"
+                    aria-valuemin={0}
+                    aria-valuemax={11}
+                    aria-valuenow={htmlCssDoneCount}
+                  >
+                    <i
+                      style={{
+                        width: `${Math.round((htmlCssDoneCount / 11) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="tag ac">{htmlCssDoneCount} of 11 done</span>
+                </>
+              ) : (
+                <span className="tag lock">Locked</span>
+              )}
             </div>
             <div className="pb" id="bonus-html-css-content">
               {expandedHtmlCssBonus &&
@@ -467,7 +483,7 @@ export const CurriculumScreen = ({
               <span className="curriculum-phase-heading">
                 <span>Bonus · Field tips</span>
                 <span className="mu sm">
-                  {unlockedFieldTips} of {fieldTips.length} tips unlocked · add your own
+                  {unlockedFieldTips} of {fieldTips.length} taught · add your own
                 </span>
               </span>
               <button
@@ -496,7 +512,7 @@ export const CurriculumScreen = ({
                 />
               </div>
               <span className="tag ac">
-                {unlockedFieldTips} of {fieldTips.length} unlocked
+                {unlockedFieldTips} of {fieldTips.length} taught
               </span>
             </div>
             <div className="pb" id="bonus-field-tips-content">

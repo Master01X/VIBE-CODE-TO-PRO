@@ -5,6 +5,14 @@
   color: var(--tx);
 }
 
+.bonus-lesson-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .frontend-course-intro {
   display: flex;
   align-items: flex-end;

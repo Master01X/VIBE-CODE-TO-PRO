@@ -3,7 +3,7 @@ import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { fieldTips } from './field-tips.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
-import { isCourseResourceUnlocked } from './course-resource-unlocks.js';
+import { isCourseResourceUnlocked, remapLegacyCourseTarget } from './course-resource-unlocks.js';
 import {
   clearFieldTipProgress,
   emptyFieldTipProgress,
@@ -12,9 +12,11 @@ import {
 } from './field-tip-storage.js';
 import './field-tips.css';
 
-const orderedFieldTips = [...fieldTips].sort(
-  (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
-);
+const orderedFieldTips = [...fieldTips]
+  .map((tip) => ({ ...tip, unlock: remapLegacyCourseTarget(tip.unlock) }))
+  .sort(
+    (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
+  );
 export const FieldTipsPanel = ({
   catalog,
   lessonProgress,
@@ -93,8 +95,7 @@ export const FieldTipsPanel = ({
     <div className="field-tips">
       <div className="field-tips-topline">
         <p className="field-tips-summary">
-          {availableTips.length} of {orderedFieldTips.length} tips unlocked · {completedCount}{' '}
-          practiced
+          {availableTips.length} of {orderedFieldTips.length} taught · {completedCount} tried
         </p>
         <p className="sm mu">
           Use a tip, try its drill, then keep the ones that improve your work.
@@ -122,34 +123,39 @@ export const FieldTipsPanel = ({
       )}
       <div className="field-tips-layout">
         <nav className="field-tips-list" aria-label="Field tips">
-          {orderedFieldTips.map((tip) => {
-            const unlocked = isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock);
-            const completed = unlocked && progress.completedIds.includes(tip.id);
-            return (
-              <button
-                className={`field-tip-choice${tip.id === selectedTipId ? ' selected' : ''}`}
-                key={tip.id}
-                type="button"
-                aria-pressed={tip.id === selectedTipId}
-                aria-label={
-                  unlocked
-                    ? `${tip.title}, ${completed ? 'Practiced' : 'Not practiced'}`
-                    : `${tip.title}, locked until Week ${tip.unlock.week} Day ${tip.unlock.day} is passed`
-                }
-                onClick={() => setSelectedTipId(tip.id)}
-              >
-                <span className={`dot${completed ? ' ok' : ' tu'}`} aria-hidden="true" />
-                <span className="field-tip-choice-title">{tip.title}</span>
-                <span className={`field-tip-choice-status${completed ? ' practiced' : ''}`}>
-                  {unlocked
-                    ? completed
-                      ? 'Practiced'
-                      : 'Not practiced'
-                    : `Unlocks after Week ${tip.unlock.week} Day ${tip.unlock.day}`}
-                </span>
-              </button>
-            );
-          })}
+          {Array.from(new Set(orderedFieldTips.map((tip) => tip.unlock.week)))
+            .sort((left, right) => left - right)
+            .map((week) => (
+              <section className="field-tip-week" aria-label={`Week ${week}`} key={week}>
+                <h3 className="h3 curriculum-week-heading">Week {week}</h3>
+                {orderedFieldTips
+                  .filter((tip) => tip.unlock.week === week)
+                  .map((tip) => {
+                    const unlocked = isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock);
+                    const completed = unlocked && progress.completedIds.includes(tip.id);
+                    return (
+                      <button
+                        className={`field-tip-choice${tip.id === selectedTipId ? ' selected' : ''}`}
+                        key={tip.id}
+                        type="button"
+                        aria-pressed={tip.id === selectedTipId}
+                        aria-label={
+                          unlocked
+                            ? `${tip.title}, ${completed ? 'Tried' : 'Open'}`
+                            : `${tip.title}, Not yet taught`
+                        }
+                        onClick={() => setSelectedTipId(tip.id)}
+                      >
+                        <span className={`dot${completed ? ' ok' : ' tu'}`} aria-hidden="true" />
+                        <span className="field-tip-choice-title">{tip.title}</span>
+                        <span className={`field-tip-choice-status${completed ? ' practiced' : ''}`}>
+                          {unlocked ? (completed ? 'Tried' : 'Open') : 'Not yet taught'}
+                        </span>
+                      </button>
+                    );
+                  })}
+              </section>
+            ))}
         </nav>
         {selectedTip && (
           <article className="field-tip-detail" aria-live="polite">
@@ -184,14 +190,14 @@ export const FieldTipsPanel = ({
       </div>
       {availableTips.length === 0 ? (
         <section className="field-tip-submit">
-          <h3 className="h2">Add your own tip</h3>
+          <h3 className="h2">Your own tips · Add your own tip</h3>
           <p className="mu" role="status">
             Pass a lesson linked to a field tip to add your own tips.
           </p>
         </section>
       ) : (
         <form className="field-tip-submit" onSubmit={submitTip}>
-          <h3 className="h2">Add your own tip</h3>
+          <h3 className="h2">Your own tips · Add your own tip</h3>
           <div className="field-tip-form-grid">
             <label>
               Tip name

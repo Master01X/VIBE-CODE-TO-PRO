@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
 import { fieldTips } from './field-tips.js';
+import { remapLegacyCourseTarget } from './course-resource-unlocks.js';
 
 const catalog: MarkdownLessonCatalogEntry[] = fieldTips.map((tip) => ({
   id: `week-${tip.unlock.week}-day-${tip.unlock.day}`,
@@ -24,7 +25,7 @@ describe('FieldTipsPanel', () => {
   it('orders tips by lesson unlock and summarizes the locked list without disabled fields', () => {
     render(<FieldTipsPanel catalog={catalog} lessonProgress={[]} onOpenLesson={vi.fn()} />);
 
-    expect(screen.getByText('0 of 15 tips unlocked · 0 practiced')).toBeTruthy();
+    expect(screen.getByText('0 of 15 taught · 0 tried')).toBeTruthy();
     expect(
       screen.getByText('Use a tip, try its drill, then keep the ones that improve your work.'),
     ).toBeTruthy();
@@ -43,15 +44,12 @@ describe('FieldTipsPanel', () => {
       (status) => status.textContent,
     );
     const expectedTitles = [...fieldTips]
+      .map((tip) => ({ ...tip, unlock: remapLegacyCourseTarget(tip.unlock) }))
       .sort(
         (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
       )
       .map((tip) => tip.title);
-    const expectedStatuses = [...fieldTips]
-      .sort(
-        (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
-      )
-      .map((tip) => `Unlocks after Week ${tip.unlock.week} Day ${tip.unlock.day}`);
+    const expectedStatuses = [...fieldTips].map(() => 'Not yet taught');
     expect(titles).toEqual(expectedTitles);
     expect(statuses).toEqual(expectedStatuses);
   });
@@ -74,20 +72,16 @@ describe('FieldTipsPanel', () => {
       />,
     );
 
-    expect(screen.getByText('1 of 15 tips unlocked · 0 practiced')).toBeTruthy();
+    expect(screen.getByText('1 of 15 taught · 0 tried')).toBeTruthy();
     expect(screen.getByLabelText('Tip name')).toBeTruthy();
     expect(screen.getByLabelText('What works')).toBeTruthy();
     expect(screen.getByLabelText('Example')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Define “done” before coding, Not practiced' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Define “done” before coding, Open' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark drill practiced' }));
 
-    expect(screen.getByText('1 of 15 tips unlocked · 1 practiced')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Define “done” before coding, Practiced' }),
-    ).toBeTruthy();
+    expect(screen.getByText('1 of 15 taught · 1 tried')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Define “done” before coding, Tried' })).toBeTruthy();
   });
 
   it('shows the detail for the selected tip rather than the visually highlighted row', () => {
@@ -95,7 +89,7 @@ describe('FieldTipsPanel', () => {
     render(<FieldTipsPanel catalog={catalog} lessonProgress={[]} onOpenLesson={onOpenLesson} />);
 
     const tipButton = screen.getByRole('button', {
-      name: 'Ask for diagnosis, not guesses, locked until Week 10 Day 5 is passed',
+      name: 'Ask for diagnosis, not guesses, Not yet taught',
     });
     fireEvent.click(tipButton);
 

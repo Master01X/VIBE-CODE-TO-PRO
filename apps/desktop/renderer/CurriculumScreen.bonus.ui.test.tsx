@@ -90,9 +90,8 @@ describe('Curriculum bonus cards', () => {
 
     expect(htmlButton.getAttribute('aria-expanded')).toBe('false');
     expect(tipsButton.getAttribute('aria-expanded')).toBe('false');
-    expect(view.container.textContent).toContain('14 HTML elements');
-    expect(view.container.textContent).toContain('CSS properties');
-    expect(view.container.textContent).toContain('0 of 15 tips unlocked');
+    expect(view.container.textContent).toContain('3 units · 11 lessons');
+    expect(view.container.textContent).toContain('0 of 15 taught');
 
     fireEvent.click(tipsButton);
     expect(within(view.container).getByRole('navigation', { name: 'Field tips' })).toBeTruthy();
