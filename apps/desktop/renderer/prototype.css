@@ -84,7 +84,6 @@ body{color:var(--tx)}
 .sl{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--mu);padding:7px 10px;border-radius:6px;cursor:pointer;min-height:34px}
 .sl:hover{background:var(--p1);color:var(--tx)}
 .sl.on{background:var(--p2);color:var(--tx);font-weight:600;box-shadow:inset 3px 0 0 var(--ac)}
-.sl .n{font-family:'JetBrains Mono',monospace;font-size:10px;width:20px;color:var(--mu);flex:none}
 .st{display:none;flex-direction:column;margin:2px 0 6px 30px;border-left:1px solid var(--ln)}
 .sl.on + .st{display:flex}
 .stl{border:0;background:transparent;color:var(--mu);text-align:left;padding:5px 10px;font-size:12px;cursor:pointer;border-radius:4px}

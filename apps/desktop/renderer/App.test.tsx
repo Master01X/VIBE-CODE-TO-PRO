@@ -247,7 +247,7 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Version 0.1.0');
   });
 
-  it('matches the prototype rail and grouped screen menu without a top Settings icon', () => {
+  it('shows the rail and a side menu built from the course, without a top Settings icon', () => {
     const markup = renderFrame(workspaceFrame);
     const rail = markup.slice(
       markup.indexOf('<nav id="rail"'),
@@ -266,16 +266,22 @@ describe('app frame presentation', () => {
     expect(rail).toContain('data-go="tools"');
     expect(rail).not.toContain('aria-label="Course: Coming later"');
     expect(rail).toContain('data-go="home"');
-    expect(sideMenu).toContain('Start');
-    expect(sideMenu).toContain('Lesson loop');
+    // The side menu is the real app, not the prototype's screen list.
+    expect(sideMenu).toContain('Learn');
+    expect(sideMenu).toContain('Course phases');
     expect(sideMenu).toContain('data-go="curriculum"');
-    expect(sideMenu).toContain('Phase 10 · Capstone');
+    expect(sideMenu).toContain('1 · Mindset');
+    expect(sideMenu).toContain('10 · Pro and capstone');
+    expect(sideMenu).toContain('Wk 1–2');
     expect(sideMenu).toContain('data-go="tools"');
     expect(sideMenu).toContain('data-go="scorer"');
     expect(sideMenu).toContain('data-go="spec-pack"');
-    expect(sideMenu).toContain('Cross-cutting tools');
-    expect(sideMenu).toContain('Coming later');
-    expect(sideMenu).toContain('Command palette and shortcuts');
+    // One entry per phase, and nothing that leads nowhere.
+    expect(sideMenu.match(/· Developer literacy/g)).toHaveLength(1);
+    expect(sideMenu).not.toContain('Coming later');
+    expect(sideMenu).not.toContain('First-run setup');
+    expect(sideMenu).not.toContain('Cross-cutting tools');
+    expect(sideMenu).not.toMatch(/class="n"/);
   });
 
   it('keeps lesson panes around the workspace in prototype order', () => {

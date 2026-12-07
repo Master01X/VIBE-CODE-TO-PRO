@@ -18,7 +18,13 @@ import './lesson-player.css';
 import { LessonBrief } from './LessonBrief.js';
 import { LessonPlayer, type LessonPracticeTarget } from './LessonPlayer.js';
 import { useLessonWorkspace, type LessonWorkspaceModel } from './useLessonWorkspace.js';
-import { CurriculumScreen, type CurriculumPhaseId } from './CurriculumScreen.js';
+import {
+  CurriculumScreen,
+  curriculumPhases,
+  formatScheduledWeeks,
+  phaseScheduledWeeks,
+  type CurriculumPhaseId,
+} from './CurriculumScreen.js';
 import { ToolsScreen } from './ToolsScreen.js';
 import { SpecPackScreen } from './SpecPackScreen.js';
 import { QuickActions, QuickActionsButton } from './QuickActions.js';
@@ -64,8 +70,7 @@ type NavigationIconItem = NavigationItem | 'home' | 'lesson' | 'spec';
 const railNavigation: {
   label: string;
   icon: NavigationIconItem;
-  item?: NavigationItem;
-  comingLater?: boolean;
+  item: NavigationItem;
 }[] = [
   { label: 'Home', icon: 'home', item: 'home' },
   { label: 'Course', icon: 'curriculum', item: 'curriculum' },
@@ -74,68 +79,45 @@ const railNavigation: {
   { label: 'Spec Pack', icon: 'spec', item: 'spec-pack' },
 ];
 
+/** The side menu mirrors the app: where you learn, the course phases on the 22-week schedule, and the tools. */
 const sideMenuGroups: {
   label: string;
   entries: {
     label: string;
-    item?: NavigationItem;
-    action?: 'command-palette';
+    meta?: string;
+    item: NavigationItem;
     phase?: CurriculumPhaseId;
   }[];
 }[] = [
   {
-    label: 'Start',
+    label: 'Learn',
     entries: [
-      { label: 'First-run setup' },
       { label: 'Home', item: 'home' },
-      { label: 'Curriculum map', item: 'curriculum' },
-    ],
-  },
-  {
-    label: 'Lesson loop',
-    entries: [
+      { label: 'Course map', item: 'curriculum' },
       { label: 'Lesson workspace', item: 'workspace' },
       { label: 'Scorer result', item: 'scorer' },
     ],
   },
   {
-    label: 'Phases',
-    entries: [
-      { label: 'Phase 1 · Mindset', item: 'curriculum', phase: 1 },
-      { label: 'Phase 2 · Web and terminal', item: 'curriculum', phase: 2 },
-      { label: 'Phase 2 · Git, debug, data', item: 'curriculum', phase: 2 },
-      { label: 'Phase 3 · Pipeline, stories, MVP', item: 'curriculum', phase: 3 },
-      { label: 'Phase 3 · Data and wireframes', item: 'curriculum', phase: 3 },
-      { label: 'Phase 3 · Stack explorer', item: 'curriculum', phase: 3 },
-      { label: 'Phase 3 · Interview and Spec Pack', item: 'curriculum', phase: 3 },
-      { label: 'Phase 4 · Prompting', item: 'curriculum', phase: 4 },
-      { label: 'Phase 5 · Workflow', item: 'curriculum', phase: 5 },
-      { label: 'Phase 6 · Full-stack', item: 'curriculum', phase: 6 },
-      { label: 'Phase 7 · Security', item: 'curriculum', phase: 7 },
-      { label: 'Phase 8 · Tangles', item: 'curriculum', phase: 8 },
-      { label: 'Phase 9 · Hosting and shipping', item: 'curriculum', phase: 9 },
-      { label: 'Phase 10 · Capstone', item: 'curriculum', phase: 10 },
-    ],
+    label: 'Course phases',
+    entries: curriculumPhases.map((phase) => {
+      const weeks = phaseScheduledWeeks(phase.weeks);
+      return {
+        label: `${phase.id} · ${phase.title}`,
+        meta: weeks.length > 0 ? `Wk ${formatScheduledWeeks(weeks)}` : undefined,
+        item: 'curriculum' as const,
+        phase: phase.id,
+      };
+    }),
   },
   {
-    label: 'Everywhere',
+    label: 'Tools',
     entries: [
-      { label: 'Cross-cutting tools', item: 'tools' },
+      { label: 'Tools', item: 'tools' },
       { label: 'Spec Pack', item: 'spec-pack' },
-      { label: 'Settings', item: 'settings' },
-      { label: 'Command palette and shortcuts', action: 'command-palette' },
     ],
   },
 ];
-
-let nextScreenNumber = 1;
-const numberedSideMenuGroups = sideMenuGroups.map((group) => ({
-  ...group,
-  entries: group.entries.map((entry) => ({
-    ...entry,
-    number: String(nextScreenNumber++).padStart(2, '0'),
-  })),
-}));
 
 const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
   if (item === 'settings') {
@@ -609,14 +591,11 @@ const AppFrame = ({
                 key={entry.label}
                 className={`rb${entry.item === state.activeNavigation ? ' on' : ''}`}
                 type="button"
-                data-go={entry.comingLater ? undefined : entry.item}
-                aria-label={`${entry.label}${entry.comingLater ? ': Coming later' : ''}`}
+                data-go={entry.item}
+                aria-label={entry.label}
                 aria-current={entry.item === state.activeNavigation ? 'page' : undefined}
-                title={`${entry.label}${entry.comingLater ? ' · Coming later' : ''}`}
-                disabled={entry.comingLater}
-                onClick={() => {
-                  if (entry.item !== undefined) selectNavigation(entry.item);
-                }}
+                title={entry.label}
+                onClick={() => selectNavigation(entry.item)}
               >
                 <NavigationIcon item={entry.icon} />
               </button>
@@ -693,37 +672,25 @@ const AppFrame = ({
             </button>
           </div>
           <nav id="sideNav" aria-label="All screens">
-            {numberedSideMenuGroups.flatMap((group) => [
+            {sideMenuGroups.flatMap((group) => [
               <div className="sg" key={group.label}>
                 {group.label}
               </div>,
               ...group.entries.map((entry) => {
-                const disabled = entry.item === undefined && entry.action === undefined;
                 const active =
                   entry.item === state.activeNavigation &&
                   (entry.item !== 'curriculum' || (entry.phase ?? null) === curriculumPhase);
                 return (
                   <button
                     key={entry.label}
-                    className={`sl${active ? ' on' : ''}${disabled ? ' lock' : ''}`}
+                    className={`sl${active ? ' on' : ''}`}
                     type="button"
                     data-go={entry.item}
                     aria-current={active ? 'page' : undefined}
-                    aria-disabled={disabled || undefined}
-                    title={disabled ? 'Coming later' : undefined}
-                    disabled={disabled}
-                    onClick={(event) => {
-                      if (entry.item !== undefined) {
-                        selectNavigation(entry.item, entry.phase);
-                      } else if (entry.action === 'command-palette') {
-                        setMenuOpen(false);
-                        onToggleCommandPalette(event.currentTarget);
-                      }
-                    }}
+                    onClick={() => selectNavigation(entry.item, entry.phase)}
                   >
-                    <span className="n">{entry.number}</span>
                     <span className="sp">{entry.label}</span>
-                    {disabled && <span className="tag">Coming later</span>}
+                    {entry.meta && <span className="mu sm">{entry.meta}</span>}
                   </button>
                 );
               }),

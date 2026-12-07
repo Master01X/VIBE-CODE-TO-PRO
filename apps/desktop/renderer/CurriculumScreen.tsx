@@ -121,14 +121,7 @@ export const CurriculumScreen = ({
         ...lessons
           .map((lesson) => getScheduledLessonPosition(lesson.id)?.week)
           .filter((week): week is number => week !== undefined),
-        ...phase.weeks.flatMap((originalWeek) =>
-          [1, 7].flatMap((originalDay) => {
-            const position = getScheduledLessonPosition(
-              `week-${String(originalWeek).padStart(2, '0')}-day-${originalDay}`,
-            );
-            return position ? [position.week] : [];
-          }),
-        ),
+        ...phaseScheduledWeeks(phase.weeks),
       ]),
     ).sort((left, right) => left - right);
     return { ...phase, lessons, scheduledWeeks };
@@ -413,7 +406,22 @@ export const CurriculumScreen = ({
   );
 };
 
-const formatScheduledWeeks = (weeks: readonly number[]): string => {
+/** The 22-week schedule weeks a phase spans, from its original weeks (first and last day). */
+export const phaseScheduledWeeks = (originalWeeks: readonly number[]): number[] =>
+  Array.from(
+    new Set(
+      originalWeeks.flatMap((originalWeek) =>
+        [1, 7].flatMap((originalDay) => {
+          const position = getScheduledLessonPosition(
+            `week-${String(originalWeek).padStart(2, '0')}-day-${originalDay}`,
+          );
+          return position ? [position.week] : [];
+        }),
+      ),
+    ),
+  ).sort((left, right) => left - right);
+
+export const formatScheduledWeeks = (weeks: readonly number[]): string => {
   if (weeks.length === 0) return '';
   if (weeks.length === 1) return String(weeks[0]);
 
