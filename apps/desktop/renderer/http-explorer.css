@@ -1,0 +1,339 @@
+/* HTTP Explorer: a request client with its API's docs and history beside it. */
+.hx {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.hx .ph > span:first-child {
+  margin-right: auto;
+}
+
+.hx-body {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+}
+
+.hx-main,
+.hx-side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  overflow: auto;
+}
+
+.hx-side {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.hx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hx-method {
+  width: 96px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 700;
+}
+
+.hx-url {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.hx-predict {
+  width: 170px;
+}
+
+.hx-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.hx-tab {
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hx-tab.on {
+  border-bottom-color: var(--ac);
+  color: var(--tx);
+}
+
+.hx-tab:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: -2px;
+}
+
+.hx-headers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hx-header {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  gap: 6px;
+}
+
+.hx-header .in,
+.hx-request-body .in {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.hx-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hx-request-body textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.hx-response {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln);
+}
+
+.hx-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hx-code {
+  display: inline-block;
+  min-width: 36px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hx-code.big {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.hx-code.ok {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.hx-code.client {
+  background: color-mix(in srgb, var(--ac) 24%, transparent);
+}
+
+.hx-code.server,
+.hx-code.none {
+  background: color-mix(in srgb, var(--er) 24%, transparent);
+}
+
+.hx-res-headers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.hx-res-headers div {
+  display: flex;
+  gap: 6px;
+}
+
+.hx-res-headers dt {
+  color: var(--mu);
+}
+
+.hx-res-headers dd {
+  margin: 0;
+}
+
+.hx .hx-res-body {
+  min-height: 80px;
+  max-height: 320px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hx .hx-empty {
+  margin: 0;
+}
+
+.hx-docs,
+.hx-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hx-docs p {
+  margin: 0;
+}
+
+.hx-docs code,
+.hx-endpoints code,
+.hx-fields code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.hx-changelog {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  font-size: 12.5px;
+}
+
+.hx-endpoints,
+.hx-fields,
+.hx-history ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.hx-fields {
+  margin-top: 4px;
+}
+
+.hx-hist {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hx-hist:hover,
+.hx-hist.on {
+  border-color: var(--ln);
+  background: var(--p2);
+}
+
+.hx-hist-method {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hx-hist-path {
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-wait {
+  padding-left: 6px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+/* Missions, in the brief pane beside the lab. */
+.hx-missions ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.hx-missions li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+}
+
+.hx-missions li.done {
+  color: var(--mu);
+}
+
+.hx-mark {
+  color: var(--mu);
+}
+
+.hx-missions li.done .hx-mark {
+  color: var(--ok);
+}
+
+.hx-missions details summary {
+  color: var(--mu);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hx-missions details code {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.hx-missions p {
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .hx-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hx-side {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+}

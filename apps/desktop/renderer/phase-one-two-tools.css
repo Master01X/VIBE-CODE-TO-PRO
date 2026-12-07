@@ -46,10 +46,6 @@
   margin: 3px 2px 0 0;
   flex: none;
 }
-.phase-code {
-  max-width: 100%;
-  overflow: auto;
-}
 .phase-tools .code {
   white-space: pre;
   overflow: auto;

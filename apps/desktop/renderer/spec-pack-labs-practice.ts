@@ -1,5 +1,6 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
+import { HTTP_CASES } from './http-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -64,44 +65,58 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'http-explorer',
+    format: 'mission',
+    persona: {
+      name: 'Backend lead',
+      voice:
+        'A backend developer pairing with a new teammate. Asks "what did the status code tell you?" and "what does the docs page say?", and makes the learner read the response body and headers before changing anything.',
+    },
+    cases: HTTP_CASES,
     brief: {
-      what: 'Every page and API call is a request and a response: a method and path going out, a status code and a body coming back. The status code is the server’s short answer.',
-      why: 'When something fails, the request and response tell you where: a 404 is a wrong address or missing item, a 429 means too many requests, a 500 is the server’s own fault. Misreading them sends you fixing the wrong thing.',
+      what: 'Every page and API call is a request and a response: a method, URL, headers and body going out; a status code, headers and body coming back. The docs say what the server expects.',
+      why: 'When something fails, the response tells you where to look: 400 your body, 401 your credentials, 404 your path, 415 your Content-Type, 429 wait, 500 not you. Reading it right saves hours of fixing the wrong thing, and APIs change versions under you.',
       good: [
-        'You predict the status code and body before you send a request.',
-        'You try the error cases (missing item, rate limited), not only the success.',
-        'You can say what each status code tells you to do next.',
+        'You build requests from the docs: method, URL, headers and a JSON body.',
+        'You predict the status before you send, and learn from the misses.',
+        'You read each error response and say what it tells you to do.',
+        'When the API changes version, you read the changelog and adapt.',
       ],
     },
     turn: {
-      heading: 'Predict, then send',
+      heading: 'Complete the missions',
       instructions:
-        'Before each mock request, predict the status code and what the body will show. Then send it and compare. Try the habit detail, the missing item and the rate-limited presets, and change the path to a request of your own. Tell the Guide your predictions; it will push back if they are off.',
+        'Use the docs to complete the missions with real requests: method, URL, headers and a JSON body. Predict the status before you send when you can. For every error, note what it tells you to do. Partway through, the API moves to a new version: read the changelog and carry on.',
     },
     rubric: rubric('http-explorer', [
       [
-        'sent',
-        'Requests sent',
-        'The work shows mock requests were actually sent and a response inspected.',
-        30,
+        'missions',
+        'Missions',
+        'Most missions in the grading key are done, shown by the requests and statuses in the log.',
+        35,
       ],
       [
-        'error-cases',
-        'Error cases tried',
-        'A non-success preset (missing item or rate limited) was sent, not only the 200 response.',
-        30,
-      ],
-      [
-        'own-path',
-        'Own request',
-        'The path was changed to a sensible request of the learner’s own (a real resource path), not left at the default.',
+        'diagnosis',
+        'Reads errors',
+        'Error responses have a note that correctly says what the status tells the learner to do.',
         25,
       ],
       [
-        'local',
-        'Understands it is local',
-        'The saved result shows the learner worked with the local mock and no real request left the app.',
+        'v2',
+        'Adapts to v2',
+        'After the 410, the learner moved to /v2 and used the renamed field.',
         15,
+      ],
+      [
+        'predictions',
+        'Predictions',
+        'The learner predicted statuses before sending, and later predictions are more often right.',
+        15,
+      ],
+      [
+        'craft',
+        'Clean requests',
+        'Requests follow the docs (right method, headers set when needed, valid JSON) rather than trial and error.',
+        10,
       ],
     ]),
   },

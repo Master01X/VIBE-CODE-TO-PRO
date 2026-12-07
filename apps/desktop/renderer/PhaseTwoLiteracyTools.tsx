@@ -3,6 +3,7 @@ import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { TerminalSandbox } from './TerminalSandbox.js';
+import { HttpExplorer } from './HttpExplorer.js';
 
 const TERMINAL_ID: SpecPackToolId = 'terminal-sandbox';
 const HTTP_ID: SpecPackToolId = 'http-explorer';
@@ -29,30 +30,6 @@ const stringList = (session: Session, field: string): string[] => {
 const encode = (value: unknown): string =>
   typeof value === 'string' ? value : (JSON.stringify(value) ?? 'null');
 
-const requestPresets = [
-  {
-    id: 'habit',
-    label: 'Habit detail',
-    path: '/mock/habits/42',
-    status: 200,
-    body: { id: 42, name: 'Read 20 pages', streak: 6 },
-  },
-  {
-    id: 'missing',
-    label: 'Missing item',
-    path: '/mock/habits/404',
-    status: 404,
-    body: { error: 'Habit not found' },
-  },
-  {
-    id: 'slow',
-    label: 'Rate limited',
-    path: '/mock/habits?limit=2',
-    status: 429,
-    body: { error: 'Local mock rate limit reached' },
-  },
-] as const;
-
 const treeOptions = [
   'Lists project dependencies and scripts',
   'Stores private API keys',
@@ -68,33 +45,13 @@ const codeLines = [
 ] as const;
 
 export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
-  const http = sessionFor(content, HTTP_ID);
   const tree = sessionFor(content, TREE_ID);
   const reader = sessionFor(content, READER_ID);
-  const presetId = stringField(http, 'presetId', 'habit');
-  const selectedPreset =
-    requestPresets.find((preset) => preset.id === presetId) ?? requestPresets[0]!;
   const treeAnswer = stringField(tree, 'answer');
   const treeComplete = treeAnswer === 'correct';
   const explainedLines = stringList(reader, 'explainedLines');
   const explanation = stringField(reader, 'explanation');
 
-  const choosePreset = (id: string) => {
-    onChangeToolField(HTTP_ID, 'presetId', id);
-    onChangeToolField(
-      HTTP_ID,
-      'result',
-      `Selected local HTTP preset ${id}; no request has left this screen.`,
-    );
-  };
-  const sendPreset = () => {
-    onChangeToolField(HTTP_ID, 'sent', 'true');
-    onChangeToolField(
-      HTTP_ID,
-      'result',
-      `Local mock ${selectedPreset.status} response for ${selectedPreset.path}; no network request was made.`,
-    );
-  };
   const chooseTreeAnswer = (answer: string) => {
     onChangeToolField(TREE_ID, 'answer', answer);
     onChangeToolField(
@@ -134,62 +91,10 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
         </SpecPackTool>
 
         <SpecPackTool toolId="http-explorer">
-          <section className="pn">
-            <div className="ph">
-              <span>HTTP Explorer</span>
-              <span className="tag">Output: request notebook</span>
-            </div>
-            <div className="pb">
-              <p className="msg tu">
-                A local response fixture helps you predict status codes and inspect JSON.
-              </p>
-              <div className="r phase-tools-add">
-                <span className="tag ok">GET · mock</span>
-                <input
-                  className="in mono"
-                  aria-label="Mock HTTP path"
-                  value={selectedPreset.path}
-                  readOnly
-                />
-                <button className="bt pr" type="button" onClick={sendPreset}>
-                  Send mock
-                </button>
-              </div>
-              <div className="r wr" aria-label="Local HTTP response presets">
-                {requestPresets.map((preset) => (
-                  <button
-                    className={`bt sm${preset.id === presetId ? ' pr' : ''}`}
-                    type="button"
-                    key={preset.id}
-                    aria-pressed={preset.id === presetId}
-                    onClick={() => choosePreset(preset.id)}
-                  >
-                    {preset.label} · {preset.status}
-                  </button>
-                ))}
-              </div>
-              <div className="card">
-                <p className="lbl">
-                  Mock response · {selectedPreset.status}{' '}
-                  {selectedPreset.status === 200
-                    ? 'OK'
-                    : selectedPreset.status === 404
-                      ? 'Not Found'
-                      : 'Too Many Requests'}
-                </p>
-                <pre className="code phase-code">
-                  <code>{JSON.stringify(selectedPreset.body, null, 2)}</code>
-                </pre>
-              </div>
-              <p className="sm mu">
-                Latency and payload are seeded examples. “Send mock” makes no external request.
-              </p>
-            </div>
-            <div className="ft">
-              <span>Predict first: what changes when the item is missing?</span>
-              <span className="tag tu">Local only</span>
-            </div>
-          </section>
+          <HttpExplorer
+            session={content.toolSessions[HTTP_ID]}
+            onChangeField={(field, value) => onChangeToolField(HTTP_ID, field, value)}
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="project-structure-explorer">

@@ -87,7 +87,7 @@ describe('Spec Pack tool actions', () => {
     const terminal = screen.getByRole('textbox', { name: 'Terminal command' });
     fireEvent.change(terminal, { target: { value: 'Get-Location' } });
     fireEvent.submit(terminal);
-    fireEvent.click(screen.getByRole('button', { name: 'Send mock' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lists project dependencies and scripts' }));
     fireEvent.click(screen.getByRole('button', { name: /async function load/ }));
     assertToolSaved(literacy, [
