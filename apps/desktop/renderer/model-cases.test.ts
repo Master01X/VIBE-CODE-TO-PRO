@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDataModel } from './PhaseThreeTools.js';
+import { parseDataModel } from './data-model.js';
 import { MODEL_CASES, MODEL_FLAWS, MODEL_OWN_FIELDS, NOUN_KINDS } from './model-cases.js';
 
 /** The tool's own reading of a draft line: its fields, types and references. */

@@ -1,0 +1,194 @@
+.data-modeler {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.data-model-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.data-model-own-body,
+.data-model-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.data-model-own-body.with-side {
+  grid-template-columns: minmax(0, 1fr) 240px;
+}
+
+.data-model-practice-layout:has(> .data-model-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.data-model-own-main,
+.data-model-practice-main,
+.data-model-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.data-model-own-main,
+.data-model-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.data-model-noun-buttons,
+.data-model-flaw-buttons,
+.data-model-twist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.data-model-noun-row,
+.data-model-table-row,
+.data-model-debrief-row,
+.data-model-practice-card,
+.data-model-nouns,
+.data-model-review,
+.data-model-practice-twist,
+.data-model-practice-debrief {
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.data-model-nouns,
+.data-model-review,
+.data-model-practice-twist,
+.data-model-practice-debrief,
+.data-model-practice-card {
+  display: grid;
+  gap: 8px;
+}
+
+.data-model-nouns h3,
+.data-model-review h3,
+.data-model-practice-twist h3,
+.data-model-practice-debrief h3,
+.data-model-practice-card h3,
+.data-model-nouns p,
+.data-model-review p,
+.data-model-practice-twist p,
+.data-model-practice-debrief p,
+.data-model-practice-card p {
+  margin: 0;
+}
+
+.data-model-noun-row,
+.data-model-table-row {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  background: var(--p1);
+}
+
+.data-model-noun-head,
+.data-model-table-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.data-model-noun-buttons .bt,
+.data-model-flaw-buttons .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+}
+
+.data-model-table-sketch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 6px;
+  background: var(--p1);
+}
+
+.data-model-field {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font:
+    12px/1.45 'JetBrains Mono',
+    monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.data-model-field.fault {
+  border-color: var(--er);
+  color: var(--er);
+  background: color-mix(in srgb, var(--er) 8%, transparent);
+}
+
+.data-model-raw-line {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.data-model-verdict,
+.data-model-practice-hint,
+.data-model-practice-reason {
+  font-size: 12px;
+}
+
+.data-model-verdict.ok,
+.data-model-case-status {
+  color: var(--ok);
+}
+
+.data-model-verdict.wrong {
+  color: var(--er);
+}
+
+.data-model-practice-hint,
+.data-model-practice-reason {
+  color: var(--mu);
+}
+
+.data-model-case-status {
+  font-weight: 700;
+}
+
+.data-model-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+@media (max-width: 900px) {
+  .data-model-practice-layout:has(> .data-model-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .data-model-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+
+  .data-model-table-sketch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

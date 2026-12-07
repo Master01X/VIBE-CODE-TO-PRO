@@ -4,13 +4,13 @@ import { SpecPackContentSchema } from '@learn-to-vibe-code/shared';
 import {
   buildMvpArtifact,
   buildArchitectureOnePager,
-  parseDataModel,
   buildStoryFlowArtifact,
   PhaseThreeDataTools,
   PhaseThreeInterviewTools,
   PhaseThreePipelineTools,
   PhaseThreeStackTools,
 } from './PhaseThreeTools.js';
+import { parseDataModel } from './data-model.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
