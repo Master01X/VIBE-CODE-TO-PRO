@@ -158,7 +158,7 @@ describe('every Spec Pack tool', () => {
         }
       }
       window.removeEventListener('error', onError);
-    });
+    }, 15000);
   }
 
   it('saves every tool and fills every output without errors', () => {

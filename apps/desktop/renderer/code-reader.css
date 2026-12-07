@@ -1,0 +1,284 @@
+.cr-lab {
+  --cr-editor: #0d1117;
+  --cr-editor-tx: #dce3ec;
+}
+
+.cr-layout,
+.cr-work,
+.cr-panels,
+.cr-state,
+.cr-code,
+.cr-prediction {
+  min-width: 0;
+  min-height: 0;
+}
+
+.cr-layout {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 10px;
+}
+
+.cr-work {
+  display: grid;
+  grid-template-rows: minmax(220px, 1fr) minmax(150px, auto);
+  gap: 8px;
+  overflow: hidden;
+}
+
+.cr-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(170px, 0.55fr);
+  gap: 8px;
+  min-height: 0;
+}
+
+.cr-code,
+.cr-state {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.cr-code {
+  background: var(--cr-editor);
+  color: var(--cr-editor-tx);
+  border-color: #28313d;
+}
+
+.cr-panel-head,
+.cr-card-head {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cr-code .cr-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--cr-editor);
+  border-bottom-color: #28313d;
+}
+
+.cr-lines {
+  margin: 0;
+  padding: 8px 0 12px;
+  list-style: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cr-lines li.paused {
+  background: rgba(125, 183, 255, 0.13);
+  box-shadow: inset 3px 0 0 var(--p1);
+}
+
+.cr-line {
+  width: 100%;
+  min-height: 22px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+
+button.cr-line {
+  cursor: pointer;
+}
+
+button.cr-line:hover,
+.cr-line.chosen {
+  background: rgba(125, 183, 255, 0.16);
+}
+
+.cr-line-number {
+  padding-right: 10px;
+  color: #7f8996;
+  text-align: right;
+  user-select: none;
+}
+
+.cr-state {
+  display: flex;
+  flex-direction: column;
+}
+
+.cr-values {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+}
+
+.cr-values div {
+  display: grid;
+  grid-template-columns: minmax(60px, 0.7fr) minmax(0, 1.3fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.cr-values dt {
+  color: var(--mu);
+  font-family: monospace;
+}
+
+.cr-values dd {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 7px;
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+  background: var(--p1);
+  font-family: monospace;
+}
+
+.cr-output {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 8px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ln);
+}
+
+.cr-output code {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ok);
+  font-family: monospace;
+}
+
+.cr-prediction {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.cr-prompt {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cr-options,
+.cr-ai,
+.cr-fail,
+.cr-typed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cr-typed .in {
+  min-width: 120px;
+  flex: 1 1 180px;
+}
+
+.cr-feedback {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--ln);
+  padding-top: 8px;
+}
+
+.cr-feedback p {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cr-debrief {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cr-debrief h3,
+.cr-debrief h4,
+.cr-debrief p {
+  margin: 4px 0;
+}
+
+.lab-side-slot .cr-side,
+.cr-side {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cr-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+  padding-bottom: 8px;
+}
+
+.cr-card > p,
+.cr-card > .bt,
+.cr-card > .msg {
+  margin: 8px 8px 0;
+}
+
+.cr-card .cr-card-head {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+.cr-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  margin: 8px;
+  color: var(--mu);
+}
+
+.cr-stats strong {
+  color: var(--tx);
+  text-align: right;
+}
+
+@container (max-width: 760px) {
+  .cr-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cr-work {
+    overflow: auto;
+  }
+
+  .cr-panels {
+    min-height: 420px;
+  }
+}
