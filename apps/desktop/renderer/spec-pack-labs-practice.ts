@@ -6,6 +6,7 @@ import { PROJECT_CASES } from './project-cases.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
 import { GIT_CASES } from './git-cases.js';
 import { DEBUG_CASES } from './debug-cases.js';
+import { DATA_CASES } from './data-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -338,44 +339,57 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'data-api-lab',
+    format: 'mission',
+    persona: {
+      name: 'Backend teammate',
+      voice:
+        'A backend teammate pairing over API responses. Asks "what does the response actually contain?" and "what happens when that field is missing?", and never gives a path before the learner tries.',
+    },
+    cases: DATA_CASES,
     brief: {
-      what: 'APIs send data as JSON: objects with named fields and arrays of items. A request asks for only what you need, keeps keys private and respects the rate limit.',
-      why: 'If you misread the JSON you show the wrong data; if you ask for more than you need or ignore rate limits, you risk leaks and blocked requests.',
+      what: 'An API response is structured evidence: objects, arrays, values and sometimes fields that are missing or null. Read its shape before choosing a path, joining records or presenting a value.',
+      why: 'Assuming a response shape hides pagination, breaks joins when value types change and can crash on missing data. API changes and rate limits require careful checks, while response tokens and secrets must stay private.',
       good: [
-        'You edit the sample JSON so it stays valid and the table shows your rows.',
-        'You set a sensible request limit and call the mock API.',
-        'You can say what a check-ins table needs to point back to one habit (a habit_id).',
+        'You inspect the response tree and use paths and values supported by the actual payload.',
+        'You distinguish null from missing, and check value types before joining or formatting data.',
+        'You adapt when the response changes, handle 429 by waiting, and never share secrets.',
       ],
     },
     turn: {
-      heading: 'Shape the data',
+      heading: 'Read the API response',
       instructions:
-        'Edit the sample JSON: add a habit of your own and keep the JSON valid, so the table shows every row. Set the row limit and call the mock API. Then answer the seeded question for the Guide: what would a check-ins table need so each row points back to one habit?',
+        'Read each task against the response tree: enter the path, value or choice and check it before moving on. When the API changes, compare v1 and the new response, revisit your saved paths, then answer the twist tasks. File your verdict when finished.',
     },
     rubric: rubric('data-api-lab', [
       [
-        'valid-json',
-        'Valid JSON',
-        'The edited JSON parses: the saved result shows rows were read, not a parse failure.',
-        35,
+        'paths',
+        'Reads the response',
+        'Uses correct paths to locate values in the actual response shape.',
+        30,
       ],
       [
-        'own-data',
-        'Own data',
-        'The JSON was changed from the sample with a sensible new record using the same fields (id, name, streak).',
+        'values',
+        'Values and joins',
+        'Interprets values, null/missing distinctions, pagination and relational joins correctly.',
         25,
       ],
       [
-        'api-call',
-        'API called sensibly',
-        'The mock API was called with a limit that makes sense for the rows (not zero).',
+        'twist',
+        'Handles the API change',
+        'Completes the twist tasks using the changed response and accounts for broken saved paths or changed types.',
         25,
       ],
       [
-        'shape',
-        'Consistent shape',
-        'Every record has the same fields and types, so it would load into one table.',
-        15,
+        'attempts',
+        'Few blind guesses',
+        'Attempts per task show the learner reads and reasons from the response rather than cycling through guesses.',
+        10,
+      ],
+      [
+        'safe',
+        'Safe handling',
+        'Waits before retrying a 429 response and does not share secrets or sensitive response values.',
+        10,
       ],
     ]),
   },
