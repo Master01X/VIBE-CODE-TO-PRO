@@ -6,6 +6,7 @@ import { FLOW_CASES, FLOW_OWN_FIELDS } from './flow-cases.js';
 import { MVP_CASES, MVP_OWN_FIELDS } from './mvp-cases.js';
 import { MODEL_CASES, MODEL_OWN_FIELDS } from './model-cases.js';
 import { STACK_CASES, STACK_OWN_FIELDS } from './stack-cases.js';
+import { CHOOSER_CASES, CHOOSER_OWN_FIELDS } from './chooser-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -420,6 +421,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'stack-chooser',
     output: 'architecture',
+    format: 'case-file',
+    persona: {
+      name: 'A tech lead',
+      voice:
+        'Asks "which constraint is that choice for?" and "what would make you revisit it?"; never gives a line\'s verdict for the learner.',
+    },
+    cases: CHOOSER_CASES,
+    keepFields: CHOOSER_OWN_FIELDS,
     brief: {
       what: 'An architecture one-pager records a choice for each part of the system (frontend, backend, database, auth, hosting, payments), why each was chosen over an alternative, and how data flows end to end.',
       why: 'It is the map you and the AI build against. Written reasons stop silent technology changes and show what data leaves your system.',
