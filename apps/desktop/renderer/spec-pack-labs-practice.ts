@@ -2,6 +2,7 @@ import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vib
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { HTTP_CASES } from './http-cases.js';
 import { TERMINAL_CASES } from './terminal-cases.js';
+import { PROJECT_CASES } from './project-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -131,43 +132,56 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'project-structure-explorer',
+    format: 'case-file',
+    persona: {
+      name: 'Tech lead',
+      voice:
+        'A calm tech lead onboarding a new teammate. Asks "which file did you open to know that?" and "is that file yours to edit?", then helps the learner search exact text instead of guessing from names.',
+    },
+    cases: PROJECT_CASES,
     brief: {
-      what: 'A project folder has a shape: README.md explains it, package.json lists scripts and dependencies, src/ holds your code, node_modules/ holds downloaded code, and .env holds private values.',
-      why: 'Knowing where things live tells you which files a change should touch and which you must never edit or share. AI advice that edits node_modules or commits .env causes lost work and leaked secrets.',
+      what: 'A project folder is a map: README and package files explain the project, src or app folders hold your code, tests check it, and config, downloaded code, generated output and secrets have different rules.',
+      why: 'A real change starts by finding evidence in the files, not trusting a folder name. Downloaded and generated code is rebuilt elsewhere, and .env secrets must never be shared.',
       good: [
-        'You open the folders and read what each file is for.',
-        'You answer the quiz correctly: what package.json is for.',
-        'You can say which files must never be shared (.env) or edited by hand (node_modules).',
+        'You open folders and files, search exact text, and click the line that proves a ticket.',
+        'You label the project roles before the verdict.',
+        'You avoid downloaded and generated code and never paste a real secret.',
       ],
     },
     turn: {
-      heading: 'Map the project',
+      heading: 'Investigate the case',
       instructions:
-        'Open the folders in the tree and read what each file is for. Then answer the quiz: what is package.json? Before you answer, tell the Guide which files you would never commit or edit by hand, and why.',
+        'Open and search the simulated workspace. For each ticket, choose it, open or search for the proof, cite the line and answer with that file. Use the special no-file answer for downloaded code, generated output or secrets. After two answers, handle the urgent twist, then file your verdict.',
     },
     rubric: rubric('project-structure-explorer', [
       [
-        'quiz',
-        'Quiz answered correctly',
-        'The saved quiz answer is the correct one: package.json lists the project’s dependencies and scripts.',
-        50,
+        'right-files',
+        'Right files with evidence',
+        'Most tickets name the correct live file and cite the evidence line that contains the proof.',
+        35,
       ],
       [
-        'first-try',
-        'Not a guess',
-        'The saved result shows the correct answer, with no sign the learner clicked through every option.',
+        'traps',
+        'Traps and never-edit',
+        'For node_modules, venv, migrations and dist, the learner uses no-file and explains upgrade, a new migration or rebuilding source instead.',
         20,
       ],
       [
-        'secrets',
-        'Knows what is private',
-        'The work shows the learner understands .env holds secrets that are never shared.',
+        'labels',
+        'Labels',
+        'Key files and folders are labelled as code, config, docs, tests, downloaded, generated or secret as appropriate.',
         15,
       ],
       [
-        'completed',
-        'Exercise completed',
-        'The tool’s result is saved, so the exercise was finished, not just opened.',
+        'investigates',
+        'Investigates',
+        'The opened-file and search lists show the learner opened and searched instead of guessing from names.',
+        15,
+      ],
+      [
+        'twist',
+        'Secrets and twist',
+        'The twist landed and was handled with variable names or source files, never pasted secrets or generated/downloaded edits.',
         15,
       ],
     ]),

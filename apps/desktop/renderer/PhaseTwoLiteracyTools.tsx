@@ -4,10 +4,10 @@ import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { TerminalSandbox } from './TerminalSandbox.js';
 import { HttpExplorer } from './HttpExplorer.js';
+import { ProjectStructureExplorer } from './ProjectStructureExplorer.js';
 
 const TERMINAL_ID: SpecPackToolId = 'terminal-sandbox';
 const HTTP_ID: SpecPackToolId = 'http-explorer';
-const TREE_ID: SpecPackToolId = 'project-structure-explorer';
 const READER_ID: SpecPackToolId = 'code-reader';
 
 type Session = Record<string, string>;
@@ -30,12 +30,6 @@ const stringList = (session: Session, field: string): string[] => {
 const encode = (value: unknown): string =>
   typeof value === 'string' ? value : (JSON.stringify(value) ?? 'null');
 
-const treeOptions = [
-  'Lists project dependencies and scripts',
-  'Stores private API keys',
-  'Holds the production database',
-] as const;
-
 const codeLines = [
   'async function load() {',
   '  const response = await fetch(url)',
@@ -45,23 +39,10 @@ const codeLines = [
 ] as const;
 
 export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
-  const tree = sessionFor(content, TREE_ID);
   const reader = sessionFor(content, READER_ID);
-  const treeAnswer = stringField(tree, 'answer');
-  const treeComplete = treeAnswer === 'correct';
   const explainedLines = stringList(reader, 'explainedLines');
   const explanation = stringField(reader, 'explanation');
 
-  const chooseTreeAnswer = (answer: string) => {
-    onChangeToolField(TREE_ID, 'answer', answer);
-    onChangeToolField(
-      TREE_ID,
-      'result',
-      answer === 'correct'
-        ? 'Correct: package.json lists project dependencies and scripts.'
-        : 'Not quite: package.json describes dependencies and runnable scripts.',
-    );
-  };
   const saveExplanation = (field: string, value: unknown) => {
     const lines = field === 'explainedLines' ? (value as string[]) : explainedLines;
     const text = field === 'explanation' ? (value as string) : explanation;
@@ -98,55 +79,12 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
         </SpecPackTool>
 
         <SpecPackTool toolId="project-structure-explorer">
-          <section className="pn">
-            <div className="ph">
-              <span>Project Structure Explorer</span>
-              <span className="tag">Output: labeled map</span>
-            </div>
-            <div className="pb phase-tree-layout">
-              <div className="phase-tree code mono" aria-label="Example project tree">
-                <div>▾ my-app</div>
-                <div className="phase-tree-child">package.json</div>
-                <div className="phase-tree-child">.env</div>
-                <div className="phase-tree-child">README.md</div>
-                <div>▾ src</div>
-                <div className="phase-tree-child phase-tree-indent">App.jsx</div>
-                <div className="phase-tree-child phase-tree-indent">index.css</div>
-                <div>▸ node_modules</div>
-              </div>
-              <div className="c">
-                <p className="lbl">What is package.json?</p>
-                {treeOptions.map((option, index) => {
-                  const value = index === 0 ? 'correct' : `wrong-${index}`;
-                  return (
-                    <button
-                      className={`card phase-choice${treeAnswer === value ? ' chosen' : ''}`}
-                      type="button"
-                      key={option}
-                      aria-pressed={treeAnswer === value}
-                      onClick={() => chooseTreeAnswer(value)}
-                    >
-                      <span
-                        className={`rd${treeAnswer === value ? ' on' : ''}`}
-                        aria-hidden="true"
-                      />
-                      {option}
-                    </button>
-                  );
-                })}
-                <div className="r wr">
-                  <span className={`tag${treeComplete ? ' ok' : ' ac'}`}>
-                    {treeComplete ? 'Labeled 1 / 1' : 'Quiz · choose one'}
-                  </span>
-                  <span className="tag er">.env: secrets, never shared</span>
-                </div>
-              </div>
-            </div>
-            <div className="ft">
-              <span>Example tree only · no files are opened.</span>
-              <span className="tag">Practice</span>
-            </div>
-          </section>
+          <ProjectStructureExplorer
+            session={content.toolSessions['project-structure-explorer']}
+            onChangeField={(field, value) =>
+              onChangeToolField('project-structure-explorer', field, value)
+            }
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="code-reader">

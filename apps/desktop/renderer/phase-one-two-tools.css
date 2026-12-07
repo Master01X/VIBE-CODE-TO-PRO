@@ -47,37 +47,10 @@
   white-space: pre;
   overflow: auto;
 }
-.phase-tree-layout,
 .phase-reader-layout {
   display: grid;
   grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
   gap: 16px;
-}
-.phase-tree {
-  padding: 12px !important;
-  line-height: 2;
-  min-height: 220px;
-}
-.phase-tree-child {
-  padding-left: 16px;
-}
-.phase-tree-child:first-of-type {
-  color: var(--ac);
-}
-.phase-tree-indent {
-  padding-left: 32px;
-}
-.phase-choice {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  color: var(--tx);
-  cursor: pointer;
-}
-.phase-choice.chosen {
-  border-color: var(--ac);
 }
 .phase-numbered-code {
   display: flex;
@@ -184,7 +157,6 @@
   .phase-tools {
     padding: 12px;
   }
-  .phase-tree-layout,
   .phase-reader-layout {
     grid-template-columns: minmax(0, 1fr);
   }
