@@ -423,7 +423,8 @@
 }
 
 /* Checks: a mission-style list in the brief pane (or the third column). */
-.idea-checks-intro {
+/* .app p resets margins, so the gap needs the card in the selector. */
+.idea-checks .idea-checks-intro {
   margin: 0 0 12px;
 }
 

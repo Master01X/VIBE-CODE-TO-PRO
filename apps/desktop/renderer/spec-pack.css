@@ -522,6 +522,7 @@
 
 .lab-body-1:has(.lab-fill) .lab-workspace,
 .lab-workspace:has(.lab-fill) .phase-tools,
+.lab-workspace:has(.lab-fill) .spec-pack-phase-content,
 .lab-workspace:has(.lab-fill) .phase-tools-grid,
 .lab-workspace .sp-tool-solo:has(> .lab-fill),
 .lab-workspace .lab-fill {
