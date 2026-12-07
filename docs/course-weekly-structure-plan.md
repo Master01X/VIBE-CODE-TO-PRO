@@ -5,14 +5,16 @@ Date: 2026-12-07
 
 ## Baseline
 
-- Main: `048ffbd867bf3137906676c2433abfbd904360a`
-- Branch: `Master01X/course-weeks`
-- Branch HEAD: `048ffbd867bf3137906676c2433abfbd904360a`
-- Branch relationship: the worktree is based on `main`; local baseline matched `main` at `048ffbd867bf3137906676c2433abfbd904360a`.
-- `corepack pnpm typecheck`: passed
-- `corepack pnpm lint`: passed
-- `corepack pnpm test`: passed, 91 test files and 660 tests
-- `corepack pnpm build`: passed; 88 local lesson files validated
+- Base branch: `feat/tools-notebook`
+- Base branch HEAD before implementation: `a7058a0fea1b5f2f696cf846d3bf24e1c578561`
+- Rebased plan commit: `48be32f8f22e9b1bc98e6b8ac5f13098861b5627`
+- Branch relationship: the approved plan commit was rebased onto `feat/tools-notebook` so this implementation retains the Spec Pack labs work.
+- Original worktree baseline at main `048ffbd867bf3137906676c2433abfbd904360a`: typecheck passed, lint passed, test passed (91 files, 660 tests), build passed.
+- Rebased baseline:
+  - `corepack pnpm typecheck`: passed
+  - `corepack pnpm lint`: passed
+  - `corepack pnpm test`: passed, 105 test files and 841 tests
+  - `corepack pnpm build`: passed; 88 local lesson files validated
 
 ## Owner decision
 
@@ -35,30 +37,30 @@ The 10 topics that have 7 original required lessons are split over 2 weeks: the 
 
 ## Exact week mapping
 
-| New week | Existing lesson IDs | Review/test |
-| --- | --- | --- |
-| 1 | `week-01/day-1` through `week-01/day-6` on new days 1-6 | Day 7, test 1 |
-| 2 | `week-01/day-7` on day 1 | Day 7, test 2 |
-| 3 | `week-02/day-1` through `week-02/day-6` | Day 7, test 3 |
-| 4 | `week-02/day-7` on day 1 | Day 7, test 4 |
-| 5 | `week-03/day-1` through `week-03/day-6` | Day 7, test 5 |
-| 6 | `week-03/day-7` on day 1 | Day 7, test 6 |
-| 7 | `week-04/day-1` through `week-04/day-6` | Day 7, test 7 |
-| 8 | `week-04/day-7` on day 1 | Day 7, test 8 |
-| 9 | `week-05/day-1` through `week-05/day-6` | Day 7, test 9 |
-| 10 | `week-05/day-7` on day 1 | Day 7, test 10 |
-| 11 | `week-06/day-1` through `week-06/day-5` | Day 7, test 11 |
-| 12 | `week-07/day-1` through `week-07/day-5` | Day 7, test 12 |
-| 13 | `week-08/day-1` through `week-08/day-6` | Day 7, test 13 |
-| 14 | `week-08/day-7` on day 1 | Day 7, test 14 |
-| 15 | `week-09/day-1` through `week-09/day-6` | Day 7, test 15 |
-| 16 | `week-09/day-7` on day 1 | Day 7, test 16 |
-| 17 | `week-10/day-1` through `week-10/day-6` | Day 7, test 17 |
-| 18 | `week-10/day-7` on day 1 | Day 7, test 18 |
-| 19 | `week-11/day-1` through `week-11/day-6` | Day 7, test 19 |
-| 20 | `week-11/day-7` on day 1 | Day 7, test 20 |
-| 21 | `week-12/day-1` through `week-12/day-6` | Day 7, test 21 |
-| 22 | `week-12/day-7` on day 1 | Day 7, test 22 |
+| New week | Existing lesson IDs                                     | Review/test    |
+| -------- | ------------------------------------------------------- | -------------- |
+| 1        | `week-01/day-1` through `week-01/day-6` on new days 1-6 | Day 7, test 1  |
+| 2        | `week-01/day-7` on day 1                                | Day 7, test 2  |
+| 3        | `week-02/day-1` through `week-02/day-6`                 | Day 7, test 3  |
+| 4        | `week-02/day-7` on day 1                                | Day 7, test 4  |
+| 5        | `week-03/day-1` through `week-03/day-6`                 | Day 7, test 5  |
+| 6        | `week-03/day-7` on day 1                                | Day 7, test 6  |
+| 7        | `week-04/day-1` through `week-04/day-6`                 | Day 7, test 7  |
+| 8        | `week-04/day-7` on day 1                                | Day 7, test 8  |
+| 9        | `week-05/day-1` through `week-05/day-6`                 | Day 7, test 9  |
+| 10       | `week-05/day-7` on day 1                                | Day 7, test 10 |
+| 11       | `week-06/day-1` through `week-06/day-5`                 | Day 7, test 11 |
+| 12       | `week-07/day-1` through `week-07/day-5`                 | Day 7, test 12 |
+| 13       | `week-08/day-1` through `week-08/day-6`                 | Day 7, test 13 |
+| 14       | `week-08/day-7` on day 1                                | Day 7, test 14 |
+| 15       | `week-09/day-1` through `week-09/day-6`                 | Day 7, test 15 |
+| 16       | `week-09/day-7` on day 1                                | Day 7, test 16 |
+| 17       | `week-10/day-1` through `week-10/day-6`                 | Day 7, test 17 |
+| 18       | `week-10/day-7` on day 1                                | Day 7, test 18 |
+| 19       | `week-11/day-1` through `week-11/day-6`                 | Day 7, test 19 |
+| 20       | `week-11/day-7` on day 1                                | Day 7, test 20 |
+| 21       | `week-12/day-1` through `week-12/day-6`                 | Day 7, test 21 |
+| 22       | `week-12/day-7` on day 1                                | Day 7, test 22 |
 
 The second week of every 7-lesson topic is only partly populated with existing required lessons. It does not become an empty "review only" week: its original final topic lesson remains on day 1, then the common day-7 review and test provide closure. Any implementation may use days 2-6 for the topic's optional lessons or leave them as unlisted project/practice days; the plan proposes optional placement below.
 
@@ -66,10 +68,10 @@ The second week of every 7-lesson topic is only partly populated with existing r
 
 Optional lessons remain bonus content and never become required prerequisites.
 
-| Optional lesson ID | Proposed position |
-| --- | --- |
-| `week-06/day-5-optional` | New week 11, optional after day 5 |
-| `week-07/day-5-optional` | New week 12, optional after day 5 |
+| Optional lesson ID       | Proposed position                           |
+| ------------------------ | ------------------------------------------- |
+| `week-06/day-5-optional` | New week 11, optional after day 5           |
+| `week-07/day-5-optional` | New week 12, optional after day 5           |
 | `week-09/day-7-optional` | New week 16, optional after `week-09/day-7` |
 | `week-10/day-7-optional` | New week 18, optional after `week-10/day-7` |
 | `week-11/day-7-optional` | New week 20, optional after `week-11/day-7` |
