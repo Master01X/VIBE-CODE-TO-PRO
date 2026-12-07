@@ -106,7 +106,8 @@ describe('Spec Pack tool actions', () => {
     fireEvent.change(git, { target: { value: 'git init' } });
     fireEvent.submit(git);
     fireEvent.click(screen.getAllByRole('button', { name: 'Run' })[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'Call mock' }));
+    fireEvent.change(screen.getByLabelText('Your path'), { target: { value: 'data[1].name' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     assertToolSaved(developer, ['git-playground', 'debug-lab', 'data-api-lab']);
   });
 

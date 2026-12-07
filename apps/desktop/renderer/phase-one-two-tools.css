@@ -26,13 +26,6 @@
 .phase-tools .pb {
   overflow: auto;
 }
-.phase-tools-add {
-  align-items: stretch;
-}
-.phase-tools-add > .in {
-  min-width: 0;
-  flex: 1;
-}
 .phase-check-row {
   align-items: flex-start;
   cursor: pointer;
@@ -75,22 +68,6 @@
 .phase-diff .del {
   margin: 0 -12px;
   padding: 1px 12px;
-}
-.phase-json-input {
-  min-height: 78px;
-  resize: vertical;
-  line-height: 1.65;
-}
-.phase-table-wrap {
-  overflow: auto;
-  max-height: 210px;
-}
-.phase-table-wrap .tbl {
-  min-width: 280px;
-}
-.phase-api-limit {
-  width: 76px;
-  flex: none;
 }
 .phase-tools button:hover:not(:disabled) {
   filter: brightness(1.09);
