@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeReader } from './CodeReader.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
 import { recordCaseScore, serializeCaseLog } from './lab-engine.js';
@@ -56,13 +56,16 @@ describe('Code Reader', () => {
   });
 
   it('supports spotting a failing line and its reason', () => {
-    render(<Harness initial={{ labCase: 'async-and-dom' }} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Fetch data and handle a failed response' }),
+    render(
+      <Harness
+        initial={{
+          labCase: 'async-and-dom',
+          progress: JSON.stringify({ snippetIndex: 0, roundIndex: 1 }),
+        }}
+      />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
     fireEvent.click(screen.getByRole('button', { name: 'Select line 3 as failing' }));
-    fireEvent.click(screen.getByRole('button', { name: 'A failed HTTP response throws' }));
+    fireEvent.click(screen.getByRole('button', { name: 'A successful response throws' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check failure' }));
     expect(JSON.parse(saved.answers!).at(-1).right).toBe(true);
   });
@@ -128,5 +131,54 @@ describe('Code Reader', () => {
       saved.streak,
       saved.bestStreak,
     ]).toEqual(['', '', '[]', '0', '0']);
+  });
+
+  it('shows results without a dead Finish set button', () => {
+    const item = CODE_READER_CASES.find((entry) => entry.id === 'promises-ai-written')!;
+    const snippet = item.snippets.at(-1)!;
+    const round = snippet.rounds.at(-1)!;
+    const answers = item.snippets
+      .flatMap((traceSnippet) =>
+        traceSnippet.rounds.map((traceRound) => ({
+          id: traceRound.id,
+          snippetId: traceSnippet.id,
+          kind: traceRound.kind,
+          answer: traceRound.answer,
+          right: true,
+          hint: false,
+        })),
+      )
+      .filter((answer) => answer.id !== round.id);
+    render(
+      <Harness
+        initial={{
+          labCase: item.id,
+          progress: JSON.stringify({
+            snippetIndex: item.snippets.length - 1,
+            roundIndex: snippet.rounds.length - 1,
+          }),
+          answers: JSON.stringify(answers),
+        }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Finish set' })).toBeNull();
+  });
+
+  it('clears selected line and hint state when the case changes', () => {
+    const onChangeField = vi.fn();
+    const { rerender } = render(
+      <CodeReader
+        session={{
+          labCase: 'async-and-dom',
+          progress: JSON.stringify({ snippetIndex: 0, roundIndex: 1 }),
+        }}
+        onChangeField={onChangeField}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Select line 3 as failing' }));
+    rerender(
+      <CodeReader session={{ labCase: 'closures-counters' }} onChangeField={onChangeField} />,
+    );
+    expect(screen.queryByRole('button', { name: 'Select line 3 as failing' })).toBeNull();
   });
 });

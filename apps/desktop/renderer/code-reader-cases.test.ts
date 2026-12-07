@@ -38,7 +38,10 @@ describe('Code Reader cases', () => {
         for (const round of snippet.rounds) {
           expect(round.line, `${item.id}/${snippet.id}/${round.id}`).toBeGreaterThanOrEqual(1);
           expect(round.line, `${item.id}/${snippet.id}/${round.id}`).toBeLessThanOrEqual(lineCount);
-          if (round.options) expect(round.options).toContain(round.answer);
+          if (round.kind !== 'fail') {
+            expect(round.options, `${item.id}/${snippet.id}/${round.id} options`).toBeDefined();
+            expect(round.options).toContain(round.answer);
+          }
           if (round.failOptions) expect(round.failOptions).toContain(round.failReason);
           if (round.kind === 'ai') expect(round.proofLine).toBeDefined();
           if (round.kind === 'ai') {
@@ -48,6 +51,59 @@ describe('Code Reader cases', () => {
             expect(round.proofLine!, `${item.id}/${snippet.id}/${round.id}`).toBeLessThanOrEqual(
               lineCount,
             );
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps hints at levels 1-2 and gives none at level 3', () => {
+    for (const item of CODE_READER_CASES) {
+      for (const snippet of item.snippets) {
+        for (const round of snippet.rounds) {
+          if (item.tier <= 2) expect(round.hint, `${item.id}/${round.id}`).toBeTruthy();
+          else expect(round.hint, `${item.id}/${round.id}`).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('does not keep answers first and uses an explicit next-line mode', () => {
+    const optionRounds = CODE_READER_CASES.flatMap((item) =>
+      item.snippets.flatMap((snippet) =>
+        snippet.rounds.filter((round) => round.kind !== 'fail').map((round) => ({ item, round })),
+      ),
+    );
+    const firstAnswer = optionRounds.filter(
+      ({ round }) => round.options?.[0] === round.answer,
+    ).length;
+    expect(firstAnswer / optionRounds.length).toBeLessThanOrEqual(0.4);
+
+    for (const item of CODE_READER_CASES) {
+      for (const snippet of item.snippets) {
+        for (const round of snippet.rounds) {
+          if (round.kind !== 'next') continue;
+          expect(round.pick, `${item.id}/${snippet.id}/${round.id}`).toBe(
+            /^Line \d+$/.test(round.answer) ? 'line' : 'option',
+          );
+        }
+      }
+    }
+  });
+
+  it('purpose and what-if rounds keep state and output honest', () => {
+    for (const item of CODE_READER_CASES) {
+      for (const snippet of item.snippets) {
+        for (const round of snippet.rounds) {
+          if (round.kind === 'purpose') {
+            expect(round.stateBefore).toEqual({});
+            expect(round.stateAfter).toEqual({});
+            expect(round.outputBefore).toEqual([]);
+            expect(round.outputAfter).toEqual([]);
+          }
+          if (round.kind === 'remove' || round.kind === 'ai') {
+            expect(round.stateAfter).toEqual(round.stateBefore);
+            expect(round.outputAfter).toEqual(round.outputBefore);
           }
         }
       }
@@ -85,26 +141,36 @@ describe('Code Reader cases', () => {
         expect(output, `${item.id}/${snippet.id}`).toEqual(snippet.finalOutput);
 
         for (const round of snippet.rounds) {
-          if (round.kind !== 'value') continue;
-          const expression = snippet.checkpoints?.[round.id];
-          if (!expression || expression.endsWith('()')) continue;
-          let actual: unknown;
-          try {
-            actual = new Function('console', `${snippet.code}\nreturn (${expression});`)(
-              consoleStubForCheck(),
-            );
-          } catch {
-            continue;
+          if (round.kind === 'value') {
+            const expression = snippet.checkpoints?.[round.id];
+            if (expression && !expression.endsWith('()')) {
+              const actual = new Function('console', `${snippet.code}\nreturn (${expression});`)(
+                consoleStubForCheck(),
+              );
+              const normalized = Array.isArray(actual) ? `[${actual.join(',')}]` : String(actual);
+              expect(normalized.replaceAll(' ', ''), `${item.id}/${snippet.id}/${round.id}`).toBe(
+                round.answer.replaceAll(' ', ''),
+              );
+            } else {
+              const inState = Object.values({ ...round.stateBefore, ...round.stateAfter }).includes(
+                round.answer,
+              );
+              expect(
+                inState || snippet.finalOutput.includes(round.answer),
+                `${item.id}/${snippet.id}/${round.id} has no runnable value check`,
+              ).toBe(true);
+            }
+          } else if (round.kind === 'output') {
+            const realOutput = [
+              ...round.outputBefore,
+              ...round.outputAfter,
+              ...snippet.finalOutput,
+            ];
+            expect(
+              realOutput.some((line) => line === round.answer || round.answer.includes(line)),
+              `${item.id}/${snippet.id}/${round.id} output`,
+            ).toBe(true);
           }
-          const normalized = Array.isArray(actual)
-            ? `[${actual.join(',')}]`
-            : typeof actual === 'number'
-              ? String(actual)
-              : String(actual);
-          const expected = round.answer;
-          expect(normalized.replaceAll(' ', ''), `${item.id}/${snippet.id}/${round.id}`).toBe(
-            expected.replaceAll(' ', ''),
-          );
         }
       }
     }

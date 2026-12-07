@@ -14,6 +14,8 @@ export interface DrillRound {
   readonly failReason?: string;
   readonly failOptions?: readonly string[];
   readonly hint?: string;
+  readonly pick?: 'line' | 'option';
+  readonly occurrence?: number;
   readonly stateBefore: Readonly<Record<string, string>>;
   readonly stateAfter: Readonly<Record<string, string>>;
   readonly outputBefore: readonly string[];
@@ -48,33 +50,105 @@ const round = (
   outputBefore: readonly string[],
   outputAfter: readonly string[],
   extra: Partial<DrillRound> = {},
-): DrillRound => ({
-  id,
-  kind,
-  prompt,
-  line,
-  answer,
-  why,
-  stateBefore,
-  stateAfter,
-  outputBefore,
-  outputAfter,
-  ...extra,
-});
+): DrillRound => {
+  const purposeOptions =
+    kind === 'purpose'
+      ? [
+          `Print every intermediate total`,
+          `Calculate a related result, but leave state unchanged`,
+          answer,
+        ]
+      : undefined;
+  const outputOptions =
+    kind === 'output'
+      ? [answer, 'undefined', 'The value before reassignment', 'A line from the loop header']
+      : undefined;
+  const options =
+    extra.options ?? (purposeOptions ? purposeOptions : outputOptions ? outputOptions : undefined);
+  const pick =
+    extra.pick ??
+    (kind === 'next' && /^Line \d+$/.test(answer)
+      ? 'line'
+      : kind === 'next'
+        ? 'option'
+        : undefined);
+  const result: DrillRound = {
+    id,
+    kind,
+    prompt,
+    line,
+    answer,
+    why,
+    stateBefore: kind === 'purpose' ? {} : stateBefore,
+    stateAfter:
+      kind === 'purpose' ? {} : kind === 'remove' || kind === 'ai' ? stateBefore : stateAfter,
+    outputBefore: kind === 'purpose' ? [] : outputBefore,
+    outputAfter:
+      kind === 'purpose' ? [] : kind === 'remove' || kind === 'ai' ? outputBefore : outputAfter,
+    ...extra,
+  };
+  return {
+    ...result,
+    ...(options ? { options } : {}),
+    ...(pick ? { pick } : {}),
+  };
+};
 
-const makeCase = (base: Omit<CodeReaderCase, 'answerKey'>): CodeReaderCase => ({
-  ...base,
-  answerKey: [
-    `Case: ${base.title}. Snippet purpose: ${base.snippets.map((s) => `${s.title} — ${s.purpose}`).join('; ')}.`,
-    ...base.snippets.flatMap((snippet) =>
-      snippet.rounds.map(
-        (item) =>
-          `${item.id}: ${item.answer}. Why: ${item.why}${item.failReason ? ` Fail reason: ${item.failReason}.` : ''}`,
+const deterministicShuffle = (id: string, values: readonly string[]): readonly string[] => {
+  let seed = 0;
+  for (let index = 0; index < id.length; index += 1)
+    seed = (seed * 31 + id.charCodeAt(index)) >>> 0;
+  const result = [...values];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const swap = seed % (index + 1);
+    [result[index], result[swap]] = [result[swap]!, result[index]!];
+  }
+  return result;
+};
+
+const KIND_HINT: Record<DrillRoundKind, string> = {
+  purpose: 'Name the job before tracing details.',
+  value: 'Track the value on the paused line.',
+  output: 'Print only values that console.log emits on this line.',
+  next: 'Follow control from the paused line, including branches and calls.',
+  fail: 'Find the real bug line, then match the reason.',
+  remove: 'Ask what visible state or output changes if this line disappears.',
+  ai: 'Use a code line as evidence, not the AI summary.',
+};
+
+const makeCase = (base: Omit<CodeReaderCase, 'answerKey'>): CodeReaderCase => {
+  const snippets = base.snippets.map((snippet) => ({
+    ...snippet,
+    rounds: snippet.rounds.map((item) => {
+      const options =
+        item.kind === 'fail'
+          ? undefined
+          : item.options
+            ? deterministicShuffle(item.id, item.options)
+            : undefined;
+      return {
+        ...item,
+        ...(options ? { options } : {}),
+        ...(base.tier === 3 ? {} : { hint: item.hint ?? KIND_HINT[item.kind] }),
+      };
+    }),
+  }));
+  return {
+    ...base,
+    snippets,
+    answerKey: [
+      `Case: ${base.title}. Snippet purpose: ${snippets.map((s) => `${s.title} — ${s.purpose}`).join('; ')}.`,
+      ...snippets.flatMap((snippet) =>
+        snippet.rounds.map(
+          (item) =>
+            `${item.id}: ${item.answer}. Why: ${item.why}${item.failReason ? ` Fail reason: ${item.failReason}.` : ''}`,
+        ),
       ),
-    ),
-    'Common wrong answers: treating line order like a file name, guessing from variable names without tracing, skipping state changes, or trusting an AI summary instead of the line that proves it.',
-  ].join('\n'),
-});
+      'Common wrong answers: treating line order like a file name, guessing from variable names without tracing, skipping state changes, or trusting an AI summary instead of the line that proves it.',
+    ].join('\n'),
+  };
+};
 
 const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
   makeCase({
@@ -99,7 +173,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'What is this code for?',
             1,
             'Calculate and print a basket total',
-            'It starts from 20, adds a tax, and prints the final total.',
+            'It starts from 20, adds 5, adds tax of 2, and prints the final total.',
             {},
             { total: '20' },
             [],
@@ -251,15 +325,15 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
           round(
             'temperature-next',
             'next',
-            'Will line 4 run?',
-            4,
-            'No — line 4 is skipped',
-            'The condition 18 < 10 is false, so the if block is skipped.',
+            'After line 3, which line runs next?',
+            3,
+            'Line 6',
+            'The condition 18 < 10 is false, so the if block is skipped and line 6 prints.',
             { temperature: '18', message: 'warm' },
             { temperature: '18', message: 'warm' },
             [],
             [],
-            { options: ['Yes — line 4 runs', 'No — line 4 is skipped'] },
+            { options: ['Line 4', 'Line 6'], pick: 'line' },
           ),
           round(
             'temperature-output',
@@ -345,10 +419,10 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
           round(
             'even-remove',
             'remove',
-            'If line 2 were deleted, what would change?',
-            2,
-            'The code would have no label',
-            'line 4 could not update a defined label.',
+            'If line 4 were deleted, what would change?',
+            4,
+            'The code would keep label as odd',
+            'The even branch would no longer update label.',
             { number: '12', label: 'odd' },
             {},
             [],
@@ -356,7 +430,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             {
               options: [
                 'Nothing',
-                'The code would have no label',
+                'The code would keep label as odd',
                 'The number becomes 14',
                 'The output becomes odd',
               ],
@@ -477,7 +551,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             '8',
             '`double(4)` returns 4 × 2.',
             { n: '4' },
-            { answer: '8' },
+            { n: '4', answer: '8' },
             [],
             [],
             { options: ['2', '4', '8', '16'] },
@@ -560,7 +634,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'If line 2 were deleted, what would change?',
             2,
             'Line 3 would fail',
-            'filter would receive an undefined value and throw.',
+            'Line 3 throws ReferenceError because doubled is not defined.',
             { prices: '[10,30,20]' },
             {},
             [],
@@ -647,7 +721,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
           round(
             'reduce-ai',
             'ai',
-            'An AI says this function returns the cart total including tax. True or false?',
+            'An AI says this code returns the cart total including tax. True or false?',
             2,
             'False',
             'The code only sums item values; no tax variable or calculation appears.',
@@ -675,7 +749,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
         runnable: true,
         code: 'const cart = { count: 1 };\nconst other = cart;\nother.count = 3;\nconsole.log(cart.count);',
         finalOutput: ['3'],
-        checkpoints: { 'reference-count': 'cart.count' },
+        checkpoints: { 'reference-value': 'cart.count' },
         rounds: [
           round(
             'reference-purpose',
@@ -776,13 +850,13 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'next',
             'Which line runs after line 2 is true?',
             2,
-            'Return ends the function',
-            'The early return sends negative back to the call.',
+            'Line 5',
+            'The early return sends control back to the call on line 5.',
             { n: '-2' },
-            { result: 'negative' },
+            { n: '-2' },
             [],
             [],
-            { options: ['Line 3', 'Return ends the function', 'Line 5'] },
+            { options: ['Line 3', 'Line 5'], pick: 'line' },
           ),
           round(
             'sign-value',
@@ -846,7 +920,7 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
         purpose: 'Fetch data and reject the caller promise when the response fails.',
         language: 'async',
         runnable: false,
-        code: 'async function load() {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error("load failed");\n  return response.json();\n}\nload().catch((error) => console.log(error.message));',
+        code: 'async function load() {\n  const response = await fetch(url);\n  if (response.ok) throw new Error("load failed");\n  return response.json();\n}\nload().catch((error) => console.log(error.message));',
         finalOutput: ['load failed'],
         rounds: [
           round(
@@ -867,16 +941,16 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'Where does the snippet go wrong?',
             3,
             '3',
-            'It throws when response.ok is false.',
+            'It throws on a successful response instead of a failed response.',
             { response: 'not ok' },
             { response: 'not ok' },
             [],
             [],
             {
-              failReason: 'A failed HTTP response throws',
+              failReason: 'A successful response throws',
               failOptions: [
                 'A network syntax mistake',
-                'A failed HTTP response throws',
+                'A successful response throws',
                 'A DOM element is missing',
                 'The array is mutated',
               ],
@@ -1127,8 +1201,8 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
         purpose: 'Create two separate closure states.',
         language: 'javascript',
         runnable: true,
-        code: 'function makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst a = makeCounter();\nconst b = makeCounter();\nconsole.log(a());\nconsole.log(b());',
-        finalOutput: ['1', '1'],
+        code: 'function makeCounter() {\n  let count = 0;\n  return () => count++;\n}\nconst a = makeCounter();\nconst b = makeCounter();\nconsole.log(a());\nconsole.log(b());',
+        finalOutput: ['0', '0'],
         checkpoints: { 'two-a': 'a()', 'two-b': 'b()' },
         rounds: [
           round(
@@ -1148,8 +1222,8 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'value',
             'What does `b()` print in line 8?',
             8,
-            '1',
-            'b has its own private count that is still 0 before its first call.',
+            '0',
+            'b has its own private count and count++ returns 0 before incrementing.',
             { a: '1', b: '0' },
             { a: '1', b: '1' },
             [],
@@ -1159,21 +1233,21 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
           round(
             'two-fail',
             'fail',
-            'Which line could throw if `makeCounter` were removed?',
-            5,
-            '5',
-            'a calls makeCounter, which would be undefined.',
-            { a: 'not created', b: 'not created' },
+            'Where does the counter bug return the wrong value?',
+            3,
+            '3',
+            'count++ returns the old value before incrementing.',
+            { a: '0', b: '0' },
             {},
             [],
             [],
             {
-              failReason: 'A missing function is called',
+              failReason: 'It returns the old value',
               failOptions: [
-                'A missing function is called',
-                'The count reaches too high',
-                'console.log is removed',
-                'The arrow returns 1',
+                'It returns the old value',
+                'It creates a shared count',
+                'It logs the count twice',
+                'It clears count',
               ],
             },
           ),
@@ -1182,12 +1256,82 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
             'output',
             'What are the final printed values?',
             8,
-            '1 then 1',
-            'a and b each start their own count at zero.',
-            { a: '1', b: '1' },
-            { a: '1', b: '1' },
+            '0 then 0',
+            'a and b each start their own count at zero and post-increment returns that zero.',
+            { a: '0', b: '0' },
+            { a: '0', b: '0' },
             [],
-            ['1', '1'],
+            ['0', '0'],
+          ),
+        ],
+      },
+      {
+        id: 'level-three-loop',
+        title: 'off-by-one.js',
+        purpose: 'Find one past the last array position.',
+        language: 'javascript',
+        runnable: true,
+        code: 'const values = [2, 4, 6];\nlet total = 0;\nfor (let i = 0; i <= values.length; i++) {\n  total = total + values[i];\n}\nconsole.log(total);',
+        finalOutput: ['NaN'],
+        checkpoints: {},
+        rounds: [
+          round(
+            'boundary-three-purpose',
+            'purpose',
+            'What is this code for?',
+            1,
+            'Add array values and expose an off-by-one bug',
+            'The <= condition visits one position after the array.',
+            {},
+            {},
+            [],
+            [],
+          ),
+          round(
+            'boundary-three-fail',
+            'fail',
+            'Which line allows the invalid extra loop turn?',
+            3,
+            '3',
+            'i <= values.length includes i = 3, while the last valid index is 2.',
+            { i: '2', total: '12' },
+            { i: '3', total: 'NaN' },
+            [],
+            ['NaN'],
+            {
+              failReason: 'The condition includes one past the array end',
+              failOptions: [
+                'The condition includes one past the array end',
+                'The array is reversed',
+                'console.log prints too early',
+                'i starts at 1',
+              ],
+            },
+          ),
+          round(
+            'boundary-three-output',
+            'output',
+            'What is the final output?',
+            5,
+            'NaN',
+            '2 + 4 + 6 + undefined makes the sum NaN.',
+            { i: '3', total: 'NaN' },
+            { i: '4', total: 'NaN' },
+            [],
+            ['NaN'],
+          ),
+          round(
+            'boundary-three-ai',
+            'ai',
+            'An AI says this loop sums all three values. True or false?',
+            3,
+            'False',
+            'The extra i = 3 turn adds undefined and changes the result to NaN.',
+            { i: '3', total: 'NaN' },
+            { i: '3', total: 'NaN' },
+            [],
+            [],
+            { options: ['True', 'False'], proofLine: 3 },
           ),
         ],
       },
@@ -1669,6 +1813,89 @@ const ALL_CODE_READER_CASES: readonly CodeReaderCase[] = [
                 'Nothing changes',
               ],
             },
+          ),
+        ],
+      },
+      {
+        id: 'equality-mutation',
+        title: 'equality-mutation.js',
+        purpose: 'Compare types strictly and avoid a shared-array mutation bug.',
+        language: 'javascript',
+        runnable: true,
+        code: 'const score = "0";\nconst loose = score == 0;\nconst strict = score === 0;\nconst original = [3, 1];\nconst view = original;\nview.sort((a, b) => a - b);\nconsole.log(loose, strict, original);',
+        finalOutput: ['true', 'false', '[ 1, 3 ]'],
+        checkpoints: {},
+        rounds: [
+          round(
+            'equality-purpose',
+            'purpose',
+            'What is this code for?',
+            1,
+            'Compare equality modes and avoid a shared-array mutation bug',
+            'Loose comparison coerces; strict does not; sort mutates shared state.',
+            {},
+            {},
+            [],
+            [],
+          ),
+          round(
+            'equality-value',
+            'value',
+            'What is `strict` after line 3?',
+            3,
+            'false',
+            'A string and a number are not strictly equal.',
+            { score: '"0"', loose: 'true' },
+            { score: '"0"', loose: 'true', strict: 'false' },
+            [],
+            [],
+            { options: ['true', 'false', '0', 'undefined'] },
+          ),
+          round(
+            'equality-fail',
+            'fail',
+            'Where does shared-array mutation surprise the caller?',
+            6,
+            '6',
+            'sort changes the array object that original still references.',
+            { original: '[3,1]', view: 'same array' },
+            { original: '[1,3]', view: 'same array' },
+            [],
+            [],
+            {
+              failReason: 'sort mutates shared state in place',
+              failOptions: [
+                'sort mutates shared state in place',
+                'loose equality sorts',
+                'console.log removes items',
+                'strict equality copies the array',
+              ],
+            },
+          ),
+          round(
+            'equality-output',
+            'output',
+            'What does line 7 print?',
+            7,
+            'true false [ 1, 3 ]',
+            'Loose is true, strict is false, and original is sorted in place.',
+            { loose: 'true', strict: 'false', original: '[1,3]' },
+            { loose: 'true', strict: 'false', original: '[1,3]' },
+            [],
+            ['true', 'false', '[ 1, 3 ]'],
+          ),
+          round(
+            'equality-ai',
+            'ai',
+            'An AI says sort copies the array. True or false?',
+            6,
+            'False',
+            'Array.sort mutates the array and both references see the sorted order.',
+            { original: '[1,3]', view: 'same array' },
+            { original: '[1,3]', view: 'same array' },
+            [],
+            [],
+            { options: ['True', 'False'], proofLine: 6 },
           ),
         ],
       },

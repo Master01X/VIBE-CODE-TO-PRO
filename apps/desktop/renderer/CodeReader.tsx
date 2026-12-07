@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CASE_FIELDS, caseClosed, currentCase, readCaseLog, TIER_NAMES } from './lab-engine.js';
 import { LabSide } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
@@ -85,11 +85,28 @@ const resultSummary = (
   const misses = missesByKind(answers);
   const purpose = answers.filter((answer) => answer.kind === 'purpose');
   const hints = answers.filter((answer) => answer.hint).length;
+  const kinds: readonly DrillRound['kind'][] = [
+    'purpose',
+    'value',
+    'output',
+    'next',
+    'fail',
+    'remove',
+    'ai',
+  ];
+  const rightByKind = kinds
+    .map((kind) => {
+      const totalForKind = answers.filter((answer) => answer.kind === kind).length;
+      const rightForKind = answers.filter((answer) => answer.kind === kind && answer.right).length;
+      return `${kind} ${rightForKind}/${totalForKind}`;
+    })
+    .join(', ');
   return [
     `Set: ${item.title} (${TIER_NAMES[item.tier]}).`,
     `Accuracy: ${accuracy}% (${right}/${total}).`,
     `Best streak: ${bestStreak}; streak when saved: ${streak}.`,
     `Misses by kind: ${misses.length ? misses.join(', ') : 'none'}.`,
+    `Right by kind: ${rightByKind}.`,
     `Purpose answers: ${purpose.filter((answer) => answer.right).length}/${purpose.length}.`,
     `Hints used: ${hints}.`,
   ].join('\n');
@@ -120,6 +137,15 @@ export const CodeReader = ({
   const [aiChoice, setAiChoice] = useState<string>('');
   const [proofLine, setProofLine] = useState<number | null>(null);
   const [hintShown, setHintShown] = useState(false);
+
+  useEffect(() => {
+    setDraft('');
+    setSelectedLine(null);
+    setSelectedReason('');
+    setAiChoice('');
+    setProofLine(null);
+    setHintShown(false);
+  }, [item.id]);
 
   const totalRounds = item.snippets.reduce((total, current) => total + current.rounds.length, 0);
   const answeredCount = answers.length;
@@ -231,17 +257,10 @@ export const CodeReader = ({
         </form>
       );
     }
-    if (round.kind === 'purpose' || round.kind === 'output' || round.kind === 'next') {
-      const options =
-        round.options ??
-        (round.kind === 'purpose'
-          ? [round.answer, 'Only print a number', 'Change the page layout']
-          : round.kind === 'output'
-            ? [round.answer, 'undefined', 'It prints nothing']
-            : [round.answer, 'The previous line', 'The first line']);
+    if (round.kind === 'purpose' || round.kind === 'output') {
       return (
         <div className="cr-options" aria-label="Prediction options">
-          {options.map((option) => (
+          {round.options?.map((option) => (
             <button
               key={option}
               type="button"
@@ -254,6 +273,26 @@ export const CodeReader = ({
           ))}
         </div>
       );
+    }
+    if (round.kind === 'next') {
+      if (round.pick === 'option') {
+        return (
+          <div className="cr-options" aria-label="Prediction options">
+            {round.options?.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className="bt sm"
+                aria-pressed={draft === option}
+                onClick={() => submit(option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        );
+      }
+      return <p className="mu sm">Click the line that runs next.</p>;
     }
     if (round.kind === 'remove') {
       return (
@@ -325,20 +364,10 @@ export const CodeReader = ({
           </div>
           {aiChoice && (
             <>
-              <p className="mu sm">Click the line that proves your answer.</p>
-              <div className="cr-options" aria-label="Proof line options">
-                {snippet.code.split('\n').map((_, index) => (
-                  <button
-                    key={index + 1}
-                    type="button"
-                    className="bt sm"
-                    aria-pressed={proofLine === index + 1}
-                    onClick={() => setProofLine(index + 1)}
-                  >
-                    Line {index + 1}
-                  </button>
-                ))}
-              </div>
+              <p className="mu sm">
+                Click the code line that proves your answer.
+                {proofLine ? ` Line ${proofLine} selected.` : ''}
+              </p>
               <button
                 type="button"
                 className="bt pr"
@@ -361,21 +390,25 @@ export const CodeReader = ({
   };
 
   const codeButton = (lineNumber: number) => {
-    if (round.kind === 'fail' && !closed) {
+    if ((round.kind === 'fail' || round.kind === 'ai') && !closed) {
+      const ai = round.kind === 'ai';
+      const selected = ai ? proofLine === lineNumber : selectedLine === lineNumber;
       return (
         <button
           type="button"
-          className={`cr-line${selectedLine === lineNumber ? ' chosen' : ''}`}
-          aria-pressed={selectedLine === lineNumber}
-          aria-label={`Select line ${lineNumber} as failing`}
-          onClick={() => setSelectedLine(lineNumber)}
+          className={`cr-line${selected ? ' chosen' : ''}`}
+          aria-pressed={selected}
+          aria-label={
+            ai ? `Select line ${lineNumber} as proof` : `Select line ${lineNumber} as failing`
+          }
+          onClick={() => (ai ? setProofLine(lineNumber) : setSelectedLine(lineNumber))}
         >
           <span className="cr-line-number">{lineNumber}</span>
           <code>{snippet.code.split('\n')[lineNumber - 1]}</code>
         </button>
       );
     }
-    if (round.kind === 'next' && !closed) {
+    if (round.kind === 'next' && round.pick === 'line' && !closed) {
       return (
         <button
           type="button"
@@ -464,9 +497,13 @@ export const CodeReader = ({
                       {currentAnswer.right ? 'Right' : 'Not yet'}
                     </span>
                     <p>{round.why}</p>
-                    <button type="button" className="bt pr" onClick={next}>
-                      {completeSet ? 'Finish set' : 'Next round'}
-                    </button>
+                    {completeSet ? (
+                      <p className="msg ok sm">Set complete. Results are ready in the side pane.</p>
+                    ) : (
+                      <button type="button" className="bt pr" onClick={next}>
+                        Next round
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -512,9 +549,9 @@ export const CodeReader = ({
               <span>Best streak</span>
               <strong>{bestStreak}</strong>
             </div>
-            {item.tier === 2 && round.hint && !hintShown && !closed && (
+            {item.tier <= 2 && round.hint && !hintShown && !closed && (
               <button type="button" className="bt sm" onClick={() => setHintShown(true)}>
-                Show a hint (counts in your score)
+                {item.tier === 2 ? 'Show a hint (counts in your score)' : 'Show a hint'}
               </button>
             )}
             {item.tier === 3 && <p className="msg tu sm">Level 3: no hints.</p>}
