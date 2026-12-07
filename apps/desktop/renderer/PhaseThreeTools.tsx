@@ -17,8 +17,10 @@ import { IdeaToSpec } from './IdeaToSpec.js';
 import { PrdBuilder } from './PrdBuilder.js';
 import { StoriesFlowMapper } from './StoriesFlowMapper.js';
 import { MvpCutter } from './MvpCutter.js';
+import { StackExplorer } from './StackExplorer.js';
 export { buildMvpArtifact, parseMvpFeatures, mvpPracticeProgress } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
+export { stackPracticeProgress } from './StackExplorer.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -575,64 +577,6 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
   );
 };
 
-const stackLayers = {
-  Frontend: [
-    { name: 'Plain HTML, CSS, JS', does: 'Pages with no build step', learning: 'Low', ai: 'High' },
-    { name: 'React', does: 'Component-based UIs', learning: 'Medium', ai: 'Very high' },
-    { name: 'Next.js', does: 'React plus routing and server code', learning: 'Medium', ai: 'High' },
-    { name: 'Vue', does: 'Approachable component UIs', learning: 'Low to medium', ai: 'High' },
-  ],
-  Backend: [
-    { name: 'Node.js', does: 'JavaScript server code', learning: 'Medium', ai: 'High' },
-    {
-      name: 'Python API',
-      does: 'A separate service for data and rules',
-      learning: 'Medium',
-      ai: 'High',
-    },
-    {
-      name: 'Hosted backend',
-      does: 'Managed data and auth services',
-      learning: 'Low to medium',
-      ai: 'High',
-    },
-  ],
-  Database: [
-    { name: 'SQLite', does: 'A local relational database', learning: 'Low', ai: 'High' },
-    {
-      name: 'Postgres',
-      does: 'A relational database for deployed apps',
-      learning: 'Medium',
-      ai: 'Very high',
-    },
-    {
-      name: 'Document store',
-      does: 'Flexible document-shaped records',
-      learning: 'Medium',
-      ai: 'High',
-    },
-  ],
-  Auth: [
-    { name: 'Managed provider', does: 'Sign-in and account recovery', learning: 'Low', ai: 'High' },
-    { name: 'Custom auth', does: 'Your app owns identity security', learning: 'High', ai: 'High' },
-  ],
-  Hosting: [
-    { name: 'Static hosting', does: 'Serves frontend files', learning: 'Low', ai: 'High' },
-    { name: 'App platform', does: 'Runs server and frontend code', learning: 'Medium', ai: 'High' },
-  ],
-  Extras: [
-    { name: 'Queue', does: 'Schedules work outside a request', learning: 'High', ai: 'Medium' },
-    {
-      name: 'Payments',
-      does: 'Processes checkout through a provider',
-      learning: 'High',
-      ai: 'High',
-    },
-  ],
-} as const;
-
-const layerNames = Object.keys(stackLayers) as (keyof typeof stackLayers)[];
-
 const stackDecisionCategories = [
   'Frontend',
   'Backend',
@@ -669,13 +613,6 @@ export const buildArchitectureOnePager = (
   ].join('\n');
 
 export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
-  const savedLayer = readField(props.content, 'stack-explorer', 'layer');
-  const [activeLayer, setActiveLayer] = useState<keyof typeof stackLayers>(
-    layerNames.find((layer) => layer === savedLayer) ?? 'Frontend',
-  );
-  const [quizAnswer, setQuizAnswer] = useState(
-    readField(props.content, 'stack-explorer', 'quizAnswer'),
-  );
   const [dataFlow, setDataFlow] = useState(readField(props.content, 'stack-chooser', 'dataFlow'));
   const decisions = stackDecisionCategories.map((category) => ({
     category,
@@ -702,25 +639,6 @@ export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
     );
     saveResult(props, 'stack-chooser', result);
     props.onChangeOutput('architecture', result);
-  };
-
-  const updateQuiz = (answer: string): void => {
-    setQuizAnswer(answer);
-    updateField(props, 'stack-explorer', 'quizAnswer', answer);
-    saveResult(
-      props,
-      'stack-explorer',
-      answer === 'Database'
-        ? 'Quick check: correct — the database stores persistent application data.'
-        : `Quick check: ${answer} is not the layer responsible for persistent application data.`,
-    );
-  };
-
-  const updateLayer = (nextLayer: keyof typeof stackLayers): void => {
-    setActiveLayer(nextLayer);
-    updateField(props, 'stack-explorer', 'layer', nextLayer);
-    const result = `Selected layer: ${nextLayer}`;
-    saveResult(props, 'stack-explorer', result);
   };
 
   const updateStackChoice = (category: StackDecisionCategory, value: string): void => {
@@ -752,69 +670,11 @@ export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="stack-explorer">
-        <>
-          <section className="pn" aria-labelledby="p3-stack-explorer-heading">
-            <header className="ph">
-              <h2 className="h2" id="p3-stack-explorer-heading">
-                Layer cards
-              </h2>
-              <div className="r wr" role="group" aria-label="Technology layer">
-                {layerNames.map((layer) => (
-                  <button
-                    className={`tag${activeLayer === layer ? ' ac' : ''}`}
-                    type="button"
-                    aria-pressed={activeLayer === layer}
-                    key={layer}
-                    onClick={() => updateLayer(layer)}
-                  >
-                    {layer}
-                  </button>
-                ))}
-              </div>
-            </header>
-            <div className="pb">
-              <div className="g4 p3-stack-cards">
-                {stackLayers[activeLayer].map(({ name, does, learning, ai }) => (
-                  <article className="card c" key={name}>
-                    <strong>{name}</strong>
-                    <span className="sm mu">Does: {does}</span>
-                    <span className="sm">
-                      Learning curve: {learning} · AI familiarity: {ai}
-                    </span>
-                    <span className="sm mu">Research current costs and docs before choosing.</span>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-          <section className="pn">
-            <header className="ph">
-              <h2 className="h2">Knowledge check</h2>
-              <span className="tag">Local practice</span>
-            </header>
-            <div className="pb">
-              <p className="b">Which layer stores data permanently?</p>
-              {['Frontend', 'Database', 'Auth'].map((answer) => (
-                <button
-                  className={`card p3-answer${quizAnswer === answer ? ' on' : ''}`}
-                  type="button"
-                  aria-pressed={quizAnswer === answer}
-                  key={answer}
-                  onClick={() => updateQuiz(answer)}
-                >
-                  {answer}
-                </button>
-              ))}
-              {quizAnswer && (
-                <p className={`msg${quizAnswer === 'Database' ? ' ok' : ' tu'}`} role="status">
-                  {quizAnswer === 'Database'
-                    ? 'Correct: the database stores persistent application data.'
-                    : 'Not quite: the database stores persistent application data.'}
-                </p>
-              )}
-            </div>
-          </section>
-        </>
+        <StackExplorer
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['stack-explorer']}
+          onChangeField={(field, value) => updateField(props, 'stack-explorer', field, value)}
+        />
       </SpecPackTool>
 
       <SpecPackTool toolId="stack-chooser">

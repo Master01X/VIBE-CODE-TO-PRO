@@ -4,6 +4,7 @@ import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
 import { PRD_CASES, PRD_OWN_FIELDS } from './prd-cases.js';
 import { FLOW_CASES, FLOW_OWN_FIELDS } from './flow-cases.js';
 import { MVP_CASES, MVP_OWN_FIELDS } from './mvp-cases.js';
+import { STACK_CASES, STACK_OWN_FIELDS } from './stack-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -358,6 +359,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'stack-explorer',
+    format: 'case-file',
+    persona: {
+      name: 'A senior engineer',
+      voice:
+        'Walks the request with you: asks "where does this run?" and "what happens next?"; never names a job\'s layer for the learner.',
+    },
+    cases: STACK_CASES,
+    keepFields: STACK_OWN_FIELDS,
     brief: {
       what: 'A technology stack is the set of tools you build with: frontend, backend, database, auth, hosting and extras. Each layer has a job, and “boring”, well-known options are often the smart default.',
       why: 'AI often recommends trendy stacks and too many moving parts. Knowing what each layer does lets you choose by your needs.',
