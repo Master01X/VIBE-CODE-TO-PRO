@@ -1,6 +1,7 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
+import { PRD_CASES, PRD_OWN_FIELDS } from './prd-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -88,6 +89,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'prd-builder',
     output: 'prd',
+    format: 'case-file',
+    persona: {
+      name: 'A product lead',
+      voice:
+        'Reviews like a product lead: asks "how would we test that?" and "what does the goal need?"; never names a line\'s flaw for the learner.',
+    },
+    cases: PRD_CASES,
+    keepFields: PRD_OWN_FIELDS,
     brief: {
       what: 'A one-page PRD is a decision document: the problem and context, the target user, the goal, must-haves, nice-to-haves, what is explicitly out of scope, constraints and assumptions, risks and open questions, and measurable success, in about 500 words.',
       why: 'It is what you and the AI build against. Explicit exclusions stop scope creep, and labelled assumptions and open questions stop the AI from inventing requirements.',
