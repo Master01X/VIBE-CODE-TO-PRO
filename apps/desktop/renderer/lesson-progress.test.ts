@@ -114,4 +114,20 @@ describe('lesson progress', () => {
     });
     expect(unlocked[1]).toMatchObject({ lessonId: 'week-5-day-1', locked: false });
   });
+
+  it('locks the first lesson of a new week until the previous weekly test passes', () => {
+    const weeklyCatalog = [day(1, 6, { id: 'week-01-day-6' }), day(1, 7, { id: 'week-01-day-7' })];
+    const scores = lessonProgressMap([summary('week-01-day-6', 90)]);
+
+    const locked = buildLessonProgress(weeklyCatalog, scores, false, new Set<number>());
+    const unlocked = buildLessonProgress(weeklyCatalog, scores, false, new Set([1]));
+    const lockedById = new Map(locked.map((entry) => [entry.lessonId, entry]));
+    const unlockedById = new Map(unlocked.map((entry) => [entry.lessonId, entry]));
+
+    expect(lockedById.get('week-01-day-7')).toMatchObject({
+      locked: true,
+      note: 'Pass the Week 1 test to unlock Week 2.',
+    });
+    expect(unlockedById.get('week-01-day-7')?.locked).toBe(false);
+  });
 });

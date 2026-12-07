@@ -93,9 +93,11 @@ const createUserMessage = (requestId: string, content: string): TutorMessage => 
 export const TutorPanel = ({
   api,
   lesson,
+  testActive = false,
 }: {
   readonly api: TutorTestApi;
   readonly lesson: MarkdownLessonContent | null;
+  readonly testActive?: boolean;
 }) => {
   const [storedHistory] = useState(() =>
     lesson === null ? { messages: [], error: null } : readTutorHistory(lesson.id),
@@ -156,6 +158,7 @@ export const TutorPanel = ({
   );
 
   const submitMessage = async (content: string, approvedLargeRequest = false): Promise<void> => {
+    if (testActive) return;
     if (lesson === null) return;
     if (busy) return;
     if (requestAwaitingApproval !== null && !approvedLargeRequest) return;
@@ -288,6 +291,11 @@ export const TutorPanel = ({
 
   return (
     <div className="tutor-test-panel">
+      {testActive && (
+        <p role="status" className="tutor-test-blocked">
+          Not available during the test: go back to the lessons.
+        </p>
+      )}
       <p className="tutor-test-context">
         {lesson
           ? `Week ${lesson.week} Day ${lesson.day}: `
@@ -412,8 +420,8 @@ export const TutorPanel = ({
           }}
           onKeyDown={handleQuestionKeyDown}
           placeholder="Ask the Tutor or type / for commands"
-          readOnly={busy}
-          disabled={lesson === null}
+          readOnly={busy || testActive}
+          disabled={lesson === null || testActive}
         />
       </form>
     </div>

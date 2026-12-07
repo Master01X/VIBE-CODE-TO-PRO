@@ -68,7 +68,7 @@ describe('course resource unlocks', () => {
 
     expect(isCourseResourceUnlocked([passed('week-4-day-1')], catalog, prd)).toBe(false);
     expect(isCourseResourceUnlocked([passed('week-4-day-2')], catalog, prd)).toBe(true);
-    expect(SPEC_PACK_PHASE_UNLOCKS.pipeline).toEqual({ week: 4, day: 1 });
+    expect(SPEC_PACK_PHASE_UNLOCKS.pipeline).toEqual({ week: 7, day: 1 });
     expect(getCourseUnlocksForLesson('week-4-day-2', catalog)).toContain(
       'Spec Pack · One-page PRD Builder',
     );

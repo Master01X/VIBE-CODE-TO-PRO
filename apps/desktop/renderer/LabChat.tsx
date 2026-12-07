@@ -39,6 +39,7 @@ export const LabChat = ({
   assistantLabel,
   placeholder,
   empty,
+  testActive = false,
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
@@ -50,6 +51,7 @@ export const LabChat = ({
   label: string;
   assistantLabel: string;
   placeholder: string;
+  testActive?: boolean;
   /** Shown while the conversation is empty, given a way to send a starter message. */
   empty: (send: (text: string) => void, busy: boolean) => ReactNode;
 }) => {
@@ -108,7 +110,7 @@ export const LabChat = ({
 
   const send = async (text: string): Promise<void> => {
     const message = text.trim();
-    if (busy || !message) return;
+    if (testActive || busy || !message) return;
     const requestId = crypto.randomUUID();
     requestIdRef.current = requestId;
     const userMessage: TutorMessage = {
@@ -180,6 +182,11 @@ export const LabChat = ({
 
   return (
     <div className="tutor-test-panel lab-chat">
+      {testActive && (
+        <p role="status" className="tutor-test-blocked">
+          Not available during the test: go back to the lessons.
+        </p>
+      )}
       <div className="tutor-messages" ref={logRef} role="log" aria-label={label}>
         {messages.length === 0 && !partial && empty((text) => void send(text), busy)}
         {messages.map((message) => (
@@ -210,7 +217,8 @@ export const LabChat = ({
           rows={2}
           maxLength={4_000}
           value={draft}
-          readOnly={busy}
+          readOnly={busy || testActive}
+          disabled={testActive}
           placeholder={`${/[.…?!]$/.test(placeholder) ? placeholder : `${placeholder}.`} Enter to send, Shift+Enter for a new line.`}
           onChange={(event) => setDraft(event.currentTarget.value)}
           onKeyDown={(event) => {

@@ -9,6 +9,9 @@ import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
+import { COURSE_WEEK_COUNT, getScheduledWeekLessonIds } from '@learn-to-vibe-code/shared';
+import { WeeklyTestScreen } from './WeeklyTestScreen.js';
+import { loadWeeklyTestPasses, type WeeklyTestPassRecord } from './weekly-test-storage.js';
 import './curriculum.css';
 
 export type CurriculumPhaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -98,6 +101,10 @@ export const CurriculumScreen = ({
   previewHtmlCssCourse?: boolean;
 }) => {
   const memory = useUiMemory();
+  const [testWeek, setTestWeek] = useState<number | null>(null);
+  const [weeklyPasses, setWeeklyPasses] = useState<Record<number, WeeklyTestPassRecord>>(() =>
+    loadWeeklyTestPasses(),
+  );
   const [expandedPhase, setExpandedPhase] = useState<CurriculumPhaseId | null>(
     () => memory.memory.expandedCurriculumPhase,
   );
@@ -135,7 +142,12 @@ export const CurriculumScreen = ({
   const progressEntries =
     workspace.lessonProgress.length > 0
       ? workspace.lessonProgress
-      : buildLessonProgress(workspace.catalog, {});
+      : buildLessonProgress(
+          workspace.catalog,
+          {},
+          false,
+          new Set(Object.keys(weeklyPasses).map(Number)),
+        );
   const progress = new Map(progressEntries.map((entry) => [entry.lessonId, entry] as const));
   const htmlCssCourseUnlocked =
     previewHtmlCssCourse ||
@@ -190,6 +202,61 @@ export const CurriculumScreen = ({
           <p className="mu">No local lessons are available yet.</p>
         )}
         <div className="curriculum-phase-list">
+          {testWeek !== null ? (
+            <WeeklyTestScreen
+              week={testWeek}
+              attemptNumber={(weeklyPasses[testWeek]?.attemptNumber ?? 0) + 1}
+              previousAttempt={null}
+              onClose={() => setTestWeek(null)}
+              onPassed={(record) => {
+                setWeeklyPasses((current) => ({ ...current, [record.week]: record }));
+                setTestWeek(null);
+              }}
+            />
+          ) : (
+            <section className="pn curriculum-week-tests" aria-label="Weekly mandatory tests">
+              <div className="ph">
+                <span>Weekly review and mandatory tests</span>
+                <span className="tag">Pass 80% to unlock the next week</span>
+              </div>
+              <div className="pb curriculum-lesson-list">
+                {Array.from({ length: COURSE_WEEK_COUNT }, (_, index) => index + 1).map((week) => {
+                  const passed = (weeklyPasses[week]?.score ?? 0) >= 80;
+                  const lessonIds = getScheduledWeekLessonIds(
+                    workspace.catalog.map((lesson) => lesson.id),
+                    week,
+                  ).filter((id) => !id.endsWith('-optional'));
+                  const previousPassed = week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= 80;
+                  const lessonsComplete =
+                    lessonIds.length > 0 &&
+                    lessonIds.every((lessonId) => progress.get(lessonId)?.passed);
+                  return (
+                    <button
+                      key={week}
+                      type="button"
+                      className={`curriculum-lesson-button${passed ? ' passed' : ''}`}
+                      disabled={!previousPassed || !lessonsComplete}
+                      onClick={() => setTestWeek(week)}
+                    >
+                      <span>
+                        Week {week} · Day 7 review and test
+                        <span className="mu sm">{lessonIds.join(', ')}</span>
+                      </span>
+                      <span className="tag">
+                        {passed
+                          ? 'Passed'
+                          : !previousPassed
+                            ? 'Locked'
+                            : lessonsComplete
+                              ? 'Available'
+                              : 'Complete week lessons'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
           <OrientationCard onOpenSettings={onOpenSettings} />
           {workspace.catalogStatus === 'ready' &&
             phases.map((phase) => {
