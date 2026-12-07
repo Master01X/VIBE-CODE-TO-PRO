@@ -106,6 +106,18 @@ const lessonButton = (markup: string, label: string): string =>
     .find((button) => button.includes(`aria-label="${label}"`)) ?? '';
 
 describe('Curriculum screen lesson access', () => {
+  it('uses one 22-week phase-card structure with scheduled week groups and reviews', () => {
+    const markup = renderCurriculum();
+
+    expect(markup).toContain('22-week course');
+    expect(markup).not.toContain('Weekly review and mandatory tests');
+    expect(markup).toContain('Scheduled weeks 1–2');
+    expect(markup).toContain('Week 1');
+    expect(markup).toContain('Week 2');
+    expect(markup).toContain('Week 1 review and test');
+    expect(markup).toContain('Week 2 review and test');
+  });
+
   it('keeps each bonus field tip locked until its related lesson is passed', () => {
     const markup = renderCurriculum();
 

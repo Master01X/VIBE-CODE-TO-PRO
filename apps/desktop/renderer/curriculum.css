@@ -53,6 +53,17 @@
   overflow: visible;
 }
 
+.curriculum-phase-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.curriculum-phase-weeks {
+  white-space: normal;
+}
+
 .curriculum-phase-progress {
   display: flex;
   flex-wrap: nowrap;
@@ -161,7 +172,32 @@
 .curriculum-lesson-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
+}
+
+.curriculum-phase .curriculum-lesson-list {
+  column-count: 1;
+  gap: 8px;
+}
+
+.curriculum-scheduled-week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.curriculum-week-heading {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.curriculum-phase .curriculum-week-review {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
 }
 
 .curriculum-phase .curriculum-lesson {

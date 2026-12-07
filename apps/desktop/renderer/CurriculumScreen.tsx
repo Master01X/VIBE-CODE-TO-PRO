@@ -9,7 +9,11 @@ import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
-import { COURSE_WEEK_COUNT, getScheduledWeekLessonIds } from '@learn-to-vibe-code/shared';
+import {
+  COURSE_WEEK_COUNT,
+  getScheduledLessonPosition,
+  getScheduledWeekLessonIds,
+} from '@learn-to-vibe-code/shared';
 import { WeeklyTestScreen } from './WeeklyTestScreen.js';
 import { loadWeeklyTestPasses, type WeeklyTestPassRecord } from './weekly-test-storage.js';
 import './curriculum.css';
@@ -108,10 +112,27 @@ export const CurriculumScreen = ({
   const [expandedPhase, setExpandedPhase] = useState<CurriculumPhaseId | null>(
     () => memory.memory.expandedCurriculumPhase,
   );
-  const phases = curriculumPhases.map((phase) => ({
-    ...phase,
-    lessons: lessonFlow(workspace.catalog.filter((lesson) => phase.weeks.includes(lesson.week))),
-  }));
+  const phases = curriculumPhases.map((phase) => {
+    const lessons = lessonFlow(
+      workspace.catalog.filter((lesson) => phase.weeks.includes(lesson.week)),
+    );
+    const scheduledWeeks = Array.from(
+      new Set([
+        ...lessons
+          .map((lesson) => getScheduledLessonPosition(lesson.id)?.week)
+          .filter((week): week is number => week !== undefined),
+        ...phase.weeks.flatMap((originalWeek) =>
+          [1, 7].flatMap((originalDay) => {
+            const position = getScheduledLessonPosition(
+              `week-${String(originalWeek).padStart(2, '0')}-day-${originalDay}`,
+            );
+            return position ? [position.week] : [];
+          }),
+        ),
+      ]),
+    ).sort((left, right) => left - right);
+    return { ...phase, lessons, scheduledWeeks };
+  });
 
   useEffect(() => {
     if (selectedPhase === null || workspace.catalogStatus !== 'ready') return;
@@ -157,7 +178,7 @@ export const CurriculumScreen = ({
       <div className="curriculum-content">
         <header className="curriculum-header">
           <div className="curriculum-heading">
-            <span className="lbl">12-week course</span>
+            <span className="lbl">{COURSE_WEEK_COUNT}-week course</span>
             <h1 className="h1">Curriculum map</h1>
           </div>
           <div className="sp" />
@@ -214,50 +235,8 @@ export const CurriculumScreen = ({
               }}
             />
           ) : (
-            <section className="pn curriculum-week-tests" aria-label="Weekly mandatory tests">
-              <div className="ph">
-                <span>Weekly review and mandatory tests</span>
-                <span className="tag">Pass 80% to unlock the next week</span>
-              </div>
-              <div className="pb curriculum-lesson-list">
-                {Array.from({ length: COURSE_WEEK_COUNT }, (_, index) => index + 1).map((week) => {
-                  const passed = (weeklyPasses[week]?.score ?? 0) >= 80;
-                  const lessonIds = getScheduledWeekLessonIds(
-                    workspace.catalog.map((lesson) => lesson.id),
-                    week,
-                  ).filter((id) => !id.endsWith('-optional'));
-                  const previousPassed = week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= 80;
-                  const lessonsComplete =
-                    lessonIds.length > 0 &&
-                    lessonIds.every((lessonId) => progress.get(lessonId)?.passed);
-                  return (
-                    <button
-                      key={week}
-                      type="button"
-                      className={`curriculum-lesson-button${passed ? ' passed' : ''}`}
-                      disabled={!previousPassed || !lessonsComplete}
-                      onClick={() => setTestWeek(week)}
-                    >
-                      <span>
-                        Week {week} · Day 7 review and test
-                        <span className="mu sm">{lessonIds.join(', ')}</span>
-                      </span>
-                      <span className="tag">
-                        {passed
-                          ? 'Passed'
-                          : !previousPassed
-                            ? 'Locked'
-                            : lessonsComplete
-                              ? 'Available'
-                              : 'Complete week lessons'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            <OrientationCard onOpenSettings={onOpenSettings} />
           )}
-          <OrientationCard onOpenSettings={onOpenSettings} />
           {workspace.catalogStatus === 'ready' &&
             phases.map((phase) => {
               const isCurrent = phase.lessons.some(
@@ -271,8 +250,15 @@ export const CurriculumScreen = ({
                   id={`phase-${phase.id}`}
                 >
                   <div className="ph">
-                    <span>
-                      {phase.id} · {phase.title}
+                    <span className="curriculum-phase-heading">
+                      <span>
+                        {phase.id} · {phase.title}
+                      </span>
+                      {phase.scheduledWeeks.length > 0 && (
+                        <span className="mu sm curriculum-phase-weeks">
+                          Scheduled weeks {formatScheduledWeeks(phase.scheduledWeeks)}
+                        </span>
+                      )}
                     </span>
                     {phase.id === 1 ? (
                       <span className={`tag${isCurrent ? ' ac' : ' tu'}`}>
@@ -330,32 +316,36 @@ export const CurriculumScreen = ({
                     })()}
                   <div className="pb curriculum-lessons" id={`phase-content-${phase.id}`}>
                     {phase.id === 1 &&
-                      phase.lessons.map((lesson) => (
-                        <CurriculumLessonButton
-                          key={lesson.id}
-                          lesson={lesson}
+                      phase.scheduledWeeks.map((week) => (
+                        <CurriculumScheduledWeek
+                          key={week}
+                          week={week}
                           phase={phase}
-                          selected={lesson.id === workspace.selectedLessonId}
-                          progress={progress.get(lesson.id)}
-                          onOpen={openLesson}
+                          catalog={workspace.catalog}
+                          progress={progress}
+                          selectedLessonId={workspace.selectedLessonId}
+                          weeklyPasses={weeklyPasses}
+                          onOpenLesson={openLesson}
+                          onOpenTest={setTestWeek}
                         />
                       ))}
                     {phase.id !== 1 &&
                       (expandedPhase === phase.id ? (
-                        <>
-                          <div className="curriculum-lesson-list">
-                            {phase.lessons.map((lesson) => (
-                              <CurriculumLessonButton
-                                key={lesson.id}
-                                lesson={lesson}
-                                phase={phase}
-                                selected={lesson.id === workspace.selectedLessonId}
-                                progress={progress.get(lesson.id)}
-                                onOpen={openLesson}
-                              />
-                            ))}
-                          </div>
-                        </>
+                        <div className="curriculum-lesson-list">
+                          {phase.scheduledWeeks.map((week) => (
+                            <CurriculumScheduledWeek
+                              key={week}
+                              week={week}
+                              phase={phase}
+                              catalog={workspace.catalog}
+                              progress={progress}
+                              selectedLessonId={workspace.selectedLessonId}
+                              weeklyPasses={weeklyPasses}
+                              onOpenLesson={openLesson}
+                              onOpenTest={setTestWeek}
+                            />
+                          ))}
+                        </div>
                       ) : (
                         <>
                           {phaseTools[phase.id].map((tool) => (
@@ -419,6 +409,105 @@ export const CurriculumScreen = ({
           </section>
         </section>
       </div>
+    </section>
+  );
+};
+
+const formatScheduledWeeks = (weeks: readonly number[]): string => {
+  if (weeks.length === 0) return '';
+  if (weeks.length === 1) return String(weeks[0]);
+
+  const ranges: string[] = [];
+  let start = weeks[0]!;
+  let end = weeks[0]!;
+  for (const week of weeks.slice(1)) {
+    if (week === end + 1) {
+      end = week;
+    } else {
+      ranges.push(start === end ? String(start) : `${start}–${end}`);
+      start = week;
+      end = week;
+    }
+  }
+  ranges.push(start === end ? String(start) : `${start}–${end}`);
+  return ranges.join(', ');
+};
+
+const CurriculumScheduledWeek = ({
+  week,
+  phase,
+  catalog,
+  progress,
+  selectedLessonId,
+  weeklyPasses,
+  onOpenLesson,
+  onOpenTest,
+}: {
+  week: number;
+  phase: (typeof curriculumPhases)[number] & {
+    lessons: MarkdownLessonCatalogEntry[];
+    scheduledWeeks: number[];
+  };
+  catalog: readonly MarkdownLessonCatalogEntry[];
+  progress: Map<string, LessonProgressEntry>;
+  selectedLessonId: string | null;
+  weeklyPasses: Record<number, WeeklyTestPassRecord>;
+  onOpenLesson: (lessonId: string) => Promise<void>;
+  onOpenTest: (week: number) => void;
+}) => {
+  const weekLessonIds = getScheduledWeekLessonIds(
+    phase.lessons.map((lesson) => lesson.id),
+    week,
+  );
+  const weekLessons = weekLessonIds
+    .map((lessonId) => phase.lessons.find((lesson) => lesson.id === lessonId))
+    .filter((lesson): lesson is MarkdownLessonCatalogEntry => lesson !== undefined);
+
+  const passed = (weeklyPasses[week]?.score ?? 0) >= 80;
+  const reviewLessonIds = getScheduledWeekLessonIds(
+    catalog.map((lesson) => lesson.id),
+    week,
+  ).filter((lessonId) => getScheduledLessonPosition(lessonId)?.optional !== true);
+  const previousPassed = week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= 80;
+  const lessonsComplete =
+    reviewLessonIds.length > 0 &&
+    reviewLessonIds.every((lessonId) => progress.get(lessonId)?.passed);
+
+  return (
+    <section className="curriculum-scheduled-week" aria-label={`Week ${week}`}>
+      <h3 className="h3 curriculum-week-heading">Week {week}</h3>
+      {weekLessons.length > 0 && (
+        <div className="curriculum-lesson-list">
+          {weekLessons.map((lesson) => (
+            <CurriculumLessonButton
+              key={lesson.id}
+              lesson={lesson}
+              phase={phase}
+              selected={lesson.id === selectedLessonId}
+              progress={progress.get(lesson.id)}
+              onOpen={onOpenLesson}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className={`t curriculum-lesson curriculum-week-review${passed ? ' passed' : ''}`}
+        disabled={!previousPassed || !lessonsComplete}
+        onClick={() => onOpenTest(week)}
+      >
+        <span className="dot" aria-hidden="true" />
+        <span>Week {week} review and test</span>
+        <span className="tag curriculum-lesson-lock">
+          {passed
+            ? 'Passed'
+            : !previousPassed
+              ? 'Locked'
+              : lessonsComplete
+                ? 'Available'
+                : 'Complete week lessons'}
+        </span>
+      </button>
     </section>
   );
 };

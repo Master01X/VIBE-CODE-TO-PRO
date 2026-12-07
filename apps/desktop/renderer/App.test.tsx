@@ -350,7 +350,7 @@ describe('app frame presentation', () => {
 
     expect(markup).toContain('id="v-curriculum"');
     expect(markup).toContain('Curriculum map');
-    expect(markup).toContain('12-week course');
+    expect(markup).toContain('22-week course');
     expect(markup).toContain('Loading lessons');
     expect(markup).not.toContain('This area will be available in a later milestone.');
   });
