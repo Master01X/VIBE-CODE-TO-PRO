@@ -122,14 +122,9 @@ describe('Curriculum screen lesson access', () => {
     const markup = renderCurriculum();
 
     expect(markup).toContain('Bonus · Field tips');
-    expect(markup).toContain('0 of 15 tips unlocked · 0 practiced');
-    expect(markup).toContain('Unlocks after Week 5 Day 5');
-    expect(markup).toContain('Keep a prompt notepad, locked until Week 5 Day 5 is passed');
-    expect(markup).toContain('Pass Week 5 Day 5:');
-    expect(markup).toContain('Write prompts before sending them');
-    expect(markup).toContain(
-      'Write a prompt for one small change and add a “Done when” checklist.',
-    );
+    expect(markup).toContain('0 of 15 tips unlocked · add your own');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain('Tips unlock as related lessons pass');
   });
 
   it('unlocks only the bonus field tips covered by a passed lesson', () => {
@@ -144,10 +139,9 @@ describe('Curriculum screen lesson access', () => {
       },
     ]);
 
-    expect(markup).toContain('1 of 15 tips unlocked · 0 practiced');
-    expect(markup).toContain('Write prompts before sending them');
-    expect(markup).toContain('Not practiced');
-    expect(markup).toContain('Retire dead builds deliberately, locked');
+    expect(markup).toContain('1 of 15 tips unlocked · add your own');
+    expect(markup).toContain('Open tips');
+    expect(markup).not.toContain('field-tips-layout');
   });
 
   it('groups the bonus course and field tips under one Bonus resources section after the phase grid', () => {
@@ -160,7 +154,7 @@ describe('Curriculum screen lesson access', () => {
     expect(phaseGridStart).toBeGreaterThan(-1);
     expect(bonusGroupStart).toBeGreaterThan(phaseGridStart);
     expect(bonusGroup).toContain('Bonus resources');
-    expect(bonusGroup).toContain('Bonus course · HTML &amp; CSS style field guide');
+    expect(bonusGroup).toContain('Bonus · HTML &amp; CSS field guide');
     expect(bonusGroup).toContain('Bonus · Field tips');
     expect(phaseGrid).not.toContain('Bonus course');
     expect(phaseGrid).not.toContain('Field tips');
@@ -169,23 +163,32 @@ describe('Curriculum screen lesson access', () => {
   it('keeps the HTML and CSS bonus course locked until Week 2 Day 3 is passed', () => {
     const markup = renderCurriculum();
 
-    expect(markup).toContain('Bonus course · HTML &amp; CSS style field guide');
-    expect(markup).toContain('Pass Week 2 Day 3:');
-    expect(markup).not.toContain('HTML elements');
-    expect(markup).not.toContain('CSS properties');
+    expect(markup).toContain('Bonus · HTML &amp; CSS field guide');
+    expect(markup).toContain('3 parts');
+    expect(markup).toContain('HTML elements');
+    expect(markup).toContain('CSS properties');
+    expect(markup).toContain('Prompt recipes');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain('Locked');
+    expect(markup).toContain('Open course');
+    expect(markup).not.toContain('14 practical building blocks');
   });
 
   it('opens the HTML and CSS reference and prompt guide after the unlock lesson passes', () => {
-    const markup = renderCurriculum([
-      {
-        lessonId: 'week-2-day-3',
-        locked: false,
-        passed: true,
-        bestScore: 80,
-        attempts: 1,
-        note: 'Passed with 80 / 100.',
-      },
-    ]);
+    const markup = renderCurriculum(
+      [
+        {
+          lessonId: 'week-2-day-3',
+          locked: false,
+          passed: true,
+          bestScore: 80,
+          attempts: 1,
+          note: 'Passed with 80 / 100.',
+        },
+      ],
+      'week-1-day-1',
+      true,
+    );
 
     expect(markup).toContain('HTML elements');
     expect(markup).toContain('CSS properties');
@@ -219,7 +222,8 @@ describe('Curriculum screen lesson access', () => {
 
     expect(courseSection).toBeGreaterThan(-1);
     expect(fieldTipsSection).toBeGreaterThan(courseSection);
-    expect(markup).toContain('Keep a prompt notepad, locked until Week 5 Day 5 is passed');
+    expect(markup).toContain('Bonus · Field tips');
+    expect(markup).not.toContain('bonus-html-css-field-tips');
   });
 
   it('keeps the first course day available while locking later days', () => {
