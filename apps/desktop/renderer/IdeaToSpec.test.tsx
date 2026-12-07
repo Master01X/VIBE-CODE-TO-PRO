@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { IdeaToSpec } from './IdeaToSpec.js';
+import { IdeaToSpec, ideaPracticeProgress } from './IdeaToSpec.js';
+import { IDEA_CASES, STATEMENT_KINDS } from './idea-cases.js';
 
 let saved: Record<string, string> = {};
 let sheet = '';
@@ -108,5 +109,72 @@ describe('Idea to Spec Pipeline', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(saved.contact).toBe('');
     expect(saved.idea).toBe('');
+  });
+
+  it('rules practice statements, checks attempts, and reveals reasons only after checking', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
+    expect(screen.queryByText(/A count from a named source/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check rulings' }));
+    expect(saved.practiceAttempts).toBe('1');
+    expect(screen.getAllByText('Wrong').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Right kind:/).length).toBeGreaterThan(0);
+
+    const firstCase = IDEA_CASES[0]!;
+    for (const statement of firstCase.statements) {
+      const row = screen.getByText(statement.text).closest('article')!;
+      const kind = STATEMENT_KINDS.find((item) => item.id === statement.kind)!;
+      fireEvent.click(within(row).getByRole('button', { name: `${kind.label}: ${kind.meaning}` }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Check rulings' }));
+    expect(screen.getByRole('region', { name: 'Choose the smallest first version' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: firstCase.cores[firstCase.core]! }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check core choice' }));
+    expect(screen.getByText(/One small action/)).toBeTruthy();
+    expect(saved.labTwist).toBe(firstCase.id);
+    expect(screen.getByRole('region', { name: 'Twist statements' })).toBeTruthy();
+  });
+
+  it('summarizes the next practice state and handles bad saved JSON safely', () => {
+    const bad = render(<Harness initial={{ practiceRulings: '{bad', practiceAttempts: 'oops' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
+    expect(screen.getByText(IDEA_CASES[0]!.client.name)).toBeTruthy();
+    bad.unmount();
+
+    const next = {
+      practiceRulings: JSON.stringify({ g1: 'evidence', g2: 'assumption' }),
+      practiceCore: IDEA_CASES[0]!.cores[IDEA_CASES[0]!.core]!,
+      practiceCoreChecked: 'true',
+      practiceAttempts: '3',
+      practiceHints: '["g1","core"]',
+      labCase: 'gym-buddy',
+    };
+    const progress = ideaPracticeProgress(next, IDEA_CASES[0]!);
+    expect(progress.rulings).toBe(2);
+    expect(progress.coreRight).toBe(true);
+    expect(progress.attempts).toBe(3);
+    expect(progress.hintsUsed).toBe(2);
+    expect(progress.summary).toContain('Attempts: 3');
+  });
+
+  it('shows the practice debrief after the case is closed', () => {
+    render(
+      <Harness
+        initial={{
+          labCase: 'gym-buddy',
+          labCaseLog: JSON.stringify([
+            { caseId: 'gym-buddy', tier: 1, score: 82, at: '2026-12-08T00:00:00Z' },
+          ]),
+          practiceRulings: JSON.stringify({ g1: 'evidence' }),
+          practiceCore: IDEA_CASES[0]!.cores[0]!,
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
+    expect(screen.getByRole('region', { name: 'Case debrief' })).toBeTruthy();
+    expect(screen.getAllByText(/Right kind:/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/One small action/)).toBeTruthy();
   });
 });

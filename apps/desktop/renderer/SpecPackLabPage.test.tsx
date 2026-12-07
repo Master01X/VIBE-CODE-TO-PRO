@@ -339,6 +339,35 @@ describe('Spec Pack lab with cases', () => {
     );
   });
 
+  it('preserves only keepFields when starting a new case', () => {
+    const closedLog = JSON.stringify([
+      { caseId: 'todo-app', tier: 1, score: 82, at: '2026-12-08T00:00:00Z' },
+    ]);
+    const lab = { ...labFor('assumption-hunter')!, keepFields: ['notes'] };
+    const initial = SpecPackContentSchema.parse({
+      ...empty,
+      toolSessions: {
+        'assumption-hunter': {
+          labCase: 'todo-app',
+          labCaseLog: closedLog,
+          labTwist: '',
+          notes: 'Keep this own note',
+          practiceRulings: '{"g1":"evidence"}',
+        },
+      },
+    });
+    render(
+      <Harness lab={lab} initial={initial} tutorApi={createTutor().api} scorerApi={{} as never} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New case' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start it' }));
+    const session = latest.toolSessions['assumption-hunter']!;
+    expect(session.notes).toBe('Keep this own note');
+    expect(session.practiceRulings).toBe('');
+    expect(session.labCase).not.toBe('todo-app');
+    expect(session.labCaseLog).toBe(closedLog);
+  });
+
   it('tells the Guide the case but never its grading key', () => {
     const lab = labFor('assumption-hunter')!;
     const tutor = createTutor();

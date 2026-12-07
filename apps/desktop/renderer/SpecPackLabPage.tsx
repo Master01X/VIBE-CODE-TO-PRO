@@ -202,8 +202,10 @@ export const SpecPackLabPage = ({
 
   /** A new case starts clean: the work on the last one is cleared, its scores stay in the log. */
   const startCase = (next: LabCase) => {
-    for (const [field, value] of Object.entries(session ?? {}))
-      if (!/^lab[A-Z]/.test(field) && value) save(field, '');
+    for (const [field, value] of Object.entries(session ?? {})) {
+      const kept = lab.keepFields?.includes(field) ?? false;
+      if (!/^lab[A-Z]/.test(field) && !kept && value) save(field, '');
+    }
     save(CASE_FIELDS.current, next.id);
     save(CASE_FIELDS.twist, '');
     setStep(1);

@@ -3,6 +3,129 @@
   overflow: hidden;
 }
 
+.idea-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.idea-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.idea-practice-main,
+.idea-practice-side {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  gap: 12px;
+}
+
+.idea-practice-main {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.idea-practice-side {
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+}
+
+.idea-practice-pitch,
+.idea-practice-core,
+.idea-practice-twist,
+.idea-practice-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.idea-practice-pitch h3,
+.idea-practice-core h3,
+.idea-practice-twist h3,
+.idea-practice-debrief h3,
+.idea-practice-pitch p,
+.idea-practice-core p,
+.idea-practice-twist p,
+.idea-practice-debrief p {
+  margin: 0;
+}
+
+.idea-practice-statements {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.idea-practice-statement,
+.idea-practice-debrief-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+}
+
+.idea-practice-statement p,
+.idea-practice-debrief-row p {
+  margin: 0;
+}
+
+.idea-kind-buttons,
+.idea-practice-choices,
+.idea-practice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.idea-practice-choices {
+  align-items: stretch;
+}
+
+.idea-practice-choices .bt {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.idea-practice-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.idea-practice-verdict.ok {
+  color: var(--ok);
+}
+
+.idea-practice-verdict.wrong {
+  color: var(--er, #a33);
+}
+
+.idea-practice-hint {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.lab-shell .lab-workspace .sp-tool-solo > .lab-fill.idea-pipeline {
+  min-height: 460px;
+}
+
 .idea-top {
   display: flex;
   flex-direction: column;
