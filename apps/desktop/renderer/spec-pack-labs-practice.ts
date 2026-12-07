@@ -3,6 +3,7 @@ import type { SpecPackLab } from './spec-pack-labs.js';
 import { HTTP_CASES } from './http-cases.js';
 import { TERMINAL_CASES } from './terminal-cases.js';
 import { PROJECT_CASES } from './project-cases.js';
+import { CODE_READER_CASES } from './code-reader-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -188,40 +189,43 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'code-reader',
+    format: 'drill',
+    persona: {
+      name: 'Code reviewer',
+      voice:
+        'Ask what the value is right now and what would break if this line disappeared. Never give the answer before the learner commits.',
+    },
+    cases: CODE_READER_CASES,
     brief: {
-      what: 'Reading code is a method: first the purpose, then follow each line, asking what it does and what happens if it fails.',
-      why: 'You cannot judge AI code you cannot read. Tracing it shows what it really does, which is often not what the AI says it does.',
+      what: 'Reading code is a method: start with purpose, trace values and output, follow calls and branches, then test a line by removing it.',
+      why: 'You need to predict code behavior in your head before trusting it or accepting an AI summary.',
       good: [
-        'You select each line and explain it in your own words.',
-        'You say what happens when the request fails and where that error goes.',
-        'Your explanation is accurate, without inventing behaviour the code does not have.',
+        'You predict values, output and the next line before seeing feedback.',
+        'You find the line that fails and explain why it fails.',
+        'You verify AI claims against code lines instead of trusting the summary.',
       ],
     },
     turn: {
-      heading: 'Explain the code',
+      heading: 'Trace the code',
       instructions:
-        'Select each line of the load() function and explain it in your own words in the explanation box. Answer the seeded question too: what happens to the caller when the error is thrown, and where must it be caught?',
+        'Start with the purpose. Then commit to each prediction before checking it. Keep the value, state and output in view.',
     },
     rubric: rubric('code-reader', [
       [
-        'lines',
-        'Every line explained',
-        'All five lines are marked as explained and the explanation covers each of them.',
-        25,
-      ],
-      [
         'accurate',
-        'Accurate',
-        'Says correctly what fetch, the response.ok check, the throw and response.json() do; nothing invented.',
-        30,
+        'Accurate predictions',
+        'Predicts values and output correctly and follows branches, loops and calls.',
+        35,
       ],
       [
-        'failure',
-        'Failure path',
-        'Explains that the thrown error rejects the promise returned by load(), so the caller must catch it (try/catch with await, or .catch).',
-        30,
+        'failures',
+        'Finds failing lines',
+        'Identifies the wrong line and gives the right reason.',
+        20,
       ],
-      ['own-words', 'Own words', 'Plain, clear explanation in the learner’s own words.', 15],
+      ['ai', "Doesn't trust AI summaries", 'Checks AI claims against the proving code line.', 15],
+      ['purpose', 'Purpose first', 'Starts with the code purpose before detailed tracing.', 15],
+      ['consistency', 'Consistency', 'Keeps streaks high and uses fewer hints.', 15],
     ]),
   },
   {

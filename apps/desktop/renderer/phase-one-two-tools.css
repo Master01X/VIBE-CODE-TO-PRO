@@ -47,46 +47,6 @@
   white-space: pre;
   overflow: auto;
 }
-.phase-reader-layout {
-  display: grid;
-  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
-  gap: 16px;
-}
-.phase-numbered-code {
-  display: flex;
-  flex-direction: column;
-  align-self: start;
-  border: 1px solid var(--ln);
-  border-radius: 6px;
-  background: #0b0d10;
-  overflow: auto;
-}
-.phase-code-line {
-  display: grid;
-  grid-template-columns: 28px minmax(max-content, 1fr);
-  gap: 8px;
-  align-items: center;
-  padding: 7px 10px;
-  border: 0;
-  border-bottom: 1px solid rgba(42, 49, 60, 0.55);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.phase-code-line code {
-  font:
-    12px/1.6 'JetBrains Mono',
-    monospace;
-  white-space: pre;
-  color: #cbd3de;
-}
-.phase-code-line.explained {
-  background: #2a2214;
-}
-.phase-reader-input {
-  min-height: 110px;
-  resize: vertical;
-}
 .phase-debug-steps {
   display: flex;
   flex-direction: column;
@@ -156,9 +116,6 @@
 @media (max-width: 560px) {
   .phase-tools {
     padding: 12px;
-  }
-  .phase-reader-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
   .phase-debug-step {
     flex-wrap: wrap;
