@@ -262,6 +262,8 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 7px;
   border: 1px solid var(--ln);
   border-radius: 7px;
@@ -344,4 +346,8 @@
     border-right: 0;
     border-bottom: 1px solid var(--ln);
   }
+}
+
+.px-ticket > span:last-child {
+  min-width: 0;
 }
