@@ -19,10 +19,8 @@ import { StoriesFlowMapper } from './StoriesFlowMapper.js';
 import { MvpCutter } from './MvpCutter.js';
 import { DataModeler } from './DataModeler.js';
 import { StackExplorer } from './StackExplorer.js';
-export { buildMvpArtifact, parseMvpFeatures, mvpPracticeProgress } from './MvpCutter.js';
+export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
-export { parseDataModel } from './data-model.js';
-export { stackPracticeProgress } from './StackExplorer.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
