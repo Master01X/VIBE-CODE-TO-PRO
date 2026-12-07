@@ -4,6 +4,7 @@ import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
 import { PRD_CASES, PRD_OWN_FIELDS } from './prd-cases.js';
 import { FLOW_CASES, FLOW_OWN_FIELDS } from './flow-cases.js';
 import { MVP_CASES, MVP_OWN_FIELDS } from './mvp-cases.js';
+import { MODEL_CASES, MODEL_OWN_FIELDS } from './model-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -265,6 +266,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'data-modeler',
     output: 'schemaSql',
+    format: 'case-file',
+    persona: {
+      name: 'A database reviewer',
+      voice:
+        'Reviews like a careful database engineer: asks "how would you find one record?" and "does any story need this?"; never names a line\'s flaw for the learner.',
+    },
+    cases: MODEL_CASES,
+    keepFields: MODEL_OWN_FIELDS,
     brief: {
       what: 'A data model sketches the information your product needs: tables, their fields and types, an ID for each record, and relationships such as one-to-many with a foreign-key reference.',
       why: 'If the data model is wrong, every screen built on it is wrong too. Planning it first, and collecting only what you need, avoids painful changes and privacy risks later.',

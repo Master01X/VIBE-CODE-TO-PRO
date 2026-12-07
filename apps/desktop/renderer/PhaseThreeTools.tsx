@@ -17,8 +17,10 @@ import { IdeaToSpec } from './IdeaToSpec.js';
 import { PrdBuilder } from './PrdBuilder.js';
 import { StoriesFlowMapper } from './StoriesFlowMapper.js';
 import { MvpCutter } from './MvpCutter.js';
+import { DataModeler } from './DataModeler.js';
 export { buildMvpArtifact, parseMvpFeatures, mvpPracticeProgress } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
+export { parseDataModel } from './data-model.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -115,144 +117,7 @@ const flowScreenNames = (flow: string): string[] => {
   return [...screens];
 };
 
-interface ModelField {
-  name: string;
-  type: string;
-  primaryKey: boolean;
-  notNull: boolean;
-  unique: boolean;
-  reference: { table: string; field: string } | null;
-}
-
-interface ModelEntity {
-  name: string;
-  fields: ModelField[];
-}
-
-export const parseDataModel = (
-  source: string,
-): { entities: ModelEntity[]; errors: string[]; sql: string } => {
-  const identifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-  const allowedTypes = new Set(['TEXT', 'INTEGER', 'REAL', 'BOOLEAN', 'DATE', 'DATETIME']);
-  const entities: ModelEntity[] = [];
-  const errors: string[] = [];
-  const tableNames = new Set<string>();
-
-  source.split('\n').forEach((rawLine, index) => {
-    const line = rawLine.trim();
-    if (!line) return;
-    const separator = line.indexOf(':');
-    const tableName = separator < 0 ? '' : line.slice(0, separator).trim();
-    const rawFields = separator < 0 ? '' : line.slice(separator + 1).trim();
-    if (!identifier.test(tableName)) {
-      errors.push(`Line ${index + 1}: use a valid table name before “:”.`);
-      return;
-    }
-    if (tableNames.has(tableName.toLowerCase())) {
-      errors.push(`Line ${index + 1}: table “${tableName}” is defined more than once.`);
-      return;
-    }
-    tableNames.add(tableName.toLowerCase());
-    const fields: ModelField[] = [];
-    for (const rawField of rawFields.split(',')) {
-      const field = rawField.trim();
-      if (!field) continue;
-      const match = /^([a-zA-Z_][a-zA-Z0-9_]*)\s+([a-zA-Z]+)(.*)$/.exec(field);
-      if (!match) {
-        errors.push(`Line ${index + 1}: “${field}” needs a name and a supported data type.`);
-        continue;
-      }
-      const [, name, rawType, rawConstraints] = match;
-      const type = rawType!.toUpperCase();
-      if (!allowedTypes.has(type)) {
-        errors.push(`Line ${index + 1}: “${rawType}” is not a supported SQLite field type.`);
-        continue;
-      }
-      let constraints = rawConstraints!.trim();
-      const primaryKey = /\bPRIMARY\s+KEY\b/i.test(constraints);
-      const notNull = /\bNOT\s+NULL\b/i.test(constraints);
-      const unique = /\bUNIQUE\b/i.test(constraints);
-      const referencesMatch =
-        /\bREFERENCES\s+([a-zA-Z_][a-zA-Z0-9_]*)\(([a-zA-Z_][a-zA-Z0-9_]*)\)/i.exec(constraints);
-      constraints = constraints
-        .replace(/\bPRIMARY\s+KEY\b/i, '')
-        .replace(/\bNOT\s+NULL\b/i, '')
-        .replace(/\bUNIQUE\b/i, '')
-        .replace(/\bREFERENCES\s+[a-zA-Z_][a-zA-Z0-9_]*\([a-zA-Z_][a-zA-Z0-9_]*\)/i, '')
-        .trim();
-      if (constraints) {
-        errors.push(`Line ${index + 1}: unsupported constraint “${constraints}”.`);
-        continue;
-      }
-      fields.push({
-        name: name!,
-        type,
-        primaryKey,
-        notNull,
-        unique,
-        reference: referencesMatch
-          ? { table: referencesMatch[1]!, field: referencesMatch[2]! }
-          : null,
-      });
-    }
-    if (!fields.length)
-      errors.push(`Line ${index + 1}: add at least one valid field to “${tableName}”.`);
-    if (fields.filter((field) => field.primaryKey).length !== 1) {
-      errors.push(`Line ${index + 1}: “${tableName}” needs exactly one PRIMARY KEY.`);
-    }
-    const fieldNames = new Set<string>();
-    for (const field of fields) {
-      if (fieldNames.has(field.name.toLowerCase())) {
-        errors.push(`Line ${index + 1}: duplicate field “${field.name}” in “${tableName}”.`);
-      }
-      fieldNames.add(field.name.toLowerCase());
-    }
-    entities.push({ name: tableName, fields });
-  });
-
-  const entityByName = new Map(entities.map((entity) => [entity.name.toLowerCase(), entity]));
-  for (const entity of entities) {
-    for (const field of entity.fields) {
-      if (!field.reference) continue;
-      const target = entityByName.get(field.reference.table.toLowerCase());
-      const targetField = target?.fields.find(
-        (candidate) => candidate.name.toLowerCase() === field.reference?.field.toLowerCase(),
-      );
-      if (!targetField || (!targetField.primaryKey && !targetField.unique)) {
-        errors.push(
-          `${entity.name}.${field.name}: reference ${field.reference.table}(${field.reference.field}) must point to a primary key or unique field.`,
-        );
-      }
-    }
-  }
-
-  const sql =
-    entities.length && errors.length === 0
-      ? [
-          'PRAGMA foreign_keys = ON;',
-          ...entities.map(
-            (entity) =>
-              `CREATE TABLE ${entity.name} (\n${entity.fields
-                .map((field) => {
-                  const constraints = [
-                    field.primaryKey ? 'PRIMARY KEY' : '',
-                    field.notNull ? 'NOT NULL' : '',
-                    field.unique ? 'UNIQUE' : '',
-                    field.reference
-                      ? `REFERENCES ${field.reference.table}(${field.reference.field})`
-                      : '',
-                  ].filter(Boolean);
-                  return `  ${field.name} ${field.type}${constraints.length ? ` ${constraints.join(' ')}` : ''}`;
-                })
-                .join(',\n')}\n);`,
-          ),
-        ].join('\n\n')
-      : '';
-  return { entities, errors, sql };
-};
-
 export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
-  const entities = readField(props.content, 'data-modeler', 'entities');
   const [blockDraft, setBlockDraft] = useState('');
   const [screenDraft, setScreenDraft] = useState('');
   const savedActiveScreen = readField(props.content, 'wireframe-board', 'activeScreen');
@@ -266,8 +131,6 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
   const activeScreen = screens.includes(savedActiveScreen) ? savedActiveScreen : (screens[0] ?? '');
   const storedBlocks = readField(props.content, 'wireframe-board', `blocks-${activeScreen}`);
   const blocks = storedBlocks.split('\n').filter(Boolean);
-  const model = parseDataModel(entities);
-  const schemaResult = model.sql;
 
   const buildWireframeResult = (
     screenNames: string[],
@@ -287,16 +150,6 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
           })
           .join('\n\n')
       : 'Add screens in the flow mapper or create a screen below.';
-
-  const updateEntities = (value: string): void => {
-    updateField(props, 'data-modeler', 'entities', value);
-    const nextModel = parseDataModel(value);
-    const result = nextModel.errors.length
-      ? nextModel.errors.map((error) => `- ${error}`).join('\n')
-      : nextModel.sql || 'Add at least one entity to generate SQL.';
-    saveResult(props, 'data-modeler', result);
-    props.onChangeOutput('schemaSql', nextModel.sql);
-  };
 
   const updateBlocks = (nextBlocks: string[]): void => {
     const value = nextBlocks.join('\n');
@@ -327,79 +180,12 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="data-modeler">
-        <section className="pn" aria-labelledby="p3-modeler-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-modeler-heading">
-              Data Modeler
-            </h2>
-            <div className="r wr">
-              <span className="tag">Output: Relational schema</span>
-              <span className={`tag${model.errors.length ? ' er' : model.sql ? ' ok' : ' ac'}`}>
-                {model.sql
-                  ? `${model.entities.length} valid tables`
-                  : model.errors.length
-                    ? `${model.errors.length} model issues`
-                    : 'Define entities'}
-              </span>
-            </div>
-          </header>
-          <div className="pb p3-data-layout">
-            <div className="p3-entity-board" aria-label="Entity relationship model">
-              {model.entities.map((entity) => (
-                <article className="p3-entity" key={entity.name}>
-                  <strong>{entity.name}</strong>
-                  {entity.fields.map((field) => (
-                    <code key={field.name}>
-                      {field.name} · {field.type}
-                      {field.primaryKey ? ' · primary key' : ''}
-                      {field.reference
-                        ? ` · → ${field.reference.table}.${field.reference.field}`
-                        : ''}
-                    </code>
-                  ))}
-                </article>
-              ))}
-              {!model.entities.length && (
-                <p className="mu">Your defined entities and relationships appear here.</p>
-              )}
-            </div>
-            <div className="c">
-              <span className="lbl">Entity definitions</span>
-              <p className="sm mu">
-                One table per line:{' '}
-                <code>table: field TYPE PRIMARY KEY, ref_id TEXT REFERENCES parent(id)</code>.
-                Allowed types: TEXT, INTEGER, REAL, BOOLEAN, DATE, DATETIME.
-              </p>
-              <label className="c">
-                <span className="sm mu">Tables, fields, types, keys, and relationships</span>
-                <textarea
-                  className="in"
-                  rows={8}
-                  maxLength={8_000}
-                  value={entities}
-                  onChange={(event) => updateEntities(event.currentTarget.value)}
-                  aria-label="Entity definitions"
-                  placeholder={
-                    'users: id TEXT PRIMARY KEY, email TEXT UNIQUE\norders: id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id)'
-                  }
-                />
-              </label>
-              {model.errors.length > 0 && (
-                <div role="alert" className="c">
-                  {model.errors.map((error) => (
-                    <p className="msg er" key={error}>
-                      {error}
-                    </p>
-                  ))}
-                </div>
-              )}
-              <pre className="code p3-sql-preview">
-                {schemaResult ||
-                  'Valid SQL appears after each table and relationship passes checks.'}
-              </pre>
-            </div>
-          </div>
-        </section>
+        <DataModeler
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['data-modeler']}
+          onChangeField={(field, value) => updateField(props, 'data-modeler', field, value)}
+          onChangeOutput={(value) => props.onChangeOutput('schemaSql', value)}
+        />
       </SpecPackTool>
 
       <SpecPackTool toolId="wireframe-board">
