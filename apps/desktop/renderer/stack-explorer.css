@@ -1,0 +1,190 @@
+.stack-explorer {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stack-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.stack-explorer-own,
+.stack-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.stack-explorer-own.with-side,
+.stack-practice-layout:has(> .stack-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.stack-explorer-main,
+.stack-practice-main,
+.stack-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stack-explorer-main,
+.stack-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.stack-practice-card,
+.stack-jobs,
+.stack-flow,
+.stack-practice-twist,
+.stack-practice-debrief {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.stack-practice-card h3,
+.stack-jobs h3,
+.stack-flow h3,
+.stack-practice-twist h3,
+.stack-practice-debrief h3,
+.stack-practice-card p,
+.stack-jobs p,
+.stack-flow p,
+.stack-practice-twist p,
+.stack-practice-debrief p {
+  margin: 0;
+}
+
+.stack-app-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.stack-app-table th,
+.stack-app-table td {
+  border: 1px solid var(--ln);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.stack-app-table th {
+  width: 28%;
+  background: var(--p1);
+}
+
+.stack-job-row,
+.stack-flow-row,
+.stack-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p1);
+}
+
+.stack-job-head,
+.stack-layer-buttons,
+.stack-twist-options,
+.stack-flow-moves,
+.stack-flow-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.stack-job-head {
+  justify-content: space-between;
+  align-items: start;
+}
+
+.stack-job-head > strong {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.stack-layer-buttons .bt {
+  flex: 1 1 120px;
+  min-width: 0;
+  white-space: normal;
+}
+
+.stack-flow-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.stack-flow-copy {
+  justify-content: space-between;
+}
+
+.stack-flow-copy > strong {
+  flex: 1 1 320px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stack-flow-moves {
+  align-self: start;
+  justify-content: flex-end;
+}
+
+.stack-verdict,
+.stack-practice-hint,
+.stack-practice-reason {
+  font-size: 12px;
+}
+
+.stack-verdict.ok,
+.stack-case-status {
+  color: var(--ok);
+}
+
+.stack-verdict.wrong {
+  color: var(--er);
+}
+
+.stack-practice-hint,
+.stack-practice-reason {
+  color: var(--mu);
+}
+
+.stack-case-status {
+  font-weight: 700;
+}
+
+.stack-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+@media (max-width: 900px) {
+  .stack-explorer-own.with-side,
+  .stack-practice-layout:has(> .stack-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stack-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+
+  .stack-flow-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
