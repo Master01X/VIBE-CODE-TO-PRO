@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { SPEC_PACK_TOOLS } from '@learn-to-vibe-code/shared';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import {
+  specPackStageWeeks,
+  SPEC_PACK_STAGES,
   COURSE_TOOL_TABS,
   getCourseUnlocksForLesson,
   SPEC_PACK_PHASE_UNLOCKS,
@@ -89,5 +92,27 @@ describe('course resource unlocks', () => {
       specPackToolsForLesson(lesson(6, 5, 'Open **Diff Reviewer**, then the Test Writer.')),
     ).toEqual(['diff-reviewer', 'test-writer']);
     expect(specPackToolsForLesson(lesson(9, 1, 'No tools here.'))).toEqual([]);
+  });
+});
+
+describe('Spec Pack stage weeks', () => {
+  it('come from when the stage tools open in the schedule, never hard-coded text', () => {
+    for (const stage of SPEC_PACK_STAGES) {
+      const label = specPackStageWeeks(stage.phases);
+      const [first, last = first] = label
+        .replace(/^Weeks? /, '')
+        .split('–')
+        .map(Number);
+      expect(first).toBeGreaterThanOrEqual(1);
+      expect(last).toBeGreaterThanOrEqual(first!);
+      // Every tool card in the stage says "Week N" inside the stage's range.
+      for (const tool of SPEC_PACK_TOOLS.filter(({ phase }) =>
+        (stage.phases as readonly string[]).includes(phase),
+      )) {
+        expect(SPEC_PACK_TOOL_UNLOCKS[tool.id].week).toBeGreaterThanOrEqual(first!);
+        expect(SPEC_PACK_TOOL_UNLOCKS[tool.id].week).toBeLessThanOrEqual(last!);
+      }
+    }
+    expect(specPackStageWeeks([])).toBe('');
   });
 });

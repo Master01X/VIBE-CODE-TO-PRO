@@ -111,14 +111,12 @@ export const SPEC_PACK_STAGES = [
   {
     id: 'labs',
     title: 'Practice labs',
-    weeks: 'Weeks 1–3',
     summary: 'Try the basics safely: AI habits, the web and terminal, Git, debugging and data.',
     phases: ['mindset', 'literacy', 'developer-tools'],
   },
   {
     id: 'plan',
     title: 'Plan your project',
-    weeks: 'Weeks 4–5',
     summary:
       'Turn your idea into the Spec Pack outputs: PRD, stories, MVP, data, screens and stack.',
     phases: ['pipeline', 'data-wireframes', 'stack', 'interview'],
@@ -126,17 +124,26 @@ export const SPEC_PACK_STAGES = [
   {
     id: 'build',
     title: 'Build it',
-    weeks: 'Weeks 5–8',
     summary: 'Prompt well, work in small safe steps, and design the full-stack parts.',
     phases: ['prompting', 'workflow', 'full-stack'],
   },
 ] as const satisfies readonly {
   id: string;
   title: string;
-  weeks: string;
   summary: string;
   phases: readonly SpecPackPhaseId[];
 }[];
+
+/** The course weeks a stage's tools open in, from the schedule: "Weeks 5–8" or "Week 7". */
+export const specPackStageWeeks = (phases: readonly SpecPackPhaseId[]): string => {
+  const weeks = SPEC_PACK_TOOLS.filter(({ phase }) => phases.includes(phase)).map(
+    ({ id }) => SPEC_PACK_TOOL_UNLOCKS[id].week,
+  );
+  if (weeks.length === 0) return '';
+  const first = Math.min(...weeks);
+  const last = Math.max(...weeks);
+  return first === last ? `Week ${first}` : `Weeks ${first}–${last}`;
+};
 
 /** Which work area fills each Spec Pack output. */
 export const SPEC_PACK_OUTPUT_PHASES: Record<keyof SpecPackContent['outputs'], SpecPackPhaseId> = {

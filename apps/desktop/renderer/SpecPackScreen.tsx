@@ -32,6 +32,7 @@ import {
   SPEC_PACK_OUTPUT_PHASES,
   SPEC_PACK_PHASE_UNLOCKS,
   SPEC_PACK_STAGES,
+  specPackStageWeeks,
   SPEC_PACK_TOOL_UNLOCKS,
 } from './course-resource-unlocks.js';
 import {
@@ -565,6 +566,25 @@ export const SpecPackScreen = ({
               <h1 className="h1">Spec Pack</h1>
             </>
           )}
+          <div className="spec-pack-status-row">
+            <span className="tag ac">{completedOutputs} of 8 outputs</span>
+            <span className="tag" role="status" aria-live="polite">
+              {saveStatus === 'saving'
+                ? 'Saving…'
+                : saveStatus === 'saved'
+                  ? 'Saved locally'
+                  : saveStatus === 'error'
+                    ? 'Save failed'
+                    : saveStatus === 'dirty'
+                      ? 'Unsaved changes'
+                      : 'Not saved yet'}
+            </span>
+            {saveStatus === 'error' && (
+              <button className="bt sm" type="button" onClick={() => void persist(content)}>
+                Save now
+              </button>
+            )}
+          </div>
           {!phaseOpen && (
             <div className="spec-pack-stages">
               {SPEC_PACK_STAGES.map((stage, index) => {
@@ -583,7 +603,7 @@ export const SpecPackScreen = ({
                       <div>
                         <h2 className="h2">{stage.title}</h2>
                         <p className="sm mu">
-                          {stage.weeks} · {stage.summary}
+                          {specPackStageWeeks(stage.phases)} · {stage.summary}
                         </p>
                       </div>
                       <span className="tag">
@@ -652,25 +672,6 @@ export const SpecPackScreen = ({
               })}
             </div>
           )}
-          <div className="spec-pack-status-row">
-            <span className="tag ac">{completedOutputs} of 8 outputs</span>
-            <span className="tag" role="status" aria-live="polite">
-              {saveStatus === 'saving'
-                ? 'Saving…'
-                : saveStatus === 'saved'
-                  ? 'Saved locally'
-                  : saveStatus === 'error'
-                    ? 'Save failed'
-                    : saveStatus === 'dirty'
-                      ? 'Unsaved changes'
-                      : 'Not saved yet'}
-            </span>
-            {saveStatus === 'error' && (
-              <button className="bt sm" type="button" onClick={() => void persist(content)}>
-                Save now
-              </button>
-            )}
-          </div>
         </header>
       )}
 

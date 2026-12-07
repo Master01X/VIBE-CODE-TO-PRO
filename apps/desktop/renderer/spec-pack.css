@@ -2,6 +2,28 @@
   gap: 6px;
 }
 
+/* Overview: outputs and save status sit beside the title, not below the cards. */
+.hd.spec-pack-header:not(:has(.spec-pack-back)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+
+.hd.spec-pack-header:not(:has(.spec-pack-back)) > * {
+  grid-column: 1 / -1;
+}
+
+.hd.spec-pack-header:not(:has(.spec-pack-back)) > .lbl,
+.hd.spec-pack-header:not(:has(.spec-pack-back)) > .h1 {
+  grid-column: 1;
+}
+
+.hd.spec-pack-header:not(:has(.spec-pack-back)) > .spec-pack-status-row {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+}
+
 /* Work areas as a grid of phase cards: name, status, goal and when it unlocks. */
 /* Overview: three stages, each a row of work-area cards. */
 .spec-pack-stages {
@@ -25,7 +47,7 @@
 }
 
 .spec-pack-stage-head > div {
-  flex: 1 1 320px;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -48,7 +70,8 @@
 
 .spec-pack-phase-nav {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Cards fill the row: no empty column when a stage has fewer cards than fit. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
   max-width: 100%;
 }
@@ -148,18 +171,6 @@
 .spec-pack-locked .course-resource-lock-inline .mu {
   flex: 1 1 320px;
   margin: 0;
-}
-
-@media (max-width: 1280px) {
-  .spec-pack-phase-nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .spec-pack-phase-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
