@@ -15,8 +15,9 @@ import './phase-three-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { IdeaToSpec } from './IdeaToSpec.js';
 import { PrdBuilder } from './PrdBuilder.js';
-import { readPrdDoc } from './prd-doc.js';
 import { StoriesFlowMapper } from './StoriesFlowMapper.js';
+import { MvpCutter } from './MvpCutter.js';
+export { buildMvpArtifact, parseMvpFeatures, mvpPracticeProgress } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 
 const artifactTitles = {
@@ -57,122 +58,7 @@ const updateField = (
 const saveResult = (props: SpecPackToolScreenProps, toolId: SpecPackToolId, result: string): void =>
   props.onChangeToolField(toolId, 'result', result);
 
-interface MvpFeature {
-  id: string;
-  name: string;
-  value: string;
-  effort: string;
-  keep: boolean;
-  reason: string;
-}
-
-const parseMvpFeatures = (raw: string): MvpFeature[] | null => {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    return parsed.every(
-      (item): item is MvpFeature =>
-        typeof item === 'object' &&
-        item !== null &&
-        typeof item.id === 'string' &&
-        typeof item.name === 'string' &&
-        typeof item.value === 'string' &&
-        typeof item.effort === 'string' &&
-        typeof item.keep === 'boolean' &&
-        typeof item.reason === 'string',
-    )
-      ? parsed
-      : null;
-  } catch {
-    return null;
-  }
-};
-
-export const buildMvpArtifact = (features: readonly MvpFeature[]): string => {
-  const maximumKept = Math.ceil(features.length / 2);
-  const kept = features.filter((feature) => feature.keep);
-  const cut = features.filter((feature) => !feature.keep);
-  const valid =
-    features.length >= 2 &&
-    kept.length > 0 &&
-    kept.length <= maximumKept &&
-    cut.every((feature) => feature.reason.trim());
-
-  return [
-    `# Minimum viable scope`,
-    '',
-    `Selection check: ${valid ? 'Ready for review' : 'Needs decisions'}`,
-    `${kept.length} of ${features.length} features kept (maximum ${maximumKept}).`,
-    '',
-    '## Included',
-    '',
-    ...(kept.length
-      ? kept.map(
-          (feature) => `- ${feature.name} (value: ${feature.value}; effort: ${feature.effort})`,
-        )
-      : ['- No features selected.']),
-    '',
-    '## Deferred',
-    '',
-    ...(cut.length
-      ? cut.map(
-          (feature) =>
-            `- ${feature.name} (value: ${feature.value}; effort: ${feature.effort}) — ${feature.reason.trim() || 'Reason required.'}`,
-        )
-      : ['- No features deferred.']),
-  ].join('\n');
-};
-
 export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
-  const prd = readPrdDoc(props.content.toolSessions['prd-builder']);
-  const mvpSession = props.content.toolSessions['mvp-cutter'] ?? {};
-  const savedMvpFeatures = parseMvpFeatures(mvpSession.features ?? '');
-  const seededMvpFeatures = [...prd.mustHave, ...prd.niceToHave]
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name, index): MvpFeature => ({
-      id: `feature-${index + 1}`,
-      name,
-      value: index === 0 ? 'High' : 'Medium',
-      effort: 'Medium',
-      keep: false,
-      reason: '',
-    }));
-  const features = savedMvpFeatures ?? seededMvpFeatures;
-  const selectedCount = features.filter((feature) => feature.keep).length;
-
-  const saveMvpFeatures = (nextFeatures: MvpFeature[]): void => {
-    const result = buildMvpArtifact(nextFeatures);
-    updateField(props, 'mvp-cutter', 'features', JSON.stringify(nextFeatures));
-    saveResult(props, 'mvp-cutter', result);
-    props.onChangeOutput('mvpList', result);
-  };
-
-  const updateMvpFeature = (id: string, patch: Partial<MvpFeature>): void => {
-    saveMvpFeatures(
-      features.map((feature) => (feature.id === id ? { ...feature, ...patch } : feature)),
-    );
-  };
-
-  const [featureDraft, setFeatureDraft] = useState('');
-  const addMvpFeature = (): void => {
-    const name = featureDraft.trim();
-    if (!name) return;
-    const nextFeatures = [
-      ...features,
-      {
-        id: `feature-${Date.now()}`,
-        name,
-        value: 'Medium',
-        effort: 'Medium',
-        keep: false,
-        reason: '',
-      },
-    ];
-    saveMvpFeatures(nextFeatures);
-    setFeatureDraft('');
-  };
-
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="idea-to-spec">
@@ -204,130 +90,13 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
       </SpecPackTool>
 
       <SpecPackTool toolId="mvp-cutter">
-        <section className="pn" aria-labelledby="p3-mvp-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-mvp-heading">
-              MVP Cutter
-            </h2>
-            <span className="tag">Output: Prioritized MVP</span>
-          </header>
-          <div className="pb c">
-            <p className="msg tu">
-              Features start from the PRD. Rank value and effort, keep no more than half, and
-              explain why each deferred feature can wait.
-            </p>
-            <div className="r wr">
-              <span
-                className={`tag${selectedCount <= Math.ceil(features.length / 2) ? ' ok' : ' er'}`}
-              >
-                Keep {selectedCount} of {features.length} · maximum {Math.ceil(features.length / 2)}
-              </span>
-              <span className="tag">
-                {features.filter((feature) => !feature.keep && feature.reason.trim()).length} cuts
-                justified
-              </span>
-            </div>
-            {features.length === 0 ? (
-              <p className="msg">
-                Add must-have and nice-to-have behavior to the PRD before prioritizing features.
-              </p>
-            ) : (
-              <div className="c">
-                {features.map((feature) => (
-                  <article className="card c" key={feature.id}>
-                    <div className="r wr">
-                      <strong className="sp">{feature.name}</strong>
-                      <label className="c">
-                        <span className="sm mu">Value</span>
-                        <select
-                          className="in"
-                          aria-label={`Value of ${feature.name}`}
-                          value={feature.value}
-                          onChange={(event) =>
-                            updateMvpFeature(feature.id, { value: event.currentTarget.value })
-                          }
-                        >
-                          {['High', 'Medium', 'Low'].map((value) => (
-                            <option key={value}>{value}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="c">
-                        <span className="sm mu">Effort</span>
-                        <select
-                          className="in"
-                          aria-label={`Effort for ${feature.name}`}
-                          value={feature.effort}
-                          onChange={(event) =>
-                            updateMvpFeature(feature.id, { effort: event.currentTarget.value })
-                          }
-                        >
-                          {['Low', 'Medium', 'High'].map((effort) => (
-                            <option key={effort}>{effort}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="r">
-                        <input
-                          type="checkbox"
-                          checked={feature.keep}
-                          aria-label={`Keep ${feature.name} in the MVP`}
-                          onChange={(event) =>
-                            updateMvpFeature(feature.id, { keep: event.currentTarget.checked })
-                          }
-                        />
-                        Keep
-                      </label>
-                      <button
-                        className="bt sm"
-                        type="button"
-                        aria-label={`Remove ${feature.name}`}
-                        onClick={() =>
-                          saveMvpFeatures(features.filter((item) => item.id !== feature.id))
-                        }
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    {!feature.keep && (
-                      <label className="c">
-                        <span className="sm mu">Why can this wait?</span>
-                        <input
-                          className="in"
-                          value={feature.reason}
-                          aria-label={`Reason for deferring ${feature.name}`}
-                          onChange={(event) =>
-                            updateMvpFeature(feature.id, { reason: event.currentTarget.value })
-                          }
-                          placeholder="Explain what is lost and why the core product still works…"
-                        />
-                      </label>
-                    )}
-                  </article>
-                ))}
-              </div>
-            )}
-            <form
-              className="r"
-              onSubmit={(event) => {
-                event.preventDefault();
-                addMvpFeature();
-              }}
-            >
-              <input
-                className="in"
-                aria-label="New MVP feature"
-                value={featureDraft}
-                onChange={(event) => setFeatureDraft(event.currentTarget.value)}
-                placeholder="Add a feature from the PRD…"
-              />
-              <button className="bt" type="submit" disabled={!featureDraft.trim()}>
-                Add feature
-              </button>
-            </form>
-            <pre className="code p3-sql-preview">{buildMvpArtifact(features)}</pre>
-          </div>
-        </section>
+        <MvpCutter
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['mvp-cutter']}
+          pipelineSession={props.content.toolSessions['prd-builder']}
+          onChangeField={(field, value) => updateField(props, 'mvp-cutter', field, value)}
+          onChangeMvpList={(value) => props.onChangeOutput('mvpList', value)}
+        />
       </SpecPackTool>
     </div>
   );

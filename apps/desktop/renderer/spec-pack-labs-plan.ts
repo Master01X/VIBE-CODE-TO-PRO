@@ -3,6 +3,7 @@ import type { SpecPackLab } from './spec-pack-labs.js';
 import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
 import { PRD_CASES, PRD_OWN_FIELDS } from './prd-cases.js';
 import { FLOW_CASES, FLOW_OWN_FIELDS } from './flow-cases.js';
+import { MVP_CASES, MVP_OWN_FIELDS } from './mvp-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -212,6 +213,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'mvp-cutter',
     output: 'mvpList',
+    format: 'case-file',
+    persona: {
+      name: 'A product coach',
+      voice:
+        'Argues for the features you cut and asks "what would you learn without it?"; never tells you which group a feature belongs in.',
+    },
+    cases: MVP_CASES,
+    keepFields: MVP_OWN_FIELDS,
     brief: {
       what: 'An MVP is the smallest useful version that shows the core value or tests your key assumption: not the fewest features, not low quality, not the final product.',
       why: 'First scopes are almost always too big. Cutting to what produces evidence gets you a working, testable product sooner.',

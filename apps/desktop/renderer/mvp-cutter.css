@@ -1,0 +1,211 @@
+.mvp-cutter {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mvp-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.mvp-own-body,
+.mvp-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.mvp-own-body.with-side {
+  grid-template-columns: minmax(0, 1fr) 240px;
+}
+
+.mvp-practice-layout:has(> .mvp-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.mvp-own-main,
+.mvp-practice-main,
+.mvp-practice-side,
+.mvp-own-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mvp-own-main,
+.mvp-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.mvp-counter-row,
+.mvp-own-feature-head,
+.mvp-assumption-options,
+.mvp-bucket-buttons,
+.mvp-twist-options,
+.mvp-add-feature {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mvp-own-features {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mvp-own-feature,
+.mvp-feature-row,
+.mvp-debrief-row,
+.mvp-practice-card,
+.mvp-assumption,
+.mvp-sorting,
+.mvp-practice-twist,
+.mvp-practice-debrief {
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p1);
+}
+
+.mvp-own-feature-head {
+  align-items: end;
+}
+
+.mvp-own-feature-head > strong {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.mvp-own-feature-head label,
+.mvp-own-reason {
+  display: grid;
+  gap: 4px;
+}
+
+.mvp-own-reason {
+  margin-top: 8px;
+}
+
+.mvp-own-check {
+  grid-auto-flow: column;
+  align-items: center;
+  align-self: end;
+}
+
+.mvp-add-feature {
+  align-items: center;
+}
+
+.mvp-add-feature .in {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.mvp-artifact-preview {
+  max-width: 100%;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mvp-practice-card,
+.mvp-assumption,
+.mvp-sorting,
+.mvp-practice-twist,
+.mvp-practice-debrief {
+  display: grid;
+  gap: 8px;
+  background: var(--p2);
+}
+
+.mvp-practice-card h3,
+.mvp-assumption h3,
+.mvp-sorting h3,
+.mvp-practice-twist h3,
+.mvp-practice-debrief h3,
+.mvp-practice-card p,
+.mvp-assumption p,
+.mvp-sorting p,
+.mvp-practice-twist p,
+.mvp-practice-debrief p {
+  margin: 0;
+}
+
+.mvp-feature-row {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mvp-feature-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mvp-bucket-buttons {
+  align-items: stretch;
+}
+
+.mvp-bucket-buttons .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+}
+
+.mvp-verdict,
+.mvp-practice-hint,
+.mvp-practice-reason,
+.mvp-essential-counter {
+  font-size: 12px;
+}
+
+.mvp-verdict.ok,
+.mvp-case-status {
+  color: var(--ok);
+}
+
+.mvp-verdict.wrong,
+.mvp-essential-counter.over {
+  color: var(--er);
+}
+
+.mvp-practice-hint,
+.mvp-practice-reason,
+.mvp-essential-counter {
+  color: var(--mu);
+}
+
+.mvp-case-status {
+  font-weight: 700;
+}
+
+.mvp-practice-side,
+.mvp-own-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+@media (max-width: 900px) {
+  .mvp-own-body.with-side,
+  .mvp-practice-layout:has(> .mvp-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mvp-practice-side,
+  .mvp-own-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+}
