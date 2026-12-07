@@ -123,7 +123,8 @@
 
 .curriculum-bonus-group {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The two bonus cards share the row: no empty column beside them. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
   margin-top: 20px;
@@ -196,6 +197,14 @@
 .curriculum-phase .curriculum-lesson-list {
   column-count: 1;
   gap: 8px;
+}
+
+/* The weeks stack top to bottom; only the lessons inside a week flow in two columns. */
+.curriculum-phase .curriculum-lesson-list:has(> .curriculum-scheduled-week) {
+  display: flex;
+  flex-direction: column;
+  column-count: 1;
+  gap: 12px;
 }
 
 .curriculum-scheduled-week {
@@ -306,7 +315,8 @@
     flex-direction: column;
   }
 
-  .curriculum-phase-list {
+  .curriculum-phase-list,
+  .curriculum-bonus-group {
     grid-template-columns: minmax(0, 1fr);
   }
 }
