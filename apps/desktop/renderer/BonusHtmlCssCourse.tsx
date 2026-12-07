@@ -520,7 +520,16 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
   }
 };
 
-export const BonusHtmlCssCourse = () => {
+/** Lessons of the bonus course marked done, of those that still exist in the plan. */
+export const bonusDoneCount = (progress: BonusCourseProgress): number =>
+  bonusCourseLessons.filter((lesson) => progress.completedLessonIds.includes(lesson.id)).length;
+
+export const BonusHtmlCssCourse = ({
+  onDoneCountChange,
+}: {
+  /** Lets the card header show the same progress as the lessons. */
+  onDoneCountChange?: (count: number) => void;
+} = {}) => {
   const [loaded] = useState(readBonusCourseProgress);
   const [progress, setProgress] = useState<BonusCourseProgress>(loaded.progress);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
@@ -528,9 +537,10 @@ export const BonusHtmlCssCourse = () => {
   const [selectedId, setSelectedId] = useState('');
 
   useEffect(() => {
+    onDoneCountChange?.(bonusDoneCount(progress));
     if (loaded.error) return;
     writeBonusCourseProgress(progress);
-  }, [loaded.error, progress]);
+  }, [loaded.error, onDoneCountChange, progress]);
 
   const activeLesson = bonusCourseLessons.find((lesson) => lesson.id === activeLessonId) ?? null;
   const activeIndex = activeLesson
@@ -555,24 +565,8 @@ export const BonusHtmlCssCourse = () => {
   };
 
   if (!activeLesson) {
-    const doneCount = bonusCourseLessons.filter((lesson) =>
-      progress.completedLessonIds.includes(lesson.id),
-    ).length;
     return (
       <section className="bonus-html-css-course" aria-label="HTML and CSS style field guide">
-        <div className="curriculum-phase-progress">
-          <div
-            className="bar"
-            role="progressbar"
-            aria-label="Bonus HTML and CSS lesson progress"
-            aria-valuemin={0}
-            aria-valuemax={11}
-            aria-valuenow={doneCount}
-          >
-            <i style={{ width: `${Math.round((doneCount / 11) * 100)}%` }} />
-          </div>
-          <span className="tag ac">{doneCount} of 11 done</span>
-        </div>
         {bonusCourseUnits.map((unit) => (
           <section
             className="curriculum-scheduled-week"

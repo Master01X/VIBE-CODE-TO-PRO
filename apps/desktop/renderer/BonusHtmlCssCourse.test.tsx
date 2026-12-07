@@ -15,7 +15,16 @@ describe('BonusHtmlCssCourse', () => {
     expect(screen.getByText('Unit 1 · HTML building blocks')).toBeTruthy();
     expect(screen.getByText('Unit 2 · CSS styling')).toBeTruthy();
     expect(screen.getByText('Unit 3 · Prompting styling agents')).toBeTruthy();
-    expect(screen.getByText('0 of 11 done')).toBeTruthy();
+    // Progress is shown once, in the card header, not again inside the course.
+    expect(screen.queryByText(/of 11 done/)).toBeNull();
+  });
+
+  it('reports the done count up so the card header stays current', () => {
+    const counts: number[] = [];
+    render(<BonusHtmlCssCourse onDoneCountChange={(count) => counts.push(count)} />);
+    fireEvent.click(screen.getByRole('button', { name: /Lesson 1 · Page layout/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark lesson done' }));
+    expect(counts.at(-1)).toBe(1);
   });
 
   it('opens a filtered lesson and supports previous, next, and done persistence', () => {
@@ -40,8 +49,9 @@ describe('BonusHtmlCssCourse', () => {
 
   it('falls back safely for bad stored JSON', () => {
     window.localStorage.setItem(BONUS_COURSE_STORAGE_KEY, '{bad');
-    render(<BonusHtmlCssCourse />);
-    expect(screen.getByText('0 of 11 done')).toBeTruthy();
+    const counts: number[] = [];
+    render(<BonusHtmlCssCourse onDoneCountChange={(count) => counts.push(count)} />);
+    expect(counts.at(-1)).toBe(0);
   });
 
   it('does not let prompt lessons expose other prompt sections', () => {
