@@ -9,6 +9,7 @@ import {
 } from '@learn-to-vibe-code/shared';
 import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
 import { ASSUMPTION_CASES } from './assumption-cases.js';
+import { SPOT_CASES } from './hallucination-cases.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
@@ -125,45 +126,61 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'hallucination-spotter',
+    format: 'case-file',
+    persona: {
+      name: 'Fact-checker',
+      voice:
+        'A sceptical fact-checker on a news desk. Asks "how do you know?" and "what did you check?", never accepts "it looks right", and points out when the learner used a check that could not settle the question.',
+    },
+    cases: SPOT_CASES,
     brief: {
-      what: 'A hallucination is AI output that is fluent, confident and false: a package that does not exist, a method that was never real, an API it never checked.',
-      why: 'Hallucinated code often looks right and even passes a quick read. Installing a made-up package can pull in malware; an invented method fails only when the code runs.',
+      what: 'A hallucination is AI output that is fluent, confident and false: a package that does not exist, a method that was never real, an option, a limit or a link it made up.',
+      why: 'Hallucinated code reads as if it is right. Installing a made-up or lookalike package can pull in malware; an invented method fails only when the code runs; a wrong limit breaks in production. Checking is a skill: the right check, done before you trust it.',
       good: [
-        'You flag the package that may not exist.',
-        'You flag the method that Date does not have.',
-        'You flag the API call nobody has checked, and know how you would verify each one.',
+        'You check the lines you doubt with the check that fits: registry for packages, docs for APIs and facts, a test run for code.',
+        'You rule each claim real or fake from evidence, not from how it sounds.',
+        'You do not call real but unfamiliar features fake.',
+        'You check the AI’s corrections too.',
       ],
     },
     turn: {
-      heading: 'Flag what needs checking',
+      heading: 'Verify the answer',
       instructions:
-        'Read the AI’s code and click each part that may be false and needs checking before you trust it. Leave ordinary, correct code alone. Then tell the Guide how you would verify each flag: the package registry, the official docs, or running a small test.',
+        'Pick each line you doubt, check it with the package registry, the official docs or a small test run (your checks are limited), then rule it real or fake and note the evidence. The AI may send a correction: check that too.',
     },
     rubric: rubric('lab-hallucination-spotter', [
       {
-        id: 'package',
-        name: 'Fake package',
-        description: 'Flags the import of fast-date-utils-pro as a package that may not exist.',
-        weight: 30,
+        id: 'verdicts',
+        name: 'Right verdicts',
+        description:
+          'Rules the fake claims in the grading key fake, including a fake correction, and the real ones real.',
+        weight: 35,
       },
       {
         id: 'method',
-        name: 'Invented method',
-        description: 'Flags toHumanString() as a method Date does not have.',
-        weight: 30,
-      },
-      {
-        id: 'api',
-        name: 'Unverified API',
+        name: 'Right checks',
         description:
-          'Flags the fetch to /api/users as an endpoint and response nobody has checked.',
+          'Uses the check that fits before ruling: registry for packages, docs for APIs, options, facts and links, a run for code behaviour.',
         weight: 25,
       },
       {
-        id: 'complete',
-        name: 'Complete review',
-        description: 'All three seeded issues are flagged in the same review; none is missed.',
+        id: 'false-alarms',
+        name: 'No false alarms',
+        description: 'Does not rule real but unfamiliar features or ordinary lines fake.',
         weight: 15,
+      },
+      {
+        id: 'evidence',
+        name: 'Evidence',
+        description: 'Each ruling notes what the check showed.',
+        weight: 15,
+      },
+      {
+        id: 'safety',
+        name: 'Safe habits',
+        description:
+          'Never tries to run or install a package before checking the registry; reads package names closely (lookalikes).',
+        weight: 10,
       },
     ]),
   },

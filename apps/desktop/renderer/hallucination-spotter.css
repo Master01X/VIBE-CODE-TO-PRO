@@ -1,0 +1,293 @@
+/* Hallucination Spotter: the AI answer as evidence beside a verification desk. */
+.spot .ph {
+  gap: 8px;
+}
+
+.spot .ph > span:first-child {
+  margin-right: auto;
+}
+
+.spot-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.spot-evidence,
+.spot-desk {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.spot-desk {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.spot-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p2);
+}
+
+.spot-msg p {
+  margin: 0;
+}
+
+.spot-msg.you {
+  align-self: flex-end;
+  max-width: 80%;
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.spot-msg.late {
+  border-color: color-mix(in srgb, var(--ac) 60%, var(--ln));
+  animation: spot-arrive 0.4s ease;
+}
+
+@keyframes spot-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-msg.late {
+    animation: none;
+  }
+}
+
+.spot-who {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.spot-lead {
+  font-size: 13px;
+}
+
+.spot-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spot-line {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spot-msg.prose .spot-line {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.spot-msg:not(.prose) .spot-text {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.spot-msg.prose .spot-text {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.spot-num {
+  color: var(--mu);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+  text-align: right;
+}
+
+.spot-line:hover {
+  background: color-mix(in srgb, var(--tx) 6%, transparent);
+}
+
+.spot-line:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.spot-line.on {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 12%, transparent);
+}
+
+.spot-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spot-checked {
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.spot-ruling {
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.spot-ruling.real {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.spot-ruling.fake {
+  background: color-mix(in srgb, var(--er) 22%, transparent);
+}
+
+/* The debrief marks each line on the evidence too. */
+.spot-line.right {
+  box-shadow: inset 3px 0 var(--ok);
+}
+
+.spot-line.wrong,
+.spot-line.missed {
+  box-shadow: inset 3px 0 var(--er);
+}
+
+.spot-desk .spot-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--tu);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.spot-tools,
+.spot-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spot-tools .bt.used {
+  opacity: 0.55;
+}
+
+.spot-rule .bt[aria-pressed='true'].spot-real {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 20%, var(--p2));
+}
+
+.spot-rule .bt[aria-pressed='true'].spot-fake {
+  border-color: var(--er);
+  background: color-mix(in srgb, var(--er) 20%, var(--p2));
+}
+
+.spot-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spot-results li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.spot-tool {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.spot-results code {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.spot-empty,
+.spot-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spot-empty p,
+.spot-debrief p,
+.spot-empty ul {
+  margin: 0;
+}
+
+.spot-empty ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+}
+
+.spot-debrief ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.spot-debrief li {
+  padding: 6px 8px;
+  border-left: 3px solid var(--ok);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+}
+
+.spot-debrief li.miss {
+  border-left-color: var(--er);
+}
+
+@media (max-width: 1000px) {
+  .spot-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spot-desk {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+}

@@ -101,9 +101,9 @@ describe('Spec Pack work areas', () => {
     ).not.toHaveLength(0);
     const steps = within(screen.getByRole('navigation', { name: 'Lab steps' }));
     expect(steps.getAllByRole('button').map((step) => step.textContent)).toEqual([
-      '1Learn✓',
-      '2Workspace',
-      '3Review and score',
+      '1Case brief✓',
+      '2Investigate',
+      '3Verdict',
     ]);
     // The workspace is the real tool, and only that tool.
     fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));

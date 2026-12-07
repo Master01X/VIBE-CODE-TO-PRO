@@ -3,28 +3,11 @@ import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { AssumptionHunter } from './AssumptionHunter.js';
+import { HallucinationSpotter } from './HallucinationSpotter.js';
 
 const ASSUMPTION_ID: SpecPackToolId = 'assumption-hunter';
 const HALLUCINATION_ID: SpecPackToolId = 'hallucination-spotter';
 const MANIFESTO_ID: SpecPackToolId = 'manifesto-editor';
-
-const seededIssues = [
-  {
-    id: 'package',
-    title: 'Fake package',
-    detail: '"fast-date-utils-pro" may be a made-up or lookalike package.',
-  },
-  {
-    id: 'method',
-    title: 'Invented method',
-    detail: 'Date has no toHumanString() method.',
-  },
-  {
-    id: 'api',
-    title: 'Unverified API',
-    detail: 'Check the documented endpoint and response before trusting this call.',
-  },
-] as const;
 
 const seededManifesto =
   'I direct the AI; it does not direct me. Before I accept a change I read the diff and can explain it. I never paste secrets. I commit a working state before every new request, and when a chat gets foggy I restart with a summary.';
@@ -37,44 +20,12 @@ const sessionFor = (content: SpecPackToolScreenProps['content'], toolId: SpecPac
 const stringField = (session: Session, field: string, fallback = ''): string =>
   session[field] ?? fallback;
 
-const stringList = (session: Session, field: string): string[] => {
-  try {
-    const value: unknown = JSON.parse(session[field] ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((item): item is string => typeof item === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-};
-const encode = (value: unknown): string =>
-  typeof value === 'string' ? value : (JSON.stringify(value) ?? 'null');
-
 export function PhaseOneTools(props: SpecPackToolScreenProps) {
   const { content, onChangeToolField } = props;
-  const hallucinationSession = sessionFor(content, HALLUCINATION_ID);
   const manifestoSession = sessionFor(content, MANIFESTO_ID);
 
-  const flaggedIssues = stringList(hallucinationSession, 'flagged');
   const manifesto = stringField(manifestoSession, 'manifesto', seededManifesto);
   const words = manifesto.trim() ? manifesto.trim().split(/\s+/).length : 0;
-
-  const toggleIssue = (id: string) => {
-    const next = flaggedIssues.includes(id)
-      ? flaggedIssues.filter((item) => item !== id)
-      : [...flaggedIssues, id];
-    onChangeToolField(HALLUCINATION_ID, 'flagged', encode(next));
-    onChangeToolField(
-      HALLUCINATION_ID,
-      'result',
-      `${next.length} of ${seededIssues.length} seeded issues flagged: ${
-        seededIssues
-          .filter((issue) => next.includes(issue.id))
-          .map((issue) => issue.title)
-          .join(', ') || 'none yet'
-      }.`,
-    );
-  };
 
   const updateManifesto = (value: string) => {
     onChangeToolField(MANIFESTO_ID, 'manifesto', value);
@@ -100,56 +51,10 @@ export function PhaseOneTools(props: SpecPackToolScreenProps) {
         </SpecPackTool>
 
         <SpecPackTool toolId="hallucination-spotter">
-          <section className="pn">
-            <div className="ph">
-              <span>Hallucination Spotter</span>
-              <span className="tag">Output: annotated review</span>
-            </div>
-            <div className="pb">
-              <p className="lbl">Seeded code exercise · flag what needs verification</p>
-              <pre className="code phase-code">
-                <code>
-                  <span className="del">import {'{ smartFormat }'} from "fast-date-utils-pro"</span>
-                  {'\n'}const d = new Date(){'\n'}const out = d.
-                  <span className="del">toHumanString()</span>("en-US"){'\n'}
-                  fetch("/api/users").then(r =&gt; r.json()){'\n'}
-                  <span className="add">console.log(out)</span>
-                </code>
-              </pre>
-              <div className="phase-issue-list">
-                {seededIssues.map((issue) => {
-                  const checked = flaggedIssues.includes(issue.id);
-                  return (
-                    <button
-                      className={`card phase-issue${checked ? ' flagged' : ''}`}
-                      type="button"
-                      key={issue.id}
-                      aria-pressed={checked}
-                      onClick={() => toggleIssue(issue.id)}
-                    >
-                      <span
-                        className={`phase-issue-mark${checked ? ' found' : ''}`}
-                        aria-hidden="true"
-                      >
-                        {checked ? '✓' : '!'}
-                      </span>
-                      <span className="c">
-                        <strong>{issue.title}</strong>
-                        <span className="sm mu">{issue.detail}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="tag ac">
-                {flaggedIssues.length} of {seededIssues.length} seeded issues found
-              </span>
-            </div>
-            <div className="ft">
-              <span>Verify against official docs, not memory.</span>
-              <span className="tag tu">Practice only</span>
-            </div>
-          </section>
+          <HallucinationSpotter
+            session={content.toolSessions[HALLUCINATION_ID]}
+            onChangeField={(field, value) => onChangeToolField(HALLUCINATION_ID, field, value)}
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="manifesto-editor">

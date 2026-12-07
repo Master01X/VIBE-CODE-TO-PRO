@@ -136,14 +136,23 @@ describe('every Spec Pack tool', () => {
               errors.push(`${name}/${tool.dataset.tool}: ${String(error)}`);
             }
           }
-          for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {
-            if (button.disabled || /open lesson/i.test(button.textContent ?? '')) continue;
-            try {
-              await act(async () => {
-                fireEvent.click(button);
-              });
-            } catch (error) {
-              errors.push(`${name}/${tool.dataset.tool} [${button.textContent}]: ${String(error)}`);
+          // Two passes: a tool can show more controls once one is used (a check desk for a
+          // picked line); the second pass presses only the buttons that appeared.
+          const pressed = new Set<HTMLButtonElement>();
+          for (let pass = 0; pass < 2; pass += 1) {
+            for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {
+              if (button.disabled || pressed.has(button) || !button.isConnected) continue;
+              if (/open lesson/i.test(button.textContent ?? '')) continue;
+              pressed.add(button);
+              try {
+                await act(async () => {
+                  fireEvent.click(button);
+                });
+              } catch (error) {
+                errors.push(
+                  `${name}/${tool.dataset.tool} [${button.textContent}]: ${String(error)}`,
+                );
+              }
             }
           }
         }

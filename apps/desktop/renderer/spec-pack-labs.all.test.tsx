@@ -160,11 +160,17 @@ const workInTool = async (tool: HTMLElement) => {
       if (field instanceof HTMLInputElement && field.form) fireEvent.submit(field.form);
     }
   }
-  for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {
-    if (button.disabled) continue;
-    await act(async () => {
-      fireEvent.click(button);
-    });
+  // Two passes: a tool can show more controls once one is used (a check desk for a picked
+  // line), and the second pass presses only the buttons that appeared.
+  const pressed = new Set<HTMLButtonElement>();
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const button of [...tool.querySelectorAll<HTMLButtonElement>('button')]) {
+      if (button.disabled || pressed.has(button) || !button.isConnected) continue;
+      pressed.add(button);
+      await act(async () => {
+        fireEvent.click(button);
+      });
+    }
   }
 };
 
