@@ -113,7 +113,7 @@ const summary = (
       const answer = answers[ticket.id];
       const body = answer
         ? answer.noFile
-          ? `No file: ${answer.reason.trim() || 'must not be edited by hand'}`
+          ? `No file: ${answer.reason.trim() || "don't edit or share this"}`
           : `File: ${answer.file || 'none'}; line: ${answer.line ?? 'not cited'}; note: ${answer.note.trim() || 'none'}`
         : 'not answered';
       return `- ${ticket.prompt} → ${body}`;
@@ -123,6 +123,81 @@ const summary = (
     `Files opened: ${opened.length}${opened.length ? ` (${opened.join(', ')})` : ''}.`,
     `Searches run: ${searches.length}${searches.length ? ` (${searches.join(' | ')})` : ''}.`,
   ].join('\n');
+
+interface TreeProps {
+  readonly folder: ProjectFolder;
+  readonly path?: string;
+  readonly expanded: ReadonlySet<string>;
+  readonly labels: Readonly<Record<string, ProjectRole>>;
+  readonly openPath: string;
+  readonly onToggle: (path: string) => void;
+  readonly onOpen: (path: string) => void;
+}
+
+const renderTree = ({
+  folder,
+  path = '',
+  expanded,
+  labels,
+  openPath,
+  onToggle,
+  onOpen,
+}: TreeProps) => (
+  <ul className="px-tree-list" role="list">
+    {Object.entries(folder.children)
+      .sort(([a, an], [b, bn]) =>
+        an.type === bn.type ? a.localeCompare(b) : an.type === 'dir' ? -1 : 1,
+      )
+      .map(([name, node]) => {
+        const here = path ? `${path}/${name}` : name;
+        const isDir = node.type === 'dir';
+        const isExpanded = expanded.has(here);
+        const role = labels[here];
+        return (
+          <li key={here}>
+            {isDir ? (
+              <button
+                type="button"
+                className={`px-tree-name dir${isExpanded ? ' open' : ''}`}
+                aria-label={`${isExpanded ? 'Collapse' : 'Open'} ${name} folder`}
+                aria-expanded={isExpanded}
+                onClick={() => onToggle(here)}
+              >
+                <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span> {name}/
+                {role && <span className="px-badge">{role}</span>}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`px-tree-name file${openPath === here ? ' active' : ''}`}
+                aria-label={`Open ${here}`}
+                aria-pressed={openPath === here}
+                onClick={() => onOpen(here)}
+              >
+                {name}
+                {role && <span className="px-badge">{role}</span>}
+              </button>
+            )}
+            {isDir &&
+              isExpanded &&
+              renderTree({
+                folder: node,
+                path: here,
+                expanded,
+                labels,
+                openPath,
+                onToggle,
+                onOpen,
+              })}
+          </li>
+        );
+      })}
+  </ul>
+);
+
+export const initialProjectPath = (tree: ProjectFolder, saved: readonly string[]): string =>
+  saved.at(-1) ??
+  (projectFile(tree, 'README.md') ? 'README.md' : (projectFiles(tree)[0]?.path ?? ''));
 
 export const ProjectStructureExplorer = ({
   session,
@@ -138,7 +213,7 @@ export const ProjectStructureExplorer = ({
   const labels = useMemo(() => parseLabels(session?.labels), [session?.labels]);
   const opened = useMemo(() => parseStrings(session?.opened), [session?.opened]);
   const searches = useMemo(() => parseStrings(session?.searches), [session?.searches]);
-  const [openPath, setOpenPath] = useState(opened.at(-1) ?? 'README.md');
+  const [openPath, setOpenPath] = useState(() => initialProjectPath(item.tree, opened));
   const [openLine, setOpenLine] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']));
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
@@ -252,14 +327,17 @@ export const ProjectStructureExplorer = ({
     save(answers, labels, opened, nextSearches);
   };
 
-  const searchResults = projectFiles(item.tree).flatMap(({ path, file }) =>
-    ranQuery
-      ? file.content
-          .split('\n')
-          .map((text, index) => ({ path, line: index + 1, text }))
-          .filter(({ text }) => text.toLowerCase().includes(ranQuery.toLowerCase()))
-          .map((result) => result)
-      : [],
+  const searchResults = useMemo(
+    () =>
+      projectFiles(item.tree).flatMap(({ path, file }) =>
+        ranQuery
+          ? file.content
+              .split('\n')
+              .map((text, index) => ({ path, line: index + 1, text }))
+              .filter(({ text }) => text.toLowerCase().includes(ranQuery.toLowerCase()))
+          : [],
+      ),
+    [item, ranQuery],
   );
 
   const toggleFolder = (path: string) => {
@@ -271,49 +349,6 @@ export const ProjectStructureExplorer = ({
     });
   };
 
-  const Tree = ({ folder, path = '' }: { folder: ProjectFolder; path?: string }) => (
-    <ul className="px-tree-list" role="list">
-      {Object.entries(folder.children)
-        .sort(([a, an], [b, bn]) =>
-          an.type === bn.type ? a.localeCompare(b) : an.type === 'dir' ? -1 : 1,
-        )
-        .map(([name, node]) => {
-          const here = path ? `${path}/${name}` : name;
-          const isDir = node.type === 'dir';
-          const isExpanded = expanded.has(here);
-          const role = labels[here];
-          return (
-            <li key={here}>
-              {isDir ? (
-                <button
-                  type="button"
-                  className={`px-tree-name dir${isExpanded ? ' open' : ''}`}
-                  aria-label={`${isExpanded ? 'Collapse' : 'Open'} ${name} folder`}
-                  aria-expanded={isExpanded}
-                  onClick={() => toggleFolder(here)}
-                >
-                  <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span> {name}/
-                  {role && <span className="px-badge">{role}</span>}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={`px-tree-name file${openPath === here ? ' active' : ''}`}
-                  aria-label={`Open ${here}`}
-                  aria-pressed={openPath === here}
-                  onClick={() => open(here)}
-                >
-                  {name}
-                  {role && <span className="px-badge">{role}</span>}
-                </button>
-              )}
-              {isDir && isExpanded && <Tree folder={node} path={here} />}
-            </li>
-          );
-        })}
-    </ul>
-  );
-
   return (
     <section className="pn px-lab lab-fill" aria-label="Project Structure Explorer">
       <div className="ph">
@@ -323,10 +358,17 @@ export const ProjectStructureExplorer = ({
       <div className="px-layout">
         <aside className="px-explorer" aria-label="Explorer">
           <div className="px-heading">Explorer</div>
-          <Tree folder={item.tree} />
+          {renderTree({
+            folder: item.tree,
+            expanded,
+            labels,
+            openPath,
+            onToggle: toggleFolder,
+            onOpen: open,
+          })}
         </aside>
 
-        <main className="px-work" aria-label="Editor and search">
+        <div className="px-work" role="region" aria-label="Editor and search">
           <div className="px-search">
             <label className="lbl" htmlFor="px-search-input">
               Search file contents
@@ -395,9 +437,10 @@ export const ProjectStructureExplorer = ({
             )}
           </div>
 
-          {selectedTicket && (
+          {selectedTicket ? (
             <div className="px-answer" aria-label="Ticket answer">
               <span className="lbl">Your answer</span>
+              <p className="sm mu">Clicking a line cites it for the selected ticket.</p>
               <div className="px-answer-actions">
                 <button
                   type="button"
@@ -413,7 +456,7 @@ export const ProjectStructureExplorer = ({
                   disabled={closed}
                   onClick={() => noFile(tickets.find((ticket) => ticket.id === selectedTicket)!)}
                 >
-                  No file: this must not be edited by hand
+                  No file: don’t edit or share this
                 </button>
               </div>
               {answers[selectedTicket]?.noFile && (
@@ -447,10 +490,14 @@ export const ProjectStructureExplorer = ({
                 />
               </label>
             </div>
+          ) : (
+            <div className="px-answer px-answer-hint" role="status">
+              Pick a ticket in the left pane, then click the line that proves it.
+            </div>
           )}
 
           {closed && <Debrief item={item} tickets={tickets} answers={answers} labels={labels} />}
-        </main>
+        </div>
       </div>
 
       <LabSide>
@@ -462,9 +509,10 @@ export const ProjectStructureExplorer = ({
                 {Object.keys(answers).length} / {tickets.length}
               </span>
             </div>
+            <p className="sm mu">Click a line to cite it for the selected ticket.</p>
             {twisted && (
               <p className="px-twist" role="status">
-                <span className="tag ac">Twist</span> Urgent ticket added.
+                <span className="tag ac">Twist</span> {item.twist}
               </p>
             )}
             <ol className="px-tickets">
@@ -548,18 +596,22 @@ const Debrief = ({
     {tickets.map((ticket) => {
       const answer = answers[ticket.id];
       const outcome = ticketOutcome(true, ticket, answer);
+      const outcomeClass =
+        outcome === 'right' || outcome === 'trap avoided'
+          ? 'tag ok'
+          : outcome === 'wrong' || !answer
+            ? 'tag er'
+            : 'tag';
       return (
         <div className="px-debrief-row" key={ticket.id}>
-          <span className={`tag${outcome === 'wrong' ? ' er' : ' ok'}`}>
-            {outcome || 'not answered'}
-          </span>
+          <span className={outcomeClass}>{outcome || 'not answered'}</span>
           <p>
             <strong>{ticket.prompt}</strong>
           </p>
           <p className="sm">
             You:{' '}
             {answer?.noFile
-              ? `No file — ${answer.reason || 'must not be edited by hand'}`
+              ? `No file — ${answer.reason || "don't edit or share this"}`
               : answer
                 ? `${answer.file || 'none'}:${answer.line ?? 'no line'}`
                 : 'not answered'}
@@ -567,7 +619,7 @@ const Debrief = ({
           <p className="sm">
             Right:{' '}
             {ticket.trap
-              ? 'No file — this must not be edited by hand'
+              ? "No file — don't edit or share this"
               : `${ticket.answerFiles.join(' or ')}:${ticket.evidenceLine}`}
             <br />
             Why: {ticket.trap ? ticket.noFileReason : ticket.why}

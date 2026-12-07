@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ProjectStructureExplorer } from './ProjectStructureExplorer.js';
+import { initialProjectPath, ProjectStructureExplorer } from './ProjectStructureExplorer.js';
 import { recordCaseScore, serializeCaseLog } from './lab-engine.js';
 import { PROJECT_CASES } from './project-cases.js';
 
@@ -22,6 +22,22 @@ const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
 afterEach(cleanup);
 
 describe('Project Structure Explorer', () => {
+  it('falls back to the first file when a case has no README', () => {
+    expect(
+      initialProjectPath(
+        { type: 'dir', children: { 'app.ts': { type: 'file', content: 'export {};' } } },
+        [],
+      ),
+    ).toBe('app.ts');
+  });
+
+  it('shows how to start when no ticket is selected', () => {
+    render(<Harness />);
+    expect(
+      screen.getByText('Pick a ticket in the left pane, then click the line that proves it.'),
+    ).toBeTruthy();
+  });
+
   it('opens a folder and a file to show its content', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Open src folder' }));
@@ -39,6 +55,9 @@ describe('Project Structure Explorer', () => {
       screen.getByRole('button', { name: 'Cite src/App.jsx line 2' }).getAttribute('aria-pressed'),
     ).toBe('true');
     expect(JSON.parse(saved.searches!)).toEqual(['Pay now']);
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(JSON.parse(saved.searches!)).toEqual(['Pay now']);
   });
 
   it('answers a ticket with a file and cited line and saves result', () => {
@@ -53,10 +72,8 @@ describe('Project Structure Explorer', () => {
 
   it('works for a no-file trap and clears the legacy answer on first save', () => {
     render(<Harness initial={{ answer: 'correct' }} />);
-    fireEvent.click(screen.getByRole('button', { name: /React crashes/ }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'No file: this must not be edited by hand' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Cannot read properties of undefined/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'No file: don’t edit or share this' }));
     expect(saved.answer).toBe('');
     expect(JSON.parse(saved.answers!)['package-bug'].noFile).toBe(true);
   });
@@ -77,7 +94,9 @@ describe('Project Structure Explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open src/components/Price.jsx' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cite src/components/Price.jsx line 2' }));
     expect(saved.labTwist).toBe('my-react-app');
-    expect(screen.getByText(/Urgent ticket added/)).toBeTruthy();
+    expect(
+      screen.getAllByText(/A teammate asks you to paste \.env into chat/).length,
+    ).toBeGreaterThan(0);
   });
 
   it('does not reveal answers before the verdict and shows a debrief after', () => {
@@ -98,5 +117,8 @@ describe('Project Structure Explorer', () => {
     const debrief = screen.getByLabelText('Case closed · debrief');
     expect(debrief.textContent).toContain('src/App.jsx:2');
     expect(debrief.textContent).toContain('Right');
+    const unanswered = screen.getAllByText('not answered')[0]!;
+    expect(unanswered.className).toContain('tag er');
+    expect(unanswered.className).not.toContain('tag ok');
   });
 });

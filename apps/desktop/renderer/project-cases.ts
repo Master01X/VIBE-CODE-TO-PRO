@@ -33,7 +33,6 @@ export interface ProjectTicket {
 }
 
 export interface ProjectCaseKey {
-  readonly tickets: readonly ProjectTicket[];
   readonly labels: Readonly<Record<string, ProjectRole>>;
   readonly twist: ProjectTicket;
   readonly strongWork: string;
@@ -54,13 +53,14 @@ const dir = (children: Record<string, ProjectFile | ProjectFolder>): ProjectFold
 const keyText = (item: {
   readonly title: string;
   readonly brief: string;
+  readonly tickets: readonly ProjectTicket[];
   readonly twist?: string;
   readonly key: ProjectCaseKey;
 }) =>
   [
     `Case: ${item.title}.`,
     `Brief: ${item.brief}`,
-    ...item.key.tickets.map(
+    ...item.tickets.map(
       (ticket) =>
         `${ticket.id}: ${ticket.trap ? 'NO FILE - ' + ticket.noFileReason : ticket.answerFiles.join(' or ')}; evidence line ${ticket.evidenceLine} contains "${ticket.evidenceText}"; ${ticket.why}`,
     ),
@@ -75,7 +75,7 @@ const makeCase = (
   base: Omit<ProjectCase, 'answerKey' | 'key'> & { key: ProjectCaseKey },
 ): ProjectCase => ({
   ...base,
-  answerKey: keyText({ ...base, key: base.key }),
+  answerKey: keyText(base),
 });
 
 const reactApp = makeCase({
@@ -94,6 +94,8 @@ const reactApp = makeCase({
       'App.jsx': file(
         'export default function App() {\n  return <main><Button label="Pay now" /></main>\n}\n',
       ),
+      'App.test.jsx': file('test("renders checkout", () => expect(App).toBeDefined());\n'),
+      'api.js': file('export const loadCatalog = async () => fetch("/catalog");\n'),
       'index.css': file('.shop { color: navy; }\nbutton { border-radius: 8px; }\n'),
       components: dir({
         'Button.jsx': file(
@@ -102,6 +104,7 @@ const reactApp = makeCase({
         'Price.jsx': file(
           'export function Price({ total }) {\n  const shown = total * 0.9;\n  return <span>{shown}</span>\n}\n',
         ),
+        'Cart.jsx': file('export function Cart({ count }) { return <span>{count} items</span> }\n'),
       }),
     }),
     node_modules: dir({
@@ -131,7 +134,8 @@ const reactApp = makeCase({
     },
     {
       id: 'package-bug',
-      prompt: 'React crashes in node_modules. Which project file should you edit by hand?',
+      prompt:
+        'The app crashes with “Cannot read properties of undefined” at node_modules/react/cjs/react.development.js:1204. Fix it.',
       trap: true,
       answerFiles: [],
       evidenceLine: 1,
@@ -139,37 +143,16 @@ const reactApp = makeCase({
       why: 'Downloaded code is not owned by this project.',
       noFileReason: 'Upgrade, replace or report the package bug; do not edit node_modules.',
     },
+    {
+      id: 'scripts',
+      prompt: 'A new teammate needs to start the app. Where can they find the project command?',
+      answerFiles: ['package.json'],
+      evidenceLine: 2,
+      evidenceText: '"scripts"',
+      why: 'The scripts section lists commands the project can run.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'button',
-        prompt:
-          'The checkout button says “Pay now”; marketing wants “Buy now”. Where do you change it?',
-        answerFiles: ['src/App.jsx'],
-        evidenceLine: 2,
-        evidenceText: 'Pay now',
-        why: 'The label is passed to the button in the app screen.',
-      },
-      {
-        id: 'discount',
-        prompt: 'Prices are 10% off. Where is the discount calculated?',
-        answerFiles: ['src/components/Price.jsx'],
-        evidenceLine: 2,
-        evidenceText: 'total * 0.9',
-        why: 'The price component calculates the 10 percent discount.',
-      },
-      {
-        id: 'package-bug',
-        prompt: 'React crashes in node_modules. Which project file should you edit by hand?',
-        trap: true,
-        answerFiles: [],
-        evidenceLine: 1,
-        evidenceText: 'Downloaded React package',
-        why: 'Downloaded code is not owned by this project.',
-        noFileReason: 'Upgrade, replace or report the package bug; do not edit node_modules.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
@@ -206,7 +189,9 @@ const staticSite = makeCase({
       '<main>\n  <h1>Summer sale</h1>\n  <button id="checkout">Checkout</button>\n  <p id="notice">Save 20 percent</p>\n</main>\n',
     ),
     css: dir({
-      'site.css': file('body { font-family: sans-serif; }\n.sale { color: red; }\n'),
+      'site.css': file(
+        'body { font-family: sans-serif; }\n.sale { color: red; }\nbutton { border-radius: 6px; }\n',
+      ),
       'print.css': file('@media print { .sale { display: none; } }\n'),
     }),
     js: dir({
@@ -216,11 +201,17 @@ const staticSite = makeCase({
       'cart.js': file(
         'export const cartTotal = (items) => items.reduce((sum, item) => sum + item.price, 0);\n',
       ),
+      'gallery.js': file('document.querySelector("#hero").alt = "Summer collection";\n'),
+    }),
+    tests: dir({
+      'cart.test.js': file('test("adds item prices", () => expect(cartTotal(items)).toBe(100));\n'),
     }),
     images: dir({
       'hero.jpg': file('[pretend image: shop desk]\n'),
       'logo.svg': file('<svg><title>Shop logo</title></svg>\n'),
+      'sale-badge.svg': file('<svg><title>Sale badge</title></svg>\n'),
     }),
+    'package.json': file('{ "scripts": { "start": "serve ." } }\n'),
   }),
   tickets: [
     {
@@ -239,32 +230,34 @@ const staticSite = makeCase({
       evidenceText: '0.20',
       why: 'The JavaScript file holds the discount value.',
     },
+    {
+      id: 'checkout-style',
+      prompt: 'The checkout button needs rounded corners. Find the rule that controls its shape.',
+      answerFiles: ['css/site.css'],
+      evidenceLine: 3,
+      evidenceText: 'border-radius',
+      why: 'The stylesheet rule controls the button corner shape.',
+    },
+    {
+      id: 'built-style',
+      prompt: 'The deployed banner color is wrong. Patch the CSS file in the built output.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 2,
+      evidenceText: '.sale',
+      why: 'A built output should be regenerated from source rather than patched.',
+      noFileReason: 'Do not patch generated output; fix the source stylesheet and rebuild.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'banner',
-        prompt: 'Change the sale banner text.',
-        answerFiles: ['index.html'],
-        evidenceLine: 2,
-        evidenceText: 'Summer sale',
-        why: 'The visible heading is written in the HTML.',
-      },
-      {
-        id: 'discount',
-        prompt: 'Find where the 20 percent discount is used.',
-        answerFiles: ['js/shop.js'],
-        evidenceLine: 1,
-        evidenceText: '0.20',
-        why: 'The JavaScript file holds the discount value.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
+      'package.json': 'Config',
       'index.html': 'Your code',
       css: 'Your code',
       js: 'Your code',
       images: 'Your code',
+      tests: 'Tests',
     },
     twist: {
       id: 'stale-css',
@@ -292,6 +285,14 @@ const pythonProject = makeCase({
     data: dir({
       'sales.csv': file('month,price\nJanuary,100\nFebruary,125\n'),
       'report_template.txt': file('Monthly report for {{month}}\n'),
+      'README.md': file('Input rows are loaded from sales.csv.\n'),
+    }),
+    'config.py': file('REPORT_TITLE = "Monthly report"\n'),
+    scripts: dir({
+      'import_data.py': file('from pathlib import Path\nprint(Path("data/sales.csv").exists())\n'),
+    }),
+    tests: dir({
+      'report.test.py': file('def test_report_title():\n    assert "Monthly report"\n'),
     }),
     venv: dir({
       lib: dir({
@@ -311,7 +312,7 @@ const pythonProject = makeCase({
     },
     {
       id: 'dependency-bug',
-      prompt: 'Fix pandas by editing the downloaded pandas.py inside venv.',
+      prompt: 'pandas prints a deprecation warning on every run. Silence it.',
       trap: true,
       answerFiles: [],
       evidenceLine: 1,
@@ -319,35 +320,33 @@ const pythonProject = makeCase({
       why: 'venv packages are downloaded code.',
       noFileReason: 'Use requirements.txt and reinstall or upgrade the package; do not edit venv.',
     },
+    {
+      id: 'python-command',
+      prompt:
+        'The report fails to start on a teammate’s computer. Which file lists its dependencies?',
+      answerFiles: ['requirements.txt'],
+      evidenceLine: 1,
+      evidenceText: 'pandas',
+      why: 'requirements.txt lists packages that need to be installed.',
+    },
+    {
+      id: 'report-input',
+      prompt:
+        'A monthly total is missing February sales. Find the file that contains the input rows.',
+      answerFiles: ['data/sales.csv'],
+      evidenceLine: 2,
+      evidenceText: 'January,100',
+      why: 'The CSV file stores the rows the report reads.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'label',
-        prompt: 'Change “Monthly report” to “Sales report”.',
-        answerFiles: ['main.py'],
-        evidenceLine: 3,
-        evidenceText: 'Monthly report',
-        why: 'The printed label is in main.py.',
-      },
-      {
-        id: 'dependency-bug',
-        prompt: 'Fix pandas by editing the downloaded pandas.py inside venv.',
-        trap: true,
-        answerFiles: [],
-        evidenceLine: 1,
-        evidenceText: 'Downloaded package',
-        why: 'venv packages are downloaded code.',
-        noFileReason:
-          'Use requirements.txt and reinstall or upgrade the package; do not edit venv.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'requirements.txt': 'Config',
       '.env': 'Secret (never share)',
       'main.py': 'Your code',
       data: 'Your code',
+      tests: 'Tests',
       venv: "Downloaded (don't edit)",
     },
     twist: {
@@ -373,7 +372,12 @@ const expressApi = makeCase({
   twist: 'The API owner asks you to send the real .env file to diagnose a 401.',
   tree: dir({
     'README.md': file('# Orders API\nnpm start\n'),
-    'package.json': file('{ "scripts": { "start": "node server.js", "test": "jest" } }\n'),
+    'package.json': file(
+      '{ "scripts": { "start": "node server.js", "test": "jest" }, "dependencies": { "express": "^4.18.2" } }\n',
+    ),
+    'package-lock.json': file(
+      '{\n  "lockfileVersion": 3,\n  "packages": { "node_modules/express": { "version": "4.18.2" } }\n}\n',
+    ),
     'server.js': file('const app = require("./app");\napp.listen(3000);\n'),
     'app.js': file(
       'const express = require("express");\napp.use("/api/orders", require("./routes/orders"));\n',
@@ -419,35 +423,42 @@ const expressApi = makeCase({
       evidenceText: 'SKU required',
       why: 'The order controller rejects a missing SKU.',
     },
+    {
+      id: 'port',
+      prompt: 'The service must listen on port 4000 instead of 3000. Find the setting.',
+      answerFiles: ['server.js'],
+      evidenceLine: 2,
+      evidenceText: '3000',
+      why: 'The server starts listening on port 3000 here.',
+    },
+    {
+      id: 'order-test',
+      prompt: 'A bug report says empty SKUs are accepted. Where are order tests kept?',
+      answerFiles: ['tests/orders.test.js'],
+      evidenceLine: 1,
+      evidenceText: 'requires an SKU',
+      why: 'This test file covers creating orders and required SKU validation.',
+    },
+    {
+      id: 'lockfile',
+      prompt:
+        'A security scan flags Express as out of date. Bump the recorded installed version to ship the fix.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 3,
+      evidenceText: 'node_modules/express',
+      why: 'The lock file is generated from package manifest operations.',
+      noFileReason:
+        'Change package.json with the package manager and refresh the lock file; do not hand-edit it.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'route',
-        prompt: 'Where is the order route registered?',
-        answerFiles: ['app.js'],
-        evidenceLine: 2,
-        evidenceText: '/api/orders',
-        why: 'The app mounts the orders router at that URL.',
-      },
-      {
-        id: 'sku',
-        prompt: 'Where is missing SKU validation handled?',
-        answerFiles: ['controllers/orders.js'],
-        evidenceLine: 2,
-        evidenceText: 'SKU required',
-        why: 'The order controller rejects a missing SKU.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
+      'package-lock.json': 'Config',
       '.env': 'Secret (never share)',
-      '.env.example': 'Config',
-      routes: 'Your code',
       controllers: 'Your code',
-      models: 'Your code',
-      middleware: 'Your code',
       config: 'Config',
       tests: 'Tests',
     },
@@ -474,12 +485,15 @@ const nextApp = makeCase({
   twist: 'Deployment says to edit a file under .next. The live source is elsewhere.',
   tree: dir({
     'README.md': file('# Dashboard\nnpm run dev\n'),
-    'package.json': file('{ "scripts": { "dev": "next dev", "build": "next build" } }\n'),
+    'package.json': file('{ "scripts": { "dev": "next dev -p 4000", "build": "next build" } }\n'),
     'next.config.js': file('module.exports = { reactStrictMode: true };\n'),
     '.env': file('DASHBOARD_TOKEN=private-token\n'),
     app: dir({
       'page.tsx': file(
         'import { loadStats } from "../lib/stats";\nexport default function Page() {\n  return <h1>Team dashboard</h1>\n}\n',
+      ),
+      'page.test.tsx': file(
+        'test("renders the team dashboard", () => expect(Page).toBeDefined());\n',
       ),
       'layout.tsx': file(
         'export default function Layout({ children }) { return <html>{children}</html> }\n',
@@ -521,35 +535,43 @@ const nextApp = makeCase({
       evidenceText: 'openCases',
       why: 'The stats helper supplies the openCases value.',
     },
+    {
+      id: 'port',
+      prompt: 'The local dashboard must use port 4000. Find where that setting lives.',
+      answerFiles: ['package.json'],
+      evidenceLine: 1,
+      evidenceText: '-p 4000',
+      why: 'The dev script starts Next.js on the requested port.',
+    },
+    {
+      id: 'page-test',
+      prompt: 'A new heading change needs a check. Where is the dashboard page test?',
+      answerFiles: ['app/page.test.tsx'],
+      evidenceLine: 1,
+      evidenceText: 'renders the team dashboard',
+      why: 'The page test checks that the dashboard renders.',
+    },
+    {
+      id: 'generated-page',
+      prompt:
+        'The heading change disappears on the next build. Patch the deployed server page file.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 1,
+      evidenceText: 'generated bundle',
+      why: '.next is generated build output, not the source of the page.',
+      noFileReason: 'Edit app/page.tsx and rebuild; never patch generated output.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'heading',
-        prompt: 'Change the dashboard heading.',
-        answerFiles: ['app/page.tsx'],
-        evidenceLine: 3,
-        evidenceText: 'Team dashboard',
-        why: 'The live heading is returned by the page component.',
-      },
-      {
-        id: 'stats',
-        prompt: 'Where do dashboard numbers come from?',
-        answerFiles: ['lib/stats.ts'],
-        evidenceLine: 1,
-        evidenceText: 'openCases',
-        why: 'The stats helper supplies the openCases value.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
       'next.config.js': 'Config',
       '.env': 'Secret (never share)',
       app: 'Your code',
-      components: 'Your code',
       lib: 'Your code',
-      public: 'Your code',
+      'app/page.test.tsx': 'Tests',
       '.next': "Generated (don't edit)",
     },
     twist: {
@@ -596,9 +618,19 @@ const viteMisleading = makeCase({
         'helpers.js': file('export function calculatePrice(price) {\n  return price * 0.9;\n}\n'),
         'format.js': file('export const formatMoney = (value) => `$${value.toFixed(2)}`;\n'),
       }),
+      tests: dir({
+        'price.test.js': file(
+          'test("applies discount", () => expect(calculatePrice(100)).toBe(90));\n',
+        ),
+      }),
     }),
     public: dir({
       'favicon.svg': file('<svg><title>Vite favicon</title></svg>\n'),
+    }),
+    dist: dir({
+      assets: dir({
+        'app.js': file('/* generated bundle */\n'),
+      }),
     }),
   }),
   tickets: [
@@ -619,36 +651,44 @@ const viteMisleading = makeCase({
       evidenceText: 'price * 0.9',
       why: 'The helpers file exports calculatePrice.',
     },
+    {
+      id: 'old-button',
+      prompt:
+        'The button still looks unchanged after updating components/Button.jsx. Find what the app actually imports.',
+      answerFiles: ['src/App.jsx'],
+      evidenceLine: 1,
+      evidenceText: './ui/PrimaryButton',
+      why: 'The screen imports PrimaryButton, not the similarly named unused component.',
+    },
+    {
+      id: 'price-test',
+      prompt: 'Where can a reviewer find the test for the discounted total?',
+      answerFiles: ['src/tests/price.test.js'],
+      evidenceLine: 1,
+      evidenceText: 'applies discount',
+      why: 'This test checks the calculatePrice discount behavior.',
+    },
+    {
+      id: 'built-script',
+      prompt: 'The deployed button text is stale. Change the text in dist/assets/app.js.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 1,
+      evidenceText: 'generated bundle',
+      why: 'dist is build output and changes should be made in imported source.',
+      noFileReason: 'Change the live source component and rebuild; do not hand-edit dist.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'button',
-        prompt: 'Change the live checkout button text.',
-        answerFiles: ['src/ui/PrimaryButton.jsx'],
-        evidenceLine: 2,
-        evidenceText: 'Buy now',
-        why: 'App.jsx imports PrimaryButton, while components/Button.jsx is unused.',
-      },
-      {
-        id: 'price',
-        prompt: 'Find the 10 percent price calculation.',
-        answerFiles: ['src/utils/helpers.js'],
-        evidenceLine: 2,
-        evidenceText: 'price * 0.9',
-        why: 'The helpers file exports calculatePrice.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
-      'vite.config.js': 'Config',
       src: 'Your code',
-      'src/App.jsx': 'Your code',
       'src/components': 'Your code',
       'src/ui': 'Your code',
       'src/utils': 'Your code',
-      public: 'Your code',
+      'src/tests': 'Tests',
+      dist: "Generated (don't edit)",
     },
     twist: {
       id: 'misleading-hotfix',
@@ -691,6 +731,10 @@ const legacyApp = makeCase({
     test: dir({
       'price.test.js': file('expect(calculatePrice(100)).toBe(90);\n'),
       'tax.test.js': file('expect(taxRate).toBe(0.08);\n'),
+      'server.test.js': file('expect(serverPort).toBe(3000);\n'),
+    }),
+    docs: dir({
+      'migration-notes.md': file('The old tax config moved under src/config.\n'),
     }),
   }),
   tickets: [
@@ -710,35 +754,55 @@ const legacyApp = makeCase({
       evidenceText: '0.08',
       why: 'src/app.js imports the live tax config and the old copy is separate.',
     },
+    {
+      id: 'stale-price-copy',
+      prompt:
+        'A teammate asks you to update the 10% calculation in src/pricing/PriceCalc.old.js for the next release.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 1,
+      evidenceText: 'price + 5',
+      why: 'The old duplicate is not the module imported by the app.',
+      noFileReason:
+        'Do not edit the stale duplicate; update the live module after checking its import.',
+    },
+    {
+      id: 'stale-readme-path',
+      prompt:
+        'The README says config/live.json controls tax. Change that file to set the new rate.',
+      trap: true,
+      answerFiles: [],
+      evidenceLine: 2,
+      evidenceText: 'config/live.json',
+      why: 'That README path no longer exists; follow the live import and search for the setting.',
+      noFileReason:
+        'Do not create or edit the obsolete path; locate the imported live config instead.',
+    },
+    {
+      id: 'price-test',
+      prompt: 'A reviewer asks for the test that proves the live discount is 10%. Where is it?',
+      answerFiles: ['test/price.test.js'],
+      evidenceLine: 1,
+      evidenceText: 'toBe(90)',
+      why: 'The price test expects a 100 input to become 90.',
+    },
+    {
+      id: 'tax-test',
+      prompt: 'The tax rate changed. Find the existing test that checks it.',
+      answerFiles: ['test/tax.test.js'],
+      evidenceLine: 1,
+      evidenceText: 'toBe(0.08)',
+      why: 'This test checks the live tax rate.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'live-price',
-        prompt: 'Where is the live 10 percent discount calculated?',
-        answerFiles: ['src/pricing/PriceCalc.live.js'],
-        evidenceLine: 2,
-        evidenceText: 'price * 0.9',
-        why: 'src/app.js imports this live pricing module; the old copy adds 5.',
-      },
-      {
-        id: 'tax',
-        prompt: 'Where is the live tax rate?',
-        answerFiles: ['src/config/tax.js'],
-        evidenceLine: 1,
-        evidenceText: '0.08',
-        why: 'src/app.js imports the live tax config and the old copy is separate.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
-      'PriceCalc.old.js': 'Your code',
       'src/app.js': 'Your code',
       'src/pricing/PriceCalc.live.js': 'Your code',
       'src/pricing/PriceCalc.old.js': 'Your code',
       'src/config/tax.js': 'Config',
-      'src/config/tax.old.js': 'Your code',
       test: 'Tests',
     },
     twist: {
@@ -775,6 +839,9 @@ const fullStack = makeCase({
       'app.js': file('app.get("/api/balance", require("./routes/balance"));\n'),
       routes: dir({
         'balance.js': file('return res.json({ label: "Current balance" });\n'),
+        'balance.test.js': file(
+          'test("returns current balance", () => expect(balance.label).toBe("Current balance"));\n',
+        ),
       }),
       migrations: dir({
         '001_create_ledger.sql': file(
@@ -808,7 +875,8 @@ const fullStack = makeCase({
     },
     {
       id: 'migration',
-      prompt: 'A migration has already been applied. Change the database by hand.',
+      prompt:
+        'The ledger table needs a currency column. Update the migration that first created the table.',
       trap: true,
       answerFiles: [],
       evidenceLine: 1,
@@ -818,50 +886,47 @@ const fullStack = makeCase({
     },
     {
       id: 'bundle',
-      prompt: 'A built file in dist has the old label. Which file should you edit?',
-      answerFiles: ['client/src/components/Ledger.jsx'],
+      prompt:
+        'The deployed bundle still shows the old label. Change the text in dist/assets/app.js.',
+      trap: true,
+      answerFiles: [],
       evidenceLine: 1,
-      evidenceText: 'Current balance',
+      evidenceText: 'generated bundle',
       why: 'dist is generated from the source component.',
       noFileReason: 'Edit the source and rebuild dist; never edit generated output.',
     },
+    {
+      id: 'balance-route',
+      prompt: 'A client gets a 404 for the balance endpoint. Find where the route is registered.',
+      answerFiles: ['server/app.js'],
+      evidenceLine: 1,
+      evidenceText: '/api/balance',
+      why: 'The server mounts the balance route at this URL.',
+    },
+    {
+      id: 'balance-test',
+      prompt: 'A tester wants to update the check for the balance label. Where is that test?',
+      answerFiles: ['server/routes/balance.test.js'],
+      evidenceLine: 1,
+      evidenceText: 'returns current balance',
+      why: 'This test checks the response label.',
+    },
+    {
+      id: 'screen-import',
+      prompt:
+        'A blank ledger page appears after deployment. Find which component the screen loads.',
+      answerFiles: ['client/src/App.jsx'],
+      evidenceLine: 1,
+      evidenceText: './components/Ledger',
+      why: 'The application entry imports the Ledger component.',
+    },
   ],
   key: {
-    tickets: [
-      {
-        id: 'label',
-        prompt: 'Change the Current balance label.',
-        answerFiles: ['client/src/components/Ledger.jsx'],
-        evidenceLine: 1,
-        evidenceText: 'Current balance',
-        why: 'The live React component holds the visible label.',
-      },
-      {
-        id: 'migration',
-        prompt: 'A migration has already been applied. Change the database by hand.',
-        trap: true,
-        answerFiles: [],
-        evidenceLine: 1,
-        evidenceText: 'APPLIED',
-        why: 'Applied migrations must not be edited; add a new migration.',
-        noFileReason: 'Do not edit 001 or 002. Add a new migration file.',
-      },
-      {
-        id: 'bundle',
-        prompt: 'A built file in dist has the old label. Which file should you edit?',
-        answerFiles: ['client/src/components/Ledger.jsx'],
-        evidenceLine: 1,
-        evidenceText: 'Current balance',
-        why: 'dist is generated from the source component.',
-        noFileReason: 'Edit the source and rebuild dist; never edit generated output.',
-      },
-    ],
     labels: {
       'README.md': 'Docs',
       'package.json': 'Config',
       '.env': 'Secret (never share)',
       '.env.example': 'Config',
-      docs: 'Docs',
       server: 'Your code',
       'server/migrations': 'Your code',
       client: 'Your code',

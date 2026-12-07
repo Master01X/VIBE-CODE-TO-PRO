@@ -11,17 +11,38 @@ describe('Project Structure Explorer cases', () => {
         for (const path of ticket.answerFiles) {
           expect(files.has(path), `${item.id}: ${path}`).toBe(true);
         }
-        if (ticket.answerFiles.length === 1) {
-          const content = files.get(ticket.answerFiles[0]!)?.content ?? '';
-          const proof = content.split('\n')[ticket.evidenceLine - 1] ?? '';
-          expect(proof).toContain(ticket.evidenceText);
+        if (ticket.answerFiles.length > 0) {
+          const matchingProof = ticket.answerFiles.some((path) => {
+            const content = files.get(path)?.content ?? '';
+            const proof = content.split('\n')[ticket.evidenceLine - 1] ?? '';
+            return proof.includes(ticket.evidenceText);
+          });
+          expect(matchingProof, `${item.id}: ${ticket.id} evidence`).toBe(true);
         }
       }
       for (const path of Object.keys(item.key.labels)) {
         expect(projectNode(item.tree, path) !== undefined, `${item.id}: label ${path}`).toBe(true);
       }
+      expect(Object.keys(item.key.labels).length, `${item.id}: labels`).toBeGreaterThanOrEqual(5);
+      expect(Object.keys(item.key.labels).length, `${item.id}: labels`).toBeLessThanOrEqual(8);
+      expect(files.size, `${item.id}: files`).toBeGreaterThanOrEqual(12);
+      expect(files.size, `${item.id}: files`).toBeLessThanOrEqual(30);
       expect(item.key.twist.id).toBeTruthy();
       expect(item.answerKey).toContain(item.key.twist.prompt);
+    }
+  });
+
+  it('meets ticket and trap minimums for every level', () => {
+    const minimums = {
+      1: { tickets: 4, traps: 1 },
+      2: { tickets: 5, traps: 1 },
+      3: { tickets: 6, traps: 2 },
+    } as const;
+    for (const item of PROJECT_CASES) {
+      const traps = item.tickets.filter((ticket) => ticket.trap).length;
+      expect(item.tickets.length, item.id).toBeGreaterThanOrEqual(minimums[item.tier].tickets);
+      expect(traps, item.id).toBeGreaterThanOrEqual(minimums[item.tier].traps);
+      if (item.tier === 2) expect(traps, item.id).toBeLessThanOrEqual(2);
     }
   });
 
