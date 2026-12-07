@@ -323,10 +323,11 @@ export const StackExplorer = ({
                 const layer = STACK_LAYERS.find((candidate) => candidate.id === step.layer);
                 return (
                   <p key={step.id}>
-                    {index + 1}. {step.text} — {layer?.label}. {item.flowWhy}
+                    {index + 1}. {step.text} — {layer?.label}.
                   </p>
                 );
               })}
+              <p>{item.flowWhy}</p>
             </section>
             <article className="stack-debrief-row">
               <p>
@@ -431,8 +432,10 @@ export const StackExplorer = ({
                       </div>
                       {revealRow && (
                         <p className="stack-practice-reason">
-                          {STACK_LAYERS.find((layer) => layer.id === step.layer)?.label}.{' '}
-                          {item.flowWhy}
+                          {STACK_LAYERS.find((layer) => layer.id === step.layer)?.label}
+                          {rightPlace
+                            ? '.'
+                            : `. Belongs at step ${item.flow.findIndex((candidate) => candidate.id === step.id) + 1}.`}
                         </p>
                       )}
                       <div className="stack-flow-moves">
@@ -458,6 +461,9 @@ export const StackExplorer = ({
                     </article>
                   );
                 })}
+                {(progress.flowRight || flowRevealed) && (
+                  <p className="stack-practice-reason">{item.flowWhy}</p>
+                )}
                 {progress.flowRight ? (
                   <span className="stack-verdict ok">✓ Request traced</span>
                 ) : (

@@ -54,6 +54,57 @@ describe('Stack Explorer', () => {
     expect(screen.queryByRole('region', { name: 'Trace the request' })).toBeNull();
   });
 
+  it('after three wrong orders shows where each step belongs and the reason once', () => {
+    const item = STACK_CASES[0]!;
+    const jobs = Object.fromEntries(item.jobs.map((job) => [job.id, job.layer]));
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceJobs: JSON.stringify(jobs),
+          practiceJobsChecked: 'true',
+          practiceOrder: JSON.stringify(item.flowShown),
+        }}
+      />,
+    );
+    const trace = screen.getByRole('region', { name: 'Trace the request' });
+    const check = within(trace).getByRole('button', { name: 'Check order' });
+    fireEvent.click(check);
+    fireEvent.click(check);
+    expect(within(trace).queryByText(item.flowWhy)).toBeNull();
+    expect(within(trace).queryByText(/Belongs at step/)).toBeNull();
+    fireEvent.click(check);
+    expect(within(trace).getAllByText(item.flowWhy)).toHaveLength(1);
+    const misplaced = item.flowShown.filter((id, index) => item.flow[index]!.id !== id);
+    expect(within(trace).getAllByText(/Belongs at step/)).toHaveLength(misplaced.length);
+    const first = item.flow.find((step) => step.id === item.flowShown[0])!;
+    const row = within(trace).getByRole('article', { name: first.text });
+    const place = item.flow.indexOf(first) + 1;
+    expect(within(row).getByText(new RegExp(`Belongs at step ${place}\.`))).toBeTruthy();
+  });
+
+  it('fades hints by level: shown at level 1, counted behind a button at level 2, none at level 3', () => {
+    const one = STACK_CASES.find((c) => c.tier === 1 && c.hints?.j3)!;
+    render(<Harness initial={{ labMode: 'practice', labCase: one.id }} />);
+    expect(screen.getByText(`Hint: ${one.hints!.j3!}`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    cleanup();
+
+    const two = STACK_CASES.find((c) => c.tier === 2 && c.hints?.j3)!;
+    render(<Harness initial={{ labMode: 'practice', labCase: two.id }} />);
+    expect(screen.queryByText(`Hint: ${two.hints!.j3!}`)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    expect(screen.getByText(`Hint: ${two.hints!.j3!}`)).toBeTruthy();
+    expect(JSON.parse(saved.practiceHints ?? '[]')).toEqual(['j3']);
+    cleanup();
+
+    const three = STACK_CASES.find((c) => c.tier === 3)!;
+    render(<Harness initial={{ labMode: 'practice', labCase: three.id }} />);
+    expect(screen.queryByText(/^Hint:/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+  });
+
   it('traces the request, saves moves, accepts the right order, and runs the twist', () => {
     const item = STACK_CASES[0]!;
     const jobs = Object.fromEntries(item.jobs.map((job) => [job.id, job.layer]));
