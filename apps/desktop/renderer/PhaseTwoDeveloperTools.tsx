@@ -3,6 +3,7 @@ import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-one-two-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { GitPlayground } from './GitPlayground.js';
+import { DebugLab } from './DebugLab.js';
 
 const GIT_ID: SpecPackToolId = 'git-playground';
 const DEBUG_ID: SpecPackToolId = 'debug-lab';
@@ -17,23 +18,7 @@ const numberField = (session: Session, field: string, fallback: number): number 
   Number.isFinite(Number(session[field])) ? Number(session[field]) : fallback;
 const boolField = (session: Session, field: string, fallback = false): boolean =>
   session[field] === undefined ? fallback : session[field] === 'true';
-const stringList = (session: Session, field: string): string[] => {
-  try {
-    const value: unknown = JSON.parse(session[field] ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((item): item is string => typeof item === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-};
-const encode = (value: unknown): string =>
-  typeof value === 'string' ? value : (JSON.stringify(value) ?? 'null');
-
 const initialJson = '[{"id":1,"name":"Read","streak":6},{"id":2,"name":"Run","streak":2}]';
-const debugSteps = ['Reproduce', 'Isolate', 'Hypothesize', 'Test', 'Fix', 'Confirm'];
-const initialChecks = ['Reproduce', 'Isolate'];
-
 const safeRows = (raw: string): Record<string, unknown>[] => {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -56,40 +41,13 @@ const printable = (value: unknown) =>
       : JSON.stringify(value);
 
 export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
-  const debug = sessionFor(content, DEBUG_ID);
   const data = sessionFor(content, DATA_ID);
-  const debugChecks = debug.checks === undefined ? initialChecks : stringList(debug, 'checks');
-  const hypothesis = stringField(
-    debug,
-    'hypothesis',
-    'The date comparison uses strings, so "2026-11-9" sorts after "2026-11-10".',
-  );
-  const fixApplied = boolField(debug, 'fixApplied');
   const jsonText = stringField(data, 'jsonText', initialJson);
   const rows = safeRows(jsonText);
   const apiLimit = numberField(data, 'apiLimit', 2);
   const apiCalled = boolField(data, 'apiCalled');
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
 
-  const toggleDebugStep = (step: string) => {
-    const next = debugChecks.includes(step)
-      ? debugChecks.filter((item) => item !== step)
-      : [...debugChecks, step];
-    onChangeToolField(DEBUG_ID, 'checks', JSON.stringify(next));
-    onChangeToolField(
-      DEBUG_ID,
-      'result',
-      `Debug exercise: ${next.length} of ${debugSteps.length} steps marked complete${fixApplied ? '; fix hypothesis recorded' : ''}.`,
-    );
-  };
-  const saveDebugField = (field: string, value: unknown) => {
-    onChangeToolField(DEBUG_ID, field, encode(value));
-    onChangeToolField(
-      DEBUG_ID,
-      'result',
-      `Debug exercise: ${debugChecks.length} of ${debugSteps.length} steps marked complete${field === 'fixApplied' && value ? '; fix hypothesis recorded' : ''}.`,
-    );
-  };
   const saveJson = (value: string) => {
     onChangeToolField(DATA_ID, 'jsonText', value);
     const nextRows = safeRows(value);
@@ -126,86 +84,10 @@ export function PhaseTwoDeveloperTools({ content, onChangeToolField }: SpecPackT
 
       <div className="phase-tools-grid phase-developer-grid">
         <SpecPackTool toolId="debug-lab">
-          <section className="pn">
-            <div className="ph">
-              <span>Debug Lab</span>
-              <span className="tag">Output: bug report</span>
-            </div>
-            <div className="pb">
-              <p className="r">
-                <span className="tag er">Seeded bug</span>
-                <strong>Streak never resets after a missed day</strong>
-              </p>
-              <div className="phase-debug-steps">
-                {debugSteps.map((step, index) => {
-                  const checked = debugChecks.includes(step);
-                  const active =
-                    !checked && (index === 0 || debugChecks.includes(debugSteps[index - 1]!));
-                  return (
-                    <label className={`r phase-debug-step${active ? ' active' : ''}`} key={step}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleDebugStep(step)}
-                      />
-                      <strong>
-                        {index + 1} {step}
-                      </strong>
-                      {step === 'Reproduce' && (
-                        <span className="sm mu">Check in, skip a day, reopen</span>
-                      )}
-                      {step === 'Isolate' && (
-                        <span className="sm mu">resetStreak() is never called</span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-              <label className="lbl" htmlFor="phase-debug-hypothesis">
-                Hypothesis / input
-              </label>
-              <textarea
-                id="phase-debug-hypothesis"
-                className="in phase-debug-input"
-                value={hypothesis}
-                onChange={(event) => saveDebugField('hypothesis', event.target.value)}
-              />
-              <div className="code phase-diff">
-                <span className="del">- if (last &lt; today) streak = 0</span>
-                <span className="add">+ if (daysBetween(last, today) &gt; 1) streak = 0</span>
-              </div>
-              <label className="r phase-check-row">
-                <input
-                  type="checkbox"
-                  checked={fixApplied}
-                  onChange={(event) => saveDebugField('fixApplied', event.target.checked)}
-                />
-                <span>I tested the fix with a missed-day example</span>
-              </label>
-              <div className="r wr">
-                {['Console', 'Network', 'Stack trace'].map((tool) => (
-                  <button
-                    className={`bt sm${stringField(debug, 'evidence') === tool ? ' pr' : ''}`}
-                    type="button"
-                    key={tool}
-                    aria-pressed={stringField(debug, 'evidence') === tool}
-                    onClick={() => saveDebugField('evidence', tool)}
-                  >
-                    {tool}
-                  </button>
-                ))}
-              </div>
-              <p className="sm mu">
-                Code is illustrative; no debugger, console, or network panel is opened.
-              </p>
-            </div>
-            <div className="ft">
-              <span>Reproduce → isolate → hypothesize → test → fix → confirm.</span>
-              <span className="tag">
-                {debugChecks.length} / {debugSteps.length}
-              </span>
-            </div>
-          </section>
+          <DebugLab
+            session={content.toolSessions[DEBUG_ID]}
+            onChangeField={(field, value) => onChangeToolField(DEBUG_ID, field, value)}
+          />
         </SpecPackTool>
 
         <SpecPackTool toolId="data-api-lab">

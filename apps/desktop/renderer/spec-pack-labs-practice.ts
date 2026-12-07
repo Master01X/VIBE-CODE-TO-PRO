@@ -5,6 +5,7 @@ import { TERMINAL_CASES } from './terminal-cases.js';
 import { PROJECT_CASES } from './project-cases.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
 import { GIT_CASES } from './git-cases.js';
+import { DEBUG_CASES } from './debug-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -281,44 +282,57 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'debug-lab',
+    format: 'case-file',
+    persona: {
+      name: 'Senior engineer',
+      voice:
+        'A senior engineer pairing through the evidence. Asks "what did you run to see it?" and "what changed between the two runs?", and never names the cause before the learner commits.',
+    },
+    cases: DEBUG_CASES,
     brief: {
-      what: 'Debugging is a method, not guessing: reproduce the bug reliably, isolate it, state a testable hypothesis, test it, fix it, then confirm it stays fixed.',
-      why: 'Guessing and changing many things at once hides the real cause and creates new bugs. The method finds the cause even when you do not know the code well.',
+      what: 'Debugging is a case-file method: reproduce the report, isolate a failing run, commit to a cause and a testable hypothesis, try one patch at a time, keep a fix, then confirm it.',
+      why: 'Blind changes hide the real cause and create new failures. Reading the evidence and changing one thing at a time shows what was wrong and whether the fix truly holds.',
       good: [
-        'You write a specific, testable hypothesis for the seeded bug.',
-        'You work through the steps in order and tick only those you have done.',
-        'You confirm the fix with the missed-day example and pick the right evidence.',
+        'You run the reported cases, pin a failing reproduction and use a probe on it.',
+        'You choose a cause and write a hypothesis in the four-part lesson format.',
+        'You try one patch at a time, keep only the fix that passes every run including the twist, and confirm nearby runs.',
       ],
     },
     turn: {
-      heading: 'Fix the streak bug',
+      heading: 'Investigate the case',
       instructions:
-        'The streak never resets after a missed day. Work through the six steps in order. Write your hypothesis in your own words (what is wrong and why), pick the evidence you would use, apply the fix shown and confirm it with the missed-day example. Tick a step only when you have really done it.',
+        'Run the reports and pin a failing reproduction. Probe the failing run, choose one cause and write "I think … because … If I … then I expect …". Apply patches one at a time and log each result. Keep the fix, handle the twist, confirm the nearby runs and file your verdict.',
     },
     rubric: rubric('debug-lab', [
       [
-        'hypothesis',
-        'Testable hypothesis',
-        'The hypothesis names the cause (the reset compares dates instead of counting the days between them) and how to test it.',
-        35,
-      ],
-      [
-        'method',
-        'Method followed',
-        'Steps are ticked in order, ending with Confirm; no step skipped.',
+        'evidence',
+        'Reproduce and isolate',
+        'Runs the failing reported scenario, pins it as the reproduction and probes evidence on that failing run.',
         25,
       ],
       [
-        'confirmed',
-        'Fix confirmed',
-        'The fix is applied and confirmed with the missed-day example.',
+        'hypothesis',
+        'Names the real cause',
+        'Chooses a cause and writes a specific hypothesis in the required four-part format.',
+        25,
+      ],
+      [
+        'method',
+        'One change at a time',
+        'Tests patches independently, keeps a short try log and uses few blind tries instead of stacking changes.',
         20,
       ],
       [
-        'evidence',
-        'Right evidence',
-        'The chosen evidence fits a logic bug (for example the console or a stack trace), and the learner can say why.',
+        'fix',
+        'Fix passes every run',
+        'Keeps the patch that passes every run, including the twist; a patch that fails nearby or twist runs is not kept.',
         20,
+      ],
+      [
+        'confirm',
+        'Regression and confirm',
+        'After filing, the confirm view checks the pinned reproduction and nearby runs including the twist.',
+        10,
       ],
     ]),
   },

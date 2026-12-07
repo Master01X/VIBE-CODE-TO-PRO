@@ -1,0 +1,265 @@
+.debug-lab {
+  --debug-editor: #0d1117;
+  --debug-editor-tx: #dce3ec;
+  min-width: 0;
+  min-height: 0;
+}
+
+.debug-lab-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+}
+
+.debug-work {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  overflow: auto;
+}
+
+.debug-head,
+.debug-side-head,
+.debug-patch-head {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.debug-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.debug-step {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+}
+
+.debug-report,
+.debug-twist {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.debug-code {
+  min-height: 160px;
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #28313d;
+  border-radius: 8px;
+  background: var(--debug-editor);
+  color: var(--debug-editor-tx);
+  font-family: var(--mono);
+  white-space: pre-wrap;
+  padding: 6px 0;
+}
+
+.debug-code-line {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 6px;
+  min-height: 22px;
+  align-items: start;
+}
+
+.debug-line-no {
+  color: #7f8b99;
+  text-align: right;
+  user-select: none;
+}
+
+.debug-code code {
+  white-space: pre-wrap;
+  color: inherit;
+}
+
+.debug-probe-line {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.debug-probe-line.active {
+  outline: 1px solid var(--ac);
+  outline-offset: 2px;
+  background: rgba(79, 209, 197, 0.08);
+}
+
+.debug-probe-dot {
+  color: var(--ac);
+}
+
+.debug-runs,
+.debug-patches,
+.debug-causes,
+.debug-tries {
+  display: grid;
+  gap: 8px;
+}
+
+.debug-run {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.debug-run > div {
+  display: grid;
+  gap: 2px;
+}
+
+.debug-probe-table {
+  margin-top: 8px;
+}
+
+.debug-causes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.debug-patches {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.debug-patch {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p2);
+}
+
+.debug-diff {
+  display: grid;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+
+.debug-diff code {
+  padding: 3px 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.debug-side {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+}
+
+.debug-side-card {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p2);
+}
+
+.debug-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.debug-steps button {
+  width: 100%;
+  min-height: 32px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.debug-steps .open button {
+  background: var(--p3);
+}
+
+.debug-steps .done button {
+  color: var(--ok);
+}
+
+.debug-hint {
+  margin: 0;
+  color: var(--tx);
+  font-size: 12.5px;
+}
+
+.debug-tries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+}
+
+.debug-debrief {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.lab-shell .lesson-player .lab-body-1:has(.lab-fill.debug-lab) {
+  overflow-y: auto;
+}
+
+.lab-shell .lab-workspace .sp-tool-solo > .lab-fill.debug-lab {
+  min-height: 480px;
+}
+
+@media (max-width: 900px) {
+  .debug-run {
+    grid-template-columns: 1fr;
+  }
+
+  .debug-patches,
+  .debug-causes {
+    grid-template-columns: 1fr;
+  }
+}
