@@ -1818,3 +1818,35 @@ input[type='number']::-webkit-outer-spin-button {
 .phone-link-steps ol {
   padding-left: 18px;
 }
+
+/* The top bar never wraps, at any text size: the title and the screen name stay on one line,
+   the screen name shortens with an ellipsis, and the status chips give way first. Container
+   queries measure the app itself, so they follow the text size (window media queries do not). */
+.top > b {
+  flex: none;
+  white-space: nowrap;
+}
+.top > .bc > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top > .bt,
+.top > .topchip {
+  flex: none;
+}
+@container (max-width: 860px) {
+  .top > .topchip,
+  .top .lg {
+    display: none;
+  }
+}
+@container (max-width: 520px) {
+  .top > b:not(.ac) {
+    display: none;
+  }
+}
+
+/* Appearance rows read as label and control side by side, not across the whole screen. */
+.settings-category > .pn:has(.settings-preference-row) {
+  max-width: 720px;
+}
