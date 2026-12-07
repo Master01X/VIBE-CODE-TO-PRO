@@ -2,6 +2,7 @@ import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vib
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { IDEA_CASES, IDEA_OWN_FIELDS } from './idea-cases.js';
 import { PRD_CASES, PRD_OWN_FIELDS } from './prd-cases.js';
+import { FLOW_CASES, FLOW_OWN_FIELDS } from './flow-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -153,6 +154,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'user-stories-flow',
     output: 'storiesAndFlow',
+    format: 'case-file',
+    persona: {
+      name: 'A UX lead',
+      voice:
+        'Walks the map with you: asks "where does the user go next?" and "what do they see when it fails?"; never names a story\'s gap for the learner.',
+    },
+    cases: FLOW_CASES,
+    keepFields: FLOW_OWN_FIELDS,
     brief: {
       what: 'A user story names a user, a capability and the benefit (“As a…, I can…, so that…”). A screen flow maps each move: screen, action, next screen, with the journey’s end screens marked.',
       why: 'Stories keep the build about user goals; the flow exposes missing screens and dead ends before the AI invents them.',

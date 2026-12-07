@@ -1,0 +1,164 @@
+.stories-flow {
+  min-width: 0;
+}
+
+.stories-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.stories-own-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 12px;
+  min-height: 0;
+}
+
+.stories-own-main,
+.stories-practice-layout,
+.stories-practice-main {
+  min-width: 0;
+}
+
+.stories-own-main,
+.stories-practice-main {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  overflow: auto;
+  max-height: calc(100vh - 180px);
+  padding: 12px;
+}
+
+.stories-preview {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.stories-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  min-height: 0;
+}
+
+.stories-practice-card,
+.stories-map,
+.stories-walker,
+.stories-rulings,
+.stories-fixes,
+.stories-twist,
+.stories-practice-debrief,
+.stories-practice-side {
+  min-width: 0;
+}
+
+.stories-practice-card,
+.stories-map,
+.stories-walker,
+.stories-rulings,
+.stories-fixes,
+.stories-twist,
+.stories-practice-debrief {
+  border: 1px solid var(--border, #334);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.stories-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--border, #334);
+  overflow: auto;
+}
+
+.stories-screen-list,
+.stories-gap-buttons,
+.stories-fix-options,
+.stories-move-buttons,
+.stories-walker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stories-screen-card,
+.stories-story-row,
+.stories-fix-row,
+.stories-debrief-row {
+  min-width: 0;
+  border: 1px solid var(--border, #334);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.stories-screen-card {
+  flex: 1 1 180px;
+  max-width: 240px;
+}
+
+.stories-screen-card h4 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.stories-screen-card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.stories-story-row,
+.stories-fix-row {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.stories-verdict {
+  border-radius: 7px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.stories-verdict.ok,
+.stories-case-status {
+  color: var(--ok, #4a9);
+}
+
+.stories-verdict.wrong {
+  color: var(--warn, #d88);
+}
+
+.stories-hint {
+  margin: 6px 0 0;
+}
+
+.stories-trail {
+  overflow-wrap: anywhere;
+}
+
+.stories-case-status {
+  margin: 10px 0 0;
+  font-weight: 700;
+}
+
+.stories-practice-debrief {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .stories-practice-layout,
+  .stories-own-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stories-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--border, #334);
+  }
+}
