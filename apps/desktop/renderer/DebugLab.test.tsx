@@ -201,4 +201,67 @@ describe('Debug Lab', () => {
       expect(screen.getByText(scenario.label)).toBeTruthy();
     }
   });
+  it('does not tick Confirm when the kept fix fails the twist', () => {
+    render(<Harness />);
+    unlockHypothesis();
+    step('Test');
+    const trap = screen.getByText('Patch: click-tally').closest('.debug-patch') as HTMLElement;
+    fireEvent.click(within(trap).getByRole('button', { name: 'Apply patch' }));
+    step('Fix');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this fix' }));
+    expect(screen.getByText('5 / 6')).toBeTruthy();
+    expect(saved.result).toContain('(5 of 6)');
+    expect(saved.result).toContain('Twist: fail');
+    expect(saved.result).toContain('Kept patch passes all runs: no');
+  });
+
+  it('writes only the steps really done into the summary, in step with the screen', () => {
+    render(<Harness />);
+    unlockReproduce();
+    expect(saved.result).toContain('Steps done: reproduce (1 of 6)');
+    step('Isolate');
+    fireEvent.click(screen.getByRole('button', { name: /Probe line 3/ }));
+    fireEvent.change(screen.getByLabelText('Run to watch'), { target: { value: 'twice' } });
+    expect(saved.result).toContain('Steps done: reproduce, isolate (2 of 6)');
+    step('Hypothesize');
+    click('It sets count to 1 instead of adding 1');
+    fireEvent.change(screen.getByLabelText('Hypothesis'), {
+      target: {
+        value:
+          'I think line 3 resets count because it assigns 1. If I add 1 instead then I expect 2 after two clicks.',
+      },
+    });
+    expect(saved.result).toContain('(3 of 6)');
+    step('Test');
+    const fix = screen.getByText('Patch: add').closest('.debug-patch') as HTMLElement;
+    fireEvent.click(within(fix).getByRole('button', { name: 'Apply patch' }));
+    expect(saved.result).toContain('(4 of 6)');
+    step('Fix');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this fix' }));
+    expect(saved.result).toContain('confirm (6 of 6)');
+    expect(saved.result).toContain('Twist: pass');
+  });
+
+  it('lists a patch tried twice once in the debrief', () => {
+    const item = DEBUG_CASES[0]!;
+    render(
+      <Harness
+        initial={{
+          labCase: item.id,
+          labCaseLog: JSON.stringify([{ caseId: item.id, tier: 1, score: 80, at: '2026-12-07' }]),
+          tries: JSON.stringify([
+            { patchId: 'show-plus-1', passCount: 1 },
+            { patchId: 'show-plus-1', passCount: 1 },
+            { patchId: 'add', passCount: 4 },
+          ]),
+          kept: 'add',
+          pinned: 'twice',
+          ran: '["twice"]',
+        }}
+      />,
+    );
+    step('Confirm');
+    expect(document.querySelectorAll('.debug-debrief-try')).toHaveLength(2);
+    expect(screen.getByText(/symptom patch/)).toBeTruthy();
+  });
 });

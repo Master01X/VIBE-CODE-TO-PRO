@@ -52,6 +52,49 @@ const hypothesisFormat = (text: string): readonly string[] => {
 
 const STEP_NAMES = ['reproduce', 'isolate', 'hypothesize', 'test', 'fix', 'confirm'] as const;
 
+type DebugItem = (typeof DEBUG_CASES)[number];
+
+/** The learner's work on the current case, as saved. */
+interface Work {
+  readonly ran: readonly string[];
+  readonly pinned: string | undefined;
+  readonly probes: readonly ProbeRecord[];
+  readonly cause: string;
+  readonly theory: string;
+  readonly tries: readonly TryRecord[];
+  readonly kept: string | undefined;
+  readonly twisted: boolean;
+}
+
+const fails = (item: DebugItem, scenario: DebugScenario, patch = 'none') =>
+  item.outcomes.results[patch]?.[scenario.id] !== scenario.expected;
+
+/** Whether the kept patch passes the twist run; null until the twist has landed. */
+const twistResult = (item: DebugItem, work: Work): boolean | null => {
+  const twist = item.scenarios.find((scenario) => scenario.twist);
+  return work.twisted && twist && work.kept ? !fails(item, twist, work.kept) : null;
+};
+
+/** The six method steps, each done only by real work (shared by the screen and the summary). */
+const stepsDone = (item: DebugItem, work: Work): readonly boolean[] => {
+  const scenario = (id: string | undefined) => item.scenarios.find((s) => s.id === id);
+  const pinned = scenario(work.pinned);
+  const visible = item.scenarios.filter((s) => !s.twist || work.twisted);
+  return [
+    Boolean(pinned && work.ran.includes(pinned.id) && fails(item, pinned)),
+    work.probes.some((entry) => {
+      const run = scenario(entry.run);
+      return Boolean(run && fails(item, run) && item.outcomes.probes[run.id]?.[String(entry.line)]);
+    }),
+    Boolean(work.cause) &&
+      work.theory.trim().length >= 40 &&
+      hypothesisFormat(work.theory).length === 0,
+    work.tries.length > 0,
+    Boolean(work.kept),
+    Boolean(work.kept) && visible.every((s) => !fails(item, s, work.kept)),
+  ];
+};
+
 export const resultSummary = (
   item: (typeof DEBUG_CASES)[number],
   ran: readonly string[],
@@ -165,79 +208,49 @@ export const DebugLab = ({
     onChangeField(field, value);
   };
 
-  const saveState = (
-    nextRan = ran,
-    nextPinned = pinned,
-    nextProbes = probes,
-    nextCause = cause,
-    nextTheory = theory,
-    nextTries = tries,
-    nextKept = kept,
-    nextDone: readonly boolean[] = [false, false, false, false, false, false],
-  ) => {
+  const work: Work = { ran, pinned, probes, cause, theory, tries, kept, twisted };
+  const done = stepsDone(item, work);
+  const visibleRuns = item.scenarios.filter((scenario) => !scenario.twist || twisted);
+  const twistPass = twistResult(item, work);
+
+  /** Saves the work and a summary built from the same values, so the Scorer never lags a step. */
+  const saveState = (changes: Partial<Work>) => {
+    const next: Work = { ...work, ...changes };
     clearLegacy();
-    onChangeField('ran', JSON.stringify(nextRan));
-    onChangeField('pinned', nextPinned ?? '');
-    onChangeField('probes', JSON.stringify(nextProbes));
-    onChangeField('cause', nextCause);
-    onChangeField('theory', nextTheory);
-    onChangeField('tries', JSON.stringify(nextTries));
-    onChangeField('kept', nextKept ?? '');
-    const twistPass =
-      twisted && twistScenario && nextKept
-        ? item.outcomes.results[nextKept]?.[twistScenario.id] === twistScenario.expected
-        : null;
+    onChangeField('ran', JSON.stringify(next.ran));
+    onChangeField('pinned', next.pinned ?? '');
+    onChangeField('probes', JSON.stringify(next.probes));
+    onChangeField('cause', next.cause);
+    onChangeField('theory', next.theory);
+    onChangeField('tries', JSON.stringify(next.tries));
+    onChangeField('kept', next.kept ?? '');
+    if (next.twisted && !twisted) onChangeField(CASE_FIELDS.twist, item.id);
     onChangeField(
       'result',
       resultSummary(
         item,
-        nextRan,
-        nextPinned,
-        nextCause,
-        nextTheory,
-        nextTries,
-        nextKept,
-        twistPass,
+        next.ran,
+        next.pinned,
+        next.cause,
+        next.theory,
+        next.tries,
+        next.kept,
+        twistResult(item, next),
         hintsUsed,
-        nextDone,
+        stepsDone(item, next),
       ),
     );
   };
 
-  const failing = (scenario: DebugScenario) =>
-    item.outcomes.results.none?.[scenario.id] !== scenario.expected;
-  const pinnedScenario = item.scenarios.find((scenario) => scenario.id === pinned);
-  const reproductionDone = Boolean(
-    pinnedScenario && ran.includes(pinnedScenario.id) && failing(pinnedScenario),
-  );
-  const isolateDone = probes.some((entry) => {
-    const scenario = item.scenarios.find((candidate) => candidate.id === entry.run);
-    return Boolean(
-      scenario &&
-      failing(scenario) &&
-      item.outcomes.probes[scenario.id]?.[String(entry.line)] !== undefined,
-    );
-  });
-  const theoryDone =
-    Boolean(cause) && theory.trim().length >= 40 && hypothesisFormat(theory).length === 0;
-  const testDone = tries.length > 0;
-  const twistPass =
-    twisted && twistScenario && kept
-      ? item.outcomes.results[kept]?.[twistScenario.id] === twistScenario.expected
-      : null;
-  const fixDone = Boolean(kept);
-  const visibleRuns = item.scenarios.filter((scenario) => !scenario.twist || twisted);
-  const confirmDone =
-    Boolean(kept) &&
-    visibleRuns.every((scenario) => {
-      const keptResult = kept ? item.outcomes.results[kept]?.[scenario.id] : undefined;
-      return keptResult === scenario.expected;
-    });
-  const done = [reproductionDone, isolateDone, theoryDone, testDone, fixDone, confirmDone];
+  const failing = (scenario: DebugScenario) => fails(item, scenario);
+  const reproductionDone = done[0];
+  const isolateDone = done[1];
+  const theoryDone = done[2];
+  const testDone = done[3];
+  const fixDone = done[4];
 
   const runScenario = (scenario: DebugScenario) => {
-    const nextRan = ran.includes(scenario.id) ? ran : [...ran, scenario.id];
-    saveState(nextRan, pinned, probes, cause, theory, tries, kept, done);
+    if (!ran.includes(scenario.id)) saveState({ ran: [...ran, scenario.id] });
   };
 
   const pinScenario = (scenario: DebugScenario) => {
@@ -247,59 +260,24 @@ export const DebugLab = ({
     }
     setPinRefused(null);
     setProbeRun(scenario.id);
-    const nextDone = [...done];
-    nextDone[0] = true;
-    saveState(
-      ran.includes(scenario.id) ? ran : [...ran, scenario.id],
-      scenario.id,
-      probes,
-      cause,
-      theory,
-      tries,
-      kept,
-      nextDone,
-    );
+    saveState({
+      ran: ran.includes(scenario.id) ? ran : [...ran, scenario.id],
+      pinned: scenario.id,
+    });
   };
 
   const applyPatch = (patchId: string) => {
     if (closed) return;
     setApplied(patchId);
-    const scenarios = item.scenarios.filter((scenario) => !scenario.twist || twisted);
-    const passCount = scenarios.filter(
+    const passCount = visibleRuns.filter(
       (scenario) => item.outcomes.results[patchId]?.[scenario.id] === scenario.expected,
     ).length;
-    const nextTries = [...tries, { patchId, passCount }];
-    saveState(ran, pinned, probes, cause, theory, nextTries, kept, done);
+    saveState({ tries: [...tries, { patchId, passCount }] });
   };
 
   const keepFix = () => {
     if (!applied || closed) return;
-    clearLegacy();
-    onChangeField(CASE_FIELDS.twist, item.id);
-    onChangeField('ran', JSON.stringify(ran));
-    onChangeField('pinned', pinned ?? '');
-    onChangeField('probes', JSON.stringify(probes));
-    onChangeField('cause', cause);
-    onChangeField('theory', theory);
-    onChangeField('tries', JSON.stringify(tries));
-    onChangeField('kept', applied);
-    const keptTwist = item.scenarios.find((scenario) => scenario.twist);
-    const keptTwistPass = keptTwist
-      ? item.outcomes.results[applied]?.[keptTwist.id] === keptTwist.expected
-      : null;
-    onChangeField(
-      'result',
-      resultSummary(item, ran, pinned, cause, theory, tries, applied, keptTwistPass, hintsUsed, [
-        reproductionDone,
-        isolateDone,
-        theoryDone,
-        testDone,
-        true,
-        item.scenarios
-          .filter((scenario) => !scenario.twist || scenario.twist)
-          .every((scenario) => item.outcomes.results[applied]?.[scenario.id] === scenario.expected),
-      ]),
-    );
+    saveState({ kept: applied, twisted: true });
   };
 
   const showHint = (stepIndex: number) => {
@@ -445,7 +423,7 @@ export const DebugLab = ({
                           ),
                           { line: probeLine, run: event.target.value },
                         ];
-                        saveState(ran, pinned, next, cause, theory, tries, kept, done);
+                        saveState({ probes: next });
                       }
                     }}
                   >
@@ -504,9 +482,7 @@ export const DebugLab = ({
                     key={candidate}
                     className={`bt${cause === candidate ? ' pr' : ''}`}
                     aria-pressed={cause === candidate}
-                    onClick={() =>
-                      saveState(ran, pinned, probes, candidate, theory, tries, kept, done)
-                    }
+                    onClick={() => saveState({ cause: candidate })}
                   >
                     {candidate}
                   </button>
@@ -520,9 +496,7 @@ export const DebugLab = ({
                 className="in"
                 rows={4}
                 value={theory}
-                onChange={(event) =>
-                  saveState(ran, pinned, probes, cause, event.target.value, tries, kept, done)
-                }
+                onChange={(event) => saveState({ theory: event.target.value })}
                 placeholder="I think … because … If I … then I expect …"
               />
               <p className={`sm ${theoryDone ? 'ok' : 'mu'}`}>
@@ -668,35 +642,37 @@ export const DebugLab = ({
                     ))}
                   </div>
                   <div className="debug-debrief-tries">
-                    {tries.map((entry) => {
-                      const patch = item.patches.find(
-                        (candidate) => candidate.id === entry.patchId,
-                      );
-                      const failed = item.scenarios
-                        .filter(
-                          (scenario) =>
-                            item.outcomes.results[entry.patchId]?.[scenario.id] !==
-                            scenario.expected,
-                        )
-                        .map((scenario) => scenario.id);
-                      const trap = item.traps.find((note) => note.includes(entry.patchId));
-                      const diff = patch
-                        ? Object.entries(patch.lines)
-                            .map(([line, text]) => {
-                              const lineNumber = Number(line);
-                              return `line ${lineNumber}: ${item.code[lineNumber - 1]} → ${text || '(deleted)'}`;
-                            })
-                            .join('; ')
-                        : '';
-                      return (
-                        <div className="debug-debrief-try" key={entry.patchId}>
-                          <strong>{entry.patchId}</strong>
-                          <code>{diff}</code>
-                          <span>Fails: {failed.join(', ') || 'no runs'}</span>
-                          {trap && <span>{trap}</span>}
-                        </div>
-                      );
-                    })}
+                    {[...new Map(tries.map((entry) => [entry.patchId, entry])).values()].map(
+                      (entry) => {
+                        const patch = item.patches.find(
+                          (candidate) => candidate.id === entry.patchId,
+                        );
+                        const failed = item.scenarios
+                          .filter(
+                            (scenario) =>
+                              item.outcomes.results[entry.patchId]?.[scenario.id] !==
+                              scenario.expected,
+                          )
+                          .map((scenario) => scenario.id);
+                        const trap = item.traps.find((note) => note.includes(entry.patchId));
+                        const diff = patch
+                          ? Object.entries(patch.lines)
+                              .map(([line, text]) => {
+                                const lineNumber = Number(line);
+                                return `line ${lineNumber}: ${item.code[lineNumber - 1]} → ${text || '(deleted)'}`;
+                              })
+                              .join('; ')
+                          : '';
+                        return (
+                          <div className="debug-debrief-try" key={entry.patchId}>
+                            <strong>{entry.patchId}</strong>
+                            <code>{diff}</code>
+                            <span>Fails: {failed.join(', ') || 'no runs'}</span>
+                            {trap && <span>{trap}</span>}
+                          </div>
+                        );
+                      },
+                    )}
                   </div>
                 </div>
               ) : (
