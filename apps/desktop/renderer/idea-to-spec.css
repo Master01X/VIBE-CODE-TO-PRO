@@ -12,10 +12,14 @@
 
 .idea-practice-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+  grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   max-height: 100%;
+}
+
+.idea-practice-layout:has(> .idea-practice-side) {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
 }
 
 .idea-practice-main,
