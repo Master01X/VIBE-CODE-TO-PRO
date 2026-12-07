@@ -27,7 +27,7 @@ import {
   type PitchStatement,
   type StatementKind,
 } from './idea-cases.js';
-import { CASE_FIELDS, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './idea-to-spec.css';
 
@@ -591,6 +591,7 @@ export const IdeaToSpec = ({
   const practiceTwistRulings = readPracticeObject(session?.practiceTwistRulings);
   const practiceHintKeys = readPracticeArray(session?.practiceHints);
   const progress = ideaPracticeProgress(session ?? {}, currentCase);
+  const practiceTries = progress.attempts;
   const rulingsChecked = session?.practiceRulingsChecked === 'true';
   const coreChecked = session?.practiceCoreChecked === 'true';
   const twistChecked = session?.practiceTwistChecked === 'true';
@@ -841,9 +842,13 @@ export const IdeaToSpec = ({
         {checked && (
           <div className={`idea-practice-verdict ${chosen === statement.kind ? 'ok' : 'wrong'}`}>
             <strong>{chosen === statement.kind ? 'Right' : 'Wrong'}</strong>
-            <span>
-              Right kind: {rightKind.label}. {statement.why}
-            </span>
+            {chosen === statement.kind || practiceTries >= REVEAL_AFTER_TRIES ? (
+              <span>
+                Right kind: {rightKind.label}. {statement.why}
+              </span>
+            ) : (
+              <span>Look again: read what each kind means, then check.</span>
+            )}
           </div>
         )}
         {hint && currentCase.tier === 1 && <p className="idea-practice-hint">Hint: {hint}</p>}

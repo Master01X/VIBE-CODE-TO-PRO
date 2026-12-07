@@ -1,5 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { CASE_FIELDS, caseClosed, currentCase, readCaseLog } from './lab-engine.js';
+import {
+  CASE_FIELDS,
+  REVEAL_AFTER_TRIES,
+  caseClosed,
+  currentCase,
+  readCaseLog,
+} from './lab-engine.js';
 import { LabSide } from './lab-side-slot.js';
 import { parseSaved, StartOver } from './practice-console.js';
 import {
@@ -303,7 +309,7 @@ export const DataApiLab = ({
     });
   };
 
-  const revealCorrect = active ? active.passed || active.attempts >= 3 : false;
+  const revealCorrect = active ? active.passed || active.attempts >= REVEAL_AFTER_TRIES : false;
   const pathRead =
     activeTask?.kind === 'path'
       ? readPath(payloadFor(item, Boolean(activeTask.twist)), answers[activeTask.id] ?? '')
@@ -324,7 +330,7 @@ export const DataApiLab = ({
   const checkResult = (entry: TaskProgress) => {
     if (!entry.attempts) return null;
     if (entry.passed) return <span className="tag ok">Right · {entry.attempts} attempt(s)</span>;
-    if (entry.attempts >= 3)
+    if (entry.attempts >= REVEAL_AFTER_TRIES)
       return <span className="tag er">Not yet · {entry.attempts} attempts</span>;
     return <span className="tag er">Try again · {entry.attempts} attempt(s)</span>;
   };

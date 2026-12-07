@@ -126,6 +126,11 @@ describe('One-page PRD Builder', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check review' }));
     expect(saved.practiceAttempts).toBe('1');
     expect(within(row).getByText('Wrong')).toBeTruthy();
+    // A wrong flag never gives the answer away until the third try.
+    expect(within(row).queryByText(/Right flaw:/)).toBeNull();
+    expect(within(row).getByText(/Look again/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Check review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check review' }));
     expect(within(row).getByText(/Right flaw:/).textContent).toContain(
       PRD_FLAWS.find((flaw) => flaw.id === first.flaw)!.label,
     );
@@ -136,7 +141,7 @@ describe('One-page PRD Builder', () => {
       fireEvent.click(within(lineRow).getByRole('button', { name: right.label }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Check review' }));
-    expect(saved.practiceAttempts).toBe('2');
+    expect(saved.practiceAttempts).toBe('4');
     expect(screen.getByText('✓ Review right')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Check review' })).toBeNull();
   });

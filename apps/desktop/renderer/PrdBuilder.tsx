@@ -22,7 +22,7 @@ import {
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
 import { PRD_CASES, PRD_FLAWS, PRD_OWN_FIELDS, type PrdCase, type PrdFlaw } from './prd-cases.js';
-import { CASE_FIELDS, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prd-builder.css';
 
@@ -365,6 +365,7 @@ export const PrdBuilder = ({
   const practiceKeep = readPracticeArray(session?.practiceKeep);
   const practiceHints = readPracticeArray(session?.practiceHints);
   const progress = prdPracticeProgress(session ?? {}, prdCase);
+  const practiceTries = progress.attempts;
   const reviewChecked = session?.practiceReviewChecked === 'true';
   const triageChecked = session?.practiceTriageChecked === 'true';
   const twistChecked = session?.practiceTwistChecked === 'true';
@@ -665,10 +666,15 @@ export const PrdBuilder = ({
                           {reviewChecked && (
                             <div className={`prd-practice-verdict ${right ? 'ok' : 'wrong'}`}>
                               <strong>{right ? 'Right' : 'Wrong'}</strong>
-                              <span>
-                                Right flaw: {PRD_FLAWS.find((flaw) => flaw.id === line.flaw)!.label}
-                                . {line.why}
-                              </span>
+                              {right || practiceTries >= REVEAL_AFTER_TRIES ? (
+                                <span>
+                                  Right flaw:{' '}
+                                  {PRD_FLAWS.find((flaw) => flaw.id === line.flaw)!.label}.{' '}
+                                  {line.why}
+                                </span>
+                              ) : (
+                                <span>Look again: read what each flaw means, then check.</span>
+                              )}
                             </div>
                           )}
                           {hint(line.id)}
@@ -708,7 +714,12 @@ export const PrdBuilder = ({
                           onChange={() => toggleTriage(item.id)}
                         />
                         <span>{item.text}</span>
-                        {triageChecked && <span className="prd-triage-reason">{item.why}</span>}
+                        {triageChecked &&
+                          (progress.triageRight || practiceTries >= REVEAL_AFTER_TRIES) && (
+                            <span className="prd-triage-reason">
+                              {item.need ? 'Needed' : 'Not needed'}: {item.why}
+                            </span>
+                          )}
                       </label>
                     );
                   })}
@@ -720,7 +731,8 @@ export const PrdBuilder = ({
                   <>
                     {triageChecked && (
                       <p className="prd-practice-verdict wrong">
-                        <strong>Wrong</strong> Keep exactly the items needed for the goal.
+                        <strong>Not yet</strong> {progress.triageCount} of {progress.triageTotal}{' '}
+                        needed must-haves kept. Keep exactly what the goal needs, nothing else.
                       </p>
                     )}
                     <button type="button" className="bt pr" onClick={checkTriage}>

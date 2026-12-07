@@ -119,6 +119,11 @@ describe('Idea to Spec Pipeline', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check rulings' }));
     expect(saved.practiceAttempts).toBe('1');
     expect(screen.getAllByText('Wrong').length).toBeGreaterThan(0);
+    // A wrong ruling never gives the answer away until the third try.
+    expect(screen.queryByText(/Right kind:/)).toBeNull();
+    expect(screen.getAllByText(/Look again/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Check rulings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check rulings' }));
     expect(screen.getAllByText(/Right kind:/).length).toBeGreaterThan(0);
 
     const firstCase = IDEA_CASES[0]!;

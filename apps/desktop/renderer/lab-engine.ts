@@ -213,3 +213,6 @@ export const caseStats = (log: readonly CaseRecord[]): CaseStats => {
 /** A case's verdict score, for its marker in the case bar. */
 export const caseBest = (log: readonly CaseRecord[], caseId: string): number | null =>
   verdicts(log).find((record) => record.caseId === caseId)?.score ?? null;
+
+/** A practice answer stays hidden until it is right, or the learner has checked this many times. */
+export const REVEAL_AFTER_TRIES = 3;
