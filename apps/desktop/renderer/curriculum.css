@@ -121,20 +121,38 @@
   border-color: #6b5320;
 }
 
-/* Bonus content sits in its own full-width group after the course phases, so a
-   locked bonus card never takes a cell in the phase grid. */
 .curriculum-bonus-group {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
   margin-top: 20px;
   min-width: 0;
 }
 
 .curriculum-bonus-heading {
+  grid-column: 1 / -1;
   margin: 0;
 }
 
-.curriculum-bonus-body {
+.curriculum-bonus-explanation {
+  margin: 0 0 8px;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.curriculum-bonus-parts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.curriculum-bonus-parts li {
   min-width: 0;
 }
 

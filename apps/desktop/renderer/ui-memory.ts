@@ -16,6 +16,8 @@ export interface UiMemory {
   lastLessonId: string | null;
   curriculumPhase: CurriculumPhaseId | null;
   expandedCurriculumPhase: CurriculumPhaseId | null;
+  expandedHtmlCssBonus: boolean;
+  expandedFieldTipsBonus: boolean;
   specPackPhase: SpecPackPhaseId;
   promptingToolTab: PromptingToolTabId;
 }
@@ -30,6 +32,8 @@ export const defaultUiMemory: UiMemory = {
   lastLessonId: null,
   curriculumPhase: null,
   expandedCurriculumPhase: null,
+  expandedHtmlCssBonus: false,
+  expandedFieldTipsBonus: false,
   specPackPhase: 'pipeline',
   promptingToolTab: 'phase-four-anatomy',
 };
@@ -52,6 +56,9 @@ const isUiMemory = (value: unknown): value is UiMemory =>
     (typeof value.lastLessonId === 'string' && value.lastLessonId.length <= 256)) &&
   isCurriculumPhase(value.curriculumPhase) &&
   isCurriculumPhase(value.expandedCurriculumPhase) &&
+  (value.expandedHtmlCssBonus === undefined || typeof value.expandedHtmlCssBonus === 'boolean') &&
+  (value.expandedFieldTipsBonus === undefined ||
+    typeof value.expandedFieldTipsBonus === 'boolean') &&
   SPEC_PACK_PHASES.some(({ id }) => id === value.specPackPhase) &&
   PROMPTING_TOOL_TABS.some((tab) => tab === value.promptingToolTab);
 
@@ -80,6 +87,8 @@ export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemor
           lastLessonId: parsed.lastLessonId,
           curriculumPhase: parsed.curriculumPhase,
           expandedCurriculumPhase: parsed.expandedCurriculumPhase,
+          expandedHtmlCssBonus: parsed.expandedHtmlCssBonus ?? false,
+          expandedFieldTipsBonus: parsed.expandedFieldTipsBonus ?? false,
           specPackPhase: parsed.specPackPhase,
           promptingToolTab: parsed.promptingToolTab,
         })

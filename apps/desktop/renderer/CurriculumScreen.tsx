@@ -9,6 +9,8 @@ import { BonusHtmlCssCourse } from './BonusHtmlCssCourse.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
+import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
+import { fieldTips } from './field-tips.js';
 import {
   COURSE_WEEK_COUNT,
   getScheduledLessonPosition,
@@ -112,6 +114,12 @@ export const CurriculumScreen = ({
   const [expandedPhase, setExpandedPhase] = useState<CurriculumPhaseId | null>(
     () => memory.memory.expandedCurriculumPhase,
   );
+  const [expandedHtmlCssBonus, setExpandedHtmlCssBonus] = useState(
+    () => previewHtmlCssCourse || memory.memory.expandedHtmlCssBonus,
+  );
+  const [expandedFieldTipsBonus, setExpandedFieldTipsBonus] = useState(
+    () => memory.memory.expandedFieldTipsBonus,
+  );
   const phases = curriculumPhases.map((phase) => {
     const lessons = lessonFlow(
       workspace.catalog.filter((lesson) => phase.weeks.includes(lesson.week)),
@@ -143,10 +151,36 @@ export const CurriculumScreen = ({
     });
   }, [memory.update, selectedPhase, workspace.catalogStatus]);
 
+  useEffect(() => {
+    if (!previewHtmlCssCourse) return;
+    setExpandedHtmlCssBonus(true);
+    memory.update({ expandedHtmlCssBonus: true });
+    document.getElementById('bonus-html-css')?.scrollIntoView({
+      block: 'start',
+      behavior:
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.dataset.reducedMotion === 'true'
+          ? 'auto'
+          : 'smooth',
+    });
+  }, [memory.update, previewHtmlCssCourse]);
+
   const togglePhase = (phase: CurriculumPhaseId): void => {
     const expanded = expandedPhase === phase ? null : phase;
     setExpandedPhase(expanded);
     memory.update({ expandedCurriculumPhase: expanded });
+  };
+
+  const toggleHtmlCssBonus = (): void => {
+    const expanded = !expandedHtmlCssBonus;
+    setExpandedHtmlCssBonus(expanded);
+    memory.update({ expandedHtmlCssBonus: expanded });
+  };
+
+  const toggleFieldTipsBonus = (): void => {
+    const expanded = !expandedFieldTipsBonus;
+    setExpandedFieldTipsBonus(expanded);
+    memory.update({ expandedFieldTipsBonus: expanded });
   };
 
   const openLesson = async (lessonId: string): Promise<void> => {
@@ -166,6 +200,9 @@ export const CurriculumScreen = ({
   const htmlCssCourseUnlocked =
     previewHtmlCssCourse ||
     isCourseResourceUnlocked(progressEntries, workspace.catalog, HTML_CSS_REFERENCE_UNLOCK);
+  const unlockedFieldTips = fieldTips.filter((tip) =>
+    isCourseResourceUnlocked(progressEntries, workspace.catalog, tip.unlock),
+  ).length;
   return (
     <section className="view curriculum-view" id="v-curriculum" aria-label="Curriculum map">
       <div className="curriculum-content">
@@ -369,35 +406,118 @@ export const CurriculumScreen = ({
           <h2 className="h2 curriculum-bonus-heading" id="curriculum-bonus-heading">
             Bonus resources
           </h2>
-          {htmlCssCourseUnlocked ? (
-            <section className="pn curriculum-phase" aria-label="HTML and CSS bonus course">
-              <div className="ph">
-                <h2 className="h2">Bonus course · HTML & CSS style field guide</h2>
-                <span className="tag ac">Unlocked</span>
-              </div>
-              <div className="pb curriculum-bonus-body">
-                <BonusHtmlCssCourse />
-              </div>
-            </section>
-          ) : (
-            <CourseResourceLock
-              title="Bonus course · HTML & CSS style field guide"
-              target={HTML_CSS_REFERENCE_UNLOCK}
-              catalog={workspace.catalog}
-              onOpenLesson={(lessonId) => void openLesson(lessonId)}
-            />
-          )}
-          <section className="pn curriculum-phase">
+          <section
+            className="pn curriculum-phase"
+            id="bonus-html-css"
+            aria-label="HTML and CSS bonus course"
+          >
             <div className="ph">
-              <h2 className="h2">Bonus · Field tips</h2>
-              <span className="tag ac">Unlock resources as you pass lessons</span>
+              <span className="curriculum-phase-heading">
+                <span>Bonus · HTML & CSS field guide</span>
+                <span className="mu sm">
+                  3 parts · {HTML_ELEMENTS.length} HTML elements · {CSS_PROPERTIES.length} CSS
+                  properties · prompt recipes
+                </span>
+              </span>
+              <button
+                className="curriculum-map-action"
+                type="button"
+                aria-expanded={expandedHtmlCssBonus}
+                aria-controls="bonus-html-css-content"
+                onClick={toggleHtmlCssBonus}
+              >
+                {expandedHtmlCssBonus ? 'Hide course' : 'Open course'}
+              </button>
             </div>
-            <div className="pb curriculum-bonus-body">
-              <FieldTipsPanel
-                catalog={workspace.catalog}
-                lessonProgress={progressEntries}
-                onOpenLesson={(lessonId) => void openLesson(lessonId)}
-              />
+            <div className="curriculum-phase-progress">
+              <span className={`tag ${htmlCssCourseUnlocked ? 'ac' : 'lock'}`}>
+                {htmlCssCourseUnlocked ? 'Unlocked' : 'Locked'}
+              </span>
+            </div>
+            <div className="pb" id="bonus-html-css-content">
+              {expandedHtmlCssBonus &&
+                (htmlCssCourseUnlocked ? (
+                  <BonusHtmlCssCourse />
+                ) : (
+                  <CourseResourceLock
+                    compact
+                    title="Bonus · HTML & CSS field guide"
+                    target={HTML_CSS_REFERENCE_UNLOCK}
+                    catalog={workspace.catalog}
+                    onOpenLesson={(lessonId) => void openLesson(lessonId)}
+                  />
+                ))}
+              {!expandedHtmlCssBonus && (
+                <>
+                  <p className="curriculum-bonus-explanation">
+                    Use this field guide to shape interface structure and style, and to give AI
+                    agents specific instructions you can verify.
+                  </p>
+                  <ul className="curriculum-bonus-parts">
+                    <li>HTML elements: structure and browser-facing building blocks.</li>
+                    <li>CSS properties: visual style and layout choices.</li>
+                    <li>Prompt recipes: specific instructions for styling agents.</li>
+                  </ul>
+                </>
+              )}
+            </div>
+          </section>
+          <section className="pn curriculum-phase" id="bonus-field-tips" aria-label="Field tips">
+            <div className="ph">
+              <span className="curriculum-phase-heading">
+                <span>Bonus · Field tips</span>
+                <span className="mu sm">
+                  {unlockedFieldTips} of {fieldTips.length} tips unlocked · add your own
+                </span>
+              </span>
+              <button
+                className="curriculum-map-action"
+                type="button"
+                aria-expanded={expandedFieldTipsBonus}
+                aria-controls="bonus-field-tips-content"
+                onClick={toggleFieldTipsBonus}
+              >
+                {expandedFieldTipsBonus ? 'Hide tips' : 'Open tips'}
+              </button>
+            </div>
+            <div className="curriculum-phase-progress">
+              <div
+                className="bar"
+                role="progressbar"
+                aria-label="Field tips unlock progress"
+                aria-valuemin={0}
+                aria-valuemax={fieldTips.length}
+                aria-valuenow={unlockedFieldTips}
+              >
+                <i
+                  style={{
+                    width: `${fieldTips.length ? Math.round((unlockedFieldTips / fieldTips.length) * 100) : 0}%`,
+                  }}
+                />
+              </div>
+              <span className="tag ac">
+                {unlockedFieldTips} of {fieldTips.length} unlocked
+              </span>
+            </div>
+            <div className="pb" id="bonus-field-tips-content">
+              {expandedFieldTipsBonus ? (
+                <FieldTipsPanel
+                  catalog={workspace.catalog}
+                  lessonProgress={progressEntries}
+                  onOpenLesson={(lessonId) => void openLesson(lessonId)}
+                />
+              ) : (
+                <>
+                  <p className="curriculum-bonus-explanation">
+                    Use a tip, try its drill, then keep the ones that improve your work. Tips unlock
+                    as related lessons pass.
+                  </p>
+                  <ul className="curriculum-bonus-parts">
+                    <li>Passed lessons unlock more field tips.</li>
+                    <li>You can save and revisit your own tips.</li>
+                  </ul>
+                </>
+              )}
             </div>
           </section>
         </section>
