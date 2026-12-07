@@ -15,6 +15,7 @@ import {
   COURSE_WEEK_COUNT,
   getScheduledLessonPosition,
   getScheduledWeekLessonIds,
+  WEEKLY_TEST_PASS_MARK,
 } from '@learn-to-vibe-code/shared';
 import { WeeklyTestScreen } from './WeeklyTestScreen.js';
 import { loadWeeklyTestPasses, type WeeklyTestPassRecord } from './weekly-test-storage.js';
@@ -39,60 +40,6 @@ export const curriculumPhases: {
   { id: 10, title: 'Pro and capstone', weeks: [12] },
 ];
 
-const phaseTools: Record<CurriculumPhaseId, string[]> = {
-  1: [],
-  2: [
-    'Terminal Sandbox',
-    'HTTP Explorer',
-    'Project Structure Explorer',
-    'Code Reader',
-    'Git Playground',
-    'Debug Lab',
-    'Data and API Lab',
-  ],
-  3: [
-    'Idea to Spec Pipeline',
-    'PRD Builder',
-    'Stories and Flow Mapper',
-    'MVP Cutter',
-    'Data Modeler',
-    'Stack Primer and Chooser',
-    'Wireframe Board',
-    'Interview the AI',
-  ],
-  4: ['Prompt Anatomy Builder', 'Prompt Gauntlet', 'Rules File Editor', 'Prompt Library'],
-  5: ['Build Loop Tracker', 'Diff Reviewer', 'Handoff Notes Generator', 'Test Writer'],
-  6: [
-    'Component Playground',
-    'API Builder and Tester',
-    'Schema and Migration Lab',
-    'Auth Flow Simulator',
-    'Payment Sandbox',
-  ],
-  7: [
-    'Secrets Scanner',
-    'Spot the Hole',
-    'Access Control Tester',
-    'Red Team Arena',
-    'Security Checklist Builder',
-  ],
-  8: [
-    'Tangle Rescue Lab',
-    'Bisect Tool',
-    'Context Packer',
-    'Session Summarizer',
-    'Red Flag Detector',
-  ],
-  9: [
-    'Deploy Walkthrough',
-    'Env Var Practice Vault',
-    'Launch Checklist',
-    'Rollback Drill',
-    'Cost Estimator',
-  ],
-  10: ['Capstone Workspace', 'Baseline Compare', 'Portfolio Generator'],
-};
-
 export const CurriculumScreen = ({
   workspace,
   selectedPhase,
@@ -111,8 +58,8 @@ export const CurriculumScreen = ({
   const [weeklyPasses, setWeeklyPasses] = useState<Record<number, WeeklyTestPassRecord>>(() =>
     loadWeeklyTestPasses(),
   );
-  const [expandedPhase, setExpandedPhase] = useState<CurriculumPhaseId | null>(
-    () => memory.memory.expandedCurriculumPhase,
+  const [expandedWeek, setExpandedWeek] = useState<number | null>(
+    () => memory.memory.expandedCurriculumWeek,
   );
   const [expandedHtmlCssBonus, setExpandedHtmlCssBonus] = useState(
     () => previewHtmlCssCourse || memory.memory.expandedHtmlCssBonus,
@@ -134,12 +81,17 @@ export const CurriculumScreen = ({
     ).sort((left, right) => left - right);
     return { ...phase, lessons, scheduledWeeks };
   });
+  // The course is the 22-week schedule: one card per week, grouped under its phase.
+  const lessonWeek = (lessonId: string) => getScheduledLessonPosition(lessonId)?.week;
+  const currentWeek =
+    workspace.selectedLessonId === null ? undefined : lessonWeek(workspace.selectedLessonId);
 
   useEffect(() => {
     if (selectedPhase === null || workspace.catalogStatus !== 'ready') return;
-    const expanded = selectedPhase === 1 ? null : selectedPhase;
-    setExpandedPhase(expanded);
-    memory.update({ expandedCurriculumPhase: expanded });
+    const phase = curriculumPhases.find(({ id }) => id === selectedPhase);
+    const firstWeek = phase ? (phaseScheduledWeeks(phase.weeks)[0] ?? null) : null;
+    setExpandedWeek(firstWeek);
+    memory.update({ expandedCurriculumWeek: firstWeek });
     const phaseCard = document.getElementById(`phase-${selectedPhase}`);
     phaseCard?.scrollIntoView({
       block: 'start',
@@ -165,10 +117,10 @@ export const CurriculumScreen = ({
     });
   }, [memory.update, previewHtmlCssCourse]);
 
-  const togglePhase = (phase: CurriculumPhaseId): void => {
-    const expanded = expandedPhase === phase ? null : phase;
-    setExpandedPhase(expanded);
-    memory.update({ expandedCurriculumPhase: expanded });
+  const toggleWeek = (week: number): void => {
+    const expanded = expandedWeek === week ? null : week;
+    setExpandedWeek(expanded);
+    memory.update({ expandedCurriculumWeek: expanded });
   };
 
   const toggleHtmlCssBonus = (): void => {
@@ -268,89 +220,84 @@ export const CurriculumScreen = ({
             <OrientationCard onOpenSettings={onOpenSettings} />
           )}
           {workspace.catalogStatus === 'ready' &&
-            phases.map((phase) => {
-              const isCurrent = phase.lessons.some(
-                (lesson) => lesson.id === workspace.selectedLessonId,
-              );
-              const isFocused = phase.id === selectedPhase;
-              return (
-                <section
-                  className={`pn curriculum-phase${isCurrent ? ' current' : ''}${isFocused ? ' focused' : ''}`}
-                  key={phase.id}
-                  id={`phase-${phase.id}`}
-                >
-                  <div className="ph">
-                    <span className="curriculum-phase-heading">
-                      <span>
-                        {phase.id} · {phase.title}
-                      </span>
-                      {phase.scheduledWeeks.length > 0 && (
+            phases.flatMap((phase) => [
+              <h2
+                className="curriculum-phase-divider"
+                key={`phase-${phase.id}`}
+                id={`phase-${phase.id}`}
+              >
+                <span>
+                  Phase {phase.id} · {phase.title}
+                </span>
+                {phase.scheduledWeeks.length > 0 && (
+                  <span className="mu sm">
+                    {phase.scheduledWeeks.length === 1 ? 'Week' : 'Weeks'}{' '}
+                    {formatScheduledWeeks(phase.scheduledWeeks)}
+                  </span>
+                )}
+              </h2>,
+              ...phase.scheduledWeeks.map((week) => {
+                const lessons = phase.lessons.filter((lesson) => lessonWeek(lesson.id) === week);
+                const required = lessons.filter((lesson) => !isOptionalLesson(lesson));
+                const passedCount = required.filter(
+                  (lesson) => progress.get(lesson.id)?.passed,
+                ).length;
+                const isCurrent = week === currentWeek;
+                const open = isCurrent || expandedWeek === week;
+                const testPassed = (weeklyPasses[week]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
+                return (
+                  <section
+                    className={`pn curriculum-phase curriculum-week${isCurrent ? ' current' : ''}${phase.id === selectedPhase && week === phase.scheduledWeeks[0] ? ' focused' : ''}`}
+                    key={`week-${week}`}
+                    id={`week-${week}`}
+                    aria-label={`Week ${week}`}
+                  >
+                    <div className="ph">
+                      <span className="curriculum-phase-heading">
+                        <span>Week {week}</span>
                         <span className="mu sm curriculum-phase-weeks">
-                          Scheduled weeks {formatScheduledWeeks(phase.scheduledWeeks)}
+                          {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'} · review
+                          and test{testPassed ? ' passed' : ''}
                         </span>
-                      )}
-                    </span>
-                    {phase.id === 1 ? (
-                      <span className={`tag${isCurrent ? ' ac' : ' tu'}`}>
-                        {isCurrent
-                          ? 'Current'
-                          : phase.lessons.length > 0
-                            ? `Live · ${phase.lessons.length} days`
-                            : 'No local lessons'}
                       </span>
-                    ) : phase.lessons.length > 0 ? (
-                      <button
-                        className="curriculum-map-action"
-                        type="button"
-                        aria-expanded={expandedPhase === phase.id}
-                        aria-controls={`phase-content-${phase.id}`}
-                        onClick={() => togglePhase(phase.id)}
+                      {isCurrent ? (
+                        <span className="tag ac">Current</span>
+                      ) : (
+                        <button
+                          className="curriculum-map-action"
+                          type="button"
+                          aria-expanded={open}
+                          aria-controls={`week-content-${week}`}
+                          onClick={() => toggleWeek(week)}
+                        >
+                          {open ? 'Hide lessons' : 'Open week'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="curriculum-phase-progress">
+                      <div
+                        className="bar"
+                        role="progressbar"
+                        aria-label={`Week ${week} progress`}
+                        aria-valuemin={0}
+                        aria-valuemax={required.length}
+                        aria-valuenow={passedCount}
                       >
-                        {expandedPhase === phase.id
-                          ? 'Hide lessons'
-                          : `Open ${phase.lessons.length} ${phase.lessons.length === 1 ? 'lesson' : 'lessons'}`}
-                      </button>
-                    ) : (
-                      <span className="tag">Tools coming later</span>
-                    )}
-                  </div>
-                  {phase.lessons.length > 0 &&
-                    (() => {
-                      const requiredLessons = phase.lessons.filter(
-                        (lesson) => !isOptionalLesson(lesson),
-                      );
-                      const passedCount = requiredLessons.filter(
-                        (lesson) => progress.get(lesson.id)?.passed,
-                      ).length;
-                      return (
-                        <div className="curriculum-phase-progress">
-                          <div
-                            className="bar"
-                            role="progressbar"
-                            aria-label={`${phase.title} progress`}
-                            aria-valuemin={0}
-                            aria-valuemax={requiredLessons.length}
-                            aria-valuenow={passedCount}
-                          >
-                            <i
-                              style={{
-                                width: `${requiredLessons.length ? Math.round((passedCount / requiredLessons.length) * 100) : 0}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="mu sm">
-                            {passedCount} of {requiredLessons.length} passed
-                          </span>
-                        </div>
-                      );
-                    })()}
-                  <div className="pb curriculum-lessons" id={`phase-content-${phase.id}`}>
-                    {phase.id === 1 &&
-                      phase.scheduledWeeks.map((week) => (
+                        <i
+                          style={{
+                            width: `${required.length ? Math.round((passedCount / required.length) * 100) : 0}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="mu sm">
+                        {passedCount} of {required.length} passed
+                      </span>
+                    </div>
+                    {open && (
+                      <div className="pb curriculum-lessons" id={`week-content-${week}`}>
                         <CurriculumScheduledWeek
-                          key={week}
                           week={week}
-                          phase={phase}
+                          lessons={lessons}
                           catalog={workspace.catalog}
                           progress={progress}
                           selectedLessonId={workspace.selectedLessonId}
@@ -358,38 +305,12 @@ export const CurriculumScreen = ({
                           onOpenLesson={openLesson}
                           onOpenTest={setTestWeek}
                         />
-                      ))}
-                    {phase.id !== 1 &&
-                      (expandedPhase === phase.id ? (
-                        <div className="curriculum-lesson-list">
-                          {phase.scheduledWeeks.map((week) => (
-                            <CurriculumScheduledWeek
-                              key={week}
-                              week={week}
-                              phase={phase}
-                              catalog={workspace.catalog}
-                              progress={progress}
-                              selectedLessonId={workspace.selectedLessonId}
-                              weeklyPasses={weeklyPasses}
-                              onOpenLesson={openLesson}
-                              onOpenTest={setTestWeek}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <>
-                          {phaseTools[phase.id].map((tool) => (
-                            <div className="t lock" key={tool}>
-                              <span className="dot" aria-hidden="true" />
-                              {tool}
-                            </div>
-                          ))}
-                        </>
-                      ))}
-                  </div>
-                </section>
-              );
-            })}
+                      </div>
+                    )}
+                  </section>
+                );
+              }),
+            ])}
           {workspace.catalogStatus === 'error' && (
             <section className="pn curriculum-phase lock">
               <div className="ph">
@@ -563,7 +484,7 @@ export const formatScheduledWeeks = (weeks: readonly number[]): string => {
 
 const CurriculumScheduledWeek = ({
   week,
-  phase,
+  lessons: weekLessons,
   catalog,
   progress,
   selectedLessonId,
@@ -572,10 +493,7 @@ const CurriculumScheduledWeek = ({
   onOpenTest,
 }: {
   week: number;
-  phase: (typeof curriculumPhases)[number] & {
-    lessons: MarkdownLessonCatalogEntry[];
-    scheduledWeeks: number[];
-  };
+  lessons: readonly MarkdownLessonCatalogEntry[];
   catalog: readonly MarkdownLessonCatalogEntry[];
   progress: Map<string, LessonProgressEntry>;
   selectedLessonId: string | null;
@@ -583,34 +501,25 @@ const CurriculumScheduledWeek = ({
   onOpenLesson: (lessonId: string) => Promise<void>;
   onOpenTest: (week: number) => void;
 }) => {
-  const weekLessonIds = getScheduledWeekLessonIds(
-    phase.lessons.map((lesson) => lesson.id),
-    week,
-  );
-  const weekLessons = weekLessonIds
-    .map((lessonId) => phase.lessons.find((lesson) => lesson.id === lessonId))
-    .filter((lesson): lesson is MarkdownLessonCatalogEntry => lesson !== undefined);
-
-  const passed = (weeklyPasses[week]?.score ?? 0) >= 80;
+  const passed = (weeklyPasses[week]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
   const reviewLessonIds = getScheduledWeekLessonIds(
     catalog.map((lesson) => lesson.id),
     week,
   ).filter((lessonId) => getScheduledLessonPosition(lessonId)?.optional !== true);
-  const previousPassed = week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= 80;
+  const previousPassed =
+    week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
   const lessonsComplete =
     reviewLessonIds.length > 0 &&
     reviewLessonIds.every((lessonId) => progress.get(lessonId)?.passed);
 
   return (
-    <section className="curriculum-scheduled-week" aria-label={`Week ${week}`}>
-      <h3 className="h3 curriculum-week-heading">Week {week}</h3>
+    <div className="curriculum-scheduled-week">
       {weekLessons.length > 0 && (
         <div className="curriculum-lesson-list">
           {weekLessons.map((lesson) => (
             <CurriculumLessonButton
               key={lesson.id}
               lesson={lesson}
-              phase={phase}
               selected={lesson.id === selectedLessonId}
               progress={progress.get(lesson.id)}
               onOpen={onOpenLesson}
@@ -636,25 +545,23 @@ const CurriculumScheduledWeek = ({
                 : 'Complete week lessons'}
         </span>
       </button>
-    </section>
+    </div>
   );
 };
 
 const CurriculumLessonButton = ({
   lesson,
-  phase,
   selected,
   progress,
   onOpen,
 }: {
   lesson: MarkdownLessonCatalogEntry;
-  phase: (typeof curriculumPhases)[number];
   selected: boolean;
   progress: LessonProgressEntry | undefined;
   onOpen: (lessonId: string) => Promise<void>;
 }) => {
-  const dayPosition =
-    phase.weeks.length === 1 ? `Day ${lesson.day}` : `W${lesson.week} · D${lesson.day}`;
+  // The day in the 22-week schedule, never the old 12-week numbering.
+  const dayPosition = `Day ${getScheduledLessonPosition(lesson.id)?.day ?? lesson.day}`;
   const position = isOptionalLesson(lesson) ? `${dayPosition} · Optional` : dayPosition;
   const label = `${position} · ${lesson.title}`;
   const locked = progress?.locked ?? true;

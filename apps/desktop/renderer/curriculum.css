@@ -199,25 +199,11 @@
   gap: 8px;
 }
 
-/* The weeks stack top to bottom; only the lessons inside a week flow in two columns. */
-.curriculum-phase .curriculum-lesson-list:has(> .curriculum-scheduled-week) {
-  display: flex;
-  flex-direction: column;
-  column-count: 1;
-  gap: 12px;
-}
-
 .curriculum-scheduled-week {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-
-.curriculum-week-heading {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.3;
 }
 
 .curriculum-phase .curriculum-week-review {
@@ -431,4 +417,15 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Phase headings group the week cards; each week is its own card. */
+.curriculum-phase-divider {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  font-size: 15px;
 }

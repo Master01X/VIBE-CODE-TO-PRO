@@ -106,16 +106,21 @@ const lessonButton = (markup: string, label: string): string =>
     .find((button) => button.includes(`aria-label="${label}"`)) ?? '';
 
 describe('Curriculum screen lesson access', () => {
-  it('uses one 22-week phase-card structure with scheduled week groups and reviews', () => {
+  it('shows the 22-week course as one card per week, grouped under phase headings', () => {
     const markup = renderCurriculum();
 
     expect(markup).toContain('22-week course');
     expect(markup).not.toContain('Weekly review and mandatory tests');
-    expect(markup).toContain('Scheduled weeks 1–2');
-    expect(markup).toContain('Week 1');
-    expect(markup).toContain('Week 2');
-    expect(markup).toContain('Week 1 review and test');
-    expect(markup).toContain('Week 2 review and test');
+    // One card per scheduled week: lessons of different weeks are never mixed in one card.
+    for (let week = 1; week <= 22; week += 1)
+      expect(markup.match(new RegExp(`<section[^>]*aria-label="Week ${week}"`, 'g'))).toHaveLength(
+        1,
+      );
+    expect(markup).toContain('id="phase-1"');
+    expect(markup).toContain('Phase 1 · Mindset');
+    expect(markup).not.toContain('Scheduled weeks');
+    // Day labels follow the 22-week schedule, not the old 12-week numbering.
+    expect(markup).not.toMatch(/W\d+ · D\d/);
   });
 
   it('keeps each bonus field tip locked until its related lesson is passed', () => {
