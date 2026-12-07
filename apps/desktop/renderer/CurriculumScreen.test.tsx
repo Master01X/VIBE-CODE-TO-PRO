@@ -134,7 +134,16 @@ describe('Curriculum screen lesson access', () => {
     expect(markup).toContain('Bonus · Field tips');
     expect(markup).toContain('0 of 15 taught · add your own');
     expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain('Tips unlock as related lessons pass');
+    // The closed card lists every tip; untaught ones say so and cannot be opened.
+    expect(markup.match(/Not yet taught/g)).toHaveLength(15);
+  });
+
+  it('shows the bonus course as a square card listing its lessons', () => {
+    const markup = renderCurriculum();
+    const card = markup.slice(markup.indexOf('id="bonus-html-css"'));
+    expect(card).toContain('curriculum-square');
+    for (let lesson = 1; lesson <= 11; lesson += 1)
+      expect(card).toContain(`aria-label="Lesson ${lesson} · `);
   });
 
   it('unlocks only the bonus field tips covered by a passed lesson', () => {

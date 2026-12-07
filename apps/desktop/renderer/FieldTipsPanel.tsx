@@ -12,7 +12,8 @@ import {
 } from './field-tip-storage.js';
 import './field-tips.css';
 
-const orderedFieldTips = [...fieldTips]
+/** Tips in the order they are taught (week, then day of the 22-week schedule). */
+export const orderedFieldTips = [...fieldTips]
   .map((tip) => ({ ...tip, unlock: remapLegacyCourseTarget(tip.unlock) }))
   .sort(
     (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
@@ -21,15 +22,19 @@ export const FieldTipsPanel = ({
   catalog,
   lessonProgress,
   onOpenLesson,
+  initialTipId,
 }: {
   catalog: readonly MarkdownLessonCatalogEntry[];
   lessonProgress: readonly LessonProgressEntry[];
   onOpenLesson: (lessonId: string) => void;
+  /** Opens on this tip (picked on the course map card) instead of the first taught one. */
+  initialTipId?: string;
 }) => {
   const [loaded] = useState(readFieldTipProgress);
   const [progress, setProgress] = useState(loaded.progress);
   const [selectedTipId, setSelectedTipId] = useState(
     () =>
+      initialTipId ??
       orderedFieldTips.find((tip) => isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock))
         ?.id ??
       fieldTips[0]?.id ??

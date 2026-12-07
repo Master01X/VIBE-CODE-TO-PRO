@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
@@ -9,7 +9,7 @@ import { BonusHtmlCssCourse, bonusDoneCount } from './BonusHtmlCssCourse.js';
 import { bonusCourseLessons, bonusCourseUnits } from './bonus-course-plan.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
-import { FieldTipsPanel } from './FieldTipsPanel.js';
+import { FieldTipsPanel, orderedFieldTips } from './FieldTipsPanel.js';
 import { fieldTips } from './field-tips.js';
 import { readBonusCourseProgress } from './bonus-course-storage.js';
 import {
@@ -65,6 +65,11 @@ export const CurriculumScreen = ({
   const [htmlCssDoneCount, setHtmlCssDoneCount] = useState(() =>
     bonusDoneCount(readBonusCourseProgress().progress),
   );
+  // Re-read when the count changes, so the closed card's Done tags stay current.
+  const bonusDoneIds = useMemo(
+    () => new Set(readBonusCourseProgress().progress.completedLessonIds),
+    [htmlCssDoneCount],
+  );
   const [expandedFieldTipsBonus, setExpandedFieldTipsBonus] = useState(
     () => memory.memory.expandedFieldTipsBonus,
   );
@@ -113,6 +118,20 @@ export const CurriculumScreen = ({
           : 'smooth',
     });
   }, [memory.update, previewHtmlCssCourse]);
+
+  // A topic picked on a closed bonus card opens the course or tips at that topic.
+  const [bonusLessonId, setBonusLessonId] = useState<string | undefined>();
+  const [fieldTipId, setFieldTipId] = useState<string | undefined>();
+  const openBonusLesson = (lessonId: string): void => {
+    setBonusLessonId(lessonId);
+    setExpandedHtmlCssBonus(true);
+    memory.update({ expandedHtmlCssBonus: true });
+  };
+  const openFieldTip = (tipId: string): void => {
+    setFieldTipId(tipId);
+    setExpandedFieldTipsBonus(true);
+    memory.update({ expandedFieldTipsBonus: true });
+  };
 
   const toggleHtmlCssBonus = (): void => {
     const expanded = !expandedHtmlCssBonus;
@@ -237,7 +256,7 @@ export const CurriculumScreen = ({
                 const testPassed = (weeklyPasses[week]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
                 return (
                   <section
-                    className={`pn curriculum-phase curriculum-week${isCurrent ? ' current' : ''}${phase.id === selectedPhase && week === phase.scheduledWeeks[0] ? ' focused' : ''}`}
+                    className={`pn curriculum-phase curriculum-week curriculum-square${isCurrent ? ' current' : ''}${phase.id === selectedPhase && week === phase.scheduledWeeks[0] ? ' focused' : ''}`}
                     key={`week-${week}`}
                     id={`week-${week}`}
                     aria-label={`Week ${week}`}
@@ -305,7 +324,7 @@ export const CurriculumScreen = ({
             Bonus resources
           </h2>
           <section
-            className="pn curriculum-phase"
+            className={`pn curriculum-phase${expandedHtmlCssBonus ? ' curriculum-bonus-open' : ' curriculum-square'}`}
             id="bonus-html-css"
             aria-label="HTML and CSS bonus course"
           >
@@ -354,7 +373,10 @@ export const CurriculumScreen = ({
             <div className="pb" id="bonus-html-css-content">
               {expandedHtmlCssBonus &&
                 (htmlCssCourseUnlocked ? (
-                  <BonusHtmlCssCourse onDoneCountChange={setHtmlCssDoneCount} />
+                  <BonusHtmlCssCourse
+                    onDoneCountChange={setHtmlCssDoneCount}
+                    {...(bonusLessonId ? { initialLessonId: bonusLessonId } : {})}
+                  />
                 ) : (
                   <CourseResourceLock
                     compact
@@ -365,21 +387,36 @@ export const CurriculumScreen = ({
                   />
                 ))}
               {!expandedHtmlCssBonus && (
-                <>
-                  <p className="curriculum-bonus-explanation">
-                    Use this field guide to shape interface structure and style, and to give AI
-                    agents specific instructions you can verify.
-                  </p>
-                  <ul className="curriculum-bonus-parts">
-                    <li>HTML elements: structure and browser-facing building blocks.</li>
-                    <li>CSS properties: visual style and layout choices.</li>
-                    <li>Prompt recipes: specific instructions for styling agents.</li>
-                  </ul>
-                </>
+                <div className="curriculum-lesson-list">
+                  {bonusCourseLessons.map((lesson, index) => {
+                    const label = `Lesson ${index + 1} · ${lesson.title}`;
+                    const done = bonusDoneIds.has(lesson.id);
+                    return (
+                      <button
+                        key={lesson.id}
+                        className={`t curriculum-lesson${htmlCssCourseUnlocked ? '' : ' lock'}`}
+                        type="button"
+                        disabled={!htmlCssCourseUnlocked}
+                        aria-label={label}
+                        onClick={() => openBonusLesson(lesson.id)}
+                      >
+                        <span className={`dot${done ? ' ac' : ' tu'}`} aria-hidden="true" />
+                        <span>{label}</span>
+                        <span className="tag curriculum-lesson-lock" aria-hidden="true">
+                          {!htmlCssCourseUnlocked ? 'Locked' : done ? 'Done' : 'Open'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </section>
-          <section className="pn curriculum-phase" id="bonus-field-tips" aria-label="Field tips">
+          <section
+            className={`pn curriculum-phase${expandedFieldTipsBonus ? ' curriculum-bonus-open' : ' curriculum-square'}`}
+            id="bonus-field-tips"
+            aria-label="Field tips"
+          >
             <div className="ph">
               <span className="curriculum-phase-heading">
                 <span>Bonus · Field tips</span>
@@ -422,18 +459,34 @@ export const CurriculumScreen = ({
                   catalog={workspace.catalog}
                   lessonProgress={progressEntries}
                   onOpenLesson={(lessonId) => void openLesson(lessonId)}
+                  {...(fieldTipId ? { initialTipId: fieldTipId } : {})}
                 />
               ) : (
-                <>
-                  <p className="curriculum-bonus-explanation">
-                    Use a tip, try its drill, then keep the ones that improve your work. Tips unlock
-                    as related lessons pass.
-                  </p>
-                  <ul className="curriculum-bonus-parts">
-                    <li>Passed lessons unlock more field tips.</li>
-                    <li>You can save and revisit your own tips.</li>
-                  </ul>
-                </>
+                <div className="curriculum-lesson-list">
+                  {orderedFieldTips.map((tip) => {
+                    const taught = isCourseResourceUnlocked(
+                      progressEntries,
+                      workspace.catalog,
+                      tip.unlock,
+                    );
+                    return (
+                      <button
+                        key={tip.id}
+                        className={`t curriculum-lesson${taught ? '' : ' lock'}`}
+                        type="button"
+                        disabled={!taught}
+                        aria-label={tip.title}
+                        onClick={() => openFieldTip(tip.id)}
+                      >
+                        <span className={`dot${taught ? ' tu' : ''}`} aria-hidden="true" />
+                        <span>{tip.title}</span>
+                        <span className="tag curriculum-lesson-lock" aria-hidden="true">
+                          {taught ? 'Open' : 'Not yet taught'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </section>

@@ -526,13 +526,16 @@ export const bonusDoneCount = (progress: BonusCourseProgress): number =>
 
 export const BonusHtmlCssCourse = ({
   onDoneCountChange,
+  initialLessonId,
 }: {
   /** Lets the card header show the same progress as the lessons. */
   onDoneCountChange?: (count: number) => void;
+  /** Opens on this lesson (picked on the course map card) instead of the lesson list. */
+  initialLessonId?: string;
 } = {}) => {
   const [loaded] = useState(readBonusCourseProgress);
   const [progress, setProgress] = useState<BonusCourseProgress>(loaded.progress);
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(initialLessonId ?? null);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState('');
 
