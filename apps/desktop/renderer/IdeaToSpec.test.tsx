@@ -135,6 +135,24 @@ describe('Idea to Spec Pipeline', () => {
     expect(screen.getByText(/One small action/)).toBeTruthy();
     expect(saved.labTwist).toBe(firstCase.id);
     expect(screen.getByRole('region', { name: 'Twist statements' })).toBeTruthy();
+    expect(screen.getByText('✓ All rulings right')).toBeTruthy();
+    expect(screen.getByText('✓ Smallest first version chosen')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Check core choice' })).toBeNull();
+
+    for (const statement of firstCase.twistStatements) {
+      const row = screen.getByText(statement.text).closest('article')!;
+      const kind = STATEMENT_KINDS.find((item) => item.id === statement.kind)!;
+      fireEvent.click(within(row).getByRole('button', { name: `${kind.label}: ${kind.meaning}` }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Check twist rulings' }));
+    expect(screen.getByRole('status').textContent).toContain('Case complete');
+    expect(screen.queryByRole('button', { name: 'Check twist rulings' })).toBeNull();
+  });
+
+  it('reopens on the practice case when practice work is saved (e.g. after Back)', () => {
+    render(<Harness initial={{ labCase: 'gym-buddy', practiceRulings: '{"g1":"evidence"}' }} />);
+    expect(screen.getByText(IDEA_CASES[0]!.client.name)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Practice cases' }).className).toContain('pr');
   });
 
   it('summarizes the next practice state and handles bad saved JSON safely', () => {

@@ -580,7 +580,12 @@ export const IdeaToSpec = ({
   const stage = IDEA_STAGES[stageIndex] ?? IDEA_STAGES[0]!;
   const ready = IDEA_STAGES.filter(({ id }) => stageState(checks, id) === 'ok').length;
   const slots = useLabSlots();
-  const [mode, setMode] = useState<'own' | 'practice'>('own');
+  // Reopen where the learner was: practice work saved means the practice case (and its debrief).
+  const [mode, setMode] = useState<'own' | 'practice'>(() =>
+    Object.entries(session ?? {}).some(([field, value]) => field.startsWith('practice') && value)
+      ? 'practice'
+      : 'own',
+  );
   const currentCase =
     IDEA_CASES.find((item) => item.id === session?.[CASE_FIELDS.current]) ?? IDEA_CASES[0]!;
   const practiceRulings = readPracticeObject(session?.practiceRulings);
@@ -985,9 +990,13 @@ export const IdeaToSpec = ({
                   {currentCase.statements.map((statement) => statementRow(statement))}
                 </section>
                 <div className="idea-practice-actions">
-                  <button type="button" className="bt pr" onClick={checkRulings}>
-                    Check rulings
-                  </button>
+                  {rulingsChecked && progress.rulingsRight ? (
+                    <span className="tag ok">✓ All rulings right</span>
+                  ) : (
+                    <button type="button" className="bt pr" onClick={checkRulings}>
+                      Check rulings
+                    </button>
+                  )}
                 </div>
                 {progress.rulingsRight && (
                   <section
@@ -1020,9 +1029,13 @@ export const IdeaToSpec = ({
                           Hint
                         </button>
                       ))}
-                    <button type="button" className="bt pr" onClick={checkCore}>
-                      Check core choice
-                    </button>
+                    {coreChecked && progress.coreRight ? (
+                      <span className="tag ok">✓ Smallest first version chosen</span>
+                    ) : (
+                      <button type="button" className="bt pr" onClick={checkCore}>
+                        Check core choice
+                      </button>
+                    )}
                     {coreChecked &&
                       (progress.coreRight ? (
                         <p className="idea-practice-verdict ok">
@@ -1041,9 +1054,16 @@ export const IdeaToSpec = ({
                     <h3>Twist</h3>
                     <p>{currentCase.twist}</p>
                     {currentCase.twistStatements.map((statement) => statementRow(statement, true))}
-                    <button type="button" className="bt pr" onClick={checkTwist}>
-                      Check twist rulings
-                    </button>
+                    {twistChecked && progress.twistRight ? (
+                      <p className="idea-practice-verdict ok" role="status">
+                        <strong>✓ Case complete.</strong> Every ruling is right. Press “File my
+                        verdict” below for your score.
+                      </p>
+                    ) : (
+                      <button type="button" className="bt pr" onClick={checkTwist}>
+                        Check twist rulings
+                      </button>
+                    )}
                   </section>
                 )}
               </>
