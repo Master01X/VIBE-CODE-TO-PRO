@@ -441,6 +441,17 @@ export const ProjectStructureExplorer = ({
             <div className="px-answer" aria-label="Ticket answer">
               <span className="lbl">Your answer</span>
               <p className="sm mu">Clicking a line cites it for the selected ticket.</p>
+              <p className="sm px-current" aria-live="polite">
+                {answers[selectedTicket]
+                  ? answers[selectedTicket].noFile
+                    ? 'Answered: no file (don’t edit or share this).'
+                    : `Answered: ${answers[selectedTicket].file}${
+                        answers[selectedTicket].line
+                          ? `, line ${answers[selectedTicket].line}`
+                          : ', no line cited'
+                      }.`
+                  : 'Not answered yet.'}
+              </p>
               <div className="px-answer-actions">
                 <button
                   type="button"

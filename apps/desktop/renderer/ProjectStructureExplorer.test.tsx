@@ -68,6 +68,18 @@ describe('Project Structure Explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cite src/App.jsx line 2' }));
     expect(JSON.parse(saved.answers!).button.file).toBe('src/App.jsx');
     expect(saved.result).toContain('File: src/App.jsx; line: 2');
+    expect(screen.getByText('Answered: src/App.jsx, line 2.')).toBeTruthy();
+  });
+
+  it('finds the discount by searching for it', () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText('Search file contents'), {
+      target: { value: 'discount' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByLabelText('Search results').textContent).toContain(
+      'src/components/Price.jsx:2',
+    );
   });
 
   it('works for a no-file trap and clears the legacy answer on first save', () => {

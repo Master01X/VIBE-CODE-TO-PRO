@@ -6,7 +6,9 @@
 .px-layout {
   display: grid;
   flex: 1 1 auto;
-  min-height: 420px;
+  /* Fills the step card; each column scrolls on its own when the window is short. */
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
   gap: 10px;
   padding: 10px;
@@ -85,6 +87,7 @@
 .px-work {
   display: flex;
   min-height: 0;
+  overflow: auto;
   flex-direction: column;
   gap: 8px;
 }
@@ -133,8 +136,8 @@
 }
 
 .px-editor {
-  flex: 1 1 auto;
-  min-height: 220px;
+  flex: 1 0 auto;
+  min-height: 200px;
   overflow: auto;
   border: 1px solid #28313d;
   border-radius: 8px;
@@ -228,6 +231,16 @@
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  /* The brief pane does not scroll: the tool's own panel takes the space left and scrolls. */
+  overflow: auto;
+}
+
+.px-side > * {
+  flex: none;
+}
+
+.px-current {
+  color: var(--tx);
 }
 
 .px-card,
@@ -347,13 +360,12 @@
 
 @container (max-width: 500px) {
   .px-layout {
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: 1fr;
   }
 
   .px-explorer {
     max-height: 180px;
-    border-right: 0;
-    border-bottom: 1px solid var(--ln);
   }
 }
 

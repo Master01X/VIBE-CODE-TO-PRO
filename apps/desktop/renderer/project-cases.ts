@@ -102,7 +102,7 @@ const reactApp = makeCase({
           'export function Button({ label }) {\n  return <button>{label}</button>\n}\n',
         ),
         'Price.jsx': file(
-          'export function Price({ total }) {\n  const shown = total * 0.9;\n  return <span>{shown}</span>\n}\n',
+          'export function Price({ total }) {\n  const DISCOUNT = 0.1; // 10% off everything\n  const shown = total * (1 - DISCOUNT);\n  return <span>{shown}</span>\n}\n',
         ),
         'Cart.jsx': file('export function Cart({ count }) { return <span>{count} items</span> }\n'),
       }),
@@ -129,7 +129,7 @@ const reactApp = makeCase({
       prompt: 'Prices are 10% off. Where is the discount calculated?',
       answerFiles: ['src/components/Price.jsx'],
       evidenceLine: 2,
-      evidenceText: 'total * 0.9',
+      evidenceText: 'DISCOUNT = 0.1',
       why: 'The price component calculates the 10 percent discount.',
     },
     {
