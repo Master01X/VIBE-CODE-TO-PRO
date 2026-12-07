@@ -194,7 +194,7 @@
   overflow-y: auto;
 }
 
-.lab-workspace .lab-fill.git-playground {
+.lab-shell .lab-workspace .sp-tool-solo > .lab-fill.git-playground {
   min-height: 500px;
 }
 

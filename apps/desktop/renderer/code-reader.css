@@ -22,9 +22,19 @@
 
 .cr-work {
   display: grid;
-  grid-template-rows: minmax(220px, 1fr) minmax(150px, auto);
+  grid-template-rows: minmax(150px, 1fr) auto;
   gap: 8px;
-  overflow: hidden;
+}
+
+/* The code and the question both need room: on a short window the tool keeps a floor height and
+   the step card scrolls, instead of cutting the question and its answers off. */
+.lab-shell .lesson-player .lab-body-1:has(.lab-fill.cr-lab) {
+  overflow-y: auto;
+}
+
+/* Stronger than the lab's own fill rules, which reset a filling tool's height floor to 0. */
+.lab-shell .lab-workspace .sp-tool-solo > .lab-fill.cr-lab {
+  min-height: 480px;
 }
 
 .cr-panels {
@@ -167,7 +177,7 @@ button.cr-line:hover,
 }
 
 .cr-prediction {
-  overflow: auto;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -186,19 +196,6 @@ button.cr-line:hover,
 .cr-options,
 .cr-ai,
 .cr-fail,
-.cr-typed {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-
-.cr-typed .in {
-  min-width: 120px;
-  flex: 1 1 180px;
-}
-
 .cr-feedback {
   display: flex;
   align-items: flex-start;
@@ -233,7 +230,8 @@ button.cr-line:hover,
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  /* As in the other labs' side panes (the app's zoom makes 8px look like 7). */
+  gap: 12px;
 }
 
 .cr-card {
@@ -245,7 +243,7 @@ button.cr-line:hover,
   padding-bottom: 8px;
 }
 
-.cr-card > p,
+.app .cr-card > p,
 .cr-card > .bt,
 .cr-card > .msg {
   margin: 8px 8px 0;
@@ -281,4 +279,41 @@ button.cr-line:hover,
   .cr-panels {
     min-height: 420px;
   }
+}
+
+/* After an answer: the right option in green, a wrong pick in red. */
+.cr-options .bt.right {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.cr-options .bt.wrong {
+  border-color: var(--er);
+  color: var(--er);
+}
+
+.cr-options .bt:disabled {
+  cursor: default;
+}
+
+.cr-options .bt:disabled:not(.right, .wrong) {
+  opacity: 0.55;
+}
+
+/* Code keeps its indentation (what is inside a loop or a function); long lines wrap. */
+.cr-line code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A choice made but not yet checked (the AI verdict, the failure reason, a chosen line). */
+.cr-options .bt[aria-pressed='true']:not(:disabled) {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: var(--tx);
+}
+
+.cr-line.chosen {
+  box-shadow: inset 0 0 0 1px var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
 }

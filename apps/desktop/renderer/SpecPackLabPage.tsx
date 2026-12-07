@@ -397,8 +397,11 @@ export const SpecPackLabPage = ({
                       {lab.cases && (
                         <p>
                           This lab has {lab.cases.length} cases over three levels. Every new case is
-                          one you have not done yet, and some change halfway through. Pass a case to
-                          open the next level.
+                          one you have not done yet
+                          {lab.cases.some((c) => c.twist)
+                            ? ', and some change halfway through'
+                            : ''}
+                          . Pass a case to open the next level.
                         </p>
                       )}
                       <ol>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeReader } from './CodeReader.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
@@ -19,110 +19,170 @@ const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
   );
 };
 
+const at = (labCase: string, snippetIndex: number, roundIndex: number) => ({
+  labCase,
+  progress: JSON.stringify({ snippetIndex, roundIndex }),
+});
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const lastAnswer = () => JSON.parse(saved.answers!).at(-1) as { right: boolean; hint: boolean };
+const statePanel = () => screen.getByLabelText('State panel').textContent ?? '';
+
 afterEach(cleanup);
 
 describe('Code Reader', () => {
-  it('cannot step before a prediction and feedback explains a right answer', () => {
+  it('cannot step before a prediction, and the feedback explains the answer', () => {
     render(<Harness />);
     expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate and print a basket total' }));
-    expect(screen.getByText(/It starts from 20/).textContent).toBeTruthy();
-    expect(JSON.parse(saved.answers!)[0].right).toBe(true);
+    click('Work out a basket total with tax and print it');
+    expect(screen.getByText(/Only line 5 prints/)).toBeTruthy();
+    expect(lastAnswer().right).toBe(true);
+    expect(screen.getByRole('button', { name: 'Next round' })).toBeTruthy();
   });
 
-  it('raises streak for right answers and resets it for wrong answers', () => {
+  it('a right prediction raises the streak and a wrong one resets it', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate and print a basket total' }));
+    click('Work out a basket total with tax and print it');
     expect(saved.streak).toBe('1');
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
-    fireEvent.click(screen.getByRole('button', { name: '22' }));
+    click('Next round');
+    click('205');
     expect(saved.streak).toBe('0');
-    expect(JSON.parse(saved.answers!).at(-1).right).toBe(false);
+    expect(saved.bestStreak).toBe('1');
+    expect(lastAnswer().right).toBe(false);
   });
 
-  it('updates state and output only after answering', () => {
+  it('the state and output panels change only after the prediction is answered', () => {
     render(<Harness />);
-    const state = screen.getByLabelText('State panel');
-    expect(state.textContent).not.toContain('27');
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate and print a basket total' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
-    fireEvent.click(screen.getByRole('button', { name: '27' }));
-    expect(screen.getByLabelText('State panel').textContent).toContain('27');
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
-    fireEvent.click(screen.getByRole('button', { name: 'The tax is missing and line 4 fails' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
-    fireEvent.click(screen.getByRole('button', { name: '27' }));
-    expect(screen.getByLabelText('State panel').textContent).toContain('27');
+    click('Work out a basket total with tax and print it');
+    click('Next round');
+    expect(statePanel()).not.toContain('25');
+    click('25');
+    expect(statePanel()).toContain('25');
+    click('Next round');
+    click('27');
+    click('Next round');
+    click('Line 4 stops with an error: tax is not defined');
+    expect(statePanel()).toContain('Nothing printed yet');
+    click('Next round');
+    click('27');
+    expect(
+      within(screen.getByLabelText('State panel')).getByText('27', { selector: 'code' }),
+    ).toBeTruthy();
   });
 
-  it('supports spotting a failing line and its reason', () => {
-    render(
-      <Harness
-        initial={{
-          labCase: 'async-and-dom',
-          progress: JSON.stringify({ snippetIndex: 0, roundIndex: 1 }),
-        }}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Select line 3 as failing' }));
-    fireEvent.click(screen.getByRole('button', { name: 'A successful response throws' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Check failure' }));
-    expect(JSON.parse(saved.answers!).at(-1).right).toBe(true);
+  it('answers “which line runs next” by clicking the code line', () => {
+    render(<Harness initial={at('if-else', 0, 1)} />);
+    expect(screen.queryByRole('button', { name: 'Line 6' })).toBeNull();
+    click('Predict line 6 runs next');
+    expect(lastAnswer().right).toBe(true);
+    expect(statePanel()).toContain('undefined');
   });
 
-  it('counts hints at level 2 and has none at level 3', () => {
-    const { unmount } = render(<Harness initial={{ labCase: 'array-methods' }} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Double prices, filter the high ones, and print them' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show a hint (counts in your score)' }));
-    expect(screen.getByText('Every item changes once.')).toBeTruthy();
-    unmount();
+  it('checks an AI claim with a verdict and the line that proves it', () => {
+    render(<Harness initial={at('if-else', 1, 3)} />);
+    click('False');
+    click('Select line 4 as proof');
+    click('Check claim');
+    expect(lastAnswer().right).toBe(true);
+  });
 
-    render(<Harness initial={{ labCase: 'closures-counters' }} />);
+  it('finds the failing line and its reason', () => {
+    render(<Harness initial={at('array-methods', 1, 3)} />);
+    click('Select line 3 as failing');
+    click('It works out the new price but never returns it');
+    click('Check failure');
+    expect(lastAnswer().right).toBe(true);
+  });
+
+  it('a wrong line with the right reason is still wrong', () => {
+    render(<Harness initial={at('array-methods', 1, 3)} />);
+    click('Select line 5 as failing');
+    click('It works out the new price but never returns it');
+    click('Check failure');
+    expect(lastAnswer().right).toBe(false);
+  });
+
+  it('hints are free at level 1, count at level 2 and do not exist at level 3', () => {
+    const first = render(<Harness />);
+    click('Show a hint');
+    click('Work out a basket total with tax and print it');
+    expect(lastAnswer().hint).toBe(true);
+    expect(saved.result).toContain('Hints used: 1.');
+    first.unmount();
+
+    const second = render(<Harness initial={{ labCase: 'array-methods' }} />);
+    click('Show a hint (counts in your score)');
+    expect(screen.getByText(/Skim to the end first/)).toBeTruthy();
+    second.unmount();
+
+    render(<Harness initial={{ labCase: 'closures-and-loops' }} />);
     expect(screen.queryByRole('button', { name: /Show a hint/ })).toBeNull();
     expect(screen.getByText('Level 3: no hints.')).toBeTruthy();
   });
 
-  it('hides future answers and shows the full trace after a closed verdict', () => {
+  it('keeps answers hidden before the verdict and shows the full trace after it', () => {
     const item = CODE_READER_CASES[0]!;
-    const initial = {
-      labCase: item.id,
-      labCaseLog: serializeCaseLog(recordCaseScore([], item, 60, '2026-12-07T10:00:00.000Z')),
-    };
     const { unmount } = render(<Harness />);
-    expect(screen.queryByText(/Right:/)).toBeNull();
+    expect(screen.queryByLabelText('Case closed · debrief')).toBeNull();
+    expect(document.body.textContent).not.toContain('Line 2 made total 25');
     unmount();
-    render(<Harness initial={initial} />);
+    render(
+      <Harness
+        initial={{
+          labCase: item.id,
+          labCaseLog: serializeCaseLog(recordCaseScore([], item, 60, '2026-12-07T10:00:00.000Z')),
+        }}
+      />,
+    );
     const debrief = screen.getByLabelText('Case closed · debrief');
-    expect(debrief.textContent).toContain('Right:');
-    expect(debrief.textContent).toContain('27');
+    expect(debrief.textContent).toContain('Line 2 made total 25');
+    expect(debrief.textContent).toContain('Right: 27');
   });
 
-  it('clears legacy fields and Start over resets the set', () => {
+  it('shows the results when the last round is answered, with right/total by kind', () => {
+    const item = CODE_READER_CASES.find((entry) => entry.id === 'order-equality-mutation')!;
+    const last = item.snippets.at(-1)!;
+    const answers = item.snippets
+      .flatMap((s) =>
+        s.rounds.map((r) => ({
+          id: r.id,
+          snippetId: s.id,
+          kind: r.kind,
+          answer: r.answer,
+          right: true,
+          hint: false,
+        })),
+      )
+      .slice(0, -1);
+    render(
+      <Harness
+        initial={{
+          ...at(item.id, item.snippets.length - 1, last.rounds.length - 1),
+          answers: JSON.stringify(answers),
+        }}
+      />,
+    );
+    click('First listed: 10');
+    expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull();
+    expect(screen.getByText(/Set complete/)).toBeTruthy();
+    expect(screen.getByLabelText('Set results').textContent).toContain('100% accuracy');
+    expect(saved.result).toContain('Right by kind:');
+    expect(saved.result).toContain('fail 2/2');
+    expect(saved.result).not.toContain('First listed: 10');
+  });
+
+  it('clears the old version’s fields, and Start over resets the set', () => {
     render(
       <Harness
         initial={{
           explainedLines: '["1"]',
           explanation: 'old',
-          answers: JSON.stringify([
-            {
-              id: 'basket-purpose',
-              snippetId: 'basket-total',
-              kind: 'purpose',
-              answer: 'x',
-              right: true,
-              hint: false,
-            },
-          ]),
           streak: '3',
           bestStreak: '3',
           progress: JSON.stringify({ snippetIndex: 1, roundIndex: 1 }),
         }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    click('Start over');
     fireEvent.click(screen.getAllByRole('button', { name: 'Start over' })[0]!);
     expect([
       saved.explainedLines,
@@ -130,55 +190,34 @@ describe('Code Reader', () => {
       saved.answers,
       saved.streak,
       saved.bestStreak,
-    ]).toEqual(['', '', '[]', '0', '0']);
+      saved.progress,
+    ]).toEqual(['', '', '[]', '0', '0', JSON.stringify({ snippetIndex: 0, roundIndex: 0 })]);
   });
 
-  it('shows results without a dead Finish set button', () => {
-    const item = CODE_READER_CASES.find((entry) => entry.id === 'promises-ai-written')!;
-    const snippet = item.snippets.at(-1)!;
-    const round = snippet.rounds.at(-1)!;
-    const answers = item.snippets
-      .flatMap((traceSnippet) =>
-        traceSnippet.rounds.map((traceRound) => ({
-          id: traceRound.id,
-          snippetId: traceSnippet.id,
-          kind: traceRound.kind,
-          answer: traceRound.answer,
-          right: true,
-          hint: false,
-        })),
-      )
-      .filter((answer) => answer.id !== round.id);
-    render(
-      <Harness
-        initial={{
-          labCase: item.id,
-          progress: JSON.stringify({
-            snippetIndex: item.snippets.length - 1,
-            roundIndex: snippet.rounds.length - 1,
-          }),
-          answers: JSON.stringify(answers),
-        }}
-      />,
-    );
-    expect(screen.queryByRole('button', { name: 'Finish set' })).toBeNull();
-  });
-
-  it('clears selected line and hint state when the case changes', () => {
+  it('clears a chosen line when the case changes', () => {
     const onChangeField = vi.fn();
     const { rerender } = render(
       <CodeReader
         session={{
-          labCase: 'async-and-dom',
-          progress: JSON.stringify({ snippetIndex: 0, roundIndex: 1 }),
+          labCase: 'array-methods',
+          progress: JSON.stringify({ snippetIndex: 1, roundIndex: 3 }),
         }}
         onChangeField={onChangeField}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Select line 3 as failing' }));
+    click('Select line 3 as failing');
+    expect(screen.getByRole('button', { name: 'Check failure' })).toHaveProperty('disabled', true);
     rerender(
-      <CodeReader session={{ labCase: 'closures-counters' }} onChangeField={onChangeField} />,
+      <CodeReader
+        session={{
+          labCase: 'objects-and-returns',
+          progress: JSON.stringify({ snippetIndex: 1, roundIndex: 4 }),
+        }}
+        onChangeField={onChangeField}
+      />,
     );
-    expect(screen.queryByRole('button', { name: 'Select line 3 as failing' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Select line 3 as failing' }).getAttribute('aria-pressed'),
+    ).toBe('false');
   });
 });

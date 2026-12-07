@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CASE_FIELDS, caseClosed, currentCase, readCaseLog, TIER_NAMES } from './lab-engine.js';
 import { LabSide } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
@@ -131,7 +131,6 @@ export const CodeReader = ({
   const snippet = item.snippets[progress.snippetIndex]!;
   const round = snippet.rounds[progress.roundIndex]!;
   const currentAnswer = answers.find((answer) => answer.id === round.id);
-  const [draft, setDraft] = useState('');
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [selectedReason, setSelectedReason] = useState<string>('');
   const [aiChoice, setAiChoice] = useState<string>('');
@@ -139,7 +138,6 @@ export const CodeReader = ({
   const [hintShown, setHintShown] = useState(false);
 
   useEffect(() => {
-    setDraft('');
     setSelectedLine(null);
     setSelectedReason('');
     setAiChoice('');
@@ -193,7 +191,6 @@ export const CodeReader = ({
         roundIndex: 0,
       });
     }
-    setDraft('');
     setSelectedLine(null);
     setSelectedReason('');
     setAiChoice('');
@@ -204,7 +201,6 @@ export const CodeReader = ({
   const startOver = () => {
     save([], 0, 0, { snippetIndex: 0, roundIndex: 0 });
     onChangeField(CASE_FIELDS.twist, '');
-    setDraft('');
     setSelectedLine(null);
     setSelectedReason('');
     setAiChoice('');
@@ -212,105 +208,52 @@ export const CodeReader = ({
     setHintShown(false);
   };
 
-  const submitTyped = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (draft.trim()) submit(draft.trim());
-  };
-
   const state = currentAnswer ? round.stateAfter : round.stateBefore;
   const output = currentAnswer ? round.outputAfter : round.outputBefore;
 
+  /** One option per button; once answered, the learner's pick and the right answer are marked. */
+  const choices = (label: string) => (
+    <div className="cr-options" aria-label={label}>
+      {round.options?.map((option) => {
+        const picked = currentAnswer?.answer === option;
+        const mark = !currentAnswer
+          ? ''
+          : option === round.answer
+            ? ' right'
+            : picked
+              ? ' wrong'
+              : '';
+        return (
+          <button
+            key={option}
+            type="button"
+            className={`bt sm${mark}`}
+            aria-pressed={picked}
+            disabled={Boolean(currentAnswer)}
+            onClick={() => submit(option)}
+          >
+            {option}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const prediction = () => {
     if (closed) return null;
-    if (round.kind === 'value') {
-      if (round.options) {
-        return (
-          <div className="cr-options" aria-label="Prediction options">
-            {round.options.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className="bt sm"
-                aria-pressed={draft === option}
-                onClick={() => submit(option)}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        );
-      }
-      return (
-        <form className="cr-typed" onSubmit={submitTyped}>
-          <label className="lbl" htmlFor="cr-typed-answer">
-            Your prediction
-          </label>
-          <input
-            id="cr-typed-answer"
-            className="in"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <button className="bt pr" type="submit" disabled={!draft.trim()}>
-            Check
-          </button>
-        </form>
+    if (
+      round.kind === 'value' ||
+      round.kind === 'purpose' ||
+      round.kind === 'output' ||
+      round.kind === 'remove'
+    )
+      return choices(round.kind === 'remove' ? 'Remove this line options' : 'Prediction options');
+    if (round.kind === 'next')
+      return round.pick === 'option' ? (
+        choices('Prediction options')
+      ) : (
+        <p className="mu sm">Click the line that runs next.</p>
       );
-    }
-    if (round.kind === 'purpose' || round.kind === 'output') {
-      return (
-        <div className="cr-options" aria-label="Prediction options">
-          {round.options?.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="bt sm"
-              aria-pressed={draft === option}
-              onClick={() => submit(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      );
-    }
-    if (round.kind === 'next') {
-      if (round.pick === 'option') {
-        return (
-          <div className="cr-options" aria-label="Prediction options">
-            {round.options?.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className="bt sm"
-                aria-pressed={draft === option}
-                onClick={() => submit(option)}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        );
-      }
-      return <p className="mu sm">Click the line that runs next.</p>;
-    }
-    if (round.kind === 'remove') {
-      return (
-        <div className="cr-options" aria-label="Remove this line options">
-          {round.options?.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="bt sm"
-              aria-pressed={draft === option}
-              onClick={() => submit(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      );
-    }
     if (round.kind === 'fail') {
       return (
         <div className="cr-fail">
@@ -412,7 +355,7 @@ export const CodeReader = ({
       return (
         <button
           type="button"
-          className={`cr-line${draft === `Line ${lineNumber}` ? ' chosen' : ''}`}
+          className={`cr-line${currentAnswer?.answer === `Line ${lineNumber}` ? ' chosen' : ''}`}
           aria-label={`Predict line ${lineNumber} runs next`}
           onClick={() => submit(`Line ${lineNumber}`)}
         >
@@ -448,11 +391,18 @@ export const CodeReader = ({
             <section className="cr-code" aria-label="Code panel">
               <div className="cr-panel-head">
                 <span>{snippet.title}</span>
-                <span className="tag">paused at line {round.line}</span>
+                <span className="tag">
+                  {round.kind === 'purpose'
+                    ? 'read the whole file'
+                    : `paused at line ${round.line}`}
+                </span>
               </div>
               <ol className="cr-lines">
                 {snippet.code.split('\n').map((_, index) => (
-                  <li key={index + 1} className={round.line === index + 1 ? 'paused' : ''}>
+                  <li
+                    key={index + 1}
+                    className={round.kind !== 'purpose' && round.line === index + 1 ? 'paused' : ''}
+                  >
                     {codeButton(index + 1)}
                   </li>
                 ))}
@@ -498,7 +448,10 @@ export const CodeReader = ({
                     </span>
                     <p>{round.why}</p>
                     {completeSet ? (
-                      <p className="msg ok sm">Set complete. Results are ready in the side pane.</p>
+                      <p className="msg ok sm">
+                        Set complete: your results are in the side pane. Press “See my results” for
+                        your score.
+                      </p>
                     ) : (
                       <button type="button" className="bt pr" onClick={next}>
                         Next round
@@ -549,7 +502,7 @@ export const CodeReader = ({
               <span>Best streak</span>
               <strong>{bestStreak}</strong>
             </div>
-            {item.tier <= 2 && round.hint && !hintShown && !closed && (
+            {item.tier <= 2 && round.hint && !hintShown && !closed && !currentAnswer && (
               <button type="button" className="bt sm" onClick={() => setHintShown(true)}>
                 {item.tier === 2 ? 'Show a hint (counts in your score)' : 'Show a hint'}
               </button>

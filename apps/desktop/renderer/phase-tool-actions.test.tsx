@@ -89,7 +89,7 @@ describe('Spec Pack tool actions', () => {
     fireEvent.submit(terminal);
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open README.md' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate and print a basket total' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Work out a basket total with tax and print it' }));
     assertToolSaved(literacy, [
       'terminal-sandbox',
       'http-explorer',
