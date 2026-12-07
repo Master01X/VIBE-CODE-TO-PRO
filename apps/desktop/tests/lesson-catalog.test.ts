@@ -1,7 +1,12 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildLessonRubric, SPEC_PACK_PHASES, SPEC_PACK_TOOLS } from '@learn-to-vibe-code/shared';
+import {
+  buildLessonRubric,
+  getScheduledLessonPosition,
+  SPEC_PACK_PHASES,
+  SPEC_PACK_TOOLS,
+} from '@learn-to-vibe-code/shared';
 import {
   COURSE_TOOL_TABS,
   HTML_CSS_REFERENCE_UNLOCK,
@@ -289,10 +294,13 @@ describe('real lesson catalog', () => {
 
       expect(markdown, bridge.id).toContain(bridge.tool);
       expect(unlock.found, bridge.id).toBe(true);
+      const scheduledLesson = getScheduledLessonPosition(lesson.id);
       expect(
         unlock.target === null ||
-          lesson.week > unlock.target.week ||
-          (lesson.week === unlock.target.week && lesson.day >= unlock.target.day),
+          (scheduledLesson !== undefined &&
+            (scheduledLesson.week > unlock.target.week ||
+              (scheduledLesson.week === unlock.target.week &&
+                scheduledLesson.day >= unlock.target.day))),
         bridge.id,
       ).toBe(true);
       expect(rubric.dimensions.length, bridge.id).toBeGreaterThanOrEqual(4);
@@ -301,15 +309,29 @@ describe('real lesson catalog', () => {
   });
 
   it('keeps the original tool unlocks and opens no Spec Pack tool later than before', () => {
-    expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(main1630b69ToolUnlocks);
-    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual(main1630b69HtmlCssUnlock);
+    const remapTarget = (target: { week: number; day: number } | null) => {
+      if (target === null) return null;
+      const id = `week-${String(target.week).padStart(2, '0')}-day-${target.day}`;
+      const scheduled = getScheduledLessonPosition(id);
+      return scheduled ? { week: scheduled.week, day: scheduled.day } : target;
+    };
+    expect(COURSE_TOOL_TABS.map(({ id, unlock }) => [id, unlock])).toEqual(
+      main1630b69ToolUnlocks.map(([id, target]) => [
+        id,
+        remapTarget(target as { week: number; day: number } | null),
+      ]),
+    );
+    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual(remapTarget(main1630b69HtmlCssUnlock));
     // Owner decision 2026-12-03: each Spec Pack tool opens on the day it is taught. A tool
     // may open earlier than its work area used to, never later, so nobody loses access.
     const before = new Map(main1630b69SpecPackUnlocks as [string, { week: number; day: number }][]);
     for (const tool of SPEC_PACK_TOOLS) {
       const now = SPEC_PACK_TOOL_UNLOCKS[tool.id];
       const old = before.get(tool.phase)!;
-      expect(now.week * 10 + now.day, tool.id).toBeLessThanOrEqual(old.week * 10 + old.day);
+      const remappedOld = remapTarget(old)!;
+      expect(now.week * 10 + now.day, tool.id).toBeLessThanOrEqual(
+        remappedOld.week * 10 + remappedOld.day,
+      );
     }
   });
 

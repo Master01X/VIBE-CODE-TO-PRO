@@ -169,6 +169,6 @@ describe('deriveHomeDashboardStats', () => {
       specPackPhasesTotal: 10,
     });
     expect(stats.recentlyUnlockedTools).toHaveLength(4);
-    expect(stats.recentlyUnlockedTools[0]).toMatchObject({ tab: 'graveyard', week: 10, day: 6 });
+    expect(stats.recentlyUnlockedTools[0]).toMatchObject({ tab: 'graveyard', week: 17, day: 6 });
   });
 });

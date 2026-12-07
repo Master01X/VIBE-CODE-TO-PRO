@@ -1,4 +1,5 @@
 import {
+  getScheduledLessonPosition,
   PASS_MARK,
   type LessonScoreSummary,
   type MarkdownLessonCatalogEntry,
@@ -51,10 +52,14 @@ export const buildLessonProgress = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   progress: LessonProgressMap,
   specPackPassed = false,
+  weeklyTestPasses: ReadonlySet<number> | Readonly<Record<number, boolean>> | null = null,
 ): LessonProgressEntry[] => {
   const flow = lessonFlow(catalog);
 
   return flow.map((lesson, index) => {
+    const scheduled = getScheduledLessonPosition(lesson.id);
+    const scheduledWeek = scheduled?.week ?? lesson.week;
+    const scheduledDay = scheduled?.day ?? lesson.day;
     const previous =
       flow
         .slice(0, index)
@@ -63,16 +68,41 @@ export const buildLessonProgress = (
     const summary = progress[lesson.id];
     const bestScore = summary?.bestScore ?? null;
     const passed = summary?.passed === true;
-    const specPackLocked = lesson.week === 5 && lesson.day === 1 && !specPackPassed;
-    const locked = specPackLocked || (previous !== null && progress[previous.id]?.passed !== true);
+    const specPackLocked =
+      ((scheduledWeek === 9 && scheduledDay === 1) || (lesson.week === 5 && lesson.day === 1)) &&
+      !specPackPassed;
+    const earlierRequiredInWeek = flow.slice(0, index).some((candidate) => {
+      const candidateScheduled = getScheduledLessonPosition(candidate.id);
+      return (
+        !isOptionalLesson(candidate) &&
+        (candidateScheduled?.week ?? candidate.week) === scheduledWeek
+      );
+    });
+    const previousWeekPassed =
+      weeklyTestPasses instanceof Set
+        ? weeklyTestPasses.has(scheduledWeek - 1)
+        : (weeklyTestPasses as Readonly<Record<number, boolean>> | null)?.[scheduledWeek - 1] ===
+          true;
+    const weeklyTestLocked =
+      !isOptionalLesson(lesson) &&
+      scheduledWeek > 1 &&
+      weeklyTestPasses !== null &&
+      !earlierRequiredInWeek &&
+      previousWeekPassed !== true;
+    const locked =
+      specPackLocked ||
+      weeklyTestLocked ||
+      (previous !== null && progress[previous.id]?.passed !== true);
 
     const note = specPackLocked
       ? 'Complete all eight Spec Pack outputs and pass the project review to unlock.'
-      : locked && previous
-        ? `Score ${PASS_MARK} or higher on ${dayLabel(previous)} to unlock.`
-        : passed && bestScore !== null
-          ? `Passed with ${bestScore} / 100.`
-          : `Pass mark ${PASS_MARK}.`;
+      : weeklyTestLocked
+        ? `Pass the Week ${scheduledWeek - 1} test to unlock Week ${scheduledWeek}.`
+        : locked && previous
+          ? `Score ${PASS_MARK} or higher on ${dayLabel(previous)} to unlock.`
+          : passed && bestScore !== null
+            ? `Passed with ${bestScore} / 100.`
+            : `Pass mark ${PASS_MARK}.`;
 
     return {
       lessonId: lesson.id,

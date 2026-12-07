@@ -1,6 +1,7 @@
 import {
   SPEC_PACK_PHASES,
   SPEC_PACK_TOOLS,
+  getScheduledLessonPosition,
   type MarkdownLessonCatalogEntry,
   type MarkdownLessonContent,
   type SpecPackContent,
@@ -15,14 +16,28 @@ export interface CourseLessonTarget {
   readonly day: number;
 }
 
+export const remapLegacyCourseTarget = (target: CourseLessonTarget): CourseLessonTarget => {
+  const id = `week-${String(target.week).padStart(2, '0')}-day-${target.day}`;
+  const scheduled = getScheduledLessonPosition(id);
+  return scheduled ? { week: scheduled.week, day: scheduled.day } : target;
+};
+
 export const COURSE_TOOL_TABS = [
-  { id: 'checkpoints', label: 'Checkpoint history', unlock: { week: 6, day: 3 } },
-  { id: 'notepad', label: 'Prompt Notepad', unlock: { week: 5, day: 3 } },
-  { id: 'graveyard', label: 'Build Graveyard', unlock: { week: 10, day: 6 } },
+  {
+    id: 'checkpoints',
+    label: 'Checkpoint history',
+    unlock: remapLegacyCourseTarget({ week: 6, day: 3 }),
+  },
+  { id: 'notepad', label: 'Prompt Notepad', unlock: remapLegacyCourseTarget({ week: 5, day: 3 }) },
+  {
+    id: 'graveyard',
+    label: 'Build Graveyard',
+    unlock: remapLegacyCourseTarget({ week: 10, day: 6 }),
+  },
   { id: 'spec-pack', label: 'Spec Pack', unlock: null },
-  { id: 'secrets', label: 'Secrets Scanner', unlock: { week: 9, day: 2 } },
+  { id: 'secrets', label: 'Secrets Scanner', unlock: remapLegacyCourseTarget({ week: 9, day: 2 }) },
   { id: 'notes', label: 'Notebook', unlock: { week: 1, day: 1 } },
-  { id: 'flashcards', label: 'Flashcards', unlock: { week: 1, day: 7 } },
+  { id: 'flashcards', label: 'Flashcards', unlock: remapLegacyCourseTarget({ week: 1, day: 7 }) },
 ] as const;
 
 export type ToolTabId = (typeof COURSE_TOOL_TABS)[number]['id'];
@@ -32,7 +47,7 @@ export type ToolTabId = (typeof COURSE_TOOL_TABS)[number]['id'];
  * learners use it while they learn it. Every tool opens on or before the day its work area
  * used to open (the last day of the week), so nobody loses access to a tool they had.
  */
-export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> = {
+const LEGACY_SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> = {
   'hallucination-spotter': { week: 1, day: 4 },
   'assumption-hunter': { week: 1, day: 6 },
   'manifesto-editor': { week: 1, day: 7 },
@@ -69,6 +84,14 @@ export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> 
   'auth-flow-simulator': { week: 8, day: 2 },
   'payment-sandbox': { week: 8, day: 5 },
 };
+
+export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> =
+  Object.fromEntries(
+    Object.entries(LEGACY_SPEC_PACK_TOOL_UNLOCKS).map(([toolId, target]) => [
+      toolId,
+      remapLegacyCourseTarget(target),
+    ]),
+  ) as Record<SpecPackToolId, CourseLessonTarget>;
 
 const isEarlier = (left: CourseLessonTarget, right: CourseLessonTarget): boolean =>
   left.week < right.week || (left.week === right.week && left.day < right.day);
@@ -132,12 +155,15 @@ export const SPEC_PACK_OUTPUT_PHASES: Record<keyof SpecPackContent['outputs'], S
  * text (for example a review day that reuses earlier tools).
  */
 export const specPackToolsForLesson = (
-  lesson: Pick<MarkdownLessonContent, 'week' | 'day' | 'sections'>,
+  lesson: Pick<MarkdownLessonContent, 'week' | 'day' | 'sections'> & { readonly id?: string },
 ): SpecPackToolId[] => {
   const text = lesson.sections.map((section) => section.markdown).join(' ');
   const taught = SPEC_PACK_TOOLS.filter(({ id }) => {
     const target = SPEC_PACK_TOOL_UNLOCKS[id];
-    return target.week === lesson.week && target.day === lesson.day;
+    const scheduled =
+      (lesson.id ? getScheduledLessonPosition(lesson.id) : undefined) ??
+      getScheduledLessonPosition(`week-${String(lesson.week).padStart(2, '0')}-day-${lesson.day}`);
+    return scheduled?.week === target.week && scheduled.day === target.day;
   });
   const named = SPEC_PACK_TOOLS.filter(
     (tool) => !taught.includes(tool) && text.includes(tool.title),
@@ -145,13 +171,26 @@ export const specPackToolsForLesson = (
   return [...taught, ...named].map(({ id }) => id);
 };
 
-export const HTML_CSS_REFERENCE_UNLOCK: CourseLessonTarget = { week: 2, day: 3 };
+export const HTML_CSS_REFERENCE_UNLOCK: CourseLessonTarget = remapLegacyCourseTarget({
+  week: 2,
+  day: 3,
+});
 
 export const findUnlockLesson = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   target: CourseLessonTarget,
-): MarkdownLessonCatalogEntry | undefined =>
-  catalog.find((lesson) => lesson.week === target.week && lesson.day === target.day);
+): MarkdownLessonCatalogEntry | undefined => {
+  const exact = catalog.find((lesson) => {
+    const scheduled = getScheduledLessonPosition(lesson.id);
+    return scheduled?.week === target.week && scheduled.day === target.day;
+  });
+  if (exact) return exact;
+  const remapped = remapLegacyCourseTarget(target);
+  return catalog.find((lesson) => {
+    const scheduled = getScheduledLessonPosition(lesson.id);
+    return scheduled?.week === remapped.week && scheduled.day === remapped.day;
+  });
+};
 
 export const isCourseResourceUnlocked = (
   progress: readonly LessonProgressEntry[],
@@ -181,7 +220,7 @@ export const getCourseUnlocksForLesson = (
     }
   }
   for (const tip of fieldTips) {
-    if (findUnlockLesson(catalog, tip.unlock)?.id === lessonId) {
+    if (findUnlockLesson(catalog, remapLegacyCourseTarget(tip.unlock))?.id === lessonId) {
       unlocks.push(`Bonus · ${tip.title}`);
     }
   }

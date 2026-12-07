@@ -2,6 +2,13 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-07: Owner authorizes 7-day course restructuring
+
+- Task: Reorganize the Vibely course into 7-day weeks with mandatory end-of-week tests.
+- Decision: The owner authorized reordering and renumbering the existing course structure, which overrides AGENTS.md section 2.3's prohibition on restructuring, renumbering and changing unlock rules. Existing lesson files and IDs may be mapped to new week/day positions through a schedule layer. Existing learners keep passed lesson progress, scores and notes; saved progress is not removed or reset.
+- Proposed Phase A plan: `docs/course-weekly-structure-plan.md`.
+- Decided by: owner (direct authorization in the task brief)
+
 ## 2026-12-04: Spec Pack labs (AI practice, scoring, lesson hand-off, + button)
 
 - Task: owner request to turn every Spec Pack tool into a working, AI-assisted practice lab connected to the lessons
