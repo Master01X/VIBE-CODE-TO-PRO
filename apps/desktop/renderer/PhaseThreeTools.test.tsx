@@ -54,7 +54,7 @@ describe('Phase 3 Spec Pack tools', () => {
     expect(markup).toContain('One-page PRD Builder');
     expect(markup).toContain('MVP Cutter');
     expect(markup).toContain('User Stories and Flow Mapper');
-    expect(markup).toContain('Output: Pipeline sheet');
+    expect(markup).toContain('Pipeline sheet');
     expect(markup).toContain('Features start from the PRD');
     expect(markup).not.toContain('Add habit');
   });

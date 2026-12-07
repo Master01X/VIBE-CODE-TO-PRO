@@ -13,6 +13,8 @@ import type { TutorTestApi } from './tutor-test.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import './phase-three-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { IdeaToSpec } from './IdeaToSpec.js';
+import { readIdeaSpec } from './idea-spec.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -52,18 +54,17 @@ const updateField = (
 const saveResult = (props: SpecPackToolScreenProps, toolId: SpecPackToolId, result: string): void =>
   props.onChangeToolField(toolId, 'result', result);
 
-const pipelineFields = [
-  { id: 'problem', label: 'Problem', question: 'Who exactly has this problem?' },
-  { id: 'audience', label: 'Audience', question: 'Name one person you could talk to.' },
-  { id: 'coreFeature', label: 'Core feature', question: 'What is the smallest useful action?' },
-  { id: 'scope', label: 'Scope', question: 'What is explicitly out of scope?' },
-  { id: 'success', label: 'Success', question: 'How will you know it worked?' },
-] as const;
-
-const buildPipelineResult = (values: Record<string, string>): string =>
-  pipelineFields
-    .flatMap(({ id, label }) => (values[id]?.trim() ? [`${label}: ${values[id].trim()}`] : []))
-    .join('\n');
+/** The pipeline answers the PRD starts from, by the PRD's seed names. */
+const pipelineSeeds = (session: Record<string, string> | undefined): Record<string, string> => {
+  const spec = readIdeaSpec(session);
+  return {
+    problem: spec.problem,
+    audience: spec.audience,
+    coreFeature: spec.coreFeature,
+    scope: spec.scopeOut.join('\n'),
+    success: spec.successChecks.join('\n'),
+  };
+};
 
 const prdFields = [
   { id: 'summary', label: 'Product summary', seed: 'coreFeature' },
@@ -248,12 +249,9 @@ export const buildStoryFlowArtifact = (
 };
 
 export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
-  const toolId = 'idea-to-spec';
-  const [activeStep, setActiveStep] = useState(0);
-  const values = props.content.toolSessions[toolId] ?? {};
+  const values = pipelineSeeds(props.content.toolSessions['idea-to-spec']);
   const prdSession = props.content.toolSessions['prd-builder'] ?? {};
   const mvpSession = props.content.toolSessions['mvp-cutter'] ?? {};
-  const currentStep = pipelineFields[activeStep] ?? pipelineFields[0];
   const savedMvpFeatures = parseMvpFeatures(mvpSession.features ?? '');
   const seededMvpFeatures = [
     ...prdValue(prdSession, values, prdFields[3]!).split('\n'),
@@ -271,13 +269,6 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
     }));
   const features = savedMvpFeatures ?? seededMvpFeatures;
   const selectedCount = features.filter((feature) => feature.keep).length;
-
-  const updatePipeline = (field: (typeof pipelineFields)[number]['id'], value: string): void => {
-    const nextValues = { ...values, [field]: value };
-    updateField(props, toolId, field, value);
-    saveResult(props, toolId, buildPipelineResult(nextValues));
-    props.onChangeOutput('pipelineSheet', buildPipelineResult(nextValues));
-  };
 
   const updatePrd = (field: (typeof prdFields)[number]['id'], value: string): void => {
     const nextSession = { ...prdSession, [field]: value };
@@ -338,106 +329,53 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
 
   return (
     <div className="spec-pack-phase-content">
-      <div className="g2 p3-pipeline-row">
-        <SpecPackTool toolId="idea-to-spec">
-          <section className="pn" aria-labelledby="p3-pipeline-heading">
-            <header className="ph">
-              <h2 className="h2" id="p3-pipeline-heading">
-                Idea to Spec Pipeline
-              </h2>
-              <span className="tag">Output: Pipeline sheet</span>
-            </header>
-            <div className="pb">
-              <div className="r wr" aria-label="Pipeline steps">
-                {pipelineFields.map((step, index) => (
-                  <button
-                    className={`tag p3-step${index === activeStep ? ' ac' : ''}`}
-                    type="button"
-                    key={step.id}
-                    aria-pressed={index === activeStep}
-                    onClick={() => setActiveStep(index)}
-                  >
-                    {index + 1} {step.label}
-                  </button>
-                ))}
-              </div>
-              <label className="c">
-                <span className="lbl">{currentStep.question}</span>
-                <textarea
-                  className="in"
-                  rows={3}
-                  maxLength={8_000}
-                  value={values[currentStep.id] ?? ''}
-                  onChange={(event) => updatePipeline(currentStep.id, event.currentTarget.value)}
-                  aria-label={currentStep.question}
-                  placeholder="Write a specific answer…"
-                />
-              </label>
-              <p className="msg tu">
-                Narrow the idea before adding features. Your answers are saved in the Pipeline
-                sheet.
-              </p>
-              <div className="g2 p3-clarity">
-                <div className="card c">
-                  <span className="lbl">Problem clarity</span>
-                  <span className="sm mu">
-                    {values.problem?.trim() ? 'Captured' : 'Not answered'}
-                  </span>
-                </div>
-                <div className="card c">
-                  <span className="lbl">Audience specificity</span>
-                  <span className="sm mu">
-                    {values.audience?.trim() ? 'Captured' : 'Not answered'}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <footer className="ft">
-              <span>Seeds every later tool this week</span>
-              <span className="tag">Step {activeStep + 1} of 5</span>
-            </footer>
-          </section>
-        </SpecPackTool>
+      <SpecPackTool toolId="idea-to-spec">
+        <IdeaToSpec
+          projectName={props.content.projectName}
+          session={props.content.toolSessions['idea-to-spec']}
+          onChangeField={(field, value) => updateField(props, 'idea-to-spec', field, value)}
+          onChangeSheet={(sheet) => props.onChangeOutput('pipelineSheet', sheet)}
+        />
+      </SpecPackTool>
 
-        <SpecPackTool toolId="prd-builder">
-          <section className="pn" aria-labelledby="p3-prd-heading">
-            <header className="ph">
-              <h2 className="h2" id="p3-prd-heading">
-                One-page PRD Builder
-              </h2>
-              <span className="tag">Output: Product requirements</span>
-            </header>
-            <div className="pb">
-              <p className="msg tu">
-                Pipeline decisions seed this document. Refine them into a buildable, one-page brief;
-                each edit updates the Spec Pack output.
-              </p>
-              <div className="g2">
-                {prdFields.map((field) => (
-                  <label className="c" key={field.id}>
-                    <span className="lbl">{field.label}</span>
-                    <textarea
-                      className="in"
-                      rows={field.id === 'summary' || field.id === 'problem' ? 2 : 3}
-                      maxLength={1_500}
-                      value={prdValue(prdSession, values, field)}
-                      onChange={(event) => updatePrd(field.id, event.currentTarget.value)}
-                      aria-label={field.label}
-                      placeholder={`Describe ${field.label.toLowerCase()} for this project…`}
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="p3-prd-preview">
-                <span className="lbl">Live PRD output</span>
-                <pre className="code p3-sql-preview">
-                  {buildSpecPackPrd(props.content.projectName, prdSession, values)}
-                </pre>
-              </div>
+      <SpecPackTool toolId="prd-builder">
+        <section className="pn" aria-labelledby="p3-prd-heading">
+          <header className="ph">
+            <h2 className="h2" id="p3-prd-heading">
+              One-page PRD Builder
+            </h2>
+            <span className="tag">Output: Product requirements</span>
+          </header>
+          <div className="pb">
+            <p className="msg tu">
+              Pipeline decisions seed this document. Refine them into a buildable, one-page brief;
+              each edit updates the Spec Pack output.
+            </p>
+            <div className="g2">
+              {prdFields.map((field) => (
+                <label className="c" key={field.id}>
+                  <span className="lbl">{field.label}</span>
+                  <textarea
+                    className="in"
+                    rows={field.id === 'summary' || field.id === 'problem' ? 2 : 3}
+                    maxLength={1_500}
+                    value={prdValue(prdSession, values, field)}
+                    onChange={(event) => updatePrd(field.id, event.currentTarget.value)}
+                    aria-label={field.label}
+                    placeholder={`Describe ${field.label.toLowerCase()} for this project…`}
+                  />
+                </label>
+              ))}
             </div>
-          </section>
-        </SpecPackTool>
-      </div>
+            <div className="p3-prd-preview">
+              <span className="lbl">Live PRD output</span>
+              <pre className="code p3-sql-preview">
+                {buildSpecPackPrd(props.content.projectName, prdSession, values)}
+              </pre>
+            </div>
+          </div>
+        </section>
+      </SpecPackTool>
 
       <SpecPackTool toolId="user-stories-flow">
         <section className="pn" aria-labelledby="p3-stories-heading">

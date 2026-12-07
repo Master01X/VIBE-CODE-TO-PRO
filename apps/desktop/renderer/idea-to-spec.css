@@ -1,0 +1,510 @@
+/* Idea to Spec Pipeline: a stage rail, the editor for one stage, and the live Pipeline sheet. */
+.idea-pipeline {
+  overflow: hidden;
+}
+
+.idea-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.idea-rough {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+/* The rail: stages joined by a line, like a pipeline. */
+.idea-rail {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-stage {
+  position: relative;
+}
+
+.idea-stage + .idea-stage::before {
+  position: absolute;
+  top: 13px;
+  right: calc(50% + 15px);
+  left: calc(-50% + 15px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ln);
+  content: '';
+}
+
+.idea-stage.ok + .idea-stage::before {
+  background: var(--ok);
+}
+
+.idea-stage > button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  cursor: pointer;
+}
+
+.idea-stage-mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid var(--ln);
+  border-radius: 50%;
+  background: var(--p2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.idea-stage-label {
+  font-size: 12px;
+  text-align: center;
+}
+
+.idea-stage.ok .idea-stage-mark {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.idea-stage.warn .idea-stage-mark {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.idea-stage.on > button {
+  color: var(--tx);
+}
+
+.idea-stage.on .idea-stage-mark {
+  border-color: var(--tu);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tu) 25%, transparent);
+}
+
+.idea-stage.on .idea-stage-label {
+  font-weight: 600;
+}
+
+.idea-stage > button:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Editor beside the sheet; outside a lab the checks get a third column. */
+.idea-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.idea-body.with-side {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 260px);
+}
+
+.idea-body.with-side > .idea-side {
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+  overflow: auto;
+}
+
+.idea-editor {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  overflow: auto;
+}
+
+.idea-stage-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.idea-stage-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.idea-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.idea-field textarea {
+  resize: vertical;
+}
+
+.idea-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.idea-seg {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.idea-seg.on {
+  background: var(--p1);
+  color: var(--tx);
+  box-shadow: 0 0 0 1px var(--ln);
+}
+
+.idea-seg:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.idea-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.idea-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.idea-list-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.idea-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-item,
+.idea-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.idea-item > .in:not(select) {
+  flex: 1 1 auto;
+}
+
+.idea-kind {
+  width: auto;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.idea-kind.evidence {
+  color: var(--ok);
+}
+
+.idea-kind.assumption {
+  color: var(--ac);
+}
+
+.idea-kind.question {
+  color: var(--tu);
+}
+
+.idea-item-mark {
+  width: 112px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Keeps the new-item input in line with items that carry a verdict. */
+.idea-list:has(.idea-item-mark) .idea-add > .bt {
+  width: 112px;
+  flex: 0 0 auto;
+}
+
+.idea-item-mark.ok {
+  color: var(--ok);
+}
+
+.idea-item-mark.warn {
+  color: var(--ac);
+}
+
+.idea-remove {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mu);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.idea-remove:hover,
+.idea-remove:focus-visible {
+  border-color: var(--ln);
+  color: var(--er);
+}
+
+.idea-add > .in {
+  flex: 1 1 auto;
+}
+
+/* Margin notes: what is still vague or missing in this stage. */
+.idea-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ln);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-size: 12.5px;
+}
+
+.idea-note.warn {
+  border-left-color: var(--ac);
+}
+
+.idea-note.todo {
+  border-left-color: var(--tu);
+}
+
+.idea-note.ok {
+  border-left-color: var(--ok);
+  color: var(--mu);
+}
+
+.idea-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* The sheet: a document on a slightly different surface. */
+.idea-sheet {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+  overflow: auto;
+}
+
+.idea-sheet-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 10px;
+}
+
+.idea-sheet-title strong {
+  font-size: 16px;
+}
+
+.idea-sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.idea-sheet-section:hover {
+  border-color: var(--ln);
+}
+
+.idea-sheet-section.on {
+  border-color: color-mix(in srgb, var(--tu) 55%, var(--ln));
+  background: var(--p1);
+}
+
+.idea-sheet-section:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.idea-sheet-h {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.idea-sheet-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.idea-sheet-body ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.idea-sheet-empty {
+  color: var(--mu);
+  font-style: italic;
+}
+
+.idea-sheet-cols {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.idea-sheet-cols em {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Checks: a mission-style list in the brief pane (or the third column). */
+.idea-checks-intro {
+  margin: 0 0 12px;
+}
+
+.idea-check-group + .idea-check-group {
+  margin-top: 8px;
+}
+
+.idea-check-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-check-stage {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.idea-check-stage:hover {
+  color: var(--tu);
+}
+
+.idea-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.idea-check-mark {
+  text-align: center;
+}
+
+.idea-check.ok {
+  color: var(--tx);
+}
+
+.idea-check.ok .idea-check-mark {
+  color: var(--ok);
+}
+
+.idea-check.warn .idea-check-mark {
+  color: var(--ac);
+  font-weight: 700;
+}
+
+.lab-side-slot .idea-side {
+  margin-top: 14px;
+}
+
+.lab-brief.compact .idea-side > .term-card:first-child {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+/* Narrow cards: the sheet goes under the editor. */
+@media (max-width: 1100px) {
+  .idea-body,
+  .idea-body.with-side {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .idea-sheet,
+  .idea-body.with-side > .idea-side {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+
+  .idea-rail .idea-stage-label {
+    font-size: 11px;
+  }
+}

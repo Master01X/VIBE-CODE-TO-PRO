@@ -110,8 +110,8 @@ describe('Spec Pack tool actions', () => {
   it('saves edits and generated work across Phase 3 pipeline, data, and stack tools', () => {
     const pipeline = createProps();
     render(<PhaseThreePipelineTools {...pipeline} />);
-    fireEvent.change(screen.getByLabelText('Who exactly has this problem?'), {
-      target: { value: 'Home gardeners' },
+    fireEvent.change(screen.getByRole('textbox', { name: 'The problem' }), {
+      target: { value: 'Home gardeners forget which plant needs water.' },
     });
     fireEvent.change(screen.getByLabelText('Product summary'), {
       target: { value: 'Track plant care.' },
