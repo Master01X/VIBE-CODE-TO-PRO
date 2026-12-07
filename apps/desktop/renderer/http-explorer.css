@@ -33,25 +33,29 @@
 }
 
 .hx-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 170px auto;
   gap: 6px;
 }
 
-.hx-method {
-  width: 96px;
+.hx-bar .in {
+  width: 100%;
+  min-width: 0;
+}
+
+.hx-method,
+.hx-url {
   font-family: var(--mono, ui-monospace, monospace);
+}
+
+.hx-method {
   font-weight: 700;
 }
 
-.hx-url {
-  flex: 1 1 260px;
-  min-width: 0;
-  font-family: var(--mono, ui-monospace, monospace);
-}
-
-.hx-predict {
-  width: 170px;
+@container (max-width: 760px) {
+  .hx-bar {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
 }
 
 .hx-tabs {
