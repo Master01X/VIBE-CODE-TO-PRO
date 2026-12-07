@@ -394,6 +394,11 @@
   white-space: normal;
 }
 
+/* A tool's panels in the brief pane keep clear of the brief above them. */
+.lab-brief .lab-side-slot:not(:empty) {
+  margin-top: 12px;
+}
+
 .lab-brief .lesson-brief-content > h3.lbl {
   margin: 14px 0 6px;
 }
