@@ -43,6 +43,28 @@ describe('Data Modeler', () => {
     expect(saved.labMode).toBe('practice');
   });
 
+  it('fades hints by level: shown at level 1, counted behind a button at level 2, none at level 3', () => {
+    const level = (tier: number) => MODEL_CASES.find((c) => c.tier === tier && c.hints?.nouns)!;
+    const one = level(1);
+    render(<Harness initial={{ labMode: 'practice', labCase: one.id }} />);
+    expect(screen.getByText(`Hint: ${one.hints!.nouns!}`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    cleanup();
+
+    const two = level(2);
+    render(<Harness initial={{ labMode: 'practice', labCase: two.id }} />);
+    expect(screen.queryByText(`Hint: ${two.hints!.nouns!}`)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    expect(screen.getByText(`Hint: ${two.hints!.nouns!}`)).toBeTruthy();
+    expect(JSON.parse(saved.practiceHints ?? '[]')).toEqual(['nouns']);
+    cleanup();
+
+    const three = MODEL_CASES.find((c) => c.tier === 3)!;
+    render(<Harness initial={{ labMode: 'practice', labCase: three.id }} />);
+    expect(screen.queryByText(/^Hint:/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+  });
+
   it('checks nouns with wrong rows and reveals answers after three checks', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
