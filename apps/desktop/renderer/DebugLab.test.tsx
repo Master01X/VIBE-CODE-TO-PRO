@@ -20,8 +20,24 @@ const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const step = (name: string) =>
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+  fireEvent.click(
+    within(screen.getByLabelText('Debug Lab steps')).getByRole('button', {
+      name: new RegExp(name),
+    }),
+  );
+const unlockReproduce = () => {
+  const twice = screen.getByText('Click Add one twice').closest('.debug-run') as HTMLElement;
+  fireEvent.click(within(twice).getByRole('button', { name: 'Run' }));
+  fireEvent.click(within(twice).getByRole('button', { name: 'Pin reproduction' }));
+};
+const unlockIsolate = () => {
+  unlockReproduce();
+  step('Isolate');
+  fireEvent.click(screen.getByRole('button', { name: /Probe line 3/ }));
+  fireEvent.change(screen.getByLabelText('Run to watch'), { target: { value: 'twice' } });
+};
 const unlockHypothesis = () => {
+  unlockIsolate();
   step('Hypothesize');
   click('It sets count to 1 instead of adding 1');
   fireEvent.change(screen.getByLabelText('Hypothesis'), {
@@ -37,10 +53,10 @@ afterEach(cleanup);
 describe('Debug Lab', () => {
   it('refuses pinning a passing run and pins a failing reported run', () => {
     render(<Harness />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Run' })[0]!);
-    expect(
-      screen.getAllByText(/This run passes — it does not show the bug/).length,
-    ).toBeGreaterThan(0);
+    const once = screen.getByText('Click Add one once').closest('.debug-run') as HTMLElement;
+    fireEvent.click(within(once).getByRole('button', { name: 'Run' }));
+    fireEvent.click(within(once).getByRole('button', { name: 'Pin reproduction' }));
+    expect(screen.getByText(/This run passes — it does not show the bug/)).toBeTruthy();
     expect(screen.queryByText('Reproduction pinned')).toBeNull();
 
     const twice = screen.getByText('Click Add one twice').closest('.debug-run') as HTMLElement;
@@ -51,6 +67,7 @@ describe('Debug Lab', () => {
 
   it('shows stored probe snapshots and never-ran text', () => {
     render(<Harness />);
+    unlockReproduce();
     step('Isolate');
     fireEvent.click(screen.getByRole('button', { name: /Probe line 3/ }));
     fireEvent.change(screen.getByLabelText('Run to watch'), { target: { value: 'twice' } });
@@ -61,6 +78,7 @@ describe('Debug Lab', () => {
 
   it('requires cause and a formatted hypothesis before Test unlocks', () => {
     render(<Harness />);
+    unlockIsolate();
     step('Hypothesize');
     click('It sets count to 1 instead of adding 1');
     fireEvent.change(screen.getByLabelText('Hypothesis'), {
@@ -70,6 +88,25 @@ describe('Debug Lab', () => {
       },
     });
     expect(screen.getByText(/Hypothesis complete/)).toBeTruthy();
+  });
+
+  it('shows missing hypothesis parts case-insensitively', () => {
+    render(<Harness />);
+    unlockIsolate();
+    step('Hypothesize');
+    click('It sets count to 1 instead of adding 1');
+    fireEvent.change(screen.getByLabelText('Hypothesis'), {
+      target: { value: 'if i change it then i expect' },
+    });
+    expect(screen.getByText(/Missing: I think, because/)).toBeTruthy();
+  });
+
+  it('does not load legacy hypothesis text and clears the legacy field', () => {
+    render(<Harness initial={{ hypothesis: 'the old streak bug hypothesis' }} />);
+    unlockIsolate();
+    step('Hypothesize');
+    expect((screen.getByLabelText('Hypothesis') as HTMLTextAreaElement).value).toBe('');
+    expect(saved.hypothesis).toBe('');
   });
 
   it('applies one patch, reads stored outcomes, and logs every try', () => {
@@ -140,5 +177,28 @@ describe('Debug Lab', () => {
     expect(saved.result).toContain('Try log:');
     expect(saved.result).toContain('add');
     expect(saved.result).toContain('Kept patch: add');
+  });
+
+  it('confirm shows every run for a non-counter case with the reproduction first', () => {
+    const item = DEBUG_CASES.find((candidate) => candidate.id === 'missing-monday')!;
+    const pinned = item.scenarios.find((scenario) => scenario.reported)!;
+    render(
+      <Harness
+        initial={{
+          labCase: item.id,
+          labTwist: item.id,
+          pinned: pinned.id,
+          ran: JSON.stringify([pinned.id]),
+          kept: item.fixes[0]!,
+          tries: JSON.stringify([{ patchId: item.fixes[0]!, passCount: item.scenarios.length }]),
+        }}
+      />,
+    );
+    step('Confirm');
+    expect(screen.getByText(/your reproduction/)).toBeTruthy();
+    expect(screen.getByText(/Twist run:/)).toBeTruthy();
+    for (const scenario of item.scenarios.filter((candidate) => !candidate.twist)) {
+      expect(screen.getByText(scenario.label)).toBeTruthy();
+    }
   });
 });

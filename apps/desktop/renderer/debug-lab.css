@@ -53,6 +53,10 @@
 
 .debug-report,
 .debug-twist {
+  flex: none;
+}
+
+.debug-twist {
   display: flex;
   gap: 8px;
   margin: 0;
@@ -243,6 +247,34 @@
   border-radius: 8px;
   padding: 10px;
   background: var(--p2);
+}
+
+.debug-code-line.bug-line {
+  background: rgba(224, 108, 117, 0.16);
+  border-left: 2px solid #e06c75;
+}
+
+.debug-next {
+  justify-self: start;
+}
+
+.debug-debrief-tries {
+  display: grid;
+  gap: 8px;
+}
+
+.debug-debrief-try {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p2);
+}
+
+.debug-debrief-try code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .lab-shell .lesson-player .lab-body-1:has(.lab-fill.debug-lab) {
