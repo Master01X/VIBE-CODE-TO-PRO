@@ -30,10 +30,10 @@
   flex-wrap: wrap;
 }
 
-/* Three readable columns; rows size to their content (no fixed 236px minimum). */
+/* As many columns of square cards as fit, each at least 360px wide. */
 .curriculum-phase-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   align-content: start;
   align-items: stretch;
   gap: 14px;
@@ -276,12 +276,6 @@
   border-radius: 3px;
 }
 
-@media (max-width: 1280px) {
-  .curriculum-phase-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 720px) {
   .curriculum-phase:has(.curriculum-lesson) {
     grid-column: auto;
@@ -428,4 +422,68 @@
   gap: 4px 10px;
   margin: 10px 0 0;
   font-size: 15px;
+}
+
+/* Week cards: a grid of square cards, one per week, all the same size. Each shows the
+   week, its progress and its topics as a single list, then its review and test row. */
+.curriculum-phase.curriculum-week {
+  display: flex;
+  flex-direction: column;
+  grid-column: auto;
+  aspect-ratio: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.curriculum-week > .ph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 12px;
+}
+
+.curriculum-week > .ph .curriculum-phase-progress {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+
+.curriculum-week > .pb {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.curriculum-phase.curriculum-week .curriculum-lesson-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  column-count: auto;
+}
+
+/* Topics read in full: a long title wraps onto a second line instead of being cut. */
+.curriculum-phase.curriculum-week .curriculum-lesson > span:nth-child(2) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.curriculum-week > .ph > .tag {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.curriculum-week .curriculum-scheduled-week {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The review and test row sits at the bottom of every card. */
+.curriculum-week .curriculum-week-review {
+  margin-top: auto;
 }

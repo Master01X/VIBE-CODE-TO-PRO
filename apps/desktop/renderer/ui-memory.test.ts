@@ -19,7 +19,6 @@ describe('UI location memory', () => {
     const memory: UiMemory = {
       ...defaultUiMemory,
       curriculumPhase: 3,
-      expandedCurriculumWeek: 7,
       specPackPhase: 'interview',
       promptingToolTab: 'phase-four-library',
       lastLessonId: 'week-2-day-4',
@@ -29,20 +28,18 @@ describe('UI location memory', () => {
     expect(loadUiMemory(storage)).toEqual({ memory, error: null });
   });
 
-  it('loads memory saved before week cards, dropping the old open phase', () => {
+  it('loads memory that still holds an old open phase or open week', () => {
     const storage = new TestStorage();
-    const older: Record<string, unknown> = { ...defaultUiMemory };
-    delete older.expandedCurriculumWeek;
     storage.setItem(
       'learn-to-vibe-code:ui-memory:v1',
-      JSON.stringify({ ...older, expandedCurriculumPhase: 3, curriculumPhase: 2 }),
+      JSON.stringify({
+        ...defaultUiMemory,
+        expandedCurriculumPhase: 3,
+        expandedCurriculumWeek: 7,
+        curriculumPhase: 2,
+      }),
     );
     expect(loadUiMemory(storage).memory).toEqual({ ...defaultUiMemory, curriculumPhase: 2 });
-    storage.setItem(
-      'learn-to-vibe-code:ui-memory:v1',
-      JSON.stringify({ ...defaultUiMemory, expandedCurriculumWeek: 23 }),
-    );
-    expect(loadUiMemory(storage).memory).toEqual(defaultUiMemory);
   });
 
   it('keeps the rest of data saved by 0.3.1 and drops its remembered screen', () => {

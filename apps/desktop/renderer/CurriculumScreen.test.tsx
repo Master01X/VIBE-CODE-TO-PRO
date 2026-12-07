@@ -119,6 +119,11 @@ describe('Curriculum screen lesson access', () => {
     expect(markup).toContain('id="phase-1"');
     expect(markup).toContain('Phase 1 · Mindset');
     expect(markup).not.toContain('Scheduled weeks');
+    // Every week card is open and lists its topics: no Open week / Hide lessons toggle.
+    expect(markup).not.toContain('Open week');
+    expect(markup).not.toContain('Hide lessons');
+    for (let week = 1; week <= 22; week += 1)
+      expect(markup).toContain(`Week ${week} review and test`);
     // Day labels follow the 22-week schedule, not the old 12-week numbering.
     expect(markup).not.toMatch(/W\d+ · D\d/);
   });

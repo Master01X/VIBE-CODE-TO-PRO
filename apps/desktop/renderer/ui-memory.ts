@@ -1,4 +1,3 @@
-import { COURSE_WEEK_COUNT } from '@learn-to-vibe-code/shared';
 import { useSyncExternalStore } from 'react';
 import { SPEC_PACK_PHASES, type SpecPackPhaseId } from '@learn-to-vibe-code/shared';
 import type { CurriculumPhaseId } from './CurriculumScreen.js';
@@ -16,8 +15,6 @@ export type PromptingToolTabId = (typeof PROMPTING_TOOL_TABS)[number];
 export interface UiMemory {
   lastLessonId: string | null;
   curriculumPhase: CurriculumPhaseId | null;
-  /** The course week card left open on the curriculum map (1–22). */
-  expandedCurriculumWeek: number | null;
   expandedHtmlCssBonus: boolean;
   expandedFieldTipsBonus: boolean;
   specPackPhase: SpecPackPhaseId;
@@ -33,7 +30,6 @@ const storageKey = 'learn-to-vibe-code:ui-memory:v1';
 export const defaultUiMemory: UiMemory = {
   lastLessonId: null,
   curriculumPhase: null,
-  expandedCurriculumWeek: null,
   expandedHtmlCssBonus: false,
   expandedFieldTipsBonus: false,
   specPackPhase: 'pipeline',
@@ -52,19 +48,11 @@ const isCurriculumPhase = (value: unknown): value is CurriculumPhaseId | null =>
   value === null ||
   (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10);
 
-const isCourseWeek = (value: unknown): value is number | null =>
-  value === null ||
-  (typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= COURSE_WEEK_COUNT);
-
 const isUiMemory = (value: unknown): value is UiMemory =>
   isRecord(value) &&
   (value.lastLessonId === null ||
     (typeof value.lastLessonId === 'string' && value.lastLessonId.length <= 256)) &&
   isCurriculumPhase(value.curriculumPhase) &&
-  (value.expandedCurriculumWeek === undefined || isCourseWeek(value.expandedCurriculumWeek)) &&
   (value.expandedHtmlCssBonus === undefined || typeof value.expandedHtmlCssBonus === 'boolean') &&
   (value.expandedFieldTipsBonus === undefined ||
     typeof value.expandedFieldTipsBonus === 'boolean') &&
@@ -95,7 +83,6 @@ export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemor
           // Pick the known fields: data saved by 0.3.1 and earlier also holds the last screen.
           lastLessonId: parsed.lastLessonId,
           curriculumPhase: parsed.curriculumPhase,
-          expandedCurriculumWeek: parsed.expandedCurriculumWeek ?? null,
           expandedHtmlCssBonus: parsed.expandedHtmlCssBonus ?? false,
           expandedFieldTipsBonus: parsed.expandedFieldTipsBonus ?? false,
           specPackPhase: parsed.specPackPhase,

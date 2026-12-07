@@ -59,9 +59,6 @@ export const CurriculumScreen = ({
   const [weeklyPasses, setWeeklyPasses] = useState<Record<number, WeeklyTestPassRecord>>(() =>
     loadWeeklyTestPasses(),
   );
-  const [expandedWeek, setExpandedWeek] = useState<number | null>(
-    () => memory.memory.expandedCurriculumWeek,
-  );
   const [expandedHtmlCssBonus, setExpandedHtmlCssBonus] = useState(
     () => previewHtmlCssCourse || memory.memory.expandedHtmlCssBonus,
   );
@@ -92,10 +89,6 @@ export const CurriculumScreen = ({
 
   useEffect(() => {
     if (selectedPhase === null || workspace.catalogStatus !== 'ready') return;
-    const phase = curriculumPhases.find(({ id }) => id === selectedPhase);
-    const firstWeek = phase ? (phaseScheduledWeeks(phase.weeks)[0] ?? null) : null;
-    setExpandedWeek(firstWeek);
-    memory.update({ expandedCurriculumWeek: firstWeek });
     const phaseCard = document.getElementById(`phase-${selectedPhase}`);
     phaseCard?.scrollIntoView({
       block: 'start',
@@ -105,7 +98,7 @@ export const CurriculumScreen = ({
           ? 'auto'
           : 'smooth',
     });
-  }, [memory.update, selectedPhase, workspace.catalogStatus]);
+  }, [selectedPhase, workspace.catalogStatus]);
 
   useEffect(() => {
     if (!previewHtmlCssCourse) return;
@@ -120,12 +113,6 @@ export const CurriculumScreen = ({
           : 'smooth',
     });
   }, [memory.update, previewHtmlCssCourse]);
-
-  const toggleWeek = (week: number): void => {
-    const expanded = expandedWeek === week ? null : week;
-    setExpandedWeek(expanded);
-    memory.update({ expandedCurriculumWeek: expanded });
-  };
 
   const toggleHtmlCssBonus = (): void => {
     const expanded = !expandedHtmlCssBonus;
@@ -247,7 +234,6 @@ export const CurriculumScreen = ({
                   (lesson) => progress.get(lesson.id)?.passed,
                 ).length;
                 const isCurrent = week === currentWeek;
-                const open = isCurrent || expandedWeek === week;
                 const testPassed = (weeklyPasses[week]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
                 return (
                   <section
@@ -264,53 +250,40 @@ export const CurriculumScreen = ({
                           and test{testPassed ? ' passed' : ''}
                         </span>
                       </span>
-                      {isCurrent ? (
-                        <span className="tag ac">Current</span>
-                      ) : (
-                        <button
-                          className="curriculum-map-action"
-                          type="button"
-                          aria-expanded={open}
-                          aria-controls={`week-content-${week}`}
-                          onClick={() => toggleWeek(week)}
+                      <div className="curriculum-phase-progress">
+                        <div
+                          className="bar"
+                          role="progressbar"
+                          aria-label={`Week ${week} progress`}
+                          aria-valuemin={0}
+                          aria-valuemax={required.length}
+                          aria-valuenow={passedCount}
                         >
-                          {open ? 'Hide lessons' : 'Open week'}
-                        </button>
-                      )}
-                    </div>
-                    <div className="curriculum-phase-progress">
-                      <div
-                        className="bar"
-                        role="progressbar"
-                        aria-label={`Week ${week} progress`}
-                        aria-valuemin={0}
-                        aria-valuemax={required.length}
-                        aria-valuenow={passedCount}
-                      >
-                        <i
-                          style={{
-                            width: `${required.length ? Math.round((passedCount / required.length) * 100) : 0}%`,
-                          }}
-                        />
+                          <i
+                            style={{
+                              width: `${required.length ? Math.round((passedCount / required.length) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="mu sm">
+                          {passedCount} of {required.length} passed
+                        </span>
                       </div>
-                      <span className="mu sm">
-                        {passedCount} of {required.length} passed
-                      </span>
+                      {isCurrent && <span className="tag ac">Current</span>}
                     </div>
-                    {open && (
-                      <div className="pb curriculum-lessons" id={`week-content-${week}`}>
-                        <CurriculumScheduledWeek
-                          week={week}
-                          lessons={lessons}
-                          catalog={workspace.catalog}
-                          progress={progress}
-                          selectedLessonId={workspace.selectedLessonId}
-                          weeklyPasses={weeklyPasses}
-                          onOpenLesson={openLesson}
-                          onOpenTest={setTestWeek}
-                        />
-                      </div>
-                    )}
+                    {/* Every week shows its topics; cards keep one size whatever the count. */}
+                    <div className="pb curriculum-lessons">
+                      <CurriculumScheduledWeek
+                        week={week}
+                        lessons={lessons}
+                        catalog={workspace.catalog}
+                        progress={progress}
+                        selectedLessonId={workspace.selectedLessonId}
+                        weeklyPasses={weeklyPasses}
+                        onOpenLesson={openLesson}
+                        onOpenTest={setTestWeek}
+                      />
+                    </div>
                   </section>
                 );
               }),
