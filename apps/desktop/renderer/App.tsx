@@ -104,7 +104,7 @@ const sideMenuGroups: {
       const weeks = phaseScheduledWeeks(phase.weeks);
       return {
         label: `${phase.id} · ${phase.title}`,
-        meta: weeks.length > 0 ? `Wk ${formatScheduledWeeks(weeks)}` : undefined,
+        ...(weeks.length > 0 ? { meta: `Wk ${formatScheduledWeeks(weeks)}` } : {}),
         item: 'curriculum' as const,
         phase: phase.id,
       };
