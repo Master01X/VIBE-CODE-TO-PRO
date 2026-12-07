@@ -1,0 +1,174 @@
+.stack-chooser {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stack-chooser-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.stack-chooser-own,
+.stack-chooser-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.stack-chooser-own.with-side,
+.stack-chooser-practice-layout:has(> .stack-chooser-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.stack-chooser-own-main,
+.stack-chooser-practice-main,
+.stack-chooser-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stack-chooser-own-main,
+.stack-chooser-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.stack-chooser-practice-card,
+.stack-chooser-notes,
+.stack-chooser-review,
+.stack-chooser-practice-twist,
+.stack-chooser-practice-debrief {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.stack-chooser-practice-card h3,
+.stack-chooser-notes h3,
+.stack-chooser-review h3,
+.stack-chooser-practice-twist h3,
+.stack-chooser-practice-debrief h3,
+.stack-chooser-practice-card p,
+.stack-chooser-notes p,
+.stack-chooser-review p,
+.stack-chooser-practice-twist p,
+.stack-chooser-practice-debrief p {
+  margin: 0;
+}
+
+.stack-chooser-note-row,
+.stack-chooser-draft-row,
+.stack-chooser-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p1);
+}
+
+.stack-chooser-note-head,
+.stack-chooser-draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.stack-chooser-note-head > strong {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.stack-chooser-note-buttons,
+.stack-chooser-verdict-buttons,
+.stack-chooser-twist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stack-chooser-note-buttons .bt,
+.stack-chooser-verdict-buttons .bt,
+.stack-chooser-twist-options .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stack-chooser-note-reference {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 8px 8px 24px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+  overflow-wrap: anywhere;
+}
+
+.stack-chooser-draft-head > div {
+  display: grid;
+  flex: 1 1 280px;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.stack-chooser-verdict,
+.stack-chooser-practice-hint,
+.stack-chooser-practice-reason {
+  font-size: 12px;
+}
+
+.stack-chooser-verdict.ok,
+.stack-chooser-case-status {
+  color: var(--ok);
+}
+
+.stack-chooser-verdict.wrong {
+  color: var(--er);
+}
+
+.stack-chooser-practice-hint,
+.stack-chooser-practice-reason {
+  color: var(--mu);
+}
+
+.stack-chooser-case-status {
+  font-weight: 700;
+}
+
+.stack-chooser-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+.stack-chooser-own-main {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .stack-chooser-own.with-side,
+  .stack-chooser-practice-layout:has(> .stack-chooser-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stack-chooser-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+}

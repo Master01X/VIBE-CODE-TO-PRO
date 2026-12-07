@@ -19,8 +19,10 @@ import { StoriesFlowMapper } from './StoriesFlowMapper.js';
 import { MvpCutter } from './MvpCutter.js';
 import { DataModeler } from './DataModeler.js';
 import { StackExplorer } from './StackExplorer.js';
+import { StackChooser } from './StackChooser.js';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
+export { buildArchitectureOnePager } from './StackChooser.js';
 
 const artifactTitles = {
   pipelineSheet: 'Pipeline sheet',
@@ -361,95 +363,9 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
   );
 };
 
-const stackDecisionCategories = [
-  'Frontend',
-  'Backend',
-  'Database',
-  'Auth',
-  'Hosting',
-  'Payments',
-] as const;
-
-type StackDecisionCategory = (typeof stackDecisionCategories)[number];
-type StackDecision = { category: StackDecisionCategory; choice: string; why: string };
-
-export const buildArchitectureOnePager = (
-  projectName: string,
-  productSummary: string,
-  dataFlow: string,
-  decisions: readonly StackDecision[],
-): string =>
-  [
-    `# ${projectName.trim() || 'Architecture one-pager'}`,
-    '',
-    '## Product goal',
-    productSummary.trim() || 'Complete the project PRD before finalizing architecture.',
-    '',
-    '## Stack decisions',
-    ...decisions.flatMap(({ category, choice, why }) => [
-      `### ${category}`,
-      choice.trim() ? choice.trim() : 'Decision needed.',
-      why.trim() ? `Why this, not an alternative: ${why.trim()}` : 'Trade-off rationale needed.',
-      '',
-    ]),
-    '## Data and request flow',
-    dataFlow.trim() || 'Describe how a user action travels through the UI, services, and storage.',
-  ].join('\n');
-
 export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
-  const [dataFlow, setDataFlow] = useState(readField(props.content, 'stack-chooser', 'dataFlow'));
-  const decisions = stackDecisionCategories.map((category) => ({
-    category,
-    choice: readField(props.content, 'stack-chooser', `choice-${category.toLowerCase()}`),
-    why: readField(props.content, 'stack-chooser', `why-${category.toLowerCase()}`),
-  }));
   const productSummary =
     readField(props.content, 'prd-builder', 'summary') || props.content.outputs.prd;
-  const architecture = buildArchitectureOnePager(
-    props.content.projectName,
-    productSummary,
-    dataFlow,
-    decisions,
-  );
-  const saveArchitecture = (
-    nextDecisions: readonly StackDecision[] = decisions,
-    nextDataFlow = dataFlow,
-  ): void => {
-    const result = buildArchitectureOnePager(
-      props.content.projectName,
-      productSummary,
-      nextDataFlow,
-      nextDecisions,
-    );
-    saveResult(props, 'stack-chooser', result);
-    props.onChangeOutput('architecture', result);
-  };
-
-  const updateStackChoice = (category: StackDecisionCategory, value: string): void => {
-    const field = `choice-${category.toLowerCase()}`;
-    updateField(props, 'stack-chooser', field, value);
-    saveArchitecture(
-      decisions.map((decision) =>
-        decision.category === category ? { ...decision, choice: value } : decision,
-      ),
-    );
-  };
-
-  const updateStackReason = (category: StackDecisionCategory, value: string): void => {
-    const field = `why-${category.toLowerCase()}`;
-    updateField(props, 'stack-chooser', field, value);
-    saveArchitecture(
-      decisions.map((decision) =>
-        decision.category === category ? { ...decision, why: value } : decision,
-      ),
-    );
-  };
-
-  const updateDataFlow = (value: string): void => {
-    setDataFlow(value);
-    updateField(props, 'stack-chooser', 'dataFlow', value);
-    saveArchitecture(decisions, value);
-  };
 
   return (
     <div className="spec-pack-phase-content">
@@ -462,134 +378,13 @@ export const PhaseThreeStackTools = (props: SpecPackToolScreenProps) => {
       </SpecPackTool>
 
       <SpecPackTool toolId="stack-chooser">
-        <>
-          <div className="g2 p3-stack-comparison">
-            <section className="pn">
-              <header className="ph">
-                <h2 className="h2">Project requirements</h2>
-              </header>
-              <div className="pb c">
-                <p className="sm mu">
-                  These decisions should fit the PRD rather than a preset recipe.
-                </p>
-                <pre className="code p3-sql-preview">
-                  {productSummary || 'Write the product summary in the PRD Builder first.'}
-                </pre>
-              </div>
-            </section>
-            <section className="pn">
-              <header className="ph">
-                <h2 className="h2">Decision readiness</h2>
-                <span className="tag">
-                  {
-                    decisions.filter((decision) => decision.choice.trim() && decision.why.trim())
-                      .length
-                  }{' '}
-                  of {decisions.length} justified
-                </span>
-              </header>
-              <div className="pb c">
-                <p className="msg tu">
-                  Each layer needs a concrete choice and a reason that reflects the project's needs,
-                  complexity, and alternatives.
-                </p>
-                <span className="sm mu">
-                  A decision is ready when both its technology and trade-off rationale are recorded.
-                </span>
-              </div>
-            </section>
-          </div>
-          <section className="pn" aria-labelledby="p3-stack-chooser-heading">
-            <header className="ph">
-              <h2 className="h2" id="p3-stack-chooser-heading">
-                Stack decisions and architecture
-              </h2>
-              <div className="r wr">
-                <span className="tag">Output: Architecture one-pager</span>
-                <span className="tag">
-                  {
-                    decisions.filter((decision) => decision.choice.trim() && decision.why.trim())
-                      .length
-                  }{' '}
-                  of 6 decisions justified
-                </span>
-              </div>
-            </header>
-            <div className="pb">
-              <div className="p3-table-scroll">
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <th>Category</th>
-                      <th>Choice</th>
-                      <th>Why this, why not the alternative</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stackDecisionCategories.map((category) => (
-                      <tr key={category}>
-                        <td>{category}</td>
-                        <td>
-                          <input
-                            className="in p3-choice-input"
-                            aria-label={`${category} choice`}
-                            value={readField(
-                              props.content,
-                              'stack-chooser',
-                              `choice-${category.toLowerCase()}`,
-                            )}
-                            placeholder="Choose a technology or service"
-                            maxLength={300}
-                            onChange={(event) =>
-                              updateStackChoice(category, event.currentTarget.value)
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            className="in p3-choice-input"
-                            aria-label={`Why ${category}`}
-                            value={readField(
-                              props.content,
-                              'stack-chooser',
-                              `why-${category.toLowerCase()}`,
-                            )}
-                            placeholder="Explain the trade-off"
-                            maxLength={1_000}
-                            onChange={(event) => {
-                              updateStackReason(category, event.currentTarget.value);
-                            }}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="sm mu">
-                Do not choose a service just because it is familiar. Check current documentation,
-                cost, maintenance, security, and how the decision supports this PRD.
-              </p>
-              <label className="c">
-                <span className="lbl">End-to-end data flow</span>
-                <span className="sm mu">
-                  Describe the path from a primary user action through the interface, application
-                  logic, external services, and stored data.
-                </span>
-                <textarea
-                  className="in"
-                  rows={4}
-                  maxLength={4_000}
-                  value={dataFlow}
-                  onChange={(event) => updateDataFlow(event.currentTarget.value)}
-                  aria-label="End-to-end data flow"
-                  placeholder="User action → UI → application/API → data store; note external services and response."
-                />
-              </label>
-              <pre className="code p3-sql-preview">{architecture}</pre>
-            </div>
-          </section>
-        </>
+        <StackChooser
+          projectName={props.content.projectName}
+          productSummary={productSummary}
+          session={props.content.toolSessions['stack-chooser']}
+          onChangeField={(field, value) => updateField(props, 'stack-chooser', field, value)}
+          onChangeOutput={(value) => props.onChangeOutput('architecture', value)}
+        />
       </SpecPackTool>
     </div>
   );
