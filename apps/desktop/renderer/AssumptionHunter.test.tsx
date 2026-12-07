@@ -105,11 +105,30 @@ describe('Assumption Hunter', () => {
     expect(debrief.textContent).toContain('You found 1 of 8 silent choices');
     expect(debrief.textContent).toContain('flagged 1 part(s) that were not choices');
     expect(screen.queryByRole('textbox', { name: 'Rewritten request' })).toBeNull();
-    const react = screen.getByRole('button', { name: 'using React' }) as HTMLButtonElement;
-    expect(react.disabled).toBe(true);
+    const react = screen.getByRole('button', { name: 'using React' });
+    expect(react.getAttribute('aria-disabled')).toBe('true');
+    // Clicking a closed case changes nothing.
+    fireEvent.click(react);
+    expect(JSON.parse(saved.flags!)).toHaveLength(2);
     expect(react.className).toContain('hit');
     expect(screen.getByRole('button', { name: 'and there is no login' }).className).toContain(
       'miss',
     );
+  });
+
+  it('drops the old checklist version’s answers once the learner works in the case', () => {
+    render(<Harness initial={{ selected: '["framework"]', custom: '["x"]', draft: 'y' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'using React' }));
+    expect([saved.selected, saved.custom, saved.draft]).toEqual(['', '', '']);
+  });
+
+  it('flags a part from the keyboard', () => {
+    render(<Harness />);
+    const part = screen.getByRole('button', { name: 'using React' });
+    expect(part.tabIndex).toBe(0);
+    fireEvent.keyDown(part, { key: 'Enter' });
+    expect(part.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(part, { key: ' ' });
+    expect(part.getAttribute('aria-pressed')).toBe('false');
   });
 });

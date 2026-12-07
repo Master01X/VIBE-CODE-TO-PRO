@@ -30,6 +30,9 @@ const isPair = (item: unknown) =>
   typeof (item as Extra).text === 'string' &&
   typeof (item as Extra).question === 'string';
 
+/** Fields the old checklist version of this tool saved. */
+const LEGACY_FIELDS = ['selected', 'custom', 'draft'] as const;
+
 const textOf = (part: HuntPart) => (typeof part === 'string' ? part : part.text);
 const planted = (part: HuntPart) => (typeof part === 'string' ? null : part);
 /** Parts worth judging: any with words in them (punctuation and spaces are not clickable). */
@@ -102,6 +105,8 @@ export const AssumptionHunter = ({
     if (next.extras) onChangeField('extras', JSON.stringify(nextExtras));
     if (next.rewrite !== undefined) onChangeField('rewrite', nextRewrite);
     onChangeField('result', summary(item, nextFlags, nextExtras, nextRewrite));
+    // The checklist version's fields are not this tool's work: drop them so they are not scored.
+    for (const field of LEGACY_FIELDS) if (session?.[field]) onChangeField(field, '');
     // The twist lands once the learner is under way.
     if (!twisted && nextFlags.length >= 2) onChangeField(CASE_FIELDS.twist, item.id);
   };
@@ -141,17 +146,26 @@ export const AssumptionHunter = ({
               ? ' wrong'
               : ''
           : '';
+        // An inline span, not a <button>: a button cannot wrap mid-phrase, and the reply has to
+        // read like the prose it is. It keeps a button's role, focus, keys and pressed state.
+        const press = () => toggle(id, text);
         return (
-          <button
+          <span
             key={id}
-            type="button"
+            role="button"
+            tabIndex={closed ? -1 : 0}
             className={`hunt-part${isFlag ? ' flagged' : ''}${reveal}${item.code ? ' line' : ''}`}
             aria-pressed={isFlag}
-            disabled={closed}
-            onClick={() => toggle(id, text)}
+            aria-disabled={closed || undefined}
+            onClick={press}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              press();
+            }}
           >
             {text}
-          </button>
+          </span>
         );
       });
 
