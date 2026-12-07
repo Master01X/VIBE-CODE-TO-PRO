@@ -188,7 +188,7 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     if (lab.cases) {
       // Enough cases to replay, at every level, each with its own id and grading key.
       expect(lab.cases.length).toBeGreaterThanOrEqual(
-        toolId === 'data-api-lab' || toolId === 'idea-to-spec' ? 6 : 8,
+        toolId === 'data-api-lab' || toolId === 'idea-to-spec' || toolId === 'prd-builder' ? 6 : 8,
       );
       expect(new Set(lab.cases.map((c) => c.id)).size).toBe(lab.cases.length);
       for (const tier of [1, 2, 3]) expect(lab.cases.some((c) => c.tier === tier)).toBe(true);

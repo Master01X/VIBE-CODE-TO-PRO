@@ -3,6 +3,151 @@
   overflow: hidden;
 }
 
+.prd-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.prd-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.prd-practice-layout:has(> .prd-practice-side) {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+}
+
+.prd-practice-main,
+.prd-practice-side {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  gap: 12px;
+}
+
+.prd-practice-main {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.prd-practice-side {
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+}
+
+.prd-practice-card,
+.prd-practice-review,
+.prd-practice-triage,
+.prd-practice-twist,
+.prd-practice-debrief,
+.prd-practice-section,
+.prd-practice-line,
+.prd-practice-debrief-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prd-practice-card,
+.prd-practice-review,
+.prd-practice-triage,
+.prd-practice-twist,
+.prd-practice-debrief {
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.prd-practice-card h3,
+.prd-practice-review h3,
+.prd-practice-triage h3,
+.prd-practice-twist h3,
+.prd-practice-debrief h3,
+.prd-practice-card p,
+.prd-practice-triage p,
+.prd-practice-twist p,
+.prd-practice-debrief p,
+.prd-practice-line p {
+  margin: 0;
+}
+
+.prd-practice-section {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--ln);
+}
+
+.prd-practice-section h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.prd-practice-line {
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.prd-flaw-buttons,
+.prd-twist-options,
+.prd-triage-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prd-practice-verdict,
+.prd-triage-reason,
+.prd-practice-hint,
+.prd-practice-limit {
+  font-size: 12px;
+}
+
+.prd-practice-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--mu);
+}
+
+.prd-practice-verdict.ok {
+  color: var(--ok);
+}
+
+.prd-practice-verdict.wrong {
+  color: var(--er);
+}
+
+.prd-practice-hint,
+.prd-practice-limit,
+.prd-triage-reason {
+  color: var(--mu);
+}
+
+.prd-triage-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.prd-triage-item input {
+  margin-top: 3px;
+}
+
 .prd-meter {
   display: flex;
   align-items: center;
