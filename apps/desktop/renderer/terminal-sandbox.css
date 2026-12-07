@@ -90,6 +90,11 @@
   overflow: auto;
 }
 
+/* Only the mission list gives way: the head, twist banner and notes keep their full height. */
+.lab-brief.compact .term-side > .term-card:first-child > :not(.term-missions) {
+  flex: none;
+}
+
 .term-screen {
   display: flex;
   min-width: 0;
@@ -251,7 +256,8 @@
   font-weight: 600;
 }
 
-.term-twist {
+.term-twist,
+.term-card > .term-twist {
   margin: 0 0 10px;
   padding: 6px 8px;
   border-left: 3px solid var(--ac);

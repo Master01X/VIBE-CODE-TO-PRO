@@ -51,6 +51,26 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 
 const INSET = 12;
 
+/** The nearest box between `element` and `stop` that scrolls its content, if any. */
+const scrollerOf = (element: HTMLElement, stop: Element | null): HTMLElement | null => {
+  for (let box = element.parentElement; box && box !== stop; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight)
+      return box;
+  }
+  return null;
+};
+
+/** How much of a docked card is cut off at the top and bottom, in CSS pixels. */
+interface Clip {
+  readonly top: number;
+  readonly bottom: number;
+  /** The card is wholly out of view. */
+  readonly gone: boolean;
+}
+
+const NO_CLIP: Clip = { top: 0, bottom: 0, gone: false };
+
 /**
  * On-screen pixels per CSS pixel at the slot: the app can be zoomed (CSS zoom), and rectangles are
  * measured on screen while the card moves in CSS pixels.
@@ -83,6 +103,8 @@ export const LabFloat = ({
   const [base, setBase] = useState({ x: 0, y: 0 });
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [open, setOpen] = useState(true);
+  // A docked card scrolls with its anchor, so it is cut to the part of the scrolling area in view.
+  const [clip, setClip] = useState<Clip>(NO_CLIP);
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<Drag | null>(null);
 
@@ -99,6 +121,25 @@ export const LabFloat = ({
     };
     setBase((current) =>
       Math.abs(current.x - next.x) < 0.5 && Math.abs(current.y - next.y) < 0.5 ? current : next,
+    );
+    const scroller = scrollerOf(target, float.offsetParent);
+    const height = panelRef.current?.getBoundingClientRect().height ?? 0;
+    let cut = NO_CLIP;
+    if (scroller) {
+      const view = scroller.getBoundingClientRect();
+      const top = place.top + INSET * scale;
+      cut = {
+        top: Math.max(0, view.top - top) / scale,
+        bottom: Math.max(0, top + height - view.bottom) / scale,
+        gone: top >= view.bottom || top + height <= view.top,
+      };
+    }
+    setClip((current) =>
+      Math.abs(current.top - cut.top) < 0.5 &&
+      Math.abs(current.bottom - cut.bottom) < 0.5 &&
+      current.gone === cut.gone
+        ? current
+        : cut,
     );
   }, [float, anchor]);
 
@@ -139,10 +180,14 @@ export const LabFloat = ({
     observer?.observe(area);
     if (anchor?.current) observer?.observe(anchor.current);
     window.addEventListener('resize', place);
+    // A short window can make the step card scroll: a docked card follows its anchor.
+    const scrolled = () => dock();
+    if (anchor) document.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('resize', place);
+      document.removeEventListener('scroll', scrolled, { capture: true });
     };
   }, [float, anchor, dock]);
 
@@ -189,11 +234,20 @@ export const LabFloat = ({
   };
 
   if (!float) return null;
+  // Only a docked card is cut; one the learner dragged floats freely over the step card.
+  const docked = offset.x === 0 && offset.y === 0;
+  const cut = docked && (clip.top > 0 || clip.bottom > 0);
   return createPortal(
     <section
       ref={panelRef}
       className={`lab-float${open ? '' : ' collapsed'}`}
-      style={{ transform: `translate(${base.x + offset.x}px, ${base.y + offset.y}px)` }}
+      style={{
+        transform: `translate(${base.x + offset.x}px, ${base.y + offset.y}px)`,
+        ...(cut && {
+          clipPath: `inset(${clip.top}px 0 ${clip.bottom}px 0)`,
+          ...(clip.gone && { visibility: 'hidden' as const }),
+        }),
+      }}
       aria-label={label}
     >
       <header

@@ -3,16 +3,20 @@ import {
   answerReset,
   editFile,
   fileStatuses,
+  hasConflictMarkers,
   initialGitState,
+  isAncestor,
   PRACTICE_FILE,
   PRACTICE_TEXT,
   promptForGit,
   readGitState,
   runGitCommand,
+  seedRemote,
   shortId,
+  teammatePush,
   type GitState,
 } from './git-sim.js';
-import { advanceGitMissions, EXPERIMENT_LINE, GIT_MISSIONS } from './git-missions.js';
+import { EXPERIMENT_LINE } from './git-cases.js';
 
 const run = (state: GitState, line: string) => runGitCommand(state, line);
 const text = (result: ReturnType<typeof run>) => result.lines.map((line) => line.text).join('\n');
@@ -153,7 +157,7 @@ describe('practice git repository', () => {
     expect(merged.state.commits.at(-1)!.parents).toHaveLength(2);
   });
 
-  it('cancels a merge with a conflict instead of leaving it half-done', () => {
+  it('stops a merge on a conflict, shows markers, and finishes once resolved', () => {
     const state = runAll(committed(), [
       'git switch -c feature',
       `echo "theirs" >> ${PRACTICE_FILE}`,
@@ -165,7 +169,39 @@ describe('practice git repository', () => {
     const result = run(state, 'git merge feature');
     expect(result.ok).toBe(false);
     expect(text(result)).toContain(`CONFLICT (content): Merge conflict in ${PRACTICE_FILE}`);
-    expect(result.state).toBe(state);
+    const merging = result.state;
+    expect(merging.work[PRACTICE_FILE]).toBe(
+      `${PRACTICE_TEXT}<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> feature\n`,
+    );
+    expect(text(run(merging, 'git status'))).toContain('both modified:  practice.txt');
+    expect(text(run(merging, 'git switch feature'))).toContain('resolve your current index first');
+    expect(text(run(merging, 'git commit -m "done"'))).toContain('unmerged files');
+    expect(fileStatuses(merging)[0]!.status).toBe('conflict');
+
+    const resolved = runAll(editFile(merging, PRACTICE_FILE, `${PRACTICE_TEXT}ours\ntheirs\n`), [
+      `git add ${PRACTICE_FILE}`,
+      'git commit',
+    ]);
+    expect(resolved.merging).toBeUndefined();
+    const tip = resolved.commits.at(-1)!;
+    expect(tip.parents).toHaveLength(2);
+    expect(tip.message).toBe("Merge branch 'feature'");
+    expect(hasConflictMarkers(tip.tree[PRACTICE_FILE])).toBe(false);
+  });
+
+  it('aborts a conflicted merge back to where it was', () => {
+    const state = runAll(committed(), [
+      'git switch -c feature',
+      `echo "theirs" >> ${PRACTICE_FILE}`,
+      'git commit -am "theirs"',
+      'git switch main',
+      `echo "ours" >> ${PRACTICE_FILE}`,
+      'git commit -am "ours"',
+    ]);
+    const aborted = runAll(state, ['git merge feature', 'git merge --abort']);
+    expect(aborted.merging).toBeUndefined();
+    expect(aborted.work).toEqual(state.work);
+    expect(aborted.branches).toEqual(state.branches);
   });
 
   it('asks before git reset --hard, and only then drops work', () => {
@@ -198,38 +234,115 @@ describe('practice git repository', () => {
   });
 });
 
-describe('git missions', () => {
-  const play = (lines: string[]) => {
-    let state = initialGitState();
-    let done = 0;
-    for (const line of lines) {
-      const result = run(state, line);
-      state = result.state;
-      done = advanceGitMissions(done, state, result.events);
-    }
-    return { done, state };
-  };
-  const lesson = [
-    'git init',
-    'git status',
-    `git add ${PRACTICE_FILE}`,
-    'git commit -m "Add practice notes"',
-    'git switch -c safe-experiment',
-    `echo "${EXPERIMENT_LINE}" >> ${PRACTICE_FILE}`,
-    `git add ${PRACTICE_FILE}`,
-    'git commit -m "Add experiment note"',
-    'git log --oneline',
-    'git revert HEAD',
-    'git switch main',
-    'git merge safe-experiment',
-  ];
+describe('practice git: team work, recovery and hiding files', () => {
+  const URL = 'git@github.com:team/shop.git';
+  const cloned = () => seedRemote(committed(), URL);
 
-  it('completes all nine missions following the lesson', () => {
-    expect(play(lesson).done).toBe(GIT_MISSIONS.length);
+  it('rejects a push when a teammate pushed first, and pull then push fixes it', () => {
+    const state = teammatePush(
+      runAll(cloned(), [`echo "mine" >> ${PRACTICE_FILE}`, 'git commit -am "Mine"']),
+      'main',
+      'Add contact page',
+      { 'contact.html': '<h1>Contact</h1>\n' },
+    );
+    const rejected = run(state, 'git push');
+    expect(rejected.ok).toBe(false);
+    expect(text(rejected)).toContain('! [rejected]        main -> main (fetch first)');
+    expect(rejected.events).toEqual([{ type: 'push-rejected', branch: 'main' }]);
+
+    const pulled = run(state, 'git pull');
+    expect(text(pulled)).toContain("Merge made by the 'ort' strategy.");
+    expect(pulled.state.work['contact.html']).toBe('<h1>Contact</h1>\n');
+    const pushed = run(pulled.state, 'git push');
+    expect(pushed.ok).toBe(true);
+    expect(pushed.state.remote!.branches.main).toBe(pulled.state.branches.main);
+    expect(text(run(pushed.state, 'git status'))).toContain(
+      "Your branch is up to date with 'origin/main'.",
+    );
   });
 
-  it('does not count reset --hard as a safe undo', () => {
-    const { done } = play([...lesson.slice(0, 9), 'git reset --hard HEAD~1']);
-    expect(done).toBe(7);
+  it('a force push overwrites the teammate’s commit on the server', () => {
+    const state = teammatePush(
+      runAll(cloned(), [`echo "mine" >> ${PRACTICE_FILE}`, 'git commit -am "Mine"']),
+      'main',
+      'Add contact page',
+      { 'contact.html': 'x\n' },
+    );
+    const theirs = state.remote!.branches.main!;
+    const forced = run(state, 'git push --force');
+    expect(forced.events).toEqual([{ type: 'push', branch: 'main', forced: true }]);
+    expect(isAncestor(forced.state, theirs, forced.state.remote!.branches.main)).toBe(false);
+    expect(text(run(state, 'git push --force-with-lease'))).toContain('(stale info)');
+  });
+
+  it('needs -u the first time a new branch is pushed', () => {
+    const state = run(cloned(), 'git switch -c feature').state;
+    expect(text(run(state, 'git push'))).toContain('has no upstream branch');
+    const pushed = run(state, 'git push -u origin feature');
+    expect(text(pushed)).toContain('* [new branch]      feature -> feature');
+    expect(pushed.state.tracking!.feature).toBe(state.branches.feature);
+  });
+
+  it('finds a commit lost by reset --hard in the reflog and brings it back on a branch', () => {
+    const state = runAll(committed(), [
+      `echo "checkout" >> ${PRACTICE_FILE}`,
+      'git commit -am "Add checkout"',
+    ]);
+    const lost = state.branches.main!;
+    const reset = answerReset(state, run(state, 'git reset --hard HEAD~1').pending!, 'y').state;
+    expect(text(run(reset, 'git log --oneline'))).not.toContain('Add checkout');
+    const reflog = run(reset, 'git reflog');
+    expect(text(reflog)).toContain(`${shortId(lost)} HEAD@{1}: commit: Add checkout`);
+    const saved = run(reset, `git branch rescue ${shortId(lost)}`).state;
+    expect(saved.branches.rescue).toBe(lost);
+    expect(run(reset, 'git branch rescue2 HEAD@{1}').state.branches.rescue2).toBe(lost);
+    expect(run(reset, `git switch -c rescue3 ${shortId(lost)}`).state.head).toBe('rescue3');
+    expect(text(run(reset, `git switch ${shortId(lost)}`))).toContain('a branch is expected');
+  });
+
+  it('stashes work in progress and brings it back', () => {
+    const dirty = editFile(committed(), PRACTICE_FILE, 'half done');
+    const stashed = run(dirty, 'git stash');
+    expect(text(stashed)).toContain('Saved working directory and index state WIP on main');
+    expect(stashed.state.work[PRACTICE_FILE]).toBe(PRACTICE_TEXT);
+    expect(text(run(stashed.state, 'git stash list'))).toContain('stash@{0}: WIP on main');
+    const popped = run(stashed.state, 'git stash pop');
+    expect(popped.state.work[PRACTICE_FILE]).toBe('half done\n');
+    expect(popped.state.stash).toEqual([]);
+    expect(text(run(committed(), 'git stash'))).toBe('No local changes to save');
+  });
+
+  it('leaves files in .gitignore out of git add . and asks for -f to add them by name', () => {
+    const state = runAll(committed(), ['echo "SECRET=1" > .env', 'echo ".env" > .gitignore']);
+    expect(text(run(state, 'git status'))).not.toContain('.env\n');
+    const added = run(state, 'git add .').state;
+    expect(added.index['.env']).toBeUndefined();
+    expect(added.index['.gitignore']).toBe('.env\n');
+    expect(text(run(state, 'git add .env'))).toContain('ignored by one of your .gitignore files');
+    expect(fileStatuses(state).find((entry) => entry.file === '.env')!.status).toBe('ignored');
+    const untracked = run(
+      runAll(state, ['git add -f .env', 'git commit -m "oops"']),
+      'git rm --cached .env',
+    ).state;
+    expect(untracked.index['.env']).toBeUndefined();
+    expect(untracked.work['.env']).toBe('SECRET=1\n');
+  });
+
+  it('undoes a merge with revert -m 1', () => {
+    const merged = runAll(committed(), [
+      'git switch -c feature',
+      'echo "new" > feature.txt',
+      'git add feature.txt',
+      'git commit -m "Feature"',
+      'git switch main',
+      `echo "main" >> ${PRACTICE_FILE}`,
+      'git commit -am "Main"',
+      'git merge feature',
+    ]);
+    expect(text(run(merged, 'git revert HEAD'))).toContain('is a merge but no -m option was given');
+    const reverted = run(merged, 'git revert -m 1 HEAD');
+    expect(reverted.ok).toBe(true);
+    expect(reverted.state.work['feature.txt']).toBeUndefined();
+    expect(reverted.state.work[PRACTICE_FILE]).toContain('main');
   });
 });

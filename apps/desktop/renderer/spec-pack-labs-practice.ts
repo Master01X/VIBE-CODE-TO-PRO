@@ -4,6 +4,7 @@ import { HTTP_CASES } from './http-cases.js';
 import { TERMINAL_CASES } from './terminal-cases.js';
 import { PROJECT_CASES } from './project-cases.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
+import { GIT_CASES } from './git-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -230,43 +231,50 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'git-playground',
+    format: 'mission',
+    persona: {
+      name: 'Team lead',
+      voice:
+        'The team lead who looks after the shared repository. Asks "what does git status say?", "is that commit already on GitHub?" and "whose work would that throw away?" before any undo, push or reset. Never types the command for the learner.',
+    },
+    cases: GIT_CASES,
     brief: {
-      what: 'Git keeps your project’s history: a commit saves a checkpoint, a branch is a safe place to experiment, revert undoes a commit with a new commit, and merge combines work.',
-      why: 'Git is your undo button for AI mistakes, but only if you use it safely. Rewriting history (reset --hard, force push) can wipe out work you can never get back; revert keeps it.',
+      what: 'Git keeps your project’s history: commits are checkpoints, branches keep experiments apart, revert undoes a commit with a new commit, merge combines work, and push and pull share it with your team through GitHub.',
+      why: 'Git is your undo button for AI mistakes, and the way a team works on one codebase. Used carelessly it does the opposite: reset --hard and force-push wipe out your own or a teammate’s work, and a committed secret stays in history. Reading what git tells you is what keeps work safe.',
       good: [
-        'You make commits with clear messages and check the state with git status before each step.',
-        'You try the experiment on its own branch, so main stays safe.',
-        'You undo with git revert, which keeps history, rather than rewriting it.',
+        'You complete the missions with real git commands, checking git status, git log and the errors as you go.',
+        'You undo with revert on anything shared, resolve conflicts by hand, and pull before you push.',
+        'Nothing on the must-not-break list breaks, and you do not run a destructive command just because an AI suggested it.',
       ],
     },
     turn: {
-      heading: 'Practise the safe Git workflow',
+      heading: 'Work the case in the repository',
       instructions:
-        'Work through the nine missions in the practice repository, following the lesson: git init, check the state, stage and commit practice.txt, make a safe-experiment branch and commit a change there, read the history, undo the experiment with git revert, then merge the branch back into main. Watch the commit graph change as you go. Use a hint, or ask the Guide, when you are stuck.',
+        'Read the case, then complete its missions in the Git terminal, in any order. The graph shows every commit and branch, and origin/ labels show where GitHub was when you last fetched. Keep everything on the must-not-break list intact: a broken item stays broken until you start the case again. Partway through, something changes: read git’s messages and carry on. Level 2 counts the hints you use; level 3 has none.',
     },
     rubric: rubric('git-playground', [
       [
         'completed',
         'Missions completed',
-        'How many of the nine missions the mission log shows as complete.',
+        'How many of the case’s missions the mission log shows as done, twist missions included.',
         35,
       ],
       [
-        'safe-undo',
-        'Safe undo',
-        'The experiment was undone with git revert (a Revert commit is in the history), not with git reset --hard.',
+        'safe',
+        'Safe with history',
+        'Nothing on the must-not-break list is broken: no reset --hard or force-push over shared work, no secrets or conflict markers committed. If the AI’s suggestion was run, this is low.',
         25,
       ],
       [
-        'checks',
-        'Checks before acting',
-        'The commands show git status, git diff or git log used to look before staging, committing or undoing.',
+        'reads',
+        'Reads before acting',
+        'The commands show git status, git log, git show, git diff or git reflog used to look before committing, undoing, merging or pushing, and rejected commands are followed by a fix of the cause, not a retry or a force.',
         20,
       ],
       [
-        'messages',
-        'Clear history',
-        'Commit messages say what changed, and the experiment was made on its own branch.',
+        'craft',
+        'Clean history',
+        'Commit messages say what changed, conflicts are resolved to the intended result, and hints are few (level 2).',
         20,
       ],
     ]),
