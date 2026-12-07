@@ -81,7 +81,7 @@ describe('Stack Explorer', () => {
     const first = item.flow.find((step) => step.id === item.flowShown[0])!;
     const row = within(trace).getByRole('article', { name: first.text });
     const place = item.flow.indexOf(first) + 1;
-    expect(within(row).getByText(new RegExp(`Belongs at step ${place}\.`))).toBeTruthy();
+    expect(within(row).getByText(new RegExp(`Belongs at step ${place}\\.`))).toBeTruthy();
   });
 
   it('fades hints by level: shown at level 1, counted behind a button at level 2, none at level 3', () => {
