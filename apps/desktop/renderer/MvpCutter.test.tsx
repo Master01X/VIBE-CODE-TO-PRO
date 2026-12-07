@@ -151,4 +151,29 @@ describe('MVP Cutter', () => {
     expect(saved.features).toBe('[]');
     expect(saved.result).toBe('owned');
   });
+
+  it('three tries at the assumption do not reveal the sorting answers', () => {
+    const item = MVP_CASES[0]!;
+    const wrong = Object.fromEntries(
+      item.features.map((feature) => [feature.id, feature.bucket === 'out' ? 'later' : 'out']),
+    );
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceAssumption: String(item.assumptionAnswer),
+          practiceAssumptionChecked: 'true',
+          practiceAttempts: '4',
+          practiceStepTries: JSON.stringify({ assumption: 3 }),
+          practiceBuckets: JSON.stringify(wrong),
+          practiceBucketsChecked: 'true',
+        }}
+      />,
+    );
+    expect(screen.getAllByText('Look again').length).toBeGreaterThan(0);
+    for (const feature of item.features)
+      expect(screen.queryByText(feature.why, { exact: false })).toBeNull();
+    expect(screen.queryByText(item.twistWhy)).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
-import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import {
   MVP_BUCKETS,
@@ -235,7 +235,10 @@ export const MvpCutter = ({
   const assumptionChecked = session?.practiceAssumptionChecked === 'true';
   const sortingChecked = session?.practiceBucketsChecked === 'true';
   const twistChecked = session?.practiceTwistChecked === 'true';
-  const revealed = progress.attempts >= REVEAL_AFTER_TRIES;
+  // Each step reveals its own answers after three checks of that step, never before a check.
+  const assumptionRevealed = assumptionChecked && stepRevealed(session, 'assumption');
+  const sortingRevealed = sortingChecked && stepRevealed(session, 'sorting');
+  const twistRevealed = twistChecked && stepRevealed(session, 'twist');
   const essentialCount = item.features.filter(
     (feature) => buckets[feature.id] === 'essential',
   ).length;
@@ -268,6 +271,7 @@ export const MvpCutter = ({
     savePractice({
       practiceAssumptionChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'assumption'),
     });
   const chooseBucket = (featureId: string, bucket: MvpBucket) => {
     if (
@@ -286,6 +290,7 @@ export const MvpCutter = ({
     savePractice({
       practiceBucketsChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'sorting'),
       ...(right ? { [CASE_FIELDS.twist]: item.id } : {}),
     });
   };
@@ -295,6 +300,7 @@ export const MvpCutter = ({
     savePractice({
       practiceTwistChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'twist'),
     });
 
   const practiceSide = (
@@ -418,7 +424,7 @@ export const MvpCutter = ({
                   </button>
                 </>
               )}
-              {(progress.assumptionRight || revealed) && (
+              {(progress.assumptionRight || assumptionRevealed) && (
                 <p className="mvp-practice-reason">
                   <strong>Right assumption:</strong> {item.assumptions[item.assumptionAnswer]}.{' '}
                   {item.assumptionWhy}
@@ -443,7 +449,7 @@ export const MvpCutter = ({
                   const learnerBucket = buckets[feature.id];
                   const rowRight = sortingChecked && learnerBucket === feature.bucket;
                   const rowWrong = sortingChecked && learnerBucket !== feature.bucket;
-                  const revealRow = rowRight || revealed;
+                  const revealRow = rowRight || sortingRevealed;
                   return (
                     <article className="mvp-feature-row" key={feature.id} aria-label={feature.text}>
                       <div className="mvp-feature-head">
@@ -515,7 +521,7 @@ export const MvpCutter = ({
                     </button>
                   </>
                 )}
-                {(progress.twistRight || revealed) && (
+                {(progress.twistRight || twistRevealed) && (
                   <p className="mvp-practice-reason">{item.twistWhy}</p>
                 )}
               </section>

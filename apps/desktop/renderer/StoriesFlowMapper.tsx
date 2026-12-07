@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
-import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import {
   FLOW_CASES,
@@ -286,6 +286,7 @@ export const StoriesFlowMapper = ({
     savePractice({
       practiceRulingsChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'rulings'),
     });
   const chooseFix = (storyId: string, index: number) =>
     savePractice({
@@ -301,6 +302,7 @@ export const StoriesFlowMapper = ({
     savePractice({
       practiceFixesChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'fixes'),
       ...(right ? { [CASE_FIELDS.twist]: item.id } : {}),
     });
   };
@@ -314,6 +316,7 @@ export const StoriesFlowMapper = ({
     savePractice({
       practiceTwistGapChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'twist-gap'),
     });
   const chooseTwistFix = (index: number) =>
     savePractice({
@@ -325,6 +328,7 @@ export const StoriesFlowMapper = ({
     savePractice({
       practiceTwistFixChecked: 'true',
       practiceAttempts: String(attempts() + 1),
+      ...countStepTry(session, 'twist-fix'),
     });
 
   const ownStory = session?.story ?? '';
@@ -551,7 +555,7 @@ export const StoriesFlowMapper = ({
                     {rulingsChecked && (
                       <div className={`stories-verdict ${right ? 'ok' : 'wrong'}`}>
                         <strong>{right ? 'Right' : 'Wrong'}</strong>
-                        {right || progress.attempts >= REVEAL_AFTER_TRIES ? (
+                        {right || stepRevealed(session, 'rulings') ? (
                           <span>
                             Right gap: {FLOW_GAPS.find((gap) => gap.id === story.gap)!.label}.{' '}
                             {story.why}
@@ -609,7 +613,7 @@ export const StoriesFlowMapper = ({
                         {fixesChecked && (
                           <div className={`stories-verdict ${right ? 'ok' : 'wrong'}`}>
                             <strong>{right ? 'Right' : 'Wrong'}</strong>
-                            {!right && progress.attempts < REVEAL_AFTER_TRIES ? (
+                            {!right && !stepRevealed(session, 'fixes') ? (
                               <span>Look again…</span>
                             ) : right ? (
                               <span>{story.fixWhy}</span>

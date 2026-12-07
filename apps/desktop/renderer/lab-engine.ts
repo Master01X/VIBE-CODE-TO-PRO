@@ -216,3 +216,41 @@ export const caseBest = (log: readonly CaseRecord[], caseId: string): number | n
 
 /** A practice answer stays hidden until it is right, or the learner has checked this many times. */
 export const REVEAL_AFTER_TRIES = 3;
+
+/**
+ * Tries are counted per practice step (a JSON map in a practice field, so Start over and
+ * New case clear it): three tries at one step reveal that step's answers, never another's.
+ */
+export const STEP_TRIES_FIELD = 'practiceStepTries';
+
+type PracticeSession = Readonly<Record<string, string>> | undefined;
+
+const readStepTries = (session: PracticeSession): Record<string, number> => {
+  try {
+    const parsed: unknown = JSON.parse(session?.[STEP_TRIES_FIELD] ?? '{}');
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, number] => Number.isInteger(entry[1]) && entry[1] > 0,
+      ),
+    );
+  } catch {
+    return {};
+  }
+};
+
+/** How many times the learner has checked this step. */
+export const stepTries = (session: PracticeSession, step: string): number =>
+  readStepTries(session)[step] ?? 0;
+
+/** The field update that counts one more check of this step. */
+export const countStepTry = (session: PracticeSession, step: string): Record<string, string> => ({
+  [STEP_TRIES_FIELD]: JSON.stringify({
+    ...readStepTries(session),
+    [step]: stepTries(session, step) + 1,
+  }),
+});
+
+/** True once this step has been checked often enough to show its answers. */
+export const stepRevealed = (session: PracticeSession, step: string): boolean =>
+  stepTries(session, step) >= REVEAL_AFTER_TRIES;

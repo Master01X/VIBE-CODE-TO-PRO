@@ -246,4 +246,26 @@ describe('One-page PRD Builder', () => {
     expect(screen.getByRole('button', { name: 'Check review' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Triage the must-haves' })).toBeNull();
   });
+
+  it('three tries at the review do not reveal the triage reasons', () => {
+    const prdCase = PRD_CASES[0]!;
+    const flags = Object.fromEntries(prdCase.draft.map((line) => [line.id, line.flaw]));
+    const wrongKeep = prdCase.triage.filter((item) => !item.need).map((item) => item.id);
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: prdCase.id,
+          practiceFlags: JSON.stringify(flags),
+          practiceReviewChecked: 'true',
+          practiceAttempts: '4',
+          practiceStepTries: JSON.stringify({ review: 3 }),
+          practiceKeep: JSON.stringify(wrongKeep.slice(0, 5)),
+          practiceTriageChecked: 'true',
+        }}
+      />,
+    );
+    for (const item of prdCase.triage)
+      expect(screen.queryByText(item.why, { exact: false })).toBeNull();
+  });
 });

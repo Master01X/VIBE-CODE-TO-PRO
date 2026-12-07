@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countStepTry,
+  stepRevealed,
+  stepTries,
+  STEP_TRIES_FIELD,
   caseBest,
   caseClosed,
   caseStats,
@@ -92,5 +96,25 @@ describe('lab engine', () => {
     expect(caseBest(log, 'c')).toBeNull();
     expect(caseStats(log)).toEqual({ solved: 1, played: 2, best: 80 });
     expect(caseStats([])).toEqual({ solved: 0, played: 0, best: null });
+  });
+});
+
+describe('practice tries per step', () => {
+  it('counts each step separately, so one step never reveals another', () => {
+    let session: Record<string, string> = {};
+    for (let i = 0; i < 3; i += 1) session = { ...session, ...countStepTry(session, 'review') };
+    expect(stepTries(session, 'review')).toBe(3);
+    expect(stepRevealed(session, 'review')).toBe(true);
+    expect(stepTries(session, 'triage')).toBe(0);
+    expect(stepRevealed(session, 'triage')).toBe(false);
+    session = { ...session, ...countStepTry(session, 'triage') };
+    expect(stepTries(session, 'review')).toBe(3);
+    expect(stepTries(session, 'triage')).toBe(1);
+  });
+
+  it('treats bad saved data as no tries, and is cleared with the practice fields', () => {
+    for (const bad of ['{bad', '[3]', 'null', '{"review":"3"}', '{"review":-2}'])
+      expect(stepTries({ [STEP_TRIES_FIELD]: bad }, 'review')).toBe(0);
+    expect(STEP_TRIES_FIELD.startsWith('practice')).toBe(true);
   });
 });

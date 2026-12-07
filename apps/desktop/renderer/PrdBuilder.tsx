@@ -22,7 +22,7 @@ import {
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
 import { PRD_CASES, PRD_FLAWS, PRD_OWN_FIELDS, type PrdCase, type PrdFlaw } from './prd-cases.js';
-import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prd-builder.css';
 
@@ -365,7 +365,6 @@ export const PrdBuilder = ({
   const practiceKeep = readPracticeArray(session?.practiceKeep);
   const practiceHints = readPracticeArray(session?.practiceHints);
   const progress = prdPracticeProgress(session ?? {}, prdCase);
-  const practiceTries = progress.attempts;
   const reviewChecked = session?.practiceReviewChecked === 'true';
   const triageChecked = session?.practiceTriageChecked === 'true';
   const twistChecked = session?.practiceTwistChecked === 'true';
@@ -392,6 +391,7 @@ export const PrdBuilder = ({
     savePractice({
       practiceReviewChecked: 'true',
       practiceAttempts: String(practiceAttempts() + 1),
+      ...countStepTry(session, 'review'),
     });
   };
   const toggleTriage = (itemId: string) => {
@@ -413,6 +413,7 @@ export const PrdBuilder = ({
     savePractice({
       practiceTriageChecked: 'true',
       practiceAttempts: String(practiceAttempts() + 1),
+      ...countStepTry(session, 'triage'),
       ...(right ? { [CASE_FIELDS.twist]: prdCase.id } : {}),
     });
   };
@@ -422,6 +423,7 @@ export const PrdBuilder = ({
     savePractice({
       practiceTwistChecked: 'true',
       practiceAttempts: String(practiceAttempts() + 1),
+      ...countStepTry(session, 'twist'),
     });
 
   const save = (next: PrdDoc, ids: readonly PrdSectionId[]) => {
@@ -666,7 +668,7 @@ export const PrdBuilder = ({
                           {reviewChecked && (
                             <div className={`prd-practice-verdict ${right ? 'ok' : 'wrong'}`}>
                               <strong>{right ? 'Right' : 'Wrong'}</strong>
-                              {right || practiceTries >= REVEAL_AFTER_TRIES ? (
+                              {right || stepRevealed(session, 'review') ? (
                                 <span>
                                   Right flaw:{' '}
                                   {PRD_FLAWS.find((flaw) => flaw.id === line.flaw)!.label}.{' '}
@@ -715,7 +717,7 @@ export const PrdBuilder = ({
                         />
                         <span>{item.text}</span>
                         {triageChecked &&
-                          (progress.triageRight || practiceTries >= REVEAL_AFTER_TRIES) && (
+                          (progress.triageRight || stepRevealed(session, 'triage')) && (
                             <span className="prd-triage-reason">
                               {item.need ? 'Needed' : 'Not needed'}: {item.why}
                             </span>

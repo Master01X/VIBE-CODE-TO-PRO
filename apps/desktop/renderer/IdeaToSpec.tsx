@@ -27,7 +27,7 @@ import {
   type PitchStatement,
   type StatementKind,
 } from './idea-cases.js';
-import { CASE_FIELDS, REVEAL_AFTER_TRIES, caseClosed, readCaseLog } from './lab-engine.js';
+import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './idea-to-spec.css';
 
@@ -591,7 +591,6 @@ export const IdeaToSpec = ({
   const practiceTwistRulings = readPracticeObject(session?.practiceTwistRulings);
   const practiceHintKeys = readPracticeArray(session?.practiceHints);
   const progress = ideaPracticeProgress(session ?? {}, currentCase);
-  const practiceTries = progress.attempts;
   const rulingsChecked = session?.practiceRulingsChecked === 'true';
   const coreChecked = session?.practiceCoreChecked === 'true';
   const twistChecked = session?.practiceTwistChecked === 'true';
@@ -643,6 +642,7 @@ export const IdeaToSpec = ({
     savePractice({
       practiceRulingsChecked: 'true',
       practiceAttempts: String(nextAttempts),
+      ...countStepTry(session, 'rulings'),
       ...(checked && progress.coreRight ? { [CASE_FIELDS.twist]: currentCase.id } : {}),
     });
   };
@@ -655,6 +655,7 @@ export const IdeaToSpec = ({
     savePractice({
       practiceCoreChecked: 'true',
       practiceAttempts: String(practiceAttempts() + 1),
+      ...countStepTry(session, 'core'),
       ...(right && progress.rulingsRight ? { [CASE_FIELDS.twist]: currentCase.id } : {}),
     });
   };
@@ -662,6 +663,7 @@ export const IdeaToSpec = ({
     savePractice({
       practiceTwistChecked: 'true',
       practiceAttempts: String(practiceAttempts() + 1),
+      ...countStepTry(session, 'twist'),
     });
   };
   const revealHint = (key: string) => {
@@ -842,7 +844,7 @@ export const IdeaToSpec = ({
         {checked && (
           <div className={`idea-practice-verdict ${chosen === statement.kind ? 'ok' : 'wrong'}`}>
             <strong>{chosen === statement.kind ? 'Right' : 'Wrong'}</strong>
-            {chosen === statement.kind || practiceTries >= REVEAL_AFTER_TRIES ? (
+            {chosen === statement.kind || stepRevealed(session, 'rulings') ? (
               <span>
                 Right kind: {rightKind.label}. {statement.why}
               </span>
