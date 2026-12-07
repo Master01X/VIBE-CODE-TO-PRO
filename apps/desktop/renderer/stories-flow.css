@@ -11,9 +11,14 @@
 
 .stories-own-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
+}
+
+/* The checks column only when the checks stay in the tool (outside a lab). */
+.stories-own-body.with-side {
+  grid-template-columns: minmax(0, 1fr) 240px;
 }
 
 .stories-own-main,
@@ -40,8 +45,13 @@
 
 .stories-practice-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
+}
+
+/* Two columns only when the progress panel is inside; in the lab it moves to the brief pane. */
+.stories-practice-layout:has(> .stories-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
 }
 
 .stories-practice-card,
@@ -152,8 +162,8 @@
 }
 
 @media (max-width: 900px) {
-  .stories-practice-layout,
-  .stories-own-body {
+  .stories-practice-layout:has(> .stories-practice-side),
+  .stories-own-body.with-side {
     grid-template-columns: minmax(0, 1fr);
   }
 
