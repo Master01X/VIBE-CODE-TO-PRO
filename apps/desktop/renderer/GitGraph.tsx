@@ -58,7 +58,9 @@ export const GitGraph = ({
     dirty && state.initialized
       ? {
           x: (headPosition?.x ?? LEFT - COLUMN) + COLUMN,
-          y: TOP + Math.max(headLane, 0) * ROW,
+          // Beside the commit HEAD points at, on its row (after a fast-forward that is not
+          // the branch's own lane), clear of the branch labels stacked above the commits.
+          y: headPosition?.y ?? TOP + Math.max(headLane, 0) * ROW,
         }
       : undefined;
   const width =
@@ -81,6 +83,9 @@ export const GitGraph = ({
   const tips = new Map<string, string[]>();
   for (const [branch, id] of Object.entries(state.branches))
     tips.set(id, [...(tips.get(id) ?? []), branch]);
+  // Where the server's branches were at the last fetch, pull or push.
+  for (const [branch, id] of Object.entries(state.tracking ?? {}))
+    if (layout.position.has(id)) tips.set(id, [...(tips.get(id) ?? []), `origin/${branch}`]);
 
   return (
     <div
@@ -184,7 +189,7 @@ export const GitGraph = ({
                         width={labelWidth}
                         height={16}
                         rx={8}
-                        className={`git-tag${branch === state.head ? ' head' : ''}`}
+                        className={`git-tag${branch === state.head ? ' head' : ''}${branch.startsWith('origin/') ? ' remote' : ''}`}
                       />
                       <text
                         x={labelWidth / 2}
