@@ -1,20 +1,19 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  CSS_CATEGORIES,
-  CSS_PROPERTIES,
-  HTML_CATEGORIES,
-  HTML_ELEMENTS,
-  STYLE_PROMPT_TEMPLATE,
-} from './frontend-reference-content.js';
+  bonusCourseLessons,
+  bonusCourseUnits,
+  bonusPromptSections,
+  getBonusCssEntries,
+  getBonusHtmlEntries,
+  getBonusPromptTemplate,
+  type BonusCourseLesson,
+} from './bonus-course-plan.js';
+import {
+  readBonusCourseProgress,
+  writeBonusCourseProgress,
+  type BonusCourseProgress,
+} from './bonus-course-storage.js';
 import './bonus-html-css-course.css';
-
-type CourseSection = 'html' | 'css' | 'prompts';
-
-const sectionTabs: { id: CourseSection; label: string }[] = [
-  { id: 'html', label: 'HTML elements' },
-  { id: 'css', label: 'CSS properties' },
-  { id: 'prompts', label: 'Prompt recipes' },
-];
 
 const CSS_PREVIEW_IMAGE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" fill="#24364a"/><circle cx="184" cy="48" r="24" fill="#f2b544"/><path d="M0 145 70 62l48 54 34-36 88 65v15H0z" fill="#7db7ff"/><path d="m0 145 70-52 48 53 34-36 88 65v-30l-88-65-34 36-48-54L0 145z" fill="#4384b8"/></svg>',
@@ -521,305 +520,285 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
   }
 };
 
-const elementMatches = (search: string, category: string) => {
-  const query = search.trim().toLowerCase();
-  return HTML_ELEMENTS.filter(
-    (entry) =>
-      (category === 'All' || entry.category === category) &&
-      (!query ||
-        `${entry.tag} ${entry.category} ${entry.purpose} ${entry.useWhen}`
-          .toLowerCase()
-          .includes(query)),
-  );
-};
-
-const propertyMatches = (search: string, category: string) => {
-  const query = search.trim().toLowerCase();
-  return CSS_PROPERTIES.filter(
-    (entry) =>
-      (category === 'All' || entry.category === category) &&
-      (!query ||
-        `${entry.property} ${entry.category} ${entry.purpose} ${entry.useWhen}`
-          .toLowerCase()
-          .includes(query)),
-  );
-};
-
 export const BonusHtmlCssCourse = () => {
-  const [activeSection, setActiveSection] = useState<CourseSection>('html');
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [loaded] = useState(readBonusCourseProgress);
+  const [progress, setProgress] = useState<BonusCourseProgress>(loaded.progress);
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState('main');
-  const htmlEntries = useMemo(
-    () => elementMatches(search, activeCategory),
-    [activeCategory, search],
-  );
-  const cssEntries = useMemo(
-    () => propertyMatches(search, activeCategory),
-    [activeCategory, search],
-  );
-  const isHtml = activeSection === 'html';
-  const isCss = activeSection === 'css';
-  const categories = isHtml ? HTML_CATEGORIES : isCss ? CSS_CATEGORIES : [];
-  const entries = isHtml ? htmlEntries : cssEntries;
-  const selectedHtmlEntry = htmlEntries.find((entry) => entry.id === selectedId) ?? htmlEntries[0];
-  const selectedCssEntry = cssEntries.find((entry) => entry.id === selectedId) ?? cssEntries[0];
-  const selectedEntry = isHtml
-    ? selectedHtmlEntry && {
-        ...selectedHtmlEntry,
-        label: selectedHtmlEntry.tag,
-        demoStyle: undefined,
-      }
-    : selectedCssEntry && {
-        ...selectedCssEntry,
-        label: selectedCssEntry.property,
-      };
-  const entryCount = isHtml ? HTML_ELEMENTS.length : CSS_PROPERTIES.length;
+  const [selectedId, setSelectedId] = useState('');
 
-  const selectSection = (section: CourseSection): void => {
-    setActiveSection(section);
-    setActiveCategory('All');
-    setSearch('');
-    setSelectedId(section === 'html' ? 'main' : 'display');
+  useEffect(() => {
+    if (loaded.error) return;
+    writeBonusCourseProgress(progress);
+  }, [loaded.error, progress]);
+
+  const activeLesson = bonusCourseLessons.find((lesson) => lesson.id === activeLessonId) ?? null;
+  const activeIndex = activeLesson
+    ? bonusCourseLessons.findIndex((lesson) => lesson.id === activeLesson.id)
+    : -1;
+
+  const toggleDone = (lesson: BonusCourseLesson): void => {
+    setProgress((current) => {
+      const completed = current.completedLessonIds.includes(lesson.id);
+      return {
+        completedLessonIds: completed
+          ? current.completedLessonIds.filter((id) => id !== lesson.id)
+          : [...current.completedLessonIds, lesson.id],
+      };
+    });
   };
+
+  const openLesson = (lesson: BonusCourseLesson): void => {
+    setActiveLessonId(lesson.id);
+    setSearch('');
+    setSelectedId('');
+  };
+
+  if (!activeLesson) {
+    const doneCount = bonusCourseLessons.filter((lesson) =>
+      progress.completedLessonIds.includes(lesson.id),
+    ).length;
+    return (
+      <section className="bonus-html-css-course" aria-label="HTML and CSS style field guide">
+        <div className="curriculum-phase-progress">
+          <div
+            className="bar"
+            role="progressbar"
+            aria-label="Bonus HTML and CSS lesson progress"
+            aria-valuemin={0}
+            aria-valuemax={11}
+            aria-valuenow={doneCount}
+          >
+            <i style={{ width: `${Math.round((doneCount / 11) * 100)}%` }} />
+          </div>
+          <span className="tag ac">{doneCount} of 11 done</span>
+        </div>
+        {bonusCourseUnits.map((unit) => (
+          <section
+            className="curriculum-scheduled-week"
+            aria-label={`Unit ${unit.number}`}
+            key={unit.number}
+          >
+            <h3 className="h3 curriculum-week-heading">
+              Unit {unit.number} · {unit.title}
+            </h3>
+            <div className="curriculum-lesson-list">
+              {unit.lessons.map((lesson, lessonIndex) => {
+                const lessonNumber =
+                  bonusCourseUnits
+                    .slice(0, unit.number - 1)
+                    .reduce((count, priorUnit) => count + priorUnit.lessons.length, 0) +
+                  lessonIndex +
+                  1;
+                const entriesCount = lesson.htmlCategories
+                  ? getBonusHtmlEntries(lesson).length
+                  : lesson.cssCategories
+                    ? getBonusCssEntries(lesson).length
+                    : 0;
+                const done = progress.completedLessonIds.includes(lesson.id);
+                return (
+                  <button
+                    type="button"
+                    className="t curriculum-lesson"
+                    key={lesson.id}
+                    onClick={() => openLesson(lesson)}
+                  >
+                    <span className={`dot${done ? ' ac' : ' tu'}`} aria-hidden="true" />
+                    <span>
+                      Lesson {lessonNumber} · {lesson.title}
+                      <small className="mu">
+                        {' '}
+                        (
+                        {lesson.promptSection !== undefined
+                          ? '1 section'
+                          : `${entriesCount} entries`}
+                        )
+                      </small>
+                    </span>
+                    <span className={`tag${done ? ' ac' : ''}`}>{done ? 'Done' : 'Open'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </section>
+    );
+  }
+
+  const htmlEntries = getBonusHtmlEntries(activeLesson).filter((entry) =>
+    `${entry.tag} ${entry.category} ${entry.purpose}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const cssEntries = getBonusCssEntries(activeLesson).filter((entry) =>
+    `${entry.property} ${entry.category} ${entry.purpose}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const isHtml = htmlEntries.length > 0 || activeLesson.htmlCategories !== undefined;
+  const entries = isHtml ? htmlEntries : cssEntries;
+  const selectedEntry = entries.find((entry) => entry.id === selectedId) ?? entries[0];
+  const selected = selectedEntry
+    ? isHtml
+      ? { ...selectedEntry, label: 'tag' in selectedEntry ? selectedEntry.tag : '' }
+      : { ...selectedEntry, label: 'property' in selectedEntry ? selectedEntry.property : '' }
+    : null;
 
   return (
     <section className="bonus-html-css-course" aria-label="HTML and CSS style field guide">
-      <header className="frontend-course-intro">
-        <div>
-          <span className="tag ac">HTML + CSS only</span>
-          <h3 className="h2">A field guide for shaping the interface</h3>
-          <p>
-            Learn what the browser is being asked to build, then give an AI agent specific
-            instructions it can verify. The examples below show structure, style, and the visible
-            result together.
-          </p>
-        </div>
-        <p className="frontend-course-count">
-          {isHtml
-            ? `${HTML_ELEMENTS.length} practical building blocks`
-            : isCss
-              ? `${CSS_PROPERTIES.length} CSS properties`
-              : 'Practical instructions for styling agents'}
-        </p>
-      </header>
+      <div className="bonus-lesson-toolbar">
+        <button className="bt sm" type="button" onClick={() => setActiveLessonId(null)}>
+          ← All lessons
+        </button>
+        <button
+          className="bt sm"
+          type="button"
+          disabled={activeIndex === 0}
+          onClick={() => openLesson(bonusCourseLessons[activeIndex - 1]!)}
+        >
+          Previous
+        </button>
+        <button
+          className="bt sm"
+          type="button"
+          disabled={activeIndex === bonusCourseLessons.length - 1}
+          onClick={() => openLesson(bonusCourseLessons[activeIndex + 1]!)}
+        >
+          Next lesson
+        </button>
+        <button className="bt sm pr" type="button" onClick={() => toggleDone(activeLesson)}>
+          {progress.completedLessonIds.includes(activeLesson.id) ? 'Done ✓' : 'Mark lesson done'}
+        </button>
+      </div>
 
-      <nav className="frontend-course-tabs" aria-label="Field guide topics">
-        {sectionTabs.map((tab) => (
-          <button
-            className={`tab${activeSection === tab.id ? ' on' : ''}`}
-            key={tab.id}
-            type="button"
-            aria-pressed={activeSection === tab.id}
-            onClick={() => selectSection(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <h3 className="h2">
+        Lesson {activeIndex + 1} · {activeLesson.title}
+      </h3>
 
-      {activeSection === 'prompts' ? (
+      {activeLesson.promptSection !== undefined ? (
         <section className="frontend-prompt-course">
-          <div className="frontend-prompt-principles">
-            <article>
-              <h4>1. Name the visible outcome</h4>
-              <p>
-                Describe what should be seen and where: “Keep the action beside the title on wide
-                screens; stack it below the title on phones.”
-              </p>
-            </article>
-            <article>
-              <h4>2. Point to the exact target</h4>
-              <p>
-                Identify the page, component, selector, and state. Ask the agent to inspect its
-                existing styles before editing.
-              </p>
-            </article>
-            <article>
-              <h4>3. Set boundaries</h4>
-              <p>
-                Name the tokens and files to reuse, plus what must not change. This prevents a local
-                style request from turning into a redesign.
-              </p>
-            </article>
-            <article>
-              <h4>4. Define “done”</h4>
-              <p>
-                Include a narrow viewport, keyboard focus, readable contrast, and a visible result
-                that can be checked.
-              </p>
-            </article>
-          </div>
-          <div className="frontend-prompt-template">
-            <h4>Copy-ready style request</h4>
-            <pre>
-              <code>{STYLE_PROMPT_TEMPLATE}</code>
-            </pre>
-            <p className="sm mu">
-              Replace each bracketed item with a real page, existing component, and observable
-              requirement. Keep the scope narrow.
-            </p>
-          </div>
-          <div className="frontend-prompt-example">
-            <h4>Example: precise instead of vague</h4>
-            <div className="frontend-prompt-compare">
-              <div>
-                <span className="tag lock">Too vague</span>
-                <p>Make the settings page look nicer.</p>
-              </div>
-              <div>
-                <span className="tag ac">Specific</span>
-                <p>
-                  In the existing Settings screen, align each label with its control and keep the
-                  current dark palette. At widths below 720px, stack the label above the control.
-                  Preserve keyboard focus and do not change navigation. Done when no horizontal
-                  scrolling appears at 360px and every input still has a visible label.
-                </p>
-              </div>
+          <article>
+            <h4>
+              {activeLesson.promptSection + 1}.{' '}
+              {bonusPromptSections[activeLesson.promptSection]?.title}
+            </h4>
+            <p>{bonusPromptSections[activeLesson.promptSection]?.body}</p>
+          </article>
+          {activeLesson.promptSection === 3 && (
+            <div className="frontend-prompt-template">
+              <h4>Copy-ready style request</h4>
+              <pre>
+                <code>{getBonusPromptTemplate()}</code>
+              </pre>
             </div>
-          </div>
+          )}
         </section>
       ) : (
         <>
-          <div className="frontend-reference-controls">
+          {entries.length > 0 && (
             <label className="frontend-reference-search">
-              <span>Search {isHtml ? 'elements' : 'properties'}</span>
+              <span>Search entries</span>
               <input
                 className="in"
                 type="search"
                 value={search}
-                placeholder={isHtml ? 'Try “button” or “navigation”' : 'Try “grid” or “text”'}
+                placeholder="Try “button” or “grid”"
                 onChange={(event) => {
                   setSearch(event.currentTarget.value);
                   setSelectedId('');
                 }}
               />
             </label>
-            <div className="frontend-reference-categories" aria-label="Filter by category">
-              {['All', ...categories].map((category) => (
-                <button
-                  className={`tab${activeCategory === category ? ' on' : ''}`}
-                  key={category}
-                  type="button"
-                  aria-pressed={activeCategory === category}
-                  onClick={() => {
-                    setActiveCategory(category);
-                    setSelectedId('');
-                  }}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="frontend-reference-browser">
-            <aside className="frontend-reference-index" aria-label="Reference entries">
-              <p className="sm mu">
-                {entries.length} of {entryCount} entries
-              </p>
-              {entries.length === 0 ? (
-                <p className="mu">No entries match. Try a shorter search.</p>
-              ) : (
+          )}
+          {selected && (
+            <div className="frontend-reference-browser">
+              <aside className="frontend-reference-index" aria-label="Reference entries">
+                <p className="sm mu">{entries.length} entries</p>
                 <div className="frontend-reference-entry-list">
                   {entries.map((entry) => (
                     <button
-                      className={`frontend-reference-entry${selectedEntry?.id === entry.id ? ' selected' : ''}`}
+                      className={`frontend-reference-entry${selected.id === entry.id ? ' selected' : ''}`}
                       key={entry.id}
                       type="button"
-                      aria-current={selectedEntry?.id === entry.id ? 'true' : undefined}
+                      aria-current={selected.id === entry.id ? 'true' : undefined}
                       onClick={() => setSelectedId(entry.id)}
                     >
-                      <code>{'tag' in entry ? entry.tag : entry.property}</code>
+                      <code>
+                        {isHtml
+                          ? 'tag' in entry
+                            ? entry.tag
+                            : ''
+                          : 'property' in entry
+                            ? entry.property
+                            : ''}
+                      </code>
                       <span>{entry.category}</span>
                     </button>
                   ))}
                 </div>
-              )}
-            </aside>
-
-            {entries.length > 0 && selectedEntry && (
+              </aside>
               <article className="frontend-reference-detail" aria-live="polite">
                 <header className="frontend-reference-heading">
-                  <span className="tag">{selectedEntry.category}</span>
-                  <h4>{selectedEntry.label}</h4>
-                  <p>{selectedEntry.purpose}</p>
+                  <span className="tag">{selected.category}</span>
+                  <h4>{selected.label}</h4>
+                  <p>{selected.purpose}</p>
                 </header>
-
                 <div className="frontend-reference-content">
                   <div className="frontend-reference-notes">
-                    <div className="frontend-reference-explanation">
-                      <section>
-                        <h5>What it does</h5>
-                        <p>{selectedEntry.purpose}</p>
-                      </section>
-                      <section>
-                        <h5>When to use it</h5>
-                        <p>{selectedEntry.useWhen}</p>
-                      </section>
-                    </div>
-
+                    <section>
+                      <h5>What it does</h5>
+                      <p>{selected.purpose}</p>
+                    </section>
+                    <section>
+                      <h5>When to use it</h5>
+                      <p>{selected.useWhen}</p>
+                    </section>
                     <section className="frontend-reference-example">
                       <h5>Example</h5>
                       <pre>
-                        <code>{selectedEntry.example}</code>
+                        <code>{selected.example}</code>
                       </pre>
                     </section>
                   </div>
-
                   <section className="frontend-reference-preview">
                     <h5>Rendered result</h5>
                     {isHtml ? (
                       <div className="frontend-html-preview">
-                        <p className="sm mu">
-                          Focused preview of <code>{selectedEntry.label}</code>; unrelated page
-                          elements are omitted.
-                        </p>
                         <div className="html-focused-preview">
-                          <code className="html-focused-tag">{selectedEntry.label}</code>
-                          {renderHtmlElementPreview(selectedEntry.id)}
+                          <code className="html-focused-tag">{selected.label}</code>
+                          {renderHtmlElementPreview(selected.id)}
                         </div>
                       </div>
                     ) : (
                       <div className="frontend-css-preview">
-                        <p className="sm mu">
-                          This sample changes to demonstrate <code>{selectedEntry.label}</code>.
-                        </p>
                         <div className="css-preview-stage">
-                          {selectedEntry.id === 'object-fit' ? (
-                            <img
-                              className="css-preview-image"
-                              src={CSS_PREVIEW_IMAGE}
-                              alt="A mountain illustration cropped to a landscape frame"
-                              style={selectedEntry.demoStyle ?? {}}
-                            />
-                          ) : (
-                            <div
-                              className={`css-preview-surface${selectedEntry.id === 'transition' ? ' transition-demo' : ''}`}
-                              style={
-                                selectedEntry.id === 'transition'
-                                  ? { transition: 'transform 180ms ease' }
-                                  : (selectedEntry.demoStyle ?? {})
-                              }
-                            >
-                              <span className="css-preview-chip">Plan</span>
-                              <span className="css-preview-chip">Build</span>
-                              <span className="css-preview-chip">Review</span>
-                            </div>
-                          )}
+                          <div
+                            className={`css-preview-surface${selected.id === 'transition' ? ' transition-demo' : ''}`}
+                            style={
+                              selected.id === 'transition'
+                                ? { transition: 'transform 180ms ease' }
+                                : 'demoStyle' in selected
+                                  ? (selected.demoStyle ?? {})
+                                  : {}
+                            }
+                          >
+                            <span className="css-preview-chip">Plan</span>
+                            <span className="css-preview-chip">Build</span>
+                            <span className="css-preview-chip">Review</span>
+                          </div>
                         </div>
                       </div>
                     )}
                   </section>
                 </div>
-
                 <aside className="frontend-reference-prompt">
                   <h5>Tell an agent</h5>
-                  <p>{selectedEntry.promptTip}</p>
+                  <p>{selected.promptTip}</p>
                 </aside>
               </article>
-            )}
-          </div>
+            </div>
+          )}
         </>
       )}
     </section>
