@@ -89,6 +89,24 @@ describe('Prompt Library saving', () => {
     expect(save.disabled).toBe(false);
   });
 
+  it('the export always lists the saved prompts, never the draft being edited', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Library' }));
+    savePrompt('Bug report', 'Symptom: [what goes wrong]');
+    const exported = '## Bug report\nSymptom: [what goes wrong]';
+    const result = () => latest.toolSessions['prompt-library']?.result;
+    expect(result()).toBe(exported);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refactor' }));
+    expect(result()).toBe(exported);
+    fireEvent.change(screen.getByLabelText('Selected prompt template'), {
+      target: { value: 'half-written draft' },
+    });
+    fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Draft' } });
+    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'bug' } });
+    expect(result()).toBe(exported);
+  });
+
   it('saving again under the same title updates that prompt', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('tab', { name: 'Library' }));

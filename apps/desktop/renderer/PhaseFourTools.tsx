@@ -37,6 +37,10 @@ const makeAnatomyResult = (data: ToolData): string =>
     .filter(Boolean)
     .join('\n\n');
 
+/** What the library exports with the Spec Pack: the saved prompts, never the draft. */
+const libraryResult = (items: readonly { title: string; body: string }[]): string =>
+  items.map((item) => `## ${item.title}\n${item.body}`).join('\n\n');
+
 const ruleLint = (text: string): string[] => {
   const findings: string[] = [];
   if (/keep it clean|be careful|good code/i.test(text)) {
@@ -135,9 +139,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
 
   const saveTemplate = (title: string, body: string) => {
     const next = [...savedPrompts.filter((item) => item.title !== title), { title, body }];
-    update('prompt-library', 'saved', JSON.stringify(next), () =>
-      next.map((item) => `## ${item.title}\n${item.body}`).join('\n\n'),
-    );
+    update('prompt-library', 'saved', JSON.stringify(next), () => libraryResult(next));
   };
 
   return (
@@ -388,7 +390,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
                     value={read(library, 'search')}
                     onChange={(event) =>
                       update('prompt-library', 'search', event.currentTarget.value, () =>
-                        read(library, 'result'),
+                        libraryResult(savedPrompts),
                       )
                     }
                   />
@@ -403,7 +405,9 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
                       className="phase-four-tools__template-title"
                       type="button"
                       onClick={() =>
-                        update('prompt-library', 'selected', template.body, () => template.body)
+                        update('prompt-library', 'selected', template.body, () =>
+                          libraryResult(savedPrompts),
+                        )
                       }
                     >
                       {template.title}
@@ -432,8 +436,8 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
                   rows={4}
                   value={read(library, 'selected')}
                   onChange={(event) =>
-                    update('prompt-library', 'selected', event.currentTarget.value, (next) =>
-                      read(next, 'selected'),
+                    update('prompt-library', 'selected', event.currentTarget.value, () =>
+                      libraryResult(savedPrompts),
                     )
                   }
                 />
@@ -450,7 +454,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
                   value={read(library, 'title')}
                   onChange={(event) =>
                     update('prompt-library', 'title', event.currentTarget.value, () =>
-                      read(library, 'result'),
+                      libraryResult(savedPrompts),
                     )
                   }
                 />
