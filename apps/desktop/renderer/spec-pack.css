@@ -676,6 +676,47 @@
   min-width: 0;
 }
 
+/*
+ * Every lab's tool reaches the bottom of the step card, so no lab leaves empty space under its
+ * tool. The workspace and the wrappers down to the tool's panel grow into the spare height
+ * (never shrink: a taller tool still scrolls the card as before), and the panel's text boxes
+ * share that height. Tools that fill the card on their own (lab-fill) are left alone.
+ */
+.lab-shell .lesson-player .lab-body-1:not(:has(.lab-fill)) {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-body-1:not(:has(.lab-fill)) > .lab-workspace,
+.lab-body-1:not(:has(.lab-fill)) .lab-workspace :has(.sp-tool-solo):not(.sp-tool-solo *),
+.lab-body-1:not(:has(.lab-fill)) .lab-workspace .sp-tool-solo,
+.lab-body-1:not(:has(.lab-fill)) .lab-workspace .sp-tool-solo > .pn {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* A grid of boxes keeps its columns: it only grows, and its rows stretch with it. */
+.lab-workspace .sp-tool-solo > .pn > .pb > .g2:has(textarea) {
+  flex: 1 0 auto;
+}
+
+/* A note beside a growing box keeps its own height instead of stretching into a slab. */
+.lab-workspace .sp-tool-solo > .pn > .pb > .g2:has(textarea) > :not(label) {
+  align-self: start;
+}
+
+.lab-workspace .sp-tool-solo > .pn > .pb > label:has(> textarea),
+.lab-workspace .sp-tool-solo > .pn > .pb > .g2 > label:has(> textarea) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.lab-workspace .sp-tool-solo > .pn > .pb textarea:not(.prompt-anatomy-own-area) {
+  flex: 1 0 auto;
+}
+
 .lab-shell pre,
 .lab-shell pre code {
   white-space: pre-wrap;
