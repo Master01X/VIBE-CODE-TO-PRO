@@ -1,6 +1,7 @@
 .wireframe-board {
   min-width: 0;
-  overflow: hidden;
+  /* clip, not hidden: a scroll box here would stop the live sketch from sticking. */
+  overflow: clip;
 }
 
 .wireframe-mode-toggle {
@@ -35,6 +36,10 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+
+.wireframe-practice-main {
+  overflow: clip;
 }
 
 .wireframe-own-controls {
@@ -164,6 +169,10 @@
 }
 
 .wireframe-live-frame {
+  /* Beside the list, the sketch stays in view while the learner works down the blocks. */
+  position: sticky;
+  top: 8px;
+  align-self: start;
   min-width: 0;
   min-height: 260px;
   border: 2px solid #4a5463;
