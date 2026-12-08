@@ -19,7 +19,6 @@ const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
       projectName="Reading log"
       session={session}
       onChangeField={(field, value) => setSession((current) => ({ ...current, [field]: value }))}
-      onChangeOutput={() => {}}
     />
   );
 };

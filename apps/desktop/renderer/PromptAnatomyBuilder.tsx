@@ -15,7 +15,7 @@ import './prompt-anatomy.css';
 
 type AnatomyData = Record<string, string>;
 
-export const anatomyParts = [
+const anatomyParts = [
   ['role', 'Role and goal'],
   ['context', 'Context'],
   ['task', 'Task'],
@@ -25,7 +25,7 @@ export const anatomyParts = [
   ['format', 'Output format'],
 ] as const;
 
-export const readAnatomyPart = (data: AnatomyData, field: string, fallback = ''): string =>
+const readAnatomyPart = (data: AnatomyData, field: string, fallback = ''): string =>
   data[field] ?? fallback;
 
 export const makeAnatomyResult = (data: AnatomyData): string =>
@@ -128,9 +128,6 @@ export const promptAnatomyPracticeProgress = (
   };
 };
 
-export const anatomyPracticeProgress = promptAnatomyPracticeProgress;
-export const promptAnatomyProgress = promptAnatomyPracticeProgress;
-
 export const buildImprovedPrompt = (item: AnatomyCase): string => {
   const replacement = new Map(
     item.fixes.filter((fix) => fix.fragmentId).map((fix) => [fix.fragmentId!, fix]),
@@ -163,21 +160,16 @@ export const buildImprovedPrompt = (item: AnatomyCase): string => {
   return lines.join('\n\n');
 };
 
-export const buildImprovedAnatomyPrompt = buildImprovedPrompt;
-export const promptAnatomyImprovedPrompt = buildImprovedPrompt;
-
 interface PromptAnatomyBuilderProps {
   projectName: string;
   session: Record<string, string> | undefined;
   onChangeField: (field: string, value: string) => void;
-  onChangeOutput?: ((value: string) => void) | undefined;
 }
 
 export const PromptAnatomyBuilder = ({
   projectName,
   session,
   onChangeField,
-  onChangeOutput,
 }: PromptAnatomyBuilderProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: ANATOMY_OWN_FIELDS }, session) ?? 'own';
@@ -225,12 +217,10 @@ export const PromptAnatomyBuilder = ({
       practiceFragmentsChecked: '',
     });
   const checkParts = () => {
-    const right = item.fragments.every((fragment) => fragments[fragment.id] === fragment.kind);
     savePractice({
       practiceFragmentsChecked: 'true',
       practiceAttempts: String(attempts() + 1),
       ...countStepTry(session, 'parts'),
-      ...(right ? {} : {}),
     });
   };
   const chooseFix = (fixId: string, optionIndex: number) =>
@@ -600,7 +590,6 @@ export const PromptAnatomyBuilder = ({
                   onChangeField(field, value);
                   const result = makeAnatomyResult(next);
                   onChangeField('result', result);
-                  onChangeOutput?.(result);
                 }}
               />
             </label>

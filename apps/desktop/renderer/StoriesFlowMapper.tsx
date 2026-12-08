@@ -215,8 +215,6 @@ export const storiesFlowPracticeProgress = (
   };
 };
 
-export const flowPracticeProgress = storiesFlowPracticeProgress;
-
 interface StoriesFlowMapperProps {
   readonly projectName: string;
   readonly session?: Record<string, string> | undefined;

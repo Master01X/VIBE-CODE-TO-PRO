@@ -58,9 +58,6 @@ export const interviewPracticeLocalScore = (
           (allRows + 1),
       );
 
-export const calculateLocalInterviewScore = interviewPracticeLocalScore;
-export const interviewPracticeScore = interviewPracticeLocalScore;
-
 export const buildTutorCorrectedSummary = (lines: readonly SummaryLine[]): string =>
   lines
     .filter((line) => line.label !== 'invented')
@@ -70,8 +67,6 @@ export const buildTutorCorrectedSummary = (lines: readonly SummaryLine[]): strin
       return `- ${line.text}`;
     })
     .join('\n');
-
-export const buildTutorSummaryText = buildTutorCorrectedSummary;
 
 export const buildClientRequirementsSummary = (
   requirements: readonly { readonly text: string; readonly verdict: string }[],
@@ -123,8 +118,6 @@ export const tutorInterviewPracticeProgress = (
   };
 };
 
-export const tutorPracticeProgress = tutorInterviewPracticeProgress;
-
 export const clientInterviewPracticeProgress = (
   session: Readonly<Record<string, string>>,
   item: ClientInterviewCase,
@@ -164,5 +157,3 @@ export const clientInterviewPracticeProgress = (
     }\n${keep ? `Requirements to keep:\n${keep}` : ''}`,
   };
 };
-
-export const clientPracticeProgress = clientInterviewPracticeProgress;

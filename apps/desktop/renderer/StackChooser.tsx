@@ -142,9 +142,6 @@ export const stackChooserPracticeProgress = (
   };
 };
 
-export const chooserPracticeProgress = stackChooserPracticeProgress;
-export const stackPracticeProgress = stackChooserPracticeProgress;
-
 interface StackChooserProps {
   projectName: string;
   productSummary?: string;
