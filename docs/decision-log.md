@@ -212,3 +212,17 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
 - 2026-12-08 addendum (owner: "same for day 2"): Final spec summary (Part C) and the project
   readiness review (Part D) get the same offline practice inside the current page. Each case
   holds a small fictional Spec Pack, shared by one Part C and one Part D case.
+
+## 2026-12-08: Own-project modes get local checks too
+
+- Task: Spec Pack tool upgrades (owner request: "also upgrade the own project")
+- Decided by: owner
+- Decision: Every upgraded tool's Own project side also gets an upgrade, not only a Practice
+  cases mode. For the Prompt Anatomy Builder: part-by-part checks (empty, needs work, good,
+  with a one-line reason), a guard that warns about keys, passwords, logins, emails and phone
+  numbers, and a "What the AI would still guess" panel. Not chosen: filling Context from the
+  Spec Pack. The checks run locally, never call the AI, never block saving, and do not change
+  the tool's saved fields or its export. The screen says plainly that the guard cannot spot
+  every name or private detail.
+- Why: the own work should get the same immediate, specific feedback the practice cases give,
+  before the learner asks the Guide or the Scorer.
