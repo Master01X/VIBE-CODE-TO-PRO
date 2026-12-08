@@ -165,8 +165,7 @@ describe('every Spec Pack tool', () => {
     const never = SPEC_PACK_TOOLS.filter(({ id }) => !saved.has(id as SpecPackToolId)).map(
       ({ id }) => id,
     );
-    // Spec Pack review edits the outputs themselves, so it has no session of its own.
-    expect(never).toEqual(['spec-pack-review']);
+    expect(never).toEqual([]);
     expect([...outputs].sort()).toEqual([
       'architecture',
       'interview',
