@@ -151,6 +151,10 @@
   align-items: stretch;
 }
 
+.p3-interview-row:has(.interview-practice) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .p3-interview-row > .pn,
 .p3-interview-row > .sp-tool > .pn {
   min-height: 0;
