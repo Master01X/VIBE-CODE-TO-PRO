@@ -1,0 +1,140 @@
+.spec-review-practice {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.spec-practice-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px 0;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.spec-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.spec-practice-main,
+.spec-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.spec-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.spec-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+.spec-practice-pack,
+.spec-practice-step,
+.spec-practice-debrief {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.spec-practice-pack p,
+.spec-practice-step h3,
+.spec-practice-step h4,
+.spec-practice-step p,
+.spec-practice-debrief h3,
+.spec-practice-debrief h4,
+.spec-practice-debrief p {
+  margin: 0;
+}
+
+.spec-practice-pack dl {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.spec-practice-pack dl div {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.35fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.spec-practice-pack dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.spec-practice-row,
+.spec-practice-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p1);
+  overflow-wrap: anywhere;
+}
+
+.spec-practice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spec-practice-buttons .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.spec-practice-hint,
+.spec-practice-reason {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.spec-practice-wrong {
+  color: var(--er);
+  font-size: 12px;
+}
+
+.spec-practice-done,
+.spec-practice-case-status {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .spec-practice-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spec-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+
+  .spec-practice-pack dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

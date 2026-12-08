@@ -20,6 +20,8 @@ import { DataModeler } from './DataModeler.js';
 import { StackExplorer } from './StackExplorer.js';
 import { StackChooser } from './StackChooser.js';
 import { WireframeBoard } from './WireframeBoard.js';
+import { SummaryPractice } from './SummaryPractice.js';
+import { PackReviewPractice } from './PackReviewPractice.js';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 export { buildArchitectureOnePager } from './StackChooser.js';
@@ -342,58 +344,66 @@ export const PhaseThreeInterviewTools = (
               summary and project review.
             </div>
           )}
-          <fieldset className="pb p3-interview-gate" disabled={!clientPassed}>
-            <div className="p3-summary-columns">
-              <div className="c sp">
-                <label className="c">
-                  <span className="lbl">Yours</span>
-                  <span className="sm mu">Project name</span>
-                  <input
-                    className="in"
-                    maxLength={200}
-                    value={projectName}
-                    onChange={(event) => props.onChangeProjectName(event.currentTarget.value)}
-                    aria-label="Project name"
-                  />
-                </label>
-                <textarea
-                  className="in p3-summary-input"
-                  aria-label="Your final spec summary"
-                  maxLength={32_000}
-                  rows={5}
-                  value={summary}
-                  onChange={(event) => {
-                    const nextSummary = event.currentTarget.value;
-                    props.onChangeOutput('interview', nextSummary);
-                    props.onChangeToolField('final-spec-summary', 'result', nextSummary);
-                  }}
-                  placeholder="Summarize what you learned, decisions made, and open questions."
-                />
-              </div>
-              <div className="c sp">
-                <SpecPackAiConversation
-                  api={props.tutorApi}
-                  content={props.content}
-                  toolId="final-spec-summary"
-                  mode="summarizer"
-                  heading="AI-generated summary"
-                  submitLabel="Generate AI summary"
-                  initialPrompt="Draft a concise final product summary from the Spec Pack and saved interviews. Separate confirmed decisions from open questions and use only facts in the provided materials."
-                  onChangeToolField={props.onChangeToolField}
-                />
-                <SpecPackAiConversation
-                  api={props.tutorApi}
-                  content={props.content}
-                  toolId="spec-pack-review"
-                  mode="critic"
-                  heading="AI cross-artifact review"
-                  submitLabel="Run review"
-                  initialPrompt="Review the Spec Pack artifacts for gaps and contradictions. Cite the artifact and evidence for each finding. Do not rewrite anything or assign a score."
-                  onChangeToolField={props.onChangeToolField}
-                />
-              </div>
-            </div>
-          </fieldset>
+          <SummaryPractice
+            session={props.content.toolSessions['final-spec-summary']}
+            onChangeField={(field, value) =>
+              props.onChangeToolField('final-spec-summary', field, value)
+            }
+            ownContent={
+              <fieldset className="pb p3-interview-gate" disabled={!clientPassed}>
+                <div className="p3-summary-columns">
+                  <div className="c sp">
+                    <label className="c">
+                      <span className="lbl">Yours</span>
+                      <span className="sm mu">Project name</span>
+                      <input
+                        className="in"
+                        maxLength={200}
+                        value={projectName}
+                        onChange={(event) => props.onChangeProjectName(event.currentTarget.value)}
+                        aria-label="Project name"
+                      />
+                    </label>
+                    <textarea
+                      className="in p3-summary-input"
+                      aria-label="Your final spec summary"
+                      maxLength={32_000}
+                      rows={5}
+                      value={summary}
+                      onChange={(event) => {
+                        const nextSummary = event.currentTarget.value;
+                        props.onChangeOutput('interview', nextSummary);
+                        props.onChangeToolField('final-spec-summary', 'result', nextSummary);
+                      }}
+                      placeholder="Summarize what you learned, decisions made, and open questions."
+                    />
+                  </div>
+                  <div className="c sp">
+                    <SpecPackAiConversation
+                      api={props.tutorApi}
+                      content={props.content}
+                      toolId="final-spec-summary"
+                      mode="summarizer"
+                      heading="AI-generated summary"
+                      submitLabel="Generate AI summary"
+                      initialPrompt="Draft a concise final product summary from the Spec Pack and saved interviews. Separate confirmed decisions from open questions and use only facts in the provided materials."
+                      onChangeToolField={props.onChangeToolField}
+                    />
+                    <SpecPackAiConversation
+                      api={props.tutorApi}
+                      content={props.content}
+                      toolId="spec-pack-review"
+                      mode="critic"
+                      heading="AI cross-artifact review"
+                      submitLabel="Run review"
+                      initialPrompt="Review the Spec Pack artifacts for gaps and contradictions. Cite the artifact and evidence for each finding. Do not rewrite anything or assign a score."
+                      onChangeToolField={props.onChangeToolField}
+                    />
+                  </div>
+                </div>
+              </fieldset>
+            }
+          />
         </section>
       </SpecPackTool>
 
@@ -413,96 +423,108 @@ export const PhaseThreeInterviewTools = (
               <span className="tag ac">{completedOutputs} of 8 outputs</span>
             </div>
           </header>
-          <div className="pb p3-milestone-body">
-            <div className="g2 p3-output-list" aria-label="Spec Pack outputs">
-              {SPEC_PACK_ARTIFACTS.map(({ id }) => {
-                const isComplete = props.content.outputs[id].trim().length > 0;
-                return (
-                  <details className="p3-output" key={id}>
-                    <summary className="r p3-output-summary">
-                      <span className={`cb${isComplete ? ' on' : ''}`} aria-hidden="true">
-                        {isComplete ? '✓' : ''}
-                      </span>
-                      <span className="sp">{artifactTitles[id]}</span>
-                      <span className="tag">{isComplete ? 'Draft added' : 'Not started'}</span>
-                    </summary>
-                    <div className="p3-output-editor">
-                      <label className="c">
-                        <span className="sm mu">{artifactGuidance[id]}</span>
-                        <textarea
-                          className="in"
-                          aria-label={artifactTitles[id]}
-                          maxLength={32_000}
-                          rows={5}
-                          value={props.content.outputs[id]}
-                          onChange={(event) => props.onChangeOutput(id, event.currentTarget.value)}
-                        />
-                      </label>
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-            <aside className="c p3-review-actions" aria-label="Spec Pack review and export">
-              <div className="card p3-review-card">
-                <span className="lbl tu">Cross-artifact review</span>
-                <p className="sm">
-                  Use the AI review above to find gaps and contradictions across the saved
-                  artifacts. Findings are conversational and do not produce a numeric mastery score.
-                </p>
+          <PackReviewPractice
+            session={props.content.toolSessions['spec-pack-review']}
+            onChangeField={(field, value) =>
+              props.onChangeToolField('spec-pack-review', field, value)
+            }
+            ownContent={
+              <div className="pb p3-milestone-body">
+                <div className="g2 p3-output-list" aria-label="Spec Pack outputs">
+                  {SPEC_PACK_ARTIFACTS.map(({ id }) => {
+                    const isComplete = props.content.outputs[id].trim().length > 0;
+                    return (
+                      <details className="p3-output" key={id}>
+                        <summary className="r p3-output-summary">
+                          <span className={`cb${isComplete ? ' on' : ''}`} aria-hidden="true">
+                            {isComplete ? '✓' : ''}
+                          </span>
+                          <span className="sp">{artifactTitles[id]}</span>
+                          <span className="tag">{isComplete ? 'Draft added' : 'Not started'}</span>
+                        </summary>
+                        <div className="p3-output-editor">
+                          <label className="c">
+                            <span className="sm mu">{artifactGuidance[id]}</span>
+                            <textarea
+                              className="in"
+                              aria-label={artifactTitles[id]}
+                              maxLength={32_000}
+                              rows={5}
+                              value={props.content.outputs[id]}
+                              onChange={(event) =>
+                                props.onChangeOutput(id, event.currentTarget.value)
+                              }
+                            />
+                          </label>
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+                <aside className="c p3-review-actions" aria-label="Spec Pack review and export">
+                  <div className="card p3-review-card">
+                    <span className="lbl tu">Cross-artifact review</span>
+                    <p className="sm">
+                      Use the AI review above to find gaps and contradictions across the saved
+                      artifacts. Findings are conversational and do not produce a numeric mastery
+                      score.
+                    </p>
+                  </div>
+                  <div className="r wr">
+                    <button className="bt" type="button" onClick={props.onExport}>
+                      Export Markdown
+                    </button>
+                    <button
+                      className="bt pr"
+                      type="button"
+                      disabled={
+                        !allOutputsComplete ||
+                        !hasReview ||
+                        !props.readyToPass ||
+                        Boolean(passedAt) ||
+                        !hasGeneratedSummary
+                      }
+                      onClick={props.onPass}
+                    >
+                      {passedAt
+                        ? 'Project review passed · Next module unlocked'
+                        : 'Complete project review'}
+                    </button>
+                  </div>
+                  {!passedAt && !allOutputsComplete && (
+                    <p className="sm mu" role="status">
+                      Complete all eight project outputs to finish the review.
+                    </p>
+                  )}
+                  {!passedAt && allOutputsComplete && !hasReview && (
+                    <p className="sm mu" role="status">
+                      Run the cross-artifact review before finishing the project review.
+                    </p>
+                  )}
+                  {!passedAt && allOutputsComplete && hasReview && !hasGeneratedSummary && (
+                    <p className="sm mu" role="status">
+                      Generate the AI summary and compare it with your final summary before
+                      finishing.
+                    </p>
+                  )}
+                  {!passedAt && allOutputsComplete && hasReview && !props.readyToPass && (
+                    <p className="sm mu" role="status">
+                      Wait for all changes to save before finishing the project review.
+                    </p>
+                  )}
+                  {passedAt && (
+                    <p className="sm ok" role="status">
+                      Project review completion is saved with this Spec Pack.
+                    </p>
+                  )}
+                  <div className="r p3-format">
+                    <span className="mu">Format</span>
+                    <span className="tag ac">Markdown</span>
+                  </div>
+                </aside>
               </div>
-              <div className="r wr">
-                <button className="bt" type="button" onClick={props.onExport}>
-                  Export Markdown
-                </button>
-                <button
-                  className="bt pr"
-                  type="button"
-                  disabled={
-                    !allOutputsComplete ||
-                    !hasReview ||
-                    !props.readyToPass ||
-                    Boolean(passedAt) ||
-                    !hasGeneratedSummary
-                  }
-                  onClick={props.onPass}
-                >
-                  {passedAt
-                    ? 'Project review passed · Next module unlocked'
-                    : 'Complete project review'}
-                </button>
-              </div>
-              {!passedAt && !allOutputsComplete && (
-                <p className="sm mu" role="status">
-                  Complete all eight project outputs to finish the review.
-                </p>
-              )}
-              {!passedAt && allOutputsComplete && !hasReview && (
-                <p className="sm mu" role="status">
-                  Run the cross-artifact review before finishing the project review.
-                </p>
-              )}
-              {!passedAt && allOutputsComplete && hasReview && !hasGeneratedSummary && (
-                <p className="sm mu" role="status">
-                  Generate the AI summary and compare it with your final summary before finishing.
-                </p>
-              )}
-              {!passedAt && allOutputsComplete && hasReview && !props.readyToPass && (
-                <p className="sm mu" role="status">
-                  Wait for all changes to save before finishing the project review.
-                </p>
-              )}
-              {passedAt && (
-                <p className="sm ok" role="status">
-                  Project review completion is saved with this Spec Pack.
-                </p>
-              )}
-              <div className="r p3-format">
-                <span className="mu">Format</span>
-                <span className="tag ac">Markdown</span>
-              </div>
-            </aside>
-          </div>
+            }
+          />
         </section>
       </SpecPackTool>
     </div>
