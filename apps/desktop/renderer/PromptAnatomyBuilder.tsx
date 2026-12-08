@@ -9,21 +9,16 @@ import {
   type FragmentKind,
   type PromptPart,
 } from './anatomy-cases.js';
+import { checkOwnPrompt, OWN_PARTS } from './anatomy-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prompt-anatomy.css';
 
 type AnatomyData = Record<string, string>;
 
-const anatomyParts = [
-  ['role', 'Role and goal'],
-  ['context', 'Context'],
-  ['task', 'Task'],
-  ['constraints', 'Constraints'],
-  ['examples', 'Examples'],
-  ['acceptance', 'Acceptance'],
-  ['format', 'Output format'],
-] as const;
+const anatomyParts = OWN_PARTS.map(
+  (field) => [field, PROMPT_PARTS.find((part) => part.id === field)?.label ?? field] as const,
+);
 
 const readAnatomyPart = (data: AnatomyData, field: string, fallback = ''): string =>
   data[field] ?? fallback;
@@ -176,6 +171,7 @@ export const PromptAnatomyBuilder = ({
 }: PromptAnatomyBuilderProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: ANATOMY_OWN_FIELDS }, session) ?? 'own';
+  const ownChecks = checkOwnPrompt(session ?? {});
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const item =
     ANATOMY_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ??
@@ -570,42 +566,93 @@ export const PromptAnatomyBuilder = ({
     <div className="prompt-anatomy-own">
       <div className="prompt-anatomy-own-layout">
         <div className="prompt-anatomy-own-fields">
-          {anatomyParts.map(([field, label], index) => (
-            <label className="prompt-anatomy-own-field" key={field}>
-              <span className={`tag${readAnatomyPart(session ?? {}, field) ? ' ok' : ''}`}>
-                {index + 1} {label}
-              </span>
-              <textarea
-                aria-label={label}
-                className="in prompt-anatomy-own-area"
-                placeholder={
-                  field === 'examples'
-                    ? 'Point to a similar component…'
-                    : `Add ${label.toLowerCase()}…`
-                }
-                value={readAnatomyPart(session ?? {}, field)}
-                rows={field === 'context' || field === 'constraints' ? 2 : 1}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  const next = { ...(session ?? {}), [field]: value };
-                  onChangeField(field, value);
-                  const result = makeAnatomyResult(next);
-                  onChangeField('result', result);
-                }}
-              />
-            </label>
-          ))}
+          {anatomyParts.map(([field, label], index) => {
+            const check = ownChecks.parts.find((part) => part.part === field)!;
+            const statusLabel =
+              check.status === 'empty'
+                ? 'Empty'
+                : check.status === 'needs-work'
+                  ? 'Needs work'
+                  : check.status === 'good'
+                    ? 'Good'
+                    : 'Unsafe';
+            const showReason = check.status === 'needs-work' || check.status === 'unsafe';
+            const statusClass = check.status === 'good' ? 'good ok' : check.status;
+            return (
+              <label className="prompt-anatomy-own-field" key={field}>
+                <span
+                  className={`tag prompt-anatomy-own-status ${statusClass}`}
+                  aria-label={`${index + 1} ${label}, ${statusLabel}`}
+                >
+                  {index + 1} {label} — {statusLabel}
+                </span>
+                <textarea
+                  aria-label={label}
+                  className="in prompt-anatomy-own-area"
+                  placeholder={
+                    field === 'examples'
+                      ? 'Point to a similar component…'
+                      : `Add ${label.toLowerCase()}…`
+                  }
+                  value={readAnatomyPart(session ?? {}, field)}
+                  rows={field === 'context' || field === 'constraints' ? 2 : 1}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    const next = { ...(session ?? {}), [field]: value };
+                    onChangeField(field, value);
+                    const result = makeAnatomyResult(next);
+                    onChangeField('result', result);
+                  }}
+                />
+                {showReason && (
+                  <div className={`prompt-anatomy-own-reason ${check.status}`} aria-live="polite">
+                    {check.reasons[0]}
+                  </div>
+                )}
+              </label>
+            );
+          })}
         </div>
-        <div className="prompt-anatomy-own-preview">
-          <p className="lbl">
-            Live preview ·{' '}
-            {anatomyParts.filter(([field]) => readAnatomyPart(session ?? {}, field).trim()).length}{' '}
-            of 7 parts
+        <div className="prompt-anatomy-own-right">
+          {ownChecks.unsafe && (
+            <div className="prompt-anatomy-safety-notice" role="alert">
+              Remove keys, passwords, logins, emails and phone numbers before you send this prompt.
+              Use placeholders such as &lt;API_KEY&gt; or made-up examples.
+            </div>
+          )}
+          <div className="prompt-anatomy-own-preview">
+            <p className="lbl">
+              Live preview ·{' '}
+              {
+                anatomyParts.filter(([field]) => readAnatomyPart(session ?? {}, field).trim())
+                  .length
+              }{' '}
+              of 7 parts
+            </p>
+            <pre className="code prompt-anatomy-own-code">
+              {makeAnatomyResult(session ?? {}) ||
+                'Your structured prompt will appear here as you write.'}
+            </pre>
+          </div>
+          <section className="prompt-anatomy-guesses" aria-label="What the AI would still guess">
+            <h3>What the AI would still guess</h3>
+            {ownChecks.guesses.length ? (
+              <ul>
+                {ownChecks.guesses.map((guess) => (
+                  <li key={guess}>{guess}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                Nothing obvious: every part passes the local checks. Ask the Guide whether it fits
+                your project.
+              </p>
+            )}
+          </section>
+          <p className="prompt-anatomy-own-limits">
+            These checks catch keys, passwords, logins, emails and phone numbers. They cannot spot
+            every name or private detail, so read your prompt before you send it.
           </p>
-          <pre className="code prompt-anatomy-own-code">
-            {makeAnatomyResult(session ?? {}) ||
-              'Your structured prompt will appear here as you write.'}
-          </pre>
         </div>
       </div>
     </div>

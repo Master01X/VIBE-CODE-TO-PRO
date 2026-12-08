@@ -61,6 +61,102 @@
   min-width: 0;
 }
 
+.prompt-anatomy-own-right {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.prompt-anatomy-own-status.empty {
+  color: var(--mu);
+}
+
+.prompt-anatomy-own-status.needs-work {
+  color: #c66a00;
+  border-color: #c66a00;
+}
+
+.prompt-anatomy-own-status.good,
+.prompt-anatomy-own-status.ok {
+  color: var(--ok);
+}
+
+.prompt-anatomy-own-status.unsafe {
+  color: var(--er);
+  border-color: var(--er);
+}
+
+.prompt-anatomy-own-reason {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-own-reason.needs-work {
+  color: #c66a00;
+}
+
+.prompt-anatomy-own-reason.unsafe {
+  color: var(--er);
+}
+
+.prompt-anatomy-safety-notice {
+  border: 1px solid var(--er);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--er);
+  background: var(--p2);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-guesses {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p2);
+}
+
+.prompt-anatomy-guesses h3,
+.prompt-anatomy-guesses p,
+.prompt-anatomy-guesses ul {
+  margin: 0;
+  min-width: 0;
+}
+
+.prompt-anatomy-guesses h3 {
+  font-size: 14px;
+}
+
+.prompt-anatomy-guesses ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-guesses p,
+.prompt-anatomy-own-limits {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-own-limits {
+  margin: 0;
+}
+
 .prompt-anatomy-own-preview .lbl {
   display: block;
   margin: 0 0 8px;
@@ -212,7 +308,6 @@
 }
 
 @media (max-width: 900px) {
-  .prompt-anatomy-own-layout,
   .prompt-anatomy-practice-layout:has(> .prompt-anatomy-practice-side) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -223,9 +318,19 @@
   }
 }
 
+@media (max-width: 1099px) {
+  .prompt-anatomy-own-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 560px) {
   .prompt-anatomy-own-field {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
+  }
+
+  .prompt-anatomy-own-reason {
+    grid-column: 1;
   }
 }
