@@ -25,6 +25,7 @@ import { ClientInterviewPractice } from './ClientInterviewPractice.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import { SummaryPractice } from './SummaryPractice.js';
 import { PackReviewPractice } from './PackReviewPractice.js';
+import { InterviewOwnChecks } from './InterviewOwnChecks.js';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 export { buildArchitectureOnePager } from './StackChooser.js';
@@ -319,6 +320,11 @@ export const PhaseThreeInterviewTools = (
                     disabledReason="Complete at least one Tutor question and answer before scoring."
                     submitLabel="Finish interview and score"
                   />
+                  <InterviewOwnChecks
+                    part="a"
+                    conversation={tutorInterview?.conversation}
+                    initialPrompt="Start by asking me one focused question about the problem this product should solve."
+                  />
                 </>
               )}
             </div>
@@ -426,6 +432,11 @@ export const PhaseThreeInterviewTools = (
                     disabledReason="Ask the client at least one question and receive a response before scoring."
                     submitLabel="Finish interview and score"
                   />
+                  <InterviewOwnChecks
+                    part="b"
+                    conversation={clientInterview?.conversation}
+                    initialPrompt=""
+                  />
                 </>
               )}
             </div>
@@ -504,6 +515,14 @@ export const PhaseThreeInterviewTools = (
                     />
                   </div>
                 </div>
+                <InterviewOwnChecks
+                  part="c"
+                  tutorConversation={tutorInterview?.conversation}
+                  clientConversation={clientInterview?.conversation}
+                  summaryConversation={
+                    props.content.toolSessions['final-spec-summary']?.conversation
+                  }
+                />
               </fieldset>
             }
           />
