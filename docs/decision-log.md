@@ -209,3 +209,6 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   "File my verdict"; a case closes with a local score from first-check accuracy.
 - Why: an experience the lesson cannot give, without touching the working AI chat or the
   stage's gating.
+- 2026-12-08 addendum (owner: "same for day 2"): Final spec summary (Part C) and the project
+  readiness review (Part D) get the same offline practice inside the current page. Each case
+  holds a small fictional Spec Pack, shared by one Part C and one Part D case.
