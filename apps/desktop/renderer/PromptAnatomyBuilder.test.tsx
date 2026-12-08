@@ -8,7 +8,7 @@ import {
   makeAnatomyResult,
   promptAnatomyPracticeProgress,
 } from './PromptAnatomyBuilder.js';
-import { ANATOMY_CASES, FRAGMENT_KINDS } from './anatomy-cases.js';
+import { ANATOMY_CASES, FRAGMENT_KINDS, PROMPT_PARTS } from './anatomy-cases.js';
 
 let saved: Record<string, string> = {};
 const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
@@ -41,6 +41,31 @@ describe('Prompt Anatomy Builder', () => {
     expect(saved.result).toContain('CONTEXT\nPlain HTML and JavaScript.');
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
     expect(saved.labMode).toBe('practice');
+  });
+
+  it('maps the parts in plain words once the prompt is dissected', () => {
+    const item = ANATOMY_CASES[0]!;
+    const right = Object.fromEntries(item.fragments.map((f) => [f.id, f.kind]));
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceFragments: JSON.stringify(right),
+          practiceFragmentsChecked: 'true',
+        }}
+      />,
+    );
+    const map = screen.getByLabelText('Prompt parts map');
+    for (const part of PROMPT_PARTS) {
+      const present = item.fragments.some((f) => f.kind === part.id);
+      expect(within(map).getByText(part.label).parentElement!.textContent).toBe(
+        `${part.label}: ${present ? 'present' : 'missing'}`,
+      );
+    }
+    // This case leaves the role (only filler) and the examples out.
+    expect(within(map).getByText('Role and goal').parentElement!.textContent).toMatch(/missing/);
+    expect(within(map).getByText('Examples').parentElement!.textContent).toMatch(/missing/);
   });
 
   it('checks fragments, reveals by step tries, and blocks fixes', () => {
@@ -134,6 +159,9 @@ describe('Prompt Anatomy Builder', () => {
     };
     render(<Harness initial={closed} />);
     expect(screen.getByRole('region', { name: 'Case debrief' })).toBeTruthy();
+    // Each best option reads as one sentence, never with a doubled full stop.
+    expect(screen.getAllByText(/Best option/).length).toBe(item.fixes.length);
+    expect(document.body.textContent).not.toMatch(/\.\. /);
 
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));

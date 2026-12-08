@@ -61,6 +61,9 @@ const readPracticeArray = (raw: string | undefined): string[] => {
   }
 };
 
+/** Ends the text with a full stop unless it already ends a sentence. */
+const asSentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
 const partLabel = (part: PromptPart): string =>
   PROMPT_PARTS.find((item) => item.id === part)?.label ?? part;
 
@@ -287,8 +290,8 @@ export const PromptAnatomyBuilder = ({
     </aside>
   );
 
-  const presentPartIds = (part: PromptPart): string[] =>
-    item.fragments.filter((fragment) => fragment.kind === part).map((fragment) => fragment.id);
+  const partPresent = (part: PromptPart): boolean =>
+    item.fragments.some((fragment) => fragment.kind === part);
 
   const practice = (
     <div className={`prompt-anatomy-practice-layout${slots.side ? ' has-side-slot' : ''}`}>
@@ -326,7 +329,7 @@ export const PromptAnatomyBuilder = ({
                     {Number.isInteger(learnerIndex) ? fix.options[learnerIndex] : 'Not chosen'}
                   </p>
                   <p>
-                    Best option: {fix.options[fix.answer]}. {fix.why}
+                    Best option: {asSentence(fix.options[fix.answer]!)} {fix.why}
                   </p>
                 </article>
               );
@@ -418,15 +421,12 @@ export const PromptAnatomyBuilder = ({
                 <div className="prompt-anatomy-parts-map" aria-label="Prompt parts map">
                   <h4>Parts map</h4>
                   <ul>
-                    {PROMPT_PARTS.map((part) => {
-                      const ids = presentPartIds(part.id);
-                      return (
-                        <li key={part.id}>
-                          <strong>{part.label}</strong>:{' '}
-                          {ids.length ? `present (${ids.join(', ')})` : 'missing'}
-                        </li>
-                      );
-                    })}
+                    {PROMPT_PARTS.map((part) => (
+                      <li key={part.id}>
+                        <strong>{part.label}</strong>:{' '}
+                        {partPresent(part.id) ? 'present' : 'missing'}
+                      </li>
+                    ))}
                   </ul>
                   <p>
                     Unsafe sentences:{' '}
@@ -495,7 +495,8 @@ export const PromptAnatomyBuilder = ({
                       {rowWrong && <p className="prompt-anatomy-verdict wrong">Look again…</p>}
                       {revealRow && (
                         <p className="prompt-anatomy-practice-reason">
-                          <strong>Best option:</strong> {fix.options[fix.answer]}. {fix.why}
+                          <strong>Best option:</strong> {asSentence(fix.options[fix.answer]!)}{' '}
+                          {fix.why}
                         </p>
                       )}
                     </article>
