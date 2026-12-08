@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { SPEC_PACK_ARTIFACTS, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import { readSavedConversation, SpecPackAiConversation } from './SpecPackAiConversation.js';
 import {
@@ -20,6 +19,7 @@ import { MvpCutter } from './MvpCutter.js';
 import { DataModeler } from './DataModeler.js';
 import { StackExplorer } from './StackExplorer.js';
 import { StackChooser } from './StackChooser.js';
+import { WireframeBoard } from './WireframeBoard.js';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 export { buildArchitectureOnePager } from './StackChooser.js';
@@ -58,9 +58,6 @@ const updateField = (
   field: string,
   value: string,
 ): void => props.onChangeToolField(toolId, field, value);
-
-const saveResult = (props: SpecPackToolScreenProps, toolId: SpecPackToolId, result: string): void =>
-  props.onChangeToolField(toolId, 'result', result);
 
 export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
   return (
@@ -106,79 +103,7 @@ export const PhaseThreePipelineTools = (props: SpecPackToolScreenProps) => {
   );
 };
 
-const defaultBlocks = ['Header', 'List', 'Card', 'Form', 'Button'];
-
-const flowScreenNames = (flow: string): string[] => {
-  const screens = new Set<string>();
-  for (const line of flow.split('\n')) {
-    const parts = line.split('->').map((part) => part.trim());
-    if (parts.length !== 3 || !parts.every(Boolean)) continue;
-    screens.add(parts[0]!);
-    screens.add(parts[2]!);
-  }
-  return [...screens];
-};
-
 export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
-  const [blockDraft, setBlockDraft] = useState('');
-  const [screenDraft, setScreenDraft] = useState('');
-  const savedActiveScreen = readField(props.content, 'wireframe-board', 'activeScreen');
-  const wireframeSession = props.content.toolSessions['wireframe-board'] ?? {};
-  const storyFlow = readField(props.content, 'user-stories-flow', 'flow');
-  const savedScreens = (wireframeSession.screens ?? '')
-    .split('\n')
-    .map((screen) => screen.trim())
-    .filter(Boolean);
-  const screens = [...new Set([...savedScreens, ...flowScreenNames(storyFlow)])];
-  const activeScreen = screens.includes(savedActiveScreen) ? savedActiveScreen : (screens[0] ?? '');
-  const storedBlocks = readField(props.content, 'wireframe-board', `blocks-${activeScreen}`);
-  const blocks = storedBlocks.split('\n').filter(Boolean);
-
-  const buildWireframeResult = (
-    screenNames: string[],
-    currentScreen = activeScreen,
-    currentBlocks = blocks,
-  ): string =>
-    screenNames.length
-      ? screenNames
-          .map((screen) => {
-            const screenBlocks =
-              screen === currentScreen
-                ? currentBlocks
-                : (readField(props.content, 'wireframe-board', `blocks-${screen}`) || '')
-                    .split('\n')
-                    .filter(Boolean);
-            return `${screen}:\n${screenBlocks.length ? screenBlocks.map((block) => `- ${block}`).join('\n') : '- No blocks added yet.'}`;
-          })
-          .join('\n\n')
-      : 'Add screens in the flow mapper or create a screen below.';
-
-  const updateBlocks = (nextBlocks: string[]): void => {
-    const value = nextBlocks.join('\n');
-    updateField(props, 'wireframe-board', `blocks-${activeScreen}`, value);
-    const result = buildWireframeResult(screens, activeScreen, nextBlocks);
-    saveResult(props, 'wireframe-board', result);
-    props.onChangeOutput('wireframes', result);
-  };
-
-  const selectWireframeScreen = (screen: string): void => {
-    updateField(props, 'wireframe-board', 'activeScreen', screen);
-  };
-
-  const addWireframeScreen = (): void => {
-    const screen = screenDraft.trim();
-    if (!screen || screens.some((existing) => existing.toLowerCase() === screen.toLowerCase())) {
-      return;
-    }
-    const nextScreens = [...screens, screen];
-    updateField(props, 'wireframe-board', 'screens', nextScreens.join('\n'));
-    updateField(props, 'wireframe-board', 'activeScreen', screen);
-    const result = buildWireframeResult(nextScreens, screen, []);
-    saveResult(props, 'wireframe-board', result);
-    props.onChangeOutput('wireframes', result);
-    setScreenDraft('');
-  };
-
   return (
     <div className="spec-pack-phase-content">
       <SpecPackTool toolId="data-modeler">
@@ -191,173 +116,13 @@ export const PhaseThreeDataTools = (props: SpecPackToolScreenProps) => {
       </SpecPackTool>
 
       <SpecPackTool toolId="wireframe-board">
-        <section className="pn" aria-labelledby="p3-wireframe-heading">
-          <header className="ph">
-            <h2 className="h2" id="p3-wireframe-heading">
-              Wireframe Board
-            </h2>
-            <span className="tag">Output: Wireframe set</span>
-          </header>
-          <div className="pb p3-wireframe-layout">
-            <div className="c p3-wireframe-blocks">
-              <span className="lbl">Screens and blocks</span>
-              <div className="r wr" role="group" aria-label="Wireframe screen">
-                {screens.map((screen) => (
-                  <button
-                    className={`tag${screen === activeScreen ? ' ac' : ''}`}
-                    type="button"
-                    aria-pressed={screen === activeScreen}
-                    key={screen}
-                    onClick={() => selectWireframeScreen(screen)}
-                  >
-                    {screen}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="r"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  addWireframeScreen();
-                }}
-              >
-                <input
-                  className="in"
-                  value={screenDraft}
-                  onChange={(event) => setScreenDraft(event.currentTarget.value)}
-                  aria-label="New wireframe screen"
-                  placeholder="Add a screen from your project"
-                />
-                <button
-                  className="bt"
-                  type="submit"
-                  disabled={
-                    !screenDraft.trim() ||
-                    screens.some(
-                      (screen) => screen.toLowerCase() === screenDraft.trim().toLowerCase(),
-                    )
-                  }
-                >
-                  Add screen
-                </button>
-              </form>
-              <span className="sm mu">
-                Add flow-mapped screens automatically or define another.
-              </span>
-              <span className="lbl">UI blocks for {activeScreen || 'the selected screen'}</span>
-              {defaultBlocks.map((block) => (
-                <button
-                  className="card p3-block-button"
-                  type="button"
-                  key={block}
-                  disabled={!activeScreen}
-                  onClick={() => updateBlocks([...blocks, block])}
-                >
-                  {block}
-                </button>
-              ))}
-              {!activeScreen && <p className="msg tu">Create a screen before adding UI blocks.</p>}
-              <form
-                className="r"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!blockDraft.trim() || !activeScreen) return;
-                  updateBlocks([...blocks, blockDraft.trim()]);
-                  setBlockDraft('');
-                }}
-              >
-                <input
-                  className="in"
-                  value={blockDraft}
-                  onChange={(event) => setBlockDraft(event.currentTarget.value)}
-                  aria-label="New wireframe block"
-                  placeholder="Name a project-specific UI block"
-                />
-                <button className="bt" type="submit" disabled={!blockDraft.trim() || !activeScreen}>
-                  Add
-                </button>
-              </form>
-            </div>
-            <div className="p3-wireframe-canvas" aria-label="Wireframe screens">
-              {screens.map((screen) => {
-                const screenBlocks = (
-                  readField(props.content, 'wireframe-board', `blocks-${screen}`) || ''
-                )
-                  .split('\n')
-                  .filter(Boolean);
-                return (
-                  <div className="p3-wireframe-screen" key={screen}>
-                    <span className="lbl">{screen}</span>
-                    {screenBlocks.slice(0, 7).map((block, index) => (
-                      <div className="p3-wireframe-element" key={`${block}-${index}`}>
-                        <span>{block}</span>
-                        {screen === activeScreen && (
-                          <button
-                            className="bt sm"
-                            type="button"
-                            aria-label={`Remove ${block} from ${screen}`}
-                            onClick={() =>
-                              updateBlocks(blocks.filter((_, blockIndex) => blockIndex !== index))
-                            }
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    {!screenBlocks.length && <span className="sm mu">No blocks added.</span>}
-                  </div>
-                );
-              })}
-              {!screens.length && (
-                <p className="msg tu">Create a screen or add transitions in the flow mapper.</p>
-              )}
-            </div>
-            <div className="c">
-              <span className="lbl">Checks</span>
-              <span className="r">
-                <span className={`cb${screens.length > 0 ? ' on' : ''}`} aria-hidden="true">
-                  {screens.length > 0 ? '✓' : ''}
-                </span>
-                Project screens defined
-              </span>
-              <span className="r">
-                <span
-                  className={`cb${
-                    screens.length > 0 &&
-                    screens.every((screen) => {
-                      const screenBlocks =
-                        screen === activeScreen
-                          ? blocks
-                          : (readField(props.content, 'wireframe-board', `blocks-${screen}`) || '')
-                              .split('\n')
-                              .filter(Boolean);
-                      return screenBlocks.length > 0;
-                    })
-                      ? ' on'
-                      : ''
-                  }`}
-                  aria-hidden="true"
-                >
-                  {screens.length > 0 &&
-                  screens.every((screen) => {
-                    const screenBlocks =
-                      screen === activeScreen
-                        ? blocks
-                        : (readField(props.content, 'wireframe-board', `blocks-${screen}`) || '')
-                            .split('\n')
-                            .filter(Boolean);
-                    return screenBlocks.length > 0;
-                  })
-                    ? '✓'
-                    : ''}
-                </span>
-                Every project screen has a block
-              </span>
-              <pre className="code p3-sql-preview">{buildWireframeResult(screens)}</pre>
-            </div>
-          </div>
-        </section>
+        <WireframeBoard
+          projectName={props.content.projectName}
+          flow={readField(props.content, 'user-stories-flow', 'flow')}
+          session={props.content.toolSessions['wireframe-board']}
+          onChangeField={(field, value) => updateField(props, 'wireframe-board', field, value)}
+          onChangeOutput={(value) => props.onChangeOutput('wireframes', value)}
+        />
       </SpecPackTool>
     </div>
   );

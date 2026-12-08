@@ -1,0 +1,319 @@
+.wireframe-board {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wireframe-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.wireframe-own,
+.wireframe-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.wireframe-own-layout {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.35fr) minmax(0, 1.7fr) minmax(180px, 0.55fr);
+  gap: 16px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.wireframe-practice-layout:has(> .wireframe-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.wireframe-own-controls,
+.wireframe-practice-main,
+.wireframe-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.wireframe-own-controls {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.wireframe-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.wireframe-practice-card,
+.wireframe-screens,
+.wireframe-sketch,
+.wireframe-practice-twist,
+.wireframe-practice-debrief {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.wireframe-practice-card h3,
+.wireframe-screens h3,
+.wireframe-sketch h3,
+.wireframe-practice-twist h3,
+.wireframe-practice-debrief h3,
+.wireframe-practice-card p,
+.wireframe-screens p,
+.wireframe-sketch p,
+.wireframe-practice-twist p,
+.wireframe-practice-debrief p {
+  margin: 0;
+}
+
+.wireframe-screen-row,
+.wireframe-block-row,
+.wireframe-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p1);
+}
+
+.wireframe-screen-head,
+.wireframe-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.wireframe-screen-head > strong,
+.wireframe-block-head > strong {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.wireframe-kind-buttons,
+.wireframe-twist-options,
+.wireframe-own-screen-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wireframe-kind-buttons .bt,
+.wireframe-twist-options .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wireframe-verdict,
+.wireframe-practice-hint,
+.wireframe-practice-reason {
+  font-size: 12px;
+}
+
+.wireframe-verdict.ok,
+.wireframe-case-status {
+  color: var(--ok);
+}
+
+.wireframe-verdict.wrong {
+  color: var(--er);
+}
+
+.wireframe-practice-hint,
+.wireframe-practice-reason {
+  color: var(--mu);
+}
+
+.wireframe-case-status {
+  font-weight: 700;
+}
+
+.wireframe-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+.wireframe-sketch-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.75fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.wireframe-block-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wireframe-live-frame {
+  min-width: 0;
+  min-height: 260px;
+  border: 2px solid #4a5463;
+  border-radius: 10px;
+  background: #171a20;
+  overflow: hidden;
+}
+
+.wireframe-live-header {
+  padding: 8px 10px;
+  border-bottom: 1px solid #4a5463;
+  background: #252b34;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.wireframe-live-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+}
+
+.wireframe-live-list li {
+  padding: 8px;
+  border: 1px solid #66717f;
+  border-radius: 5px;
+  background: #303640;
+  color: #d5d9df;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.wireframe-live-empty {
+  padding: 10px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.wireframe-own-controls,
+.wireframe-own-canvas,
+.wireframe-own-checks {
+  min-width: 0;
+}
+
+.wireframe-own-controls,
+.wireframe-own-checks {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.wireframe-own-add-screen,
+.wireframe-own-add-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wireframe-own-add-screen .in,
+.wireframe-own-add-block .in {
+  min-width: 0;
+  flex: 1 1 120px;
+}
+
+.wireframe-own-block-button {
+  width: 100%;
+  color: var(--tx);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wireframe-own-canvas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(130px, 1fr));
+  align-items: start;
+  gap: 12px;
+  min-height: 260px;
+  padding: 16px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background:
+    radial-gradient(#2a313c 1px, transparent 1px) 0 0 / 16px 16px,
+    #0f1115;
+  overflow: auto;
+}
+
+.wireframe-own-screen {
+  min-height: 210px;
+  padding: 10px;
+  border: 2px solid #4a5463;
+  border-radius: 14px;
+  background: #12161b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wireframe-own-element {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px dashed #5a6574;
+  border-radius: 6px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.wireframe-own-preview {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 140px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .wireframe-sketch-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1000px) {
+  .wireframe-own-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wireframe-own-canvas {
+    grid-template-columns: repeat(2, minmax(130px, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .wireframe-practice-layout:has(> .wireframe-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wireframe-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+}
+
+@media (max-width: 720px) {
+  .wireframe-own-canvas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

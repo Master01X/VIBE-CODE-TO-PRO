@@ -7,6 +7,7 @@ import { MVP_CASES, MVP_OWN_FIELDS } from './mvp-cases.js';
 import { MODEL_CASES, MODEL_OWN_FIELDS } from './model-cases.js';
 import { STACK_CASES, STACK_OWN_FIELDS } from './stack-cases.js';
 import { CHOOSER_CASES, CHOOSER_OWN_FIELDS } from './chooser-cases.js';
+import { WIREFRAME_CASES, WIREFRAME_OWN_FIELDS } from './wireframe-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -326,6 +327,14 @@ export const PLAN_STAGE_LABS: readonly SpecPackLab[] = [
   {
     toolId: 'wireframe-board',
     output: 'wireframes',
+    format: 'case-file',
+    persona: {
+      name: 'A UX designer',
+      voice:
+        'Asks "what does the user see when this goes wrong?" and "which story needs that?"; never sorts a block for the learner.',
+    },
+    cases: WIREFRAME_CASES,
+    keepFields: WIREFRAME_OWN_FIELDS,
     brief: {
       what: 'A wireframe is a low-fidelity sketch of a screen: the blocks it is made of (header, list, form, button) and what each screen is for. It is not a visual design or code.',
       why: 'Wireframes catch missing screens and parts before the AI builds them, and give the AI a reference that limits what it invents.',

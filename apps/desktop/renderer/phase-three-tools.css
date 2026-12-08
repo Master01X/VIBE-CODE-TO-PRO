@@ -21,8 +21,7 @@
 }
 
 .p3-flow-map,
-.p3-entity-board,
-.p3-wireframe-canvas {
+.p3-entity-board {
   min-width: 0;
   min-height: 260px;
   border: 1px solid var(--ln);
@@ -123,51 +122,6 @@
   overflow-x: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.p3-wireframe-layout {
-  display: grid;
-  grid-template-columns: minmax(130px, 0.35fr) minmax(0, 1.7fr) minmax(180px, 0.55fr);
-  gap: 16px;
-}
-
-.p3-wireframe-blocks {
-  min-width: 0;
-}
-
-.p3-block-button {
-  width: 100%;
-  color: var(--tx);
-  text-align: left;
-  cursor: pointer;
-}
-
-.p3-wireframe-canvas {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(130px, 1fr));
-  align-items: start;
-  gap: 12px;
-  padding: 16px;
-  overflow: auto;
-}
-
-.p3-wireframe-screen {
-  min-height: 210px;
-  padding: 10px;
-  border: 2px solid #4a5463;
-  border-radius: 14px;
-  background: #12161b;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.p3-wireframe-element {
-  padding: 6px 8px;
-  border: 1px dashed #5a6574;
-  border-radius: 6px;
-  color: var(--mu);
-  font-size: 11px;
 }
 
 .p3-stack-cards {
@@ -332,7 +286,6 @@
   }
 
   .p3-data-layout,
-  .p3-wireframe-layout,
   .p3-milestone-body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -343,16 +296,6 @@
 
   .p3-review-actions {
     width: 100%;
-  }
-
-  .p3-wireframe-blocks {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-  }
-
-  .p3-wireframe-canvas {
-    grid-template-columns: repeat(3, minmax(150px, 1fr));
   }
 }
 
@@ -371,9 +314,5 @@
   .p3-stack-cards,
   .p3-entity-board {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .p3-wireframe-canvas {
-    grid-template-columns: repeat(3, 170px);
   }
 }
