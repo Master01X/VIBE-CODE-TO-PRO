@@ -12,8 +12,8 @@ import {
 
 const notSorted = (values: readonly string[]) => values.join() !== [...values].sort().join();
 const packText = (pack: MiniPack) => pack.sections.map((s) => s.text).join('\n');
-/** A finding's citations, e.g. "PRD §Non-goals", "Flow §Main". */
-const citations = (text: string) => text.match(/[A-Z][A-Za-z]* §[A-Za-z-]+/g) ?? [];
+/** A finding's citations, e.g. "PRD (Non-goals)", "Flow (Main)". */
+const citations = (text: string) => text.match(/[A-Z][A-Za-z]* \([A-Z][A-Za-z -]*\)/g) ?? [];
 
 describe('Spec review practice cases', () => {
   it.each([
@@ -36,8 +36,8 @@ describe('Spec review practice cases', () => {
       expect(artifacts.size, item.id).toBe(SPEC_ARTIFACTS.length);
       const refs = item.pack.sections.map((s) => s.ref);
       expect(new Set(refs).size, item.id).toBe(refs.length);
-      expect(refs, item.id).toContain('PRD §Non-goals');
-      expect(refs, item.id).toContain('PRD §Open questions');
+      expect(refs, item.id).toContain('PRD (Non-goals)');
+      expect(refs, item.id).toContain('PRD (Open questions)');
     }
   });
 
@@ -60,7 +60,7 @@ describe('Spec review practice cases', () => {
     });
 
     it('open lines match the pack’s open question', () => {
-      const open = item.pack.sections.find((s) => s.ref === 'PRD §Open questions')!.text;
+      const open = item.pack.sections.find((s) => s.ref === 'PRD (Open questions)')!.text;
       for (const line of item.lines.filter((l) => l.check === 'open')) {
         // The open question's key words appear in the line ("Should teachers approve…").
         const key = open
