@@ -196,3 +196,16 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   resulting state, not the exact words typed. Nothing touches the disk.
 - Why: running real commands would add command execution to the app (a new security surface,
   AGENTS.md §7.3), needs Git installed, and takes much longer to build safely.
+
+## 2026-12-08: Interview tools get offline practice inside the current page
+
+- Task: Spec Pack tool upgrades, Week 5 Day 1 (owner request)
+- Decided by: owner
+- Decision: The Tutor interview and Client interview tools gain an Own project | Practice cases
+  toggle in place, on the existing Interview page. Practice cases are fictional interviews the
+  learner judges and corrects; they are checked locally and never call the AI. The Spec Pack
+  AI conversation (AGENTS.md 2.2), the pass gates between Parts A to D, Export and Pass are
+  unchanged. The Interview stage is not turned into labs, so practice has no Scorer
+  "File my verdict"; a case closes with a local score from first-check accuracy.
+- Why: an experience the lesson cannot give, without touching the working AI chat or the
+  stage's gating.
