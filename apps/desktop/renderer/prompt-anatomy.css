@@ -44,11 +44,21 @@
   gap: 8px;
 }
 
+.prompt-anatomy-own {
+  /* The tool is narrow inside the lab, so its layout follows its own width, not the window. */
+  container: anatomy-own / inline-size;
+}
+
+/* The status tag sits above its box, so "Needs work" and "Unsafe" are never cut off. */
 .prompt-anatomy-own-field {
   display: grid;
-  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 4px;
+}
+
+.prompt-anatomy-own-field > .prompt-anatomy-own-area {
+  justify-self: stretch;
 }
 
 .prompt-anatomy-own-area {
@@ -89,7 +99,6 @@
 }
 
 .prompt-anatomy-own-reason {
-  grid-column: 2;
   min-width: 0;
   font-size: 12px;
   line-height: 1.35;
@@ -318,19 +327,8 @@
   }
 }
 
-@media (max-width: 1099px) {
+@container anatomy-own (max-width: 820px) {
   .prompt-anatomy-own-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
-  .prompt-anatomy-own-field {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-
-  .prompt-anatomy-own-reason {
-    grid-column: 1;
   }
 }

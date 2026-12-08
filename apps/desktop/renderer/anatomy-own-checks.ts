@@ -1,4 +1,4 @@
-import type { PromptPart } from './anatomy-cases.js';
+import { PROMPT_PARTS, type PromptPart } from './anatomy-cases.js';
 import { sensitiveReason } from './sensitive-text.js';
 
 /**
@@ -104,6 +104,9 @@ const reasonsFor = (part: PromptPart, text: string): string[] => {
   return reasons;
 };
 
+const partLabel = (part: PromptPart): string =>
+  PROMPT_PARTS.find((item) => item.id === part)?.label ?? part;
+
 export const checkOwnPrompt = (
   data: Readonly<Record<string, string | undefined>>,
 ): OwnPromptCheck => {
@@ -116,7 +119,7 @@ export const checkOwnPrompt = (
         part,
         status: 'unsafe',
         reasons: [
-          `This part ${sensitive}. Remove it and use a placeholder such as <API_KEY> or a made-up example.`,
+          `This part ${sensitive}. Remove it and use a placeholder (like <API_KEY>) or a made-up example.`,
           ...reasonsFor(part, text),
         ],
       };
@@ -127,7 +130,11 @@ export const checkOwnPrompt = (
     parts,
     guesses: parts
       .filter((check) => check.status !== 'good')
-      .map((check) => (check.status === 'empty' ? MISSING_GUESS[check.part] : check.reasons[0]!)),
+      .map((check) =>
+        check.status === 'empty'
+          ? MISSING_GUESS[check.part]
+          : `${partLabel(check.part)}: ${check.reasons[0]!}`,
+      ),
     unsafe: parts.some((check) => check.status === 'unsafe'),
   };
 };

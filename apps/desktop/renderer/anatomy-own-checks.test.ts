@@ -57,6 +57,8 @@ describe('own prompt checks', () => {
     expect(statusOf(weak, 'task').reasons.join()).toMatch(/more than one change/);
     expect(statusOf(weak, 'examples').reasons.join()).toMatch(/“nice” is vague/);
     expect(result.guesses).toHaveLength(7);
+    // A weak part's guess names the part, so the list reads on its own.
+    expect(result.guesses[0]).toMatch(/^Role and goal: Praise/);
   });
 
   it('calls vague acceptance vague even when it sounds checkable', () => {
@@ -79,7 +81,7 @@ describe('own prompt checks', () => {
       expect(result.unsafe, text).toBe(true);
       expect(result.parts[1]!.status, text).toBe('unsafe');
       expect(result.parts[1]!.reasons[0], text).toMatch(/placeholder/);
-      expect(result.guesses[1], text).toMatch(/placeholder/);
+      expect(result.guesses[1], text).toMatch(/^Context: .*placeholder/);
     }
     const safe = [
       'Use API_KEY=<API_KEY> from .env, never the real one.',
