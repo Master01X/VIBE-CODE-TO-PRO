@@ -127,6 +127,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
       return [];
     }
   })();
+  const libraryTitle = read(library, 'title').trim();
   const search = read(library, 'search').toLowerCase();
   const visibleTemplates = libraryTemplates.filter((item) =>
     `${item.title} ${item.note}`.toLowerCase().includes(search),
@@ -437,12 +438,28 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
                   }
                 />
               </label>
+              <label className="c">
+                <span className="lbl">Prompt title</span>
+                <span className="sm mu">
+                  Say when to use it, e.g. “Bug report: wrong list on a page”.
+                </span>
+                <input
+                  className="in"
+                  aria-label="Prompt title"
+                  maxLength={120}
+                  value={read(library, 'title')}
+                  onChange={(event) =>
+                    update('prompt-library', 'title', event.currentTarget.value, () =>
+                      read(library, 'result'),
+                    )
+                  }
+                />
+              </label>
               <button
                 className="bt pr"
                 type="button"
-                onClick={() =>
-                  saveTemplate(read(library, 'title', 'My prompt'), read(library, 'selected'))
-                }
+                disabled={!libraryTitle || !read(library, 'selected').trim()}
+                onClick={() => saveTemplate(libraryTitle, read(library, 'selected'))}
               >
                 + Save prompt
               </button>
