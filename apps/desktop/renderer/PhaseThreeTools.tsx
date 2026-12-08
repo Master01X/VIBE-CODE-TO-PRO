@@ -26,6 +26,9 @@ import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import { SummaryPractice } from './SummaryPractice.js';
 import { PackReviewPractice } from './PackReviewPractice.js';
 import { InterviewOwnChecks } from './InterviewOwnChecks.js';
+/** The Tutor interview's automatic first message; the own checks skip it. */
+const TUTOR_START_PROMPT =
+  'Start by asking me one focused question about the problem this product should solve.';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 export { buildArchitectureOnePager } from './StackChooser.js';
@@ -305,7 +308,7 @@ export const PhaseThreeInterviewTools = (
                     mode="interviewer"
                     heading="Tutor discovery interview"
                     submitLabel="Ask the Tutor"
-                    initialPrompt="Start by asking me one focused question about the problem this product should solve."
+                    initialPrompt={TUTOR_START_PROMPT}
                     onChangeToolField={props.onChangeToolField}
                   />
                   <SpecPackInterviewScoring
@@ -323,7 +326,7 @@ export const PhaseThreeInterviewTools = (
                   <InterviewOwnChecks
                     part="a"
                     conversation={tutorInterview?.conversation}
-                    initialPrompt="Start by asking me one focused question about the problem this product should solve."
+                    initialPrompt={TUTOR_START_PROMPT}
                   />
                 </>
               )}
