@@ -332,3 +332,66 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/*
+ * Own project fills the lab's workspace: the extra height goes to the seven boxes (context and
+ * constraints get more) and to the live preview, instead of empty space under the tool. Scoped
+ * to this view so other labs keep their layout. With more content than fits, it scrolls as
+ * before.
+ */
+.lab-body:has(.prompt-anatomy-own) {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-body:has(.prompt-anatomy-own) > .lab-workspace,
+.lab-workspace:has(.prompt-anatomy-own) > .phase-four-tools,
+.phase-four-tools:has(.prompt-anatomy-own) > .sp-tool,
+.sp-tool:has(.prompt-anatomy-own) > .pn,
+.pn:has(> .prompt-anatomy-own),
+.prompt-anatomy:has(> .prompt-anatomy-own) > .prompt-anatomy-own {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.prompt-anatomy-own > .prompt-anatomy-own-layout {
+  flex: 1 0 auto;
+  align-items: stretch;
+}
+
+.prompt-anatomy-own-fields {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.prompt-anatomy-own-field {
+  flex: 1 0 auto;
+  grid-template-rows: auto minmax(38px, 1fr) auto;
+}
+
+.prompt-anatomy-own-field:nth-child(2),
+.prompt-anatomy-own-field:nth-child(4) {
+  flex-grow: 2;
+}
+
+.prompt-anatomy-own-field > .prompt-anatomy-own-area {
+  height: 100%;
+}
+
+.prompt-anatomy-own-right {
+  display: flex;
+  flex-direction: column;
+}
+
+.prompt-anatomy-own-right > .prompt-anatomy-own-preview {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.prompt-anatomy-own-preview > .prompt-anatomy-own-code {
+  flex: 1 0 120px;
+  max-height: none;
+}
