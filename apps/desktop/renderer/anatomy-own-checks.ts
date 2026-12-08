@@ -1,4 +1,5 @@
 import type { PromptPart } from './anatomy-cases.js';
+import { sensitiveReason } from './sensitive-text.js';
 
 /**
  * Local checks for the learner's own seven-part prompt (Week 5 Day 3, sections 3 to 5).
@@ -61,33 +62,6 @@ const CHECKABLE =
   /\d|\b(shows?|displays?|returns?|saves?|is saved|stays?|appears?|equals?|unchanged|changed|remains?|same|exists?|visible|explains?|error|message|empty|listed|sorted|shown|hidden|includes?|excludes?|no other files?|when|after|if|then|still)\b/i;
 const OUTPUT_SHAPE =
   /\b(plan|steps?|bullets?|list|diff|changed (parts|lines|files)|code (block|only)|explain|explanation|table|first|then|numbered|summary|only the)\b|\d/i;
-
-/** A secret or personal data, unless it is clearly a placeholder. */
-const SENSITIVE: readonly (readonly [RegExp, string])[] = [
-  [/\b(sk|pk|rk|ghp|gho|xox[abp]|nvapi|AKIA)[-_][A-Za-z0-9-]{8,}/, 'looks like an API key'],
-  [
-    /\b(here is|here[’']s|this is|i pasted|pasting|i[’']ve added) (my|our|the) ([\w-]+ ){0,3}(key|password|login|token|secret|credentials)\b/i,
-    'shares a key or login',
-  ],
-  [/\b(password|passwd|pwd)\s*[:=]\s*\S+/i, 'holds a password'],
-  [/\b(api[_ -]?key|secret|token)\s*[:=]\s*\S+/i, 'holds a key or token'],
-  [/^[A-Z][A-Z0-9_]{2,}=\S+/m, 'looks like a line from a .env file'],
-  [/[\w.+-]+@[\w-]+\.[A-Za-z][\w.-]*/, 'holds an email address'],
-  [/(\+\d{1,3}[\s-]?)?\(?\d{3,5}\)?[\s-]?\d{3,4}[\s-]?\d{3,4}\b/, 'holds a phone number'],
-  [/\b[A-Za-z0-9]{32,}\b/, 'holds a long code that may be a key'],
-];
-
-/** `<API_KEY>`, `[your key]`, `your_api_key_here`, `x@example.com` and the like are fine. */
-const PLACEHOLDER =
-  /<[^>]*>|\[[^\]]*\]|\byour[_ ]\w+|\bexample\.(com|org)\b|\bxxx+\b|_here\b|-TEST-/i;
-
-const sensitiveReason = (text: string): string | null => {
-  for (const [pattern, reason] of SENSITIVE) {
-    const match = text.match(pattern);
-    if (match && !PLACEHOLDER.test(match[0])) return reason;
-  }
-  return null;
-};
 
 const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 

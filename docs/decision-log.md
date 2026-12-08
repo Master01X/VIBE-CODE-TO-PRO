@@ -226,3 +226,8 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   every name or private detail.
 - Why: the own work should get the same immediate, specific feedback the practice cases give,
   before the learner asks the Guide or the Scorer.
+- 2026-12-08 addendum (owner: "apply this to the interview as well"): the interview stage's own
+  side gets local checks beside the existing chat, never changing it (AGENTS.md 2.2): Part A
+  flags short, vague or unsafe answers; Part B flags two-in-one, leading and solution-first
+  questions; Part C marks summary lines that nothing in the interview backs. Not chosen: a
+  Part D readiness checklist.
