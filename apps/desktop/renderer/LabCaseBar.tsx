@@ -21,7 +21,7 @@ const TIERS: readonly CaseTier[] = [1, 2, 3];
  * twist once it lands. Starting a new case clears the work on this one (its score stays in the
  * record), so it asks first when there is work.
  */
-export const LabCaseBar = ({
+export const LabCaseBar = <C extends LabCase>({
   cases,
   current,
   log,
@@ -29,14 +29,14 @@ export const LabCaseBar = ({
   hasWork,
   onStart,
 }: {
-  cases: readonly LabCase[];
-  current: LabCase;
+  cases: readonly C[];
+  current: C;
   log: readonly CaseRecord[];
   twisted: boolean;
   hasWork: boolean;
-  onStart: (next: LabCase) => void;
+  onStart: (next: C) => void;
 }) => {
-  const [pending, setPending] = useState<LabCase | null>(null);
+  const [pending, setPending] = useState<C | null>(null);
   const stats = caseStats(log);
   const best = caseBest(log, current.id);
   const request = (tier: CaseTier) => {

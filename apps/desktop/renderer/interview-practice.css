@@ -1,0 +1,104 @@
+.interview-practice {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.interview-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.interview-practice-main,
+.interview-practice-side,
+.interview-practice-card,
+.interview-practice-step,
+.interview-practice-debrief,
+.interview-practice-turn,
+.interview-practice-summary-row,
+.interview-practice-followup,
+.interview-practice-debrief-row {
+  min-width: 0;
+}
+
+.interview-practice-main {
+  display: grid;
+  gap: 12px;
+}
+
+.interview-practice-side {
+  align-self: start;
+}
+
+.interview-practice-card,
+.interview-practice-step,
+.interview-practice-debrief,
+.interview-practice-turn,
+.interview-practice-summary-row,
+.interview-practice-followup,
+.interview-practice-debrief-row,
+.interview-practice-corrected {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--panel);
+}
+
+.interview-practice-step,
+.interview-practice-debrief,
+.interview-practice-card {
+  display: grid;
+  gap: 10px;
+}
+
+.interview-practice-buttons,
+.interview-practice-twist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.interview-practice-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.interview-practice-turn,
+.interview-practice-summary-row,
+.interview-practice-followup,
+.interview-practice-debrief-row {
+  display: grid;
+  gap: 8px;
+}
+
+.interview-practice-hint,
+.interview-practice-reason,
+.interview-practice-verdict,
+.interview-practice-case-status {
+  margin: 0;
+}
+
+.interview-practice-transcript,
+.interview-practice-corrected pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.interview-practice-verdict.ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.interview-practice-verdict.wrong {
+  color: var(--err);
+}
+
+@media (max-width: 900px) {
+  .interview-practice-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

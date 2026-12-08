@@ -20,6 +20,9 @@ import { DataModeler } from './DataModeler.js';
 import { StackExplorer } from './StackExplorer.js';
 import { StackChooser } from './StackChooser.js';
 import { WireframeBoard } from './WireframeBoard.js';
+import { TutorInterviewPractice } from './TutorInterviewPractice.js';
+import { ClientInterviewPractice } from './ClientInterviewPractice.js';
+import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 export { buildMvpArtifact } from './MvpCutter.js';
 export { buildStoryFlowArtifact } from './StoriesFlowMapper.js';
 export { buildArchitectureOnePager } from './StackChooser.js';
@@ -172,6 +175,34 @@ export const PhaseThreeInterviewTools = (
   const clientProfile = readField(props.content, 'client-interview', 'profile');
   const tutorInterview = props.content.toolSessions['tutor-interview'];
   const clientInterview = props.content.toolSessions['client-interview'];
+  const tutorMode: LabMode =
+    labModeOf(
+      {
+        keepFields: [
+          'conversation',
+          'profile',
+          'scoreResponse',
+          'scoreSubmission',
+          'result',
+          LAB_MODE_FIELD,
+        ],
+      },
+      tutorInterview,
+    ) ?? 'own';
+  const clientMode: LabMode =
+    labModeOf(
+      {
+        keepFields: [
+          'conversation',
+          'profile',
+          'scoreResponse',
+          'scoreSubmission',
+          'result',
+          LAB_MODE_FIELD,
+        ],
+      },
+      clientInterview,
+    ) ?? 'own';
   const tutorMessages = readSavedConversation(tutorInterview?.conversation);
   const clientMessages = readSavedConversation(clientInterview?.conversation);
   const firstTutorQuestionIndex = tutorMessages.findIndex(
@@ -224,35 +255,70 @@ export const PhaseThreeInterviewTools = (
               <h2 className="h2" id="p3-tutor-interview-heading">
                 Part A · The Tutor interviews you
               </h2>
-              <span className="tag tu">Live Tutor</span>
+              <div
+                className="interview-practice-mode-toggle"
+                role="group"
+                aria-label="Tutor interview mode"
+              >
+                <button
+                  type="button"
+                  className={tutorMode === 'own' ? 'bt sm pr' : 'bt sm'}
+                  aria-pressed={tutorMode === 'own'}
+                  onClick={() => props.onChangeToolField('tutor-interview', LAB_MODE_FIELD, 'own')}
+                >
+                  Own project
+                </button>
+                <button
+                  type="button"
+                  className={tutorMode === 'practice' ? 'bt sm pr' : 'bt sm'}
+                  aria-pressed={tutorMode === 'practice'}
+                  onClick={() =>
+                    props.onChangeToolField('tutor-interview', LAB_MODE_FIELD, 'practice')
+                  }
+                >
+                  Practice cases
+                </button>
+              </div>
+              {tutorMode === 'own' && <span className="tag tu">Live Tutor</span>}
             </header>
             <div className="pb">
-              <p className="mu sm">
-                The Tutor asks one discovery question at a time and saves the interview with this
-                Spec Pack.
-              </p>
-              <SpecPackAiConversation
-                api={props.tutorApi}
-                content={props.content}
-                toolId="tutor-interview"
-                mode="interviewer"
-                heading="Tutor discovery interview"
-                submitLabel="Ask the Tutor"
-                initialPrompt="Start by asking me one focused question about the problem this product should solve."
-                onChangeToolField={props.onChangeToolField}
-              />
-              <SpecPackInterviewScoring
-                api={props.scorerApi}
-                content={props.content}
-                onChangeToolField={props.onChangeToolField}
-                toolId="tutor-interview"
-                rubric={TUTOR_INTERVIEW_RUBRIC}
-                mode="interviewer"
-                submission={tutorSubmission}
-                canScore={tutorAnswers.length > 0 && tutorMessages.at(-1)?.role === 'assistant'}
-                disabledReason="Complete at least one Tutor question and answer before scoring."
-                submitLabel="Finish interview and score"
-              />
+              {tutorMode === 'practice' ? (
+                <TutorInterviewPractice
+                  session={tutorInterview}
+                  onChangeField={(field, value) =>
+                    props.onChangeToolField('tutor-interview', field, value)
+                  }
+                />
+              ) : (
+                <>
+                  <p className="mu sm">
+                    The Tutor asks one discovery question at a time and saves the interview with
+                    this Spec Pack.
+                  </p>
+                  <SpecPackAiConversation
+                    api={props.tutorApi}
+                    content={props.content}
+                    toolId="tutor-interview"
+                    mode="interviewer"
+                    heading="Tutor discovery interview"
+                    submitLabel="Ask the Tutor"
+                    initialPrompt="Start by asking me one focused question about the problem this product should solve."
+                    onChangeToolField={props.onChangeToolField}
+                  />
+                  <SpecPackInterviewScoring
+                    api={props.scorerApi}
+                    content={props.content}
+                    onChangeToolField={props.onChangeToolField}
+                    toolId="tutor-interview"
+                    rubric={TUTOR_INTERVIEW_RUBRIC}
+                    mode="interviewer"
+                    submission={tutorSubmission}
+                    canScore={tutorAnswers.length > 0 && tutorMessages.at(-1)?.role === 'assistant'}
+                    disabledReason="Complete at least one Tutor question and answer before scoring."
+                    submitLabel="Finish interview and score"
+                  />
+                </>
+              )}
             </div>
           </section>
         </SpecPackTool>
@@ -263,66 +329,103 @@ export const PhaseThreeInterviewTools = (
               <h2 className="h2" id="p3-client-interview-heading">
                 Part B · You interview a client
               </h2>
-              <span className={`tag${tutorPassed ? ' tu' : ' ac'}`}>
-                {tutorPassed ? 'Client simulation' : 'Complete Part A first'}
-              </span>
+              <div
+                className="interview-practice-mode-toggle"
+                role="group"
+                aria-label="Client interview mode"
+              >
+                <button
+                  type="button"
+                  className={clientMode === 'own' ? 'bt sm pr' : 'bt sm'}
+                  aria-pressed={clientMode === 'own'}
+                  onClick={() => props.onChangeToolField('client-interview', LAB_MODE_FIELD, 'own')}
+                >
+                  Own project
+                </button>
+                <button
+                  type="button"
+                  className={clientMode === 'practice' ? 'bt sm pr' : 'bt sm'}
+                  aria-pressed={clientMode === 'practice'}
+                  onClick={() =>
+                    props.onChangeToolField('client-interview', LAB_MODE_FIELD, 'practice')
+                  }
+                >
+                  Practice cases
+                </button>
+              </div>
+              {clientMode === 'own' && (
+                <span className={`tag${tutorPassed ? ' tu' : ' ac'}`}>
+                  {tutorPassed ? 'Client simulation' : 'Complete Part A first'}
+                </span>
+              )}
             </header>
             <div className="pb">
-              <label className="c">
-                <span className="lbl">Client profile</span>
-                <span className="sm mu">
-                  Describe the fictional client and known needs. The simulation will not invent
-                  unspecified facts.
-                </span>
-                <textarea
-                  className="in"
-                  rows={4}
-                  maxLength={8_000}
-                  aria-label="Client profile for interview simulation"
-                  value={clientProfile}
-                  disabled={!tutorPassed}
-                  onChange={(event) =>
-                    props.onChangeToolField(
-                      'client-interview',
-                      'profile',
-                      event.currentTarget.value,
-                    )
+              {clientMode === 'practice' ? (
+                <ClientInterviewPractice
+                  session={clientInterview}
+                  onChangeField={(field, value) =>
+                    props.onChangeToolField('client-interview', field, value)
                   }
-                  placeholder="Role, situation, goals, constraints, and facts the client knows…"
                 />
-              </label>
-              <SpecPackAiConversation
-                api={props.tutorApi}
-                content={props.content}
-                toolId="client-interview"
-                mode="interviewee"
-                heading="Client interview"
-                submitLabel="Ask the client"
-                initialPrompt=""
-                inputPlaceholder="Ask the client a discovery question…"
-                clientProfile={clientProfile}
-                {...(clientInterviewDisabledReason && {
-                  disabledReason: clientInterviewDisabledReason,
-                })}
-                onChangeToolField={props.onChangeToolField}
-              />
-              <SpecPackInterviewScoring
-                api={props.scorerApi}
-                content={props.content}
-                onChangeToolField={props.onChangeToolField}
-                toolId="client-interview"
-                rubric={CLIENT_INTERVIEW_RUBRIC}
-                mode="interviewee"
-                submission={clientSubmission}
-                canScore={
-                  tutorPassed &&
-                  clientProfile.trim().length > 0 &&
-                  clientMessages.some((message) => message.role === 'user') &&
-                  clientMessages.at(-1)?.role === 'assistant'
-                }
-                disabledReason="Ask the client at least one question and receive a response before scoring."
-                submitLabel="Finish interview and score"
-              />
+              ) : (
+                <>
+                  <label className="c">
+                    <span className="lbl">Client profile</span>
+                    <span className="sm mu">
+                      Describe the fictional client and known needs. The simulation will not invent
+                      unspecified facts.
+                    </span>
+                    <textarea
+                      className="in"
+                      rows={4}
+                      maxLength={8_000}
+                      aria-label="Client profile for interview simulation"
+                      value={clientProfile}
+                      disabled={!tutorPassed}
+                      onChange={(event) =>
+                        props.onChangeToolField(
+                          'client-interview',
+                          'profile',
+                          event.currentTarget.value,
+                        )
+                      }
+                      placeholder="Role, situation, goals, constraints, and facts the client knows…"
+                    />
+                  </label>
+                  <SpecPackAiConversation
+                    api={props.tutorApi}
+                    content={props.content}
+                    toolId="client-interview"
+                    mode="interviewee"
+                    heading="Client interview"
+                    submitLabel="Ask the client"
+                    initialPrompt=""
+                    inputPlaceholder="Ask the client a discovery question…"
+                    clientProfile={clientProfile}
+                    {...(clientInterviewDisabledReason && {
+                      disabledReason: clientInterviewDisabledReason,
+                    })}
+                    onChangeToolField={props.onChangeToolField}
+                  />
+                  <SpecPackInterviewScoring
+                    api={props.scorerApi}
+                    content={props.content}
+                    onChangeToolField={props.onChangeToolField}
+                    toolId="client-interview"
+                    rubric={CLIENT_INTERVIEW_RUBRIC}
+                    mode="interviewee"
+                    submission={clientSubmission}
+                    canScore={
+                      tutorPassed &&
+                      clientProfile.trim().length > 0 &&
+                      clientMessages.some((message) => message.role === 'user') &&
+                      clientMessages.at(-1)?.role === 'assistant'
+                    }
+                    disabledReason="Ask the client at least one question and receive a response before scoring."
+                    submitLabel="Finish interview and score"
+                  />
+                </>
+              )}
             </div>
           </section>
         </SpecPackTool>
