@@ -1,5 +1,6 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
+import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -23,6 +24,14 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   // ---- Prompting (week 5) ----
   {
     toolId: 'prompt-anatomy',
+    format: 'case-file',
+    persona: {
+      name: 'A senior engineer',
+      voice:
+        'Asks "which part would the AI have to guess?" and "could you check that criterion?"; never sorts a sentence for the learner.',
+    },
+    cases: ANATOMY_CASES,
+    keepFields: ANATOMY_OWN_FIELDS,
     brief: {
       what: 'A useful prompt has seven parts: role and goal, context, task, constraints, examples, acceptance criteria and output format. Every part you leave out is something the AI guesses.',
       why: 'Vague prompts get confident, off-target work. Writing each part on purpose is how you get the change you meant.',

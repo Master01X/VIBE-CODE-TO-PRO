@@ -1,0 +1,231 @@
+.prompt-anatomy {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.prompt-anatomy-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.prompt-anatomy-own,
+.prompt-anatomy-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.prompt-anatomy-practice-layout:has(> .prompt-anatomy-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.prompt-anatomy-own-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
+  align-items: start;
+  gap: 16px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.prompt-anatomy-own-fields,
+.prompt-anatomy-practice-main,
+.prompt-anatomy-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.prompt-anatomy-own-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.prompt-anatomy-own-field {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.prompt-anatomy-own-area {
+  min-height: 38px;
+  resize: vertical;
+  font: inherit;
+}
+
+.prompt-anatomy-own-preview {
+  min-width: 0;
+}
+
+.prompt-anatomy-own-preview .lbl {
+  display: block;
+  margin: 0 0 8px;
+}
+
+.prompt-anatomy-own-code,
+.prompt-anatomy-original,
+.prompt-anatomy-improved .code,
+.prompt-anatomy-practice-debrief .code {
+  min-height: 150px;
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  overflow: clip;
+}
+
+.prompt-anatomy-practice-card,
+.prompt-anatomy-parts,
+.prompt-anatomy-fixes,
+.prompt-anatomy-practice-twist,
+.prompt-anatomy-practice-debrief {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.prompt-anatomy-practice-card h3,
+.prompt-anatomy-parts h3,
+.prompt-anatomy-fixes h3,
+.prompt-anatomy-practice-twist h3,
+.prompt-anatomy-practice-debrief h3,
+.prompt-anatomy-parts h4,
+.prompt-anatomy-fixes h4,
+.prompt-anatomy-practice-card p,
+.prompt-anatomy-parts p,
+.prompt-anatomy-fixes p,
+.prompt-anatomy-practice-twist p,
+.prompt-anatomy-practice-debrief p {
+  margin: 0;
+}
+
+.prompt-anatomy-original {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+  min-height: 0;
+  max-height: none;
+}
+
+.prompt-anatomy-fragment-row,
+.prompt-anatomy-fix-row,
+.prompt-anatomy-debrief-row,
+.prompt-anatomy-parts-map,
+.prompt-anatomy-improved {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p1);
+}
+
+.prompt-anatomy-fragment-head,
+.prompt-anatomy-fix-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.prompt-anatomy-fragment-head > strong,
+.prompt-anatomy-fix-head > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.prompt-anatomy-fix-head > div {
+  display: grid;
+  gap: 4px;
+}
+
+.prompt-anatomy-kind-buttons,
+.prompt-anatomy-fix-options,
+.prompt-anatomy-twist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prompt-anatomy-kind-buttons .bt,
+.prompt-anatomy-fix-options .bt,
+.prompt-anatomy-twist-options .bt {
+  flex: 1 1 130px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.prompt-anatomy-parts-map ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.prompt-anatomy-verdict,
+.prompt-anatomy-practice-hint,
+.prompt-anatomy-practice-reason {
+  font-size: 12px;
+}
+
+.prompt-anatomy-verdict.ok,
+.prompt-anatomy-case-status {
+  color: var(--ok);
+}
+
+.prompt-anatomy-verdict.wrong {
+  color: var(--er);
+}
+
+.prompt-anatomy-practice-hint,
+.prompt-anatomy-practice-reason {
+  color: var(--mu);
+}
+
+.prompt-anatomy-case-status {
+  font-weight: 700;
+}
+
+.prompt-anatomy-practice-side {
+  padding: 12px;
+  border-left: 1px solid var(--ln);
+}
+
+@media (max-width: 900px) {
+  .prompt-anatomy-own-layout,
+  .prompt-anatomy-practice-layout:has(> .prompt-anatomy-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prompt-anatomy-practice-side {
+    border-left: 0;
+    border-top: 1px solid var(--ln);
+  }
+}
+
+@media (max-width: 560px) {
+  .prompt-anatomy-own-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

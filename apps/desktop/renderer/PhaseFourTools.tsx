@@ -4,6 +4,7 @@ import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import { useUiMemory, type PromptingToolTabId } from './ui-memory.js';
 import './phase-four-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { PromptAnatomyBuilder } from './PromptAnatomyBuilder.js';
 
 type ToolData = Record<string, string>;
 
@@ -17,25 +18,6 @@ const TOOL_IDS = {
 type ToolAlias = keyof typeof TOOL_IDS;
 
 const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
-
-const anatomyParts = [
-  ['role', 'Role and goal'],
-  ['context', 'Context'],
-  ['task', 'Task'],
-  ['constraints', 'Constraints'],
-  ['examples', 'Examples'],
-  ['acceptance', 'Acceptance'],
-  ['format', 'Output format'],
-] as const;
-
-const makeAnatomyResult = (data: ToolData): string =>
-  anatomyParts
-    .map(([field, label]) => {
-      const value = read(data, field);
-      return value ? `${label.toUpperCase()}\n${value}` : '';
-    })
-    .filter(Boolean)
-    .join('\n\n');
 
 /** What the library exports with the Spec Pack: the saved prompts, never the draft. */
 const libraryResult = (items: readonly { title: string; body: string }[]): string =>
@@ -104,9 +86,6 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
     onChangeToolField(toolId, field, value);
     onChangeToolField(toolId, 'result', result(next));
   };
-  const updateAnatomy = (field: string, value: string) =>
-    update('prompt-anatomy', field, value, makeAnatomyResult);
-  const anatomy = data('prompt-anatomy');
   const gauntlet = data('prompt-gauntlet');
   const rules = data('rules-file');
   const library = data('prompt-library');
@@ -182,43 +161,11 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             role="tabpanel"
             aria-labelledby="tab-phase-four-anatomy"
           >
-            <div className="ph">
-              <span>Prompt Anatomy Builder</span>
-              <span className="tag">Output: Structured prompt</span>
-            </div>
-            <div className="pb phase-four-tools__anatomy">
-              <div className="c phase-four-tools__fields">
-                {anatomyParts.map(([field, label], index) => (
-                  <label className="phase-four-tools__field" key={field}>
-                    <span className={`tag${read(anatomy, field) ? ' ok' : ''}`}>
-                      {index + 1} {label}
-                    </span>
-                    <textarea
-                      aria-label={label}
-                      className="in phase-four-tools__area"
-                      placeholder={
-                        field === 'examples'
-                          ? 'Point to a similar component…'
-                          : `Add ${label.toLowerCase()}…`
-                      }
-                      value={read(anatomy, field)}
-                      rows={field === 'context' || field === 'constraints' ? 2 : 1}
-                      onChange={(event) => updateAnatomy(field, event.currentTarget.value)}
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="phase-four-tools__preview">
-                <p className="lbl">
-                  Live preview ·{' '}
-                  {anatomyParts.filter(([field]) => read(anatomy, field).trim()).length} of 7 parts
-                </p>
-                <pre className="code phase-four-tools__code">
-                  {makeAnatomyResult(anatomy) ||
-                    'Your structured prompt will appear here as you write.'}
-                </pre>
-              </div>
-            </div>
+            <PromptAnatomyBuilder
+              projectName={content.projectName}
+              session={sessions['prompt-anatomy']}
+              onChangeField={(field, value) => onChangeToolField('prompt-anatomy', field, value)}
+            />
           </section>
         </SpecPackTool>
       )}
