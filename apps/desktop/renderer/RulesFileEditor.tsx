@@ -7,10 +7,10 @@ import {
   missingSections,
   type RuleSection,
   type RuleVerdict,
+  RULES_OWN_FIELDS,
   type RulesCase,
 } from './rules-cases.js';
 import { checkRulesFile, MAX_RULES } from './rules-own-checks.js';
-import { RULES_OWN_FIELDS } from './rules-cases.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './rules-file-editor.css';
@@ -109,11 +109,7 @@ interface RulesFileEditorProps {
   onChangeField: (field: string, value: string) => void;
 }
 
-export const RulesFileEditor = ({
-  projectName,
-  session,
-  onChangeField,
-}: RulesFileEditorProps) => {
+export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFileEditorProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: RULES_OWN_FIELDS }, session) ?? 'own';
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
@@ -156,6 +152,7 @@ export const RulesFileEditor = ({
     savePractice({
       practiceRules: JSON.stringify({ ...verdicts, [ruleId]: verdict }),
       practiceRulesChecked: '',
+      [CASE_FIELDS.twist]: '',
     });
   const checkRules = () =>
     savePractice({
@@ -366,10 +363,10 @@ export const RulesFileEditor = ({
                     </div>
                   ))}
                 </div>
-                {sectionsChecked && !sectionsRight && (
+                {sectionsChecked && !progress.sectionsRight && (
                   <p className="rules-file-verdict wrong">Look again…</p>
                 )}
-                {(sectionsRight || sectionsRevealed) &&
+                {(progress.sectionsRight || sectionsRevealed) &&
                   missingSections(item).map((sectionId) => {
                     const section = RULE_SECTIONS.find((candidate) => candidate.id === sectionId)!;
                     return (

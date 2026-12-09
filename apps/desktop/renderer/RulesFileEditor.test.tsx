@@ -2,11 +2,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  RulesFileEditor,
-  rulesFilePracticeProgress,
-  rulesFileResult,
-} from './RulesFileEditor.js';
+import { RulesFileEditor, rulesFilePracticeProgress, rulesFileResult } from './RulesFileEditor.js';
 import {
   RULES_CASES,
   RULE_SECTIONS,
@@ -79,9 +75,7 @@ describe('Rules File Editor, own project', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Rules file contents' }), {
       target: { value: '- Keep it clean.' },
     });
-    expect(screen.getByRole('region', { name: 'Lint' }).textContent).toContain(
-      'Line 1:',
-    );
+    expect(screen.getByRole('region', { name: 'Lint' }).textContent).toContain('Line 1:');
     expect(saved.text).toBe('- Keep it clean.');
     expect(saved.result).toBe(rulesFileResult(saved.text));
 
@@ -130,6 +124,74 @@ describe('Rules File Editor, practice cases', () => {
     expect(screen.queryByRole('region', { name: 'Find the missing sections' })).toBeNull();
   });
 
+  it('reveals each step only after its own three checks, and hides hints at tier 3', () => {
+    render(<Harness initial={{ labMode: 'practice', labCase: item.id }} />);
+    const rule = item.rules[0]!;
+    const row = screen.getByRole('article', { name: rule.text });
+    const wrong = RULE_VERDICTS.find((verdict) => verdict.id !== rule.verdict)!;
+    fireEvent.click(within(row).getByRole('button', { name: wrong.label }));
+    for (let tryNumber = 1; tryNumber <= 2; tryNumber += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Check rules' }));
+      expect(within(row).queryByText(rule.why, { exact: false }), `try ${tryNumber}`).toBeNull();
+      expect(within(row).getByText('Look again…')).toBeTruthy();
+    }
+    cleanup();
+
+    // Rules right; three wrong section checks reveal the suggestions, two do not.
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceRules: rightRules,
+          practiceRulesChecked: 'true',
+        }}
+      />,
+    );
+    const sections = screen.getByRole('region', { name: 'Find the missing sections' });
+    const first = missingSections(item)[0]!;
+    const suggestion = item.suggestions[first]!;
+    for (let tryNumber = 1; tryNumber <= 3; tryNumber += 1) {
+      fireEvent.click(within(sections).getByRole('button', { name: 'Check sections' }));
+      if (tryNumber < 3)
+        expect(within(sections).queryByText(suggestion, { exact: false })).toBeNull();
+    }
+    expect(within(sections).getByText(suggestion, { exact: false })).toBeTruthy();
+    expect(saved.labTwist ?? '').toBe('');
+    cleanup();
+
+    const tierThree = RULES_CASES.find((caseItem) => caseItem.tier === 3)!;
+    render(<Harness initial={{ labMode: 'practice', labCase: tierThree.id }} />);
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    expect(screen.queryByText(/^Hint:/)).toBeNull();
+  });
+
+  it('clears the twist when a rule verdict changes after the sections are found', () => {
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceRules: rightRules,
+          practiceRulesChecked: 'true',
+          practiceSections: rightSections,
+          practiceSectionsChecked: 'true',
+          labTwist: item.id,
+        }}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Twist' })).toBeTruthy();
+    const rule = item.rules[0]!;
+    const wrong = RULE_VERDICTS.find((verdict) => verdict.id !== rule.verdict)!;
+    fireEvent.click(
+      within(screen.getByRole('article', { name: rule.text })).getByRole('button', {
+        name: wrong.label,
+      }),
+    );
+    expect(saved.labTwist).toBe('');
+    expect(screen.queryByRole('region', { name: 'Twist' })).toBeNull();
+  });
+
   it('runs rules, sections and twist to a closed case', () => {
     render(<Harness initial={{ labMode: 'practice', labCase: item.id }} />);
     expect(screen.queryByText(item.brief)).toBeNull();
@@ -146,7 +208,7 @@ describe('Rules File Editor, practice cases', () => {
 
     const sections = screen.getByRole('region', { name: 'Find the missing sections' });
     fireEvent.click(within(sections).getByRole('button', { name: 'Check sections' }));
-    expect(saved.labTwist).toBeUndefined();
+    expect(saved.labTwist ?? '').toBe('');
     expect(screen.queryByRole('region', { name: 'Twist' })).toBeNull();
 
     for (const sectionId of missingSections(item)) {
@@ -157,7 +219,9 @@ describe('Rules File Editor, practice cases', () => {
     expect(screen.getByText('✓ Sections found')).toBeTruthy();
     expect(saved.labTwist).toBe(item.id);
     for (const sectionId of missingSections(item))
-      expect(within(sections).getByText(item.suggestions[sectionId]!, { exact: false })).toBeTruthy();
+      expect(
+        within(sections).getByText(item.suggestions[sectionId]!, { exact: false }),
+      ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('radio', { name: item.twistOptions[item.twistAnswer]! }));
     fireEvent.click(screen.getByRole('button', { name: 'Check ruling' }));

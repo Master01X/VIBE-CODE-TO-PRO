@@ -42,6 +42,8 @@ describe('own rules file checks', () => {
     expect(result.sections.filter((s) => !s.present)).toEqual([]);
     expect(result.flagged).toEqual([]);
     expect(result.ruleCount).toBe(17);
+    // A goal that starts with a verb describes the project; it is not a one-off job.
+    expect(checkRulesFile('- Build a simple club meeting app.').flagged).toEqual([]);
     expect(result.tooLong).toBe(false);
   });
 

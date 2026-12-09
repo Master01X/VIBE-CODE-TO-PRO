@@ -57,7 +57,7 @@ const ONE_OFF = new RegExp(
     `^(note|todo|fyi)\\b`,
     `\\bhave a look\\b`,
     `\\b(wants?|thinks?)\\b`,
-    `^(fix|add|build)\\b(?!.*\\b(always|every|each|never)\\b)`,
+    `^fix\\b(?!.*\\b(always|every|each|never)\\b)`,
   ].join('|'),
   'i',
 );

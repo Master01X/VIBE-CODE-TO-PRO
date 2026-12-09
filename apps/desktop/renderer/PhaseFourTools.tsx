@@ -202,9 +202,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             <RulesFileEditor
               projectName={content.projectName}
               session={sessions['rules-file-editor']}
-              onChangeField={(field, value) =>
-                onChangeToolField('rules-file-editor', field, value)
-              }
+              onChangeField={(field, value) => onChangeToolField('rules-file-editor', field, value)}
             />
           </section>
         </SpecPackTool>
