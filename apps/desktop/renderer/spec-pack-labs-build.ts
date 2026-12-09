@@ -1,6 +1,7 @@
 import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
+import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -76,6 +77,14 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'prompt-library',
+    format: 'case-file',
+    persona: {
+      name: 'A tech lead',
+      voice:
+        'Asks "which template fits this request?" and "would you send that slot as it is?"; never picks for the learner.',
+    },
+    cases: LIBRARY_CASES,
+    keepFields: LIBRARY_OWN_FIELDS,
     brief: {
       what: 'A prompt library is a set of reusable templates for common jobs: feature request, bug report, refactor, code review, explain-like-I’m-new and security review. Each has slots for context, constraints and what to return.',
       why: 'Writing every prompt from scratch is slow and you forget the important parts. Good templates make clear, scoped prompts the default.',

@@ -5,6 +5,7 @@ import { useUiMemory, type PromptingToolTabId } from './ui-memory.js';
 import './phase-four-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { PromptAnatomyBuilder } from './PromptAnatomyBuilder.js';
+import { PromptLibrary } from './PromptLibrary.js';
 
 type ToolData = Record<string, string>;
 
@@ -19,10 +20,6 @@ type ToolAlias = keyof typeof TOOL_IDS;
 
 const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
 
-/** What the library exports with the Spec Pack: the saved prompts, never the draft. */
-const libraryResult = (items: readonly { title: string; body: string }[]): string =>
-  items.map((item) => `## ${item.title}\n${item.body}`).join('\n\n');
-
 const ruleLint = (text: string): string[] => {
   const findings: string[] = [];
   if (/keep it clean|be careful|good code/i.test(text)) {
@@ -34,39 +31,6 @@ const ruleLint = (text: string): string[] => {
   if (!text.trim()) findings.push('Add at least one project rule to review.');
   return findings;
 };
-
-const libraryTemplates = [
-  {
-    title: 'Feature request',
-    note: 'template',
-    body: 'Role and goal:\nContext:\nTask:\nConstraints:\nAcceptance:\nOutput format:',
-  },
-  {
-    title: 'Bug report',
-    note: 'symptom, expected, actual',
-    body: 'Symptom:\nExpected:\nActual:\nSteps to reproduce:\nRelevant files:',
-  },
-  {
-    title: 'Refactor',
-    note: 'template',
-    body: 'Goal:\nScope:\nBehavior to preserve:\nConstraints:\nAcceptance:',
-  },
-  {
-    title: 'Code review',
-    note: 'critic mode',
-    body: 'Review the proposed change for correctness, scope, and maintainability. Cite the exact concern and why it matters.',
-  },
-  {
-    title: "Explain like I'm new",
-    note: 'template',
-    body: 'Explain the change in plain language. Define unfamiliar terms and use a small example.',
-  },
-  {
-    title: 'Security review',
-    note: 'auditor mode',
-    body: 'Review the change for unsafe data handling, secrets exposure, and trust-boundary mistakes. State only evidence you can point to.',
-  },
-];
 
 export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
   const memory = useUiMemory();
@@ -88,38 +52,9 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
   };
   const gauntlet = data('prompt-gauntlet');
   const rules = data('rules-file');
-  const library = data('prompt-library');
   const gauntletPrompts = Array.from({ length: 5 }, (_, index) =>
     read(gauntlet, `prompt-${index + 1}`),
   );
-  const savedPrompts = (() => {
-    try {
-      const parsed: unknown = JSON.parse(read(library, 'saved', '[]'));
-      return Array.isArray(parsed)
-        ? parsed.filter(
-            (item): item is { title: string; body: string } =>
-              typeof item === 'object' &&
-              item !== null &&
-              'title' in item &&
-              'body' in item &&
-              typeof item.title === 'string' &&
-              typeof item.body === 'string',
-          )
-        : [];
-    } catch {
-      return [];
-    }
-  })();
-  const libraryTitle = read(library, 'title').trim();
-  const search = read(library, 'search').toLowerCase();
-  const visibleTemplates = libraryTemplates.filter((item) =>
-    `${item.title} ${item.note}`.toLowerCase().includes(search),
-  );
-
-  const saveTemplate = (title: string, body: string) => {
-    const next = [...savedPrompts.filter((item) => item.title !== title), { title, body }];
-    update('prompt-library', 'saved', JSON.stringify(next), () => libraryResult(next));
-  };
 
   return (
     <section className="phase-four-tools">
@@ -326,105 +261,13 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             role="tabpanel"
             aria-labelledby="tab-phase-four-library"
           >
-            <div className="ph">
-              <span>Prompt Library</span>
-              <div className="r">
-                <label className="phase-four-tools__search">
-                  <span className="phase-four-tools__sr-only">Search prompt templates</span>
-                  <input
-                    className="in"
-                    placeholder="Search"
-                    value={read(library, 'search')}
-                    onChange={(event) =>
-                      update('prompt-library', 'search', event.currentTarget.value, () =>
-                        libraryResult(savedPrompts),
-                      )
-                    }
-                  />
-                </label>
-              </div>
-            </div>
-            <div className="pb">
-              <div className="c">
-                {visibleTemplates.map((template) => (
-                  <div className="card r phase-four-tools__template" key={template.title}>
-                    <button
-                      className="phase-four-tools__template-title"
-                      type="button"
-                      onClick={() =>
-                        update('prompt-library', 'selected', template.body, () =>
-                          libraryResult(savedPrompts),
-                        )
-                      }
-                    >
-                      {template.title}
-                    </button>
-                    <span className="sp" />
-                    <span className="tag">{template.note}</span>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() => saveTemplate(template.title, template.body)}
-                    >
-                      Save
-                    </button>
-                  </div>
-                ))}
-                {visibleTemplates.length === 0 && (
-                  <p className="sm mu">No templates match that search.</p>
-                )}
-              </div>
-              <label className="c">
-                <span className="lbl">Selected prompt</span>
-                <textarea
-                  className="in phase-four-tools__area"
-                  aria-label="Selected prompt template"
-                  placeholder="Choose a template or write your own…"
-                  rows={4}
-                  value={read(library, 'selected')}
-                  onChange={(event) =>
-                    update('prompt-library', 'selected', event.currentTarget.value, () =>
-                      libraryResult(savedPrompts),
-                    )
-                  }
-                />
-              </label>
-              <label className="c">
-                <span className="lbl">Prompt title</span>
-                <span className="sm mu">
-                  Say when to use it, e.g. “Bug report: wrong list on a page”.
-                </span>
-                <input
-                  className="in"
-                  aria-label="Prompt title"
-                  maxLength={120}
-                  value={read(library, 'title')}
-                  onChange={(event) =>
-                    update('prompt-library', 'title', event.currentTarget.value, () =>
-                      libraryResult(savedPrompts),
-                    )
-                  }
-                />
-              </label>
-              <button
-                className="bt pr"
-                type="button"
-                disabled={!libraryTitle || !read(library, 'selected').trim()}
-                onClick={() => saveTemplate(libraryTitle, read(library, 'selected'))}
-              >
-                + Save prompt
-              </button>
-              {savedPrompts.length > 0 && (
-                <div className="c" aria-live="polite">
-                  <span className="lbl">Saved locally</span>
-                  {savedPrompts.map((item) => (
-                    <span className="tag" key={item.title}>
-                      {item.title}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <PromptLibrary
+              projectName={content.projectName}
+              session={sessions['prompt-library']}
+              onChangeField={(field, value) =>
+                onChangeToolField('prompt-library', field, value)
+              }
+            />
           </section>
         </SpecPackTool>
       )}
