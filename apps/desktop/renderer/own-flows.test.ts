@@ -209,10 +209,20 @@ describe('own flows', () => {
     expect(setRulesSection(file, 'quality', '   ')).toBe(file);
     expect(setRulesSection('', 'stack', '- Flask.')).toBe('## Stack and structure\n- Flask.\n');
 
-    // Clearing a section keeps its heading; the last section has nothing after it.
-    expect(setRulesSection(file, 'constraints', '')).toBe(
-      '# Rules\n\n## Stack\n- Plain JS.\n\n## Constraints',
-    );
+    // Clearing a section keeps its heading.
+    const cleared = setRulesSection(file, 'constraints', '');
+    expect(cleared.startsWith('# Rules\n\n## Stack\n- Plain JS.\n\n## Constraints\n')).toBe(true);
+    expect(rulesSectionBody(cleared, 'constraints')).toBe('');
+
+    // What a text box types reads back exactly, so Enter starts a new rule line, in the
+    // middle of the file and at its end.
+    for (const section of ['stack', 'constraints'] as const)
+      for (const typed of ['- Plain JS.\n', '- Plain JS.\n\n', '- A\n- B', '- A\n\n- B\n']) {
+        const next = setRulesSection(file, section, typed);
+        expect(rulesSectionBody(next, section), `${section} ${JSON.stringify(typed)}`).toBe(typed);
+        const other = section === 'stack' ? 'constraints' : 'stack';
+        expect(rulesSectionBody(next, other)).toBe(rulesSectionBody(file, other));
+      }
     // Round trip: writing each section from empty gives a file with every section present.
     let built = '';
     for (const section of RULE_SECTIONS) built = setRulesSection(built, section.id, '- A rule.');

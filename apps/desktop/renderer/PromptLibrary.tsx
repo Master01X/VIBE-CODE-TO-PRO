@@ -591,7 +591,8 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
         <div className="prompt-library-saved" aria-label="Saved locally">
           {visibleSaved.map((item) => {
             const type = checkLibraryPrompt(item).type;
-            const typeLabel = TEMPLATE_TYPES.find((candidate) => candidate.id === type)?.label ?? 'Prompt';
+            const typeLabel =
+              TEMPLATE_TYPES.find((candidate) => candidate.id === type)?.label ?? 'Prompt';
             return (
               <div className="tag" key={item.title}>
                 <strong>{item.title}</strong>
@@ -609,8 +610,8 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
         <p className="own-flow-sheet-empty">Nothing saved yet</p>
       )}
       <p className="prompt-library-own-limits">
-        These checks catch keys, passwords, logins, emails, phone numbers and attack requests.
-        They cannot spot every name or private detail.
+        These checks catch keys, passwords, logins, emails, phone numbers and attack requests. They
+        cannot spot every name or private detail.
       </p>
     </div>
   );

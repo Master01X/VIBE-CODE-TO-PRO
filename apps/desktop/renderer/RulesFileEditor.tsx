@@ -460,13 +460,9 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
         {heading ? (
           <p className="sm mu">Written under “{heading}” in your file.</p>
         ) : (
-          <p className="sm mu">
-            Typing here adds “## {section.label}” to the end of your file.
-          </p>
+          <p className="sm mu">Typing here adds “## {section.label}” to the end of your file.</p>
         )}
-        {otherLabel && (
-          <p className="sm mu">This heading also covers {otherLabel}.</p>
-        )}
+        {otherLabel && <p className="sm mu">This heading also covers {otherLabel}.</p>}
         <textarea
           aria-label={`${section.label} rules`}
           className="in own-flow-area"
@@ -510,17 +506,20 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
       <div className="own-flow-sheet-title">
         <strong>Your rules file</strong>
       </div>
-      {RULE_SECTIONS.map((item) => (
-        <button
-          type="button"
-          key={item.id}
-          className={`own-flow-sheet-section${active === item.id ? ' on' : ''}`}
-          onClick={() => setActive(item.id)}
-        >
-          <span className="own-flow-sheet-h">{item.label}</span>
-          <span className="own-flow-sheet-body">{rulesSectionBody(text, item.id) || 'Not written yet'}</span>
-        </button>
-      ))}
+      {active !== RULES_FILE_STAGE &&
+        RULE_SECTIONS.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className={`own-flow-sheet-section${active === item.id ? ' on' : ''}`}
+            onClick={() => setActive(item.id)}
+          >
+            <span className="own-flow-sheet-h">{item.label}</span>
+            <span className="own-flow-sheet-body">
+              {rulesSectionBody(text, item.id) || 'Not written yet'}
+            </span>
+          </button>
+        ))}
       <button
         type="button"
         className={`own-flow-sheet-section${active === RULES_FILE_STAGE ? ' on' : ''}`}
@@ -528,7 +527,7 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
       >
         <span className="own-flow-sheet-h">Whole file</span>
       </button>
-      {!text.trim() ? (
+      {active !== RULES_FILE_STAGE ? null : !text.trim() ? (
         <p className="own-flow-sheet-empty">Nothing written yet</p>
       ) : (
         <pre className="own-flow-sheet-body" aria-label="Rules file with line numbers">

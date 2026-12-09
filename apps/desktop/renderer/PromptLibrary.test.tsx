@@ -63,7 +63,9 @@ describe('Prompt Library, own project', () => {
     });
     expect(saved.selected).toBe(LIBRARY_TEMPLATES[1]!.body.replace('Acceptance criteria:', ''));
     fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
-    fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Bug report: wrong list' } });
+    fireEvent.change(screen.getByLabelText('Prompt title'), {
+      target: { value: 'Bug report: wrong list' },
+    });
     expect(saved.title).toBe('Bug report: wrong list');
   });
 
@@ -112,7 +114,9 @@ describe('Prompt Library, own project', () => {
     expect(within(savedList).getByText('Code review: before merging a change')).toBeTruthy();
     // A draft never reaches the export.
     fireEvent.click(screen.getByRole('button', { name: 'Adapt it' }));
-    fireEvent.change(screen.getByLabelText('Selected prompt template'), { target: { value: 'Draft only' } });
+    fireEvent.change(screen.getByLabelText('Selected prompt template'), {
+      target: { value: 'Draft only' },
+    });
     expect(saved.result).toBe(libraryResult(JSON.parse(saved.saved!)));
     expect(saved.result).not.toContain('Draft only');
   });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SpecPackContentSchema, type SpecPackContent } from '@learn-to-vibe-code/shared';
 import { PhaseFourTools } from './PhaseFourTools.js';
@@ -53,11 +53,21 @@ const saved = (): { title: string; body: string }[] =>
 afterEach(cleanup);
 
 describe('Prompt Library saving', () => {
+  /** Opens a stage of the guided Own project flow from its rail. */
+  const stage = (label: RegExp) =>
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Library steps' })).getByRole('button', {
+        name: label,
+      }),
+    );
   const savePrompt = (title: string, body: string) => {
+    stage(/Name it/);
     fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: title } });
+    stage(/Adapt it/);
     fireEvent.change(screen.getByLabelText('Selected prompt template'), {
       target: { value: body },
     });
+    stage(/Save and review/);
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
   };
 
@@ -77,16 +87,22 @@ describe('Prompt Library saving', () => {
   it('asks for a title and a prompt before saving', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('tab', { name: 'Library' }));
-    const save = screen.getByRole('button', { name: '+ Save prompt' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    const saveDisabled = () => {
+      stage(/Save and review/);
+      return (screen.getByRole('button', { name: '+ Save prompt' }) as HTMLButtonElement).disabled;
+    };
+    expect(saveDisabled()).toBe(true);
+    stage(/Adapt it/);
     fireEvent.change(screen.getByLabelText('Selected prompt template'), {
       target: { value: 'Symptom:' },
     });
-    expect(save.disabled).toBe(true);
+    expect(saveDisabled()).toBe(true);
+    stage(/Name it/);
     fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: '   ' } });
-    expect(save.disabled).toBe(true);
+    expect(saveDisabled()).toBe(true);
+    stage(/Name it/);
     fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Bug report' } });
-    expect(save.disabled).toBe(false);
+    expect(saveDisabled()).toBe(false);
   });
 
   it('the export always lists the saved prompts, never the draft being edited', () => {
@@ -97,11 +113,14 @@ describe('Prompt Library saving', () => {
     const result = () => latest.toolSessions['prompt-library']?.result;
     expect(result()).toBe(exported);
 
+    stage(/Pick a job/);
     fireEvent.click(screen.getByRole('button', { name: 'Refactor' }));
     expect(result()).toBe(exported);
+    stage(/Adapt it/);
     fireEvent.change(screen.getByLabelText('Selected prompt template'), {
       target: { value: 'half-written draft' },
     });
+    stage(/Name it/);
     fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Draft' } });
     fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'bug' } });
     expect(result()).toBe(exported);

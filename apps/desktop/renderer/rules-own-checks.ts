@@ -152,11 +152,19 @@ const findSection = (lines: readonly string[], section: RuleSection) => {
   return { heading, start, end: next < 0 ? lines.length : next };
 };
 
-/** The rules under a section's heading, without the blank lines around them; '' when absent. */
+/**
+ * The rules under a section's heading, exactly as the learner typed them, so a text box bound to
+ * it round-trips: blank lines straight after the heading and the one blank line that separates
+ * it from what follows are not part of it. '' when the section has no heading.
+ */
 export const rulesSectionBody = (text: string, section: RuleSection): string => {
   const lines = text.split('\n');
   const found = findSection(lines, section);
-  return found ? lines.slice(found.start, found.end).join('\n').trim() : '';
+  if (!found) return '';
+  const body = lines.slice(found.start, found.end);
+  while (body.length && body[0]!.trim() === '') body.shift();
+  if (body.length && body[body.length - 1] === '') body.pop();
+  return body.join('\n');
 };
 
 /** The heading a section is written under, or null when the file has none for it yet. */
@@ -164,23 +172,20 @@ export const rulesSectionHeading = (text: string, section: RuleSection): string 
   findSection(text.split('\n'), section)?.heading.title ?? null;
 
 /**
- * Replaces a section's rules and keeps every other line as it was. A section with no heading
- * yet gets "## {label}" at the end of the file; an empty body never adds a heading.
+ * Replaces a section's rules and keeps every other line as it was; reading the section back
+ * gives `body` as typed (a trailing new line included, so Enter starts a new rule). A section
+ * with no heading yet gets "## {label}" at the end of the file; a blank body never adds one.
  */
 export const setRulesSection = (text: string, section: RuleSection, body: string): string => {
   const lines = text.split('\n');
   const found = findSection(lines, section);
-  const rules = body.replace(/\s+$/, '');
   if (!found) {
-    if (!rules.trim()) return text;
+    if (!body.trim()) return text;
     const label = RULE_SECTIONS.find((item) => item.id === section)!.label;
     const head = text.replace(/\s+$/, '');
-    return `${head ? `${head}\n\n` : ''}## ${label}\n${rules}\n`;
+    return `${head ? `${head}\n\n` : ''}## ${label}\n${body}\n`;
   }
-  const after = lines.slice(found.end);
-  return [
-    ...lines.slice(0, found.start),
-    ...(rules ? rules.split('\n') : []),
-    ...(after.length ? ['', ...after] : []),
-  ].join('\n');
+  return [...lines.slice(0, found.start), ...body.split('\n'), '', ...lines.slice(found.end)].join(
+    '\n',
+  );
 };
