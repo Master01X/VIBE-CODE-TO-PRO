@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
+import { OwnStageFlow } from './OwnStageFlow.js';
+import { stagesReady, libraryFlow } from './own-flows.js';
 import { StartOver } from './practice-console.js';
 import {
   LIBRARY_CASES,
@@ -129,6 +132,7 @@ interface PromptLibraryProps {
 export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLibraryProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: LIBRARY_OWN_FIELDS }, session) ?? 'own';
+  const [active, setActive] = useState<string>('job');
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const item =
     LIBRARY_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ??
@@ -473,10 +477,6 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
   );
 
   const saved = readSaved(session?.saved);
-  const search = (session?.search ?? '').trim().toLowerCase();
-  const visibleTemplates = LIBRARY_TEMPLATES.filter((template) =>
-    `${template.title} ${template.note}`.toLowerCase().includes(search),
-  );
   const draft = { title: session?.title ?? '', body: session?.selected ?? '' };
   const draftCheck = checkLibraryPrompt(draft);
   const libraryCheck = checkLibrary(saved);
@@ -484,152 +484,154 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
   const typeLabels = libraryCheck.types
     .map((type) => TEMPLATE_TYPES.find((item) => item.id === type)?.label)
     .filter((label): label is string => Boolean(label));
-
-  const own = (
-    <div className="prompt-library-own">
-      <div className="prompt-library-own-layout">
-        <div className="prompt-library-own-editor">
-          <div className="prompt-library-own-header">
-            <label className="prompt-library-search">
-              <span className="phase-four-tools__sr-only">Search prompt templates</span>
-              <input
-                className="in"
-                placeholder="Search"
-                value={session?.search ?? ''}
-                onChange={(event) => onChangeField('search', event.currentTarget.value)}
-              />
-            </label>
-          </div>
-          <div className="prompt-library-template-list" aria-label="Prompt templates">
-            {visibleTemplates.map((template) => (
-              <button
-                type="button"
-                className="prompt-library-template"
-                key={template.title}
-                aria-label={template.title}
-                onClick={() => {
-                  onChangeField('selected', template.body);
-                  onChangeField('result', libraryResult(saved));
-                }}
-              >
-                <strong>{template.title}</strong>
-                <span className="tag">{template.note}</span>
-              </button>
-            ))}
-            {visibleTemplates.length === 0 && (
-              <p className="sm mu">No templates match that search.</p>
-            )}
-          </div>
-
-          <div className="pb">
-            <label className="prompt-library-editor-label">
-              <span className="lbl">Selected prompt</span>
-              <textarea
-                className="in prompt-library-area"
-                aria-label="Selected prompt template"
-                placeholder="Choose a template or write your own…"
-                rows={10}
-                value={session?.selected ?? ''}
-                onChange={(event) => {
-                  onChangeField('selected', event.currentTarget.value);
-                  onChangeField('result', libraryResult(saved));
-                }}
-              />
-            </label>
-            <label className="prompt-library-title">
-              <span className="lbl">Prompt title</span>
-              <span className="sm mu">
-                Say when to use it, e.g. “Bug report: wrong list on a page”.
-              </span>
-              <input
-                className="in"
-                aria-label="Prompt title"
-                maxLength={120}
-                value={session?.title ?? ''}
-                onChange={(event) => {
-                  onChangeField('title', event.currentTarget.value);
-                  onChangeField('result', libraryResult(saved));
-                }}
-              />
-            </label>
+  const flow = libraryFlow(draft, saved);
+  let ownEditor;
+  if (active === 'job') {
+    const loaded = LIBRARY_TEMPLATES.find((template) => template.body === draft.body);
+    ownEditor = (
+      <>
+        <div className="prompt-library-template-list" aria-label="Prompt templates">
+          {LIBRARY_TEMPLATES.map((template) => (
             <button
-              className="bt pr prompt-library-save"
               type="button"
-              disabled={!draft.title.trim() || !draft.body.trim()}
+              className="prompt-library-template"
+              key={template.title}
+              aria-label={template.title}
               onClick={() => {
-                const next = [
-                  ...saved.filter((item) => item.title !== draft.title.trim()),
-                  { title: draft.title.trim(), body: draft.body },
-                ];
-                onChangeField('saved', JSON.stringify(next));
-                onChangeField('result', libraryResult(next));
+                onChangeField('selected', template.body);
+                onChangeField('result', libraryResult(saved));
               }}
             >
-              + Save prompt
+              <strong>{template.title}</strong>
+              <span className="tag">{template.note}</span>
             </button>
-          </div>
+          ))}
         </div>
+        <p className="sm mu">{loaded ? `Loaded: ${loaded.title}` : 'No template loaded'}</p>
+      </>
+    );
+  } else if (active === 'adapt') {
+    ownEditor = (
+      <textarea
+        className="in own-flow-area"
+        aria-label="Selected prompt template"
+        placeholder="Choose a template or write your own…"
+        rows={10}
+        value={draft.body}
+        onChange={(event) => {
+          onChangeField('selected', event.currentTarget.value);
+          onChangeField('result', libraryResult(saved));
+        }}
+      />
+    );
+  } else if (active === 'title') {
+    ownEditor = (
+      <label className="prompt-library-title">
+        <span className="lbl">Prompt title</span>
+        <input
+          className="in"
+          aria-label="Prompt title"
+          maxLength={120}
+          value={draft.title}
+          onChange={(event) => {
+            onChangeField('title', event.currentTarget.value);
+            onChangeField('result', libraryResult(saved));
+          }}
+        />
+      </label>
+    );
+  } else {
+    ownEditor = (
+      <>
+        <button
+          className="bt pr prompt-library-save"
+          type="button"
+          disabled={!draft.title.trim() || !draft.body.trim()}
+          onClick={() => {
+            const next = [
+              ...saved.filter((item) => item.title !== draft.title.trim()),
+              { title: draft.title.trim(), body: draft.body },
+            ];
+            onChangeField('saved', JSON.stringify(next));
+            onChangeField('result', libraryResult(next));
+          }}
+        >
+          + Save prompt
+        </button>
+        <p className="sm mu">
+          {libraryCheck.count
+            ? `${libraryCheck.count} saved · covers ${typeLabels.join(', ') || 'no recognised types'}`
+            : 'Save at least two prompts, for example a bug report and a code review.'}
+        </p>
+      </>
+    );
+  }
 
-        <div className="prompt-library-own-right">
-          <div className="prompt-library-checks" aria-label="Draft checks" aria-live="polite">
-            {draft.body.trim() && (
-              <>
-                <span className="lbl">Parts</span>
-                <ul>
-                  {draftCheck.slots.map((slot) => (
-                    <li key={slot.label}>
-                      {slot.present ? `✓ ${slot.label}` : `Missing: ${slot.label}`}
-                    </li>
-                  ))}
-                </ul>
-                {draftCheck.findings.length > 0 && (
-                  <>
-                    <span className="lbl">Findings</span>
-                    <ul>
-                      {draftCheck.findings.map((finding) => (
-                        <li key={finding.message}>{finding.message}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                {draftCheck.unsafe && (
-                  <div className="prompt-library-safety-notice" role="alert">
-                    Remove keys, passwords, logins, emails and phone numbers before you save or send
-                    this prompt. Use placeholders such as &lt;API_KEY&gt; or user@example.com.
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-          <p className="prompt-library-own-limits">
-            These checks catch keys, passwords, logins, emails, phone numbers and attack requests.
-            They cannot spot every name or private detail.
-          </p>
-          <div className="prompt-library-summary">
-            <span className="lbl">
-              {libraryCheck.count
-                ? `${libraryCheck.count} saved · covers ${typeLabels.join(', ') || 'no recognised types'}`
-                : 'Nothing saved yet'}
-            </span>
-            {!libraryCheck.enough && (
-              <p>Save at least two prompts, for example a bug report and a code review.</p>
-            )}
-          </div>
-          {saved.length > 0 && (
-            <div className="prompt-library-saved" aria-label="Saved locally" aria-live="polite">
-              <span className="lbl">Saved locally</span>
-              {saved.map((item) => (
-                <span className="tag" key={item.title}>
-                  {item.title}
-                  {needsWork.has(item.title) && (
-                    <span className="prompt-library-needs-work">Needs work</span>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+  const search = (session?.search ?? '').trim().toLowerCase();
+  const visibleSaved = saved.filter((item) => {
+    const type = checkLibraryPrompt(item).type;
+    const typeLabel = TEMPLATE_TYPES.find((candidate) => candidate.id === type)?.label ?? '';
+    return `${item.title} ${item.body} ${typeLabel}`.toLowerCase().includes(search);
+  });
+  const sheet = (
+    <div>
+      <div className="own-flow-sheet-title">
+        <strong>Your library</strong>
       </div>
+      <label className="prompt-library-search">
+        <span className="phase-four-tools__sr-only">Search saved prompts</span>
+        <input
+          className="in"
+          placeholder="Search"
+          value={session?.search ?? ''}
+          onChange={(event) => onChangeField('search', event.currentTarget.value)}
+        />
+      </label>
+      {visibleSaved.length ? (
+        <div className="prompt-library-saved" aria-label="Saved locally">
+          {visibleSaved.map((item) => {
+            const type = checkLibraryPrompt(item).type;
+            const typeLabel = TEMPLATE_TYPES.find((candidate) => candidate.id === type)?.label ?? 'Prompt';
+            return (
+              <div className="tag" key={item.title}>
+                <strong>{item.title}</strong>
+                <span> · {typeLabel}</span>
+                {needsWork.has(item.title) && (
+                  <span className="prompt-library-needs-work"> · Needs work</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : saved.length ? (
+        <p className="own-flow-sheet-empty">No saved prompts match that search.</p>
+      ) : (
+        <p className="own-flow-sheet-empty">Nothing saved yet</p>
+      )}
+      <p className="prompt-library-own-limits">
+        These checks catch keys, passwords, logins, emails, phone numbers and attack requests.
+        They cannot spot every name or private detail.
+      </p>
+    </div>
+  );
+
+  const own = (
+    <div className="pb">
+      {draftCheck.unsafe && (
+        <p className="prompt-library-safety-notice" role="alert">
+          Remove keys, passwords, logins, emails and phone numbers before you save or send this
+          prompt. Use placeholders such as &lt;API_KEY&gt; or user@example.com.
+        </p>
+      )}
+      <OwnStageFlow
+        flow={flow}
+        active={active}
+        onSelect={setActive}
+        railLabel="Library steps"
+        checksLabel="Library checks"
+        editor={ownEditor}
+        sheet={sheet}
+      />
     </div>
   );
 
@@ -658,7 +660,12 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
             Practice cases
           </button>
         </div>
-        {mode === 'own' && <span className="tag">Output: Prompt library</span>}
+        {mode === 'own' && (
+          <>
+            <span className="tag">Output: Prompt library</span>
+            <span className="tag">{stagesReady(flow)} of 4 steps ready</span>
+          </>
+        )}
       </div>
       {mode === 'practice' ? practice : own}
     </section>

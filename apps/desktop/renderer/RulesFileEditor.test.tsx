@@ -60,22 +60,36 @@ const lessonFile = `# Campus Club Planner — Project Rules
 - Make small changes and state assumptions.`;
 
 describe('Rules File Editor, own project', () => {
-  it('shows the saved rules file, all seven sections and no lint findings', () => {
+  it('shows the guided rail and edits a section without changing other lines', () => {
     render(<Harness initial={{ text: lessonFile, result: lessonFile }} />);
-    expect(screen.getByRole('textbox', { name: 'Rules file contents' })).toBeTruthy();
-    const sections = screen.getByRole('region', { name: 'Sections' });
+    expect(screen.getByRole('list', { name: 'Rules file sections' })).toBeTruthy();
+    const rail = screen.getByRole('list', { name: 'Rules file sections' });
     for (const section of RULE_SECTIONS)
-      expect(within(sections).getByText(`✓ ${section.label}`)).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Lint' })).getByText('No lint findings.'));
-    expect(saved.result).toBe(lessonFile);
+      expect(within(rail).getByRole('button', { name: new RegExp(section.label) })).toBeTruthy();
+    fireEvent.click(within(rail).getByRole('button', { name: /^Stack/ }));
+    const stack = screen.getByRole('textbox', {
+      name: 'Stack and structure rules',
+    }) as HTMLTextAreaElement;
+    expect(stack.value).toBe('- Plain HTML, CSS and JavaScript.');
+    fireEvent.change(stack, { target: { value: '- React and TypeScript.' } });
+    expect(saved.text).toContain('- Keep logic in app.js and styles in styles.css.');
+    expect(saved.text).toContain('- React and TypeScript.');
+    expect(saved.text).not.toContain('- Plain HTML, CSS and JavaScript.');
+    expect(saved.result).toBe(saved.text);
   });
 
   it('lists vague and unsafe lint findings without blocking the saved fields', () => {
     render(<Harness />);
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Rules file sections' })).getByRole('button', {
+        name: /^Whole file/,
+      }),
+    );
     fireEvent.change(screen.getByRole('textbox', { name: 'Rules file contents' }), {
       target: { value: '- Keep it clean.' },
     });
-    expect(screen.getByRole('region', { name: 'Lint' }).textContent).toContain('Line 1:');
+    expect(document.body.textContent).toContain('! ');
+    expect(document.body.textContent).toContain('Line 1');
     expect(saved.text).toBe('- Keep it clean.');
     expect(saved.result).toBe(rulesFileResult(saved.text ?? ''));
 
@@ -95,8 +109,8 @@ describe('Rules File Editor, own project', () => {
     render(<Harness initial={{ text: 'Own text', result: 'Own text' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
     expect(saved.labMode).toBe('practice');
-    expect(screen.queryByRole('region', { name: 'Sections' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Lint' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Rules file sections' })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText('Output: Rules file')).toBeNull();
   });
 

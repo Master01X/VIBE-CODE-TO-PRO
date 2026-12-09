@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
+import { OwnStageFlow } from './OwnStageFlow.js';
+import { stagesReady, rulesFlow, RULES_FILE_STAGE } from './own-flows.js';
 import { StartOver } from './practice-console.js';
 import {
   RULES_CASES,
@@ -10,7 +13,13 @@ import {
   RULES_OWN_FIELDS,
   type RulesCase,
 } from './rules-cases.js';
-import { checkRulesFile, MAX_RULES } from './rules-own-checks.js';
+import {
+  checkRulesFile,
+  rulesSectionBody,
+  rulesSectionHeading,
+  setRulesSection,
+  sectionsOf,
+} from './rules-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './rules-file-editor.css';
@@ -112,6 +121,7 @@ interface RulesFileEditorProps {
 export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFileEditorProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: RULES_OWN_FIELDS }, session) ?? 'own';
+  const [active, setActive] = useState<string>(RULE_SECTIONS[0]!.id);
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const item =
     RULES_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ??
@@ -435,69 +445,129 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
 
   const text = session?.text ?? '';
   const ownChecks = checkRulesFile(text);
-  const shorten = (value: string): string =>
-    value.length > 90 ? `${value.slice(0, 87).trimEnd()}…` : value;
-  const own = (
-    <div className="pb rules-file-editor-own">
-      <div className="rules-file-editor-own-layout">
-        <div className="rules-file-editor-own-main">
-          <label className="rules-file-editor-text-label" htmlFor="rules-file-editor-text">
-            <span className="lbl">CLAUDE.md practice draft</span>
-            <textarea
-              id="rules-file-editor-text"
-              aria-label="Rules file contents"
-              className="in rules-file-editor-area"
-              placeholder={
-                '- Stack: React, Postgres, managed auth\n- Follow existing patterns in src/components\n- Never edit files outside the task\n- Run tests before saying done'
-              }
-              value={text}
-              rows={8}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                onChangeField('text', next);
-                onChangeField('result', rulesFileResult(next));
-              }}
-            />
-          </label>
-        </div>
-        <aside className="rules-file-editor-own-checks" aria-label="Own project checks">
-          <section aria-label="Sections">
-            <h3>Sections</h3>
-            <ul>
-              {ownChecks.sections.map((section) => (
-                <li key={section.id}>
-                  {section.present ? '✓' : 'Missing:'} {section.label}
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-label="Lint" aria-live="polite">
-            <h3>Lint</h3>
-            {ownChecks.flagged.map((finding) => (
-              <p className="rules-file-lint-finding" key={`${finding.line}-${finding.text}`}>
-                Line {finding.line}: {finding.message} “{shorten(finding.text)}”
-              </p>
-            ))}
-            {ownChecks.flagged.length === 0 && text.trim() && <p>No lint findings.</p>}
-            {ownChecks.tooLong && (
-              <p>
-                Your file has {ownChecks.ruleCount} rules. Keep it short: past {MAX_RULES} rules it
-                goes stale.
-              </p>
-            )}
-            {ownChecks.unsafe && (
-              <p className="rules-file-safety-notice" role="alert">
-                Remove keys, passwords, logins, emails and phone numbers. A rules file is shared
-                with every AI you use; use placeholders such as &lt;API_KEY&gt;.
-              </p>
-            )}
-          </section>
-          <p className="rules-file-own-limits">
-            These checks look for the lesson&apos;s sections and for vague, one-off or unsafe rules.
-            They cannot tell whether a rule is true for your project: ask the Guide.
+  const flow = rulesFlow(text);
+  const section = RULE_SECTIONS.find((item) => item.id === active);
+  let ownEditor;
+  if (section) {
+    const heading = rulesSectionHeading(text, section.id);
+    const covered = heading ? sectionsOf(heading) : [];
+    const other = covered.find((id) => id !== section.id);
+    const otherLabel = other
+      ? RULE_SECTIONS.find((candidate) => candidate.id === other)?.label
+      : undefined;
+    ownEditor = (
+      <>
+        {heading ? (
+          <p className="sm mu">Written under “{heading}” in your file.</p>
+        ) : (
+          <p className="sm mu">
+            Typing here adds “## {section.label}” to the end of your file.
           </p>
-        </aside>
+        )}
+        {otherLabel && (
+          <p className="sm mu">This heading also covers {otherLabel}.</p>
+        )}
+        <textarea
+          aria-label={`${section.label} rules`}
+          className="in own-flow-area"
+          placeholder={`Write your ${section.label.toLowerCase()} rules…`}
+          value={rulesSectionBody(text, section.id)}
+          onChange={(event) => {
+            const next = setRulesSection(text, section.id, event.currentTarget.value);
+            onChangeField('text', next);
+            onChangeField('result', rulesFileResult(next));
+          }}
+        />
+      </>
+    );
+  } else {
+    ownEditor = (
+      <>
+        <textarea
+          aria-label="Rules file contents"
+          className="in own-flow-area"
+          placeholder={
+            '- Stack: React, Postgres, managed auth\n- Follow existing patterns in src/components\n- Never edit files outside the task\n- Run tests before saying done'
+          }
+          value={text}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            onChangeField('text', next);
+            onChangeField('result', rulesFileResult(next));
+          }}
+        />
+        <p className="sm mu">
+          These checks look for the lesson&apos;s sections and for vague, one-off or unsafe rules.
+          They cannot tell whether a rule is true for your project: ask the Guide.
+        </p>
+      </>
+    );
+  }
+
+  const sheetLines = text.split('\n');
+  const sheet = (
+    <div>
+      <div className="own-flow-sheet-title">
+        <strong>Your rules file</strong>
       </div>
+      {RULE_SECTIONS.map((item) => (
+        <button
+          type="button"
+          key={item.id}
+          className={`own-flow-sheet-section${active === item.id ? ' on' : ''}`}
+          onClick={() => setActive(item.id)}
+        >
+          <span className="own-flow-sheet-h">{item.label}</span>
+          <span className="own-flow-sheet-body">{rulesSectionBody(text, item.id) || 'Not written yet'}</span>
+        </button>
+      ))}
+      <button
+        type="button"
+        className={`own-flow-sheet-section${active === RULES_FILE_STAGE ? ' on' : ''}`}
+        onClick={() => setActive(RULES_FILE_STAGE)}
+      >
+        <span className="own-flow-sheet-h">Whole file</span>
+      </button>
+      {!text.trim() ? (
+        <p className="own-flow-sheet-empty">Nothing written yet</p>
+      ) : (
+        <pre className="own-flow-sheet-body" aria-label="Rules file with line numbers">
+          {sheetLines.map((line, index) => {
+            const lineNumber = index + 1;
+            const finding = ownChecks.flagged.find((item) => item.line === lineNumber);
+            return (
+              <span
+                key={`${lineNumber}-${line}`}
+                title={finding ? `Line ${lineNumber}: ${finding.message}` : undefined}
+              >
+                {finding ? '! ' : '  '}
+                {lineNumber}: {line}
+                {'\n'}
+              </span>
+            );
+          })}
+        </pre>
+      )}
+    </div>
+  );
+
+  const own = (
+    <div className="pb">
+      {ownChecks.unsafe && (
+        <p className="rules-file-safety-notice" role="alert">
+          Remove keys, passwords, logins, emails and phone numbers. A rules file is shared with
+          every AI you use; use placeholders such as &lt;API_KEY&gt;.
+        </p>
+      )}
+      <OwnStageFlow
+        flow={flow}
+        active={active}
+        onSelect={setActive}
+        railLabel="Rules file sections"
+        checksLabel="Rules checks"
+        editor={ownEditor}
+        sheet={sheet}
+      />
     </div>
   );
 
@@ -526,7 +596,12 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
             Practice cases
           </button>
         </div>
-        {mode === 'own' && <span className="tag">Output: Rules file</span>}
+        {mode === 'own' && (
+          <>
+            <span className="tag">Output: Rules file</span>
+            <span className="tag">{stagesReady(flow)} of 8 stages ready</span>
+          </>
+        )}
       </div>
       {mode === 'practice' ? practice : own}
     </section>

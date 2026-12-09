@@ -11,7 +11,6 @@
   margin-left: auto;
 }
 
-.rules-file-editor-own,
 .rules-file-practice-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -23,73 +22,11 @@
   grid-template-columns: minmax(0, 1fr) 220px;
 }
 
-.rules-file-editor-own-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
-  align-items: stretch;
-  gap: 16px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.rules-file-editor-own-main,
-.rules-file-editor-own-checks,
 .rules-file-practice-main,
 .rules-file-practice-side {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-}
-
-.rules-file-editor-text-label {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  min-height: 220px;
-}
-
-.rules-file-editor-area {
-  flex: 1 1 auto;
-  min-height: 220px;
-  resize: vertical;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  line-height: 1.6;
-}
-
-.rules-file-editor-own-checks {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-
-.rules-file-editor-own-checks section {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--p2);
-}
-
-.rules-file-editor-own-checks h3,
-.rules-file-editor-own-checks p,
-.rules-file-editor-own-checks ul {
-  margin: 0;
-  min-width: 0;
-}
-
-.rules-file-editor-own-checks ul {
-  display: grid;
-  gap: 4px;
-  padding-left: 20px;
-  overflow-wrap: anywhere;
-}
-
-.rules-file-lint-finding {
-  overflow-wrap: anywhere;
 }
 
 .rules-file-safety-notice {
@@ -99,13 +36,6 @@
   color: var(--er);
   background: var(--p2);
   font-size: 13px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.rules-file-own-limits {
-  color: var(--mu);
-  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -230,25 +160,7 @@
 }
 
 @container rules-file-editor (max-width: 820px) {
-  .rules-file-editor-own-layout,
   .rules-file-practice-layout:has(> .rules-file-practice-side) {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.pn:has(> .rules-file-editor-own),
-.rules-file-editor:has(> .rules-file-editor-own) > .rules-file-editor-own {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-/* In the lab, the own-project editor grows with the step card (the shared fill rule stops at
-   the outer panel), so the editor reaches the bottom instead of leaving empty space. */
-.lab-workspace .sp-tool-solo > .pn > .rules-file-editor,
-.lab-workspace .sp-tool-solo > .pn > .rules-file-editor > .rules-file-editor-own,
-.lab-workspace .rules-file-editor-own-main {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
 }
