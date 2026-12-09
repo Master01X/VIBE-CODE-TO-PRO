@@ -1,0 +1,374 @@
+/* The guided Own project layout (OwnStageFlow), styled like Idea to Spec's pipeline. Layout
+   changes follow the tool panel's width (container query), never the window's. */
+
+.own-flow {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 0 auto;
+  flex-direction: column;
+  container: own-flow / inline-size;
+}
+
+.own-flow-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+/* The rail: stages joined by a line. The column count is set inline from the stages. */
+.own-flow-rail {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.own-flow-stage {
+  position: relative;
+  min-width: 0;
+}
+
+.own-flow-stage + .own-flow-stage::before {
+  position: absolute;
+  top: 13px;
+  right: calc(50% + 15px);
+  left: calc(-50% + 15px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ln);
+  content: '';
+}
+
+.own-flow-stage.ok + .own-flow-stage::before {
+  background: var(--ok);
+}
+
+.own-flow-stage > button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  cursor: pointer;
+}
+
+.own-flow-mark {
+  position: relative;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid var(--ln);
+  border-radius: 50%;
+  background: var(--p2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.own-flow-label {
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.own-flow-stage.ok .own-flow-mark {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.own-flow-stage.warn .own-flow-mark {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.own-flow-stage.on > button {
+  color: var(--tx);
+}
+
+.own-flow-stage.on .own-flow-mark {
+  border-color: var(--tu);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tu) 25%, transparent);
+}
+
+.own-flow-stage.on .own-flow-label {
+  font-weight: 600;
+}
+
+.own-flow-stage > button:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Editor beside the sheet; outside a lab the checks get a third column. */
+.own-flow-body {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.own-flow-body.with-side {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 260px);
+}
+
+.own-flow-body.with-side > .own-flow-side {
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+  overflow: auto;
+}
+
+.own-flow-editor {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+
+.own-flow-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.own-flow .own-flow-head h3,
+.own-flow .own-flow-head p {
+  margin: 0;
+}
+
+.own-flow-head h3 {
+  font-size: 16px;
+}
+
+/* A stage's main text box grows with the card. */
+.own-flow-editor .own-flow-area {
+  min-height: 140px;
+  flex: 1 0 auto;
+  resize: vertical;
+}
+
+.own-flow-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.own-flow-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ln);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.own-flow-note.warn {
+  border-left-color: var(--ac);
+}
+
+.own-flow-note.todo {
+  border-left-color: var(--tu);
+}
+
+.own-flow-note.ok {
+  border-left-color: var(--ok);
+  color: var(--mu);
+}
+
+.own-flow-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* The sheet: the live document, on a slightly different surface. */
+.own-flow-sheet {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+  overflow: auto;
+}
+
+.own-flow-sheet-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 10px;
+}
+
+.own-flow-sheet-title strong {
+  font-size: 16px;
+}
+
+.own-flow-sheet-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.own-flow-sheet-section:hover {
+  border-color: var(--ln);
+}
+
+.own-flow-sheet-section.on {
+  border-color: color-mix(in srgb, var(--tu) 55%, var(--ln));
+  background: var(--p1);
+}
+
+.own-flow-sheet-section:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.own-flow-sheet-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.own-flow-sheet-body {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.own-flow-sheet-empty {
+  color: var(--mu);
+  font-style: italic;
+}
+
+/* Checks: a mission-style list in the brief pane (or the third column). */
+.own-flow-checks .own-flow-checks-intro {
+  margin: 0 0 12px;
+}
+
+.own-flow-check-group + .own-flow-check-group {
+  margin-top: 8px;
+}
+
+.own-flow-check-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.own-flow-check-stage {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.own-flow-check-stage:hover {
+  color: var(--tu);
+}
+
+.own-flow-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.own-flow-check-mark {
+  text-align: center;
+}
+
+.own-flow-check.ok {
+  color: var(--tx);
+}
+
+.own-flow-check.ok .own-flow-check-mark {
+  color: var(--ok);
+}
+
+.own-flow-check.warn .own-flow-check-mark {
+  color: var(--ac);
+  font-weight: 700;
+}
+
+.lab-side-slot .own-flow-side {
+  margin-top: 14px;
+}
+
+.lab-brief.compact .own-flow-side > .term-card:first-child {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+/* A narrow panel: the sheet (and the checks) go under the editor. */
+@container own-flow (max-width: 820px) {
+  .own-flow-body,
+  .own-flow-body.with-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .own-flow-sheet,
+  .own-flow-body.with-side > .own-flow-side {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+
+  .own-flow-label {
+    font-size: 11px;
+  }
+}
+
+/* A very narrow panel: the rail keeps its marks and only the active stage's label. */
+@container own-flow (max-width: 520px) {
+  .own-flow-stage:not(.on) .own-flow-label {
+    display: none;
+  }
+}
+
+/* In a lab, the tool panel that holds the flow grows to the bottom of the step card (the shared
+   fill rule in spec-pack.css stops at the outer tab panel). */
+.lab-workspace .sp-tool-solo > .pn > .pn:has(> .own-flow) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}

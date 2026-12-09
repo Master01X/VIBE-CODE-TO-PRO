@@ -26,6 +26,8 @@ export interface RuleLineCheck {
   readonly text: string;
   readonly flag: RuleFlag;
   readonly message: string;
+  /** The sections the rule's heading names (none for a rule above every heading). */
+  readonly sections: readonly RuleSection[];
 }
 
 export interface RulesFileCheck {
@@ -63,9 +65,14 @@ const ONE_OFF = new RegExp(
 );
 
 const HEADING = /^\s*(#{1,6})\s+(.*)$/;
+
+/** The lesson sections a heading names; one heading can cover two ("Safety and collaboration"). */
+export const sectionsOf = (heading: string): RuleSection[] =>
+  RULE_SECTIONS.map(({ id }) => id).filter((id) => SECTION_HEADINGS[id].test(heading));
+
 const BULLET = /^\s*(?:[-*+]|\d+[.)])\s+/;
 
-const ruleMessage = (text: string): Omit<RuleLineCheck, 'line' | 'text'> | null => {
+const ruleMessage = (text: string): Omit<RuleLineCheck, 'line' | 'text' | 'sections'> | null => {
   const sensitive = sensitiveReason(text);
   if (sensitive)
     return {
@@ -109,9 +116,10 @@ export const checkRulesFile = (text: string): RulesFileCheck => {
     const rule = line.replace(BULLET, '').trim();
     if (!rule || /^[`~]{3}/.test(rule)) return;
     ruleCount += 1;
-    for (const { id } of RULE_SECTIONS) if (SECTION_HEADINGS[id].test(heading)) present.add(id);
+    for (const id of sectionsOf(heading)) present.add(id);
     const problem = ruleMessage(rule);
-    if (problem) flagged.push({ line: index + 1, text: rule, ...problem });
+    if (problem)
+      flagged.push({ line: index + 1, text: rule, ...problem, sections: sectionsOf(heading) });
   });
 
   return {
@@ -121,4 +129,58 @@ export const checkRulesFile = (text: string): RulesFileCheck => {
     tooLong: ruleCount > MAX_RULES,
     unsafe: flagged.some((item) => item.flag === 'unsafe'),
   };
+};
+
+/** The heading lines a guided section stage edits: sub-headings when the file has them. */
+const sectionHeadingLines = (
+  lines: readonly string[],
+): { index: number; level: number; title: string }[] => {
+  const all = lines.flatMap((line, index) => {
+    const match = line.match(HEADING);
+    return match ? [{ index, level: match[1]!.length, title: match[2]! }] : [];
+  });
+  return all.some((item) => item.level > 1) ? all.filter((item) => item.level > 1) : all;
+};
+
+/** Where a section's rules sit: the first heading that names it, up to the next heading. */
+const findSection = (lines: readonly string[], section: RuleSection) => {
+  const headings = sectionHeadingLines(lines);
+  const heading = headings.find((item) => sectionsOf(item.title).includes(section));
+  if (!heading) return null;
+  const start = heading.index + 1;
+  const next = lines.findIndex((line, index) => index >= start && HEADING.test(line));
+  return { heading, start, end: next < 0 ? lines.length : next };
+};
+
+/** The rules under a section's heading, without the blank lines around them; '' when absent. */
+export const rulesSectionBody = (text: string, section: RuleSection): string => {
+  const lines = text.split('\n');
+  const found = findSection(lines, section);
+  return found ? lines.slice(found.start, found.end).join('\n').trim() : '';
+};
+
+/** The heading a section is written under, or null when the file has none for it yet. */
+export const rulesSectionHeading = (text: string, section: RuleSection): string | null =>
+  findSection(text.split('\n'), section)?.heading.title ?? null;
+
+/**
+ * Replaces a section's rules and keeps every other line as it was. A section with no heading
+ * yet gets "## {label}" at the end of the file; an empty body never adds a heading.
+ */
+export const setRulesSection = (text: string, section: RuleSection, body: string): string => {
+  const lines = text.split('\n');
+  const found = findSection(lines, section);
+  const rules = body.replace(/\s+$/, '');
+  if (!found) {
+    if (!rules.trim()) return text;
+    const label = RULE_SECTIONS.find((item) => item.id === section)!.label;
+    const head = text.replace(/\s+$/, '');
+    return `${head ? `${head}\n\n` : ''}## ${label}\n${rules}\n`;
+  }
+  const after = lines.slice(found.end);
+  return [
+    ...lines.slice(0, found.start),
+    ...(rules ? rules.split('\n') : []),
+    ...(after.length ? ['', ...after] : []),
+  ].join('\n');
 };

@@ -92,6 +92,11 @@ export interface LevelCheck {
   }[];
   /** Plain-language notes, most important first. Empty when the level is good or empty. */
   readonly reasons: readonly string[];
+  /** The first part this level already has that a later level should add, if any. */
+  readonly ahead: GauntletSignal | null;
+  /** True when the prompt shares too little with L2 to be the same feature. */
+  readonly offFeature: boolean;
+  readonly unsafe: boolean;
 }
 
 export interface GauntletCheck {
@@ -115,7 +120,16 @@ export const checkLevel = (level: GauntletLevel, text: string, basicGoal = ''): 
     label: signal.label,
     present: signal.pattern.test(prompt),
   }));
-  if (!prompt) return { level, status: 'empty', signals, reasons: [] };
+  if (!prompt)
+    return {
+      level,
+      status: 'empty',
+      signals,
+      reasons: [],
+      ahead: null,
+      offFeature: false,
+      unsafe: false,
+    };
 
   const reasons: string[] = [];
   const sensitive = sensitiveReason(prompt);
@@ -128,21 +142,26 @@ export const checkLevel = (level: GauntletLevel, text: string, basicGoal = ''): 
   const ahead = GAUNTLET_SIGNALS.find(
     (signal) => signal.from > level && signal.from > 2 && signal.pattern.test(prompt),
   );
-  if (ahead && level < 5)
+  const isAhead = ahead !== undefined && level < 5;
+  if (isAhead)
     reasons.push(
-      `This already has what ${labelOf(ahead.from)} adds (${ahead.label.toLowerCase()}). Keep each level one step up, so the difference shows.`,
+      `This already has what ${labelOf(ahead!.from)} adds (${ahead!.label.toLowerCase()}). Keep each level one step up, so the difference shows.`,
     );
+  let offFeature = false;
   if (level >= 3 && basicGoal.trim()) {
     const goal = new Set(contentWords(basicGoal));
     const shared = new Set(contentWords(prompt).filter((word) => goal.has(word)));
-    if (goal.size >= 2 && shared.size < 2)
-      reasons.push('This shares little with your L2 prompt. Is it the same feature?');
+    offFeature = goal.size >= 2 && shared.size < 2;
+    if (offFeature) reasons.push('This shares little with your L2 prompt. Is it the same feature?');
   }
   return {
     level,
     status: sensitive ? 'unsafe' : reasons.length ? 'needs-work' : 'good',
     signals,
     reasons,
+    ahead: isAhead ? ahead!.id : null,
+    offFeature,
+    unsafe: sensitive !== null,
   };
 };
 
