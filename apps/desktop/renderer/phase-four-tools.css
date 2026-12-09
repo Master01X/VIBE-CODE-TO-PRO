@@ -49,10 +49,6 @@
   border-color: var(--ln);
 }
 
-.phase-four-tools__lower {
-  align-items: stretch;
-}
-
 .phase-four-tools__tab:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
@@ -73,9 +69,5 @@
 @media (max-width: 560px) {
   .phase-four-tools__heading h1 {
     font-size: 20px;
-  }
-
-  .phase-four-tools__lower {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
