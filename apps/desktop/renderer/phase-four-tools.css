@@ -85,27 +85,6 @@
   line-height: 1.6;
 }
 
-.phase-four-tools__search {
-  width: 130px;
-}
-
-.phase-four-tools__template {
-  min-width: 0;
-}
-
-.phase-four-tools__template-title {
-  min-width: 0;
-  padding: 0;
-  color: var(--tx);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.phase-four-tools__template-title:focus-visible,
 .phase-four-tools__tab:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
