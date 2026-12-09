@@ -197,7 +197,8 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
           toolId === 'stack-explorer' ||
           toolId === 'stack-chooser' ||
           toolId === 'wireframe-board' ||
-          toolId === 'prompt-anatomy'
+          toolId === 'prompt-anatomy' ||
+          toolId === 'prompt-library'
           ? 6
           : 8,
       );

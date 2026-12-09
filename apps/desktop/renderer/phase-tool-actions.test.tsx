@@ -311,7 +311,12 @@ describe('Spec Pack tool actions', () => {
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Library' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    // Templates load into the editor; saving is only through a title and "+ Save prompt".
+    fireEvent.click(screen.getByRole('button', { name: 'Bug report' }));
+    fireEvent.change(screen.getByLabelText('Prompt title'), {
+      target: { value: 'Bug report: wrong list on a page' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
 
     assertToolSaved(props, [
       'prompt-anatomy',

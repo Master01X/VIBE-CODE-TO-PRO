@@ -8,7 +8,14 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
-  margin-bottom: 8px;
+}
+
+.prompt-library-own {
+  container: library-own / inline-size;
+}
+
+.prompt-library-practice-layout {
+  container: library-practice / inline-size;
 }
 
 .prompt-library-own,
@@ -101,6 +108,8 @@
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  /* Line the editor up with the template list above it. */
+  padding: 0;
 }
 
 .prompt-library-editor-label,
@@ -157,6 +166,12 @@
   min-width: 0;
 }
 
+/* The checks box stays in the page for screen readers, but shows no frame while empty. */
+.prompt-library-checks:empty {
+  border: 0;
+  padding: 0;
+}
+
 .prompt-library-checks ul {
   display: grid;
   gap: 4px;
@@ -196,7 +211,7 @@
 
 .prompt-library-needs-work {
   margin-left: 6px;
-  color: #c66a00;
+  color: var(--ac);
 }
 
 .prompt-library-practice-main {
@@ -232,6 +247,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Check buttons and done states keep their own width instead of spanning the step. */
+.prompt-library-requests > .bt,
+.prompt-library-slots > .bt,
+.prompt-library-practice-twist .bt.pr,
+.prompt-library-verdict.ok {
+  justify-self: start;
+}
+
 .prompt-library-practice-reason,
 .prompt-library-practice-hint {
   color: var(--mu);
@@ -251,22 +274,25 @@
   color: var(--ok);
 }
 
-@media (max-width: 1099px) {
+/* Breakpoints follow the panel's own width, so the lab's narrower card stacks correctly. */
+@container library-own (max-width: 820px) {
   .prompt-library-own-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@container library-own (max-width: 560px) {
+  .prompt-library-template-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container library-practice (max-width: 760px) {
   .prompt-library-practice-layout:has(> .prompt-library-practice-side) {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .prompt-library-practice-side {
     order: -1;
-  }
-}
-
-@media (max-width: 700px) {
-  .prompt-library-template-list {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

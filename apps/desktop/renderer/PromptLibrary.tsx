@@ -9,11 +9,7 @@ import {
   type SlotVerdict,
   type TemplateType,
 } from './library-cases.js';
-import {
-  checkLibrary,
-  checkLibraryPrompt,
-  LIBRARY_TEMPLATES,
-} from './library-own-checks.js';
+import { checkLibrary, checkLibraryPrompt, LIBRARY_TEMPLATES } from './library-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prompt-library.css';
@@ -88,9 +84,7 @@ export const promptLibraryPracticeProgress = (
     next.practiceTemplatesChecked === 'true' &&
     item.requests.every((request) => templates[request.id] === request.template);
   const slots = readObject(next.practiceSlots);
-  const slotsCount = item.filled.slots.filter(
-    (slot) => slots[slot.id] === slot.verdict,
-  ).length;
+  const slotsCount = item.filled.slots.filter((slot) => slots[slot.id] === slot.verdict).length;
   const slotsRight =
     requestsRight &&
     next.practiceSlotsChecked === 'true' &&
@@ -132,11 +126,7 @@ interface PromptLibraryProps {
   onChangeField: (field: string, value: string) => void;
 }
 
-export const PromptLibrary = ({
-  projectName,
-  session,
-  onChangeField,
-}: PromptLibraryProps) => {
+export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLibraryProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: LIBRARY_OWN_FIELDS }, session) ?? 'own';
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
@@ -159,8 +149,7 @@ export const PromptLibrary = ({
     for (const [field, value] of Object.entries(fields)) onChangeField(field, value);
     onChangeField('practiceResult', promptLibraryPracticeProgress(next, item).summary);
   };
-  const attempts = () =>
-    Math.max(0, Number.parseInt(session?.practiceAttempts ?? '', 10) || 0);
+  const attempts = () => Math.max(0, Number.parseInt(session?.practiceAttempts ?? '', 10) || 0);
   const revealHint = (key: string) => {
     if (!hints.includes(key)) savePractice({ practiceHints: JSON.stringify([...hints, key]) });
   };
@@ -193,9 +182,7 @@ export const PromptLibrary = ({
       practiceSlotsChecked: '',
     });
   const checkSlots = () => {
-    const right = item.filled.slots.every(
-      (slot) => filledSlots[slot.id] === slot.verdict,
-    );
+    const right = item.filled.slots.every((slot) => filledSlots[slot.id] === slot.verdict);
     savePractice({
       practiceSlotsChecked: 'true',
       practiceAttempts: String(attempts() + 1),
@@ -264,15 +251,17 @@ export const PromptLibrary = ({
           <section className="prompt-library-practice-debrief" aria-label="Case debrief">
             <h3>{item.title} debrief</h3>
             {item.requests.map((request) => {
-              const learner = TEMPLATE_TYPES.find(
-                (type) => type.id === templates[request.id],
-              );
+              const learner = TEMPLATE_TYPES.find((type) => type.id === templates[request.id]);
               const right = TEMPLATE_TYPES.find((type) => type.id === request.template);
               return (
                 <article className="prompt-library-debrief-row" key={request.id}>
-                  <p><strong>“{request.text}”</strong></p>
+                  <p>
+                    <strong>“{request.text}”</strong>
+                  </p>
                   <p>Your template: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right template: {right?.label}. {request.why}</p>
+                  <p>
+                    Right template: {right?.label}. {request.why}
+                  </p>
                 </article>
               );
             })}
@@ -281,23 +270,32 @@ export const PromptLibrary = ({
               const right = SLOT_VERDICTS.find((verdict) => verdict.id === slot.verdict);
               return (
                 <article className="prompt-library-debrief-row" key={slot.id}>
-                  <p><strong>{slot.slot}: {slot.text}</strong></p>
+                  <p>
+                    <strong>
+                      {slot.slot}: {slot.text}
+                    </strong>
+                  </p>
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {slot.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {slot.why}
+                  </p>
                 </article>
               );
             })}
             <article className="prompt-library-debrief-row">
-              <p><strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}</p>
+              <p>
+                <strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}
+              </p>
               <p>{item.twistWhy}</p>
             </article>
           </section>
         ) : (
           <>
+            {/* The lab's case bar already shows the title and brief; only the project is new. */}
             <section className="prompt-library-practice-card" aria-label="Case card">
-              <h3>{item.title}</h3>
-              <p>{item.brief}</p>
-              <p><strong>Project: {item.project}</strong></p>
+              <p>
+                <strong>Project: {item.project}</strong>
+              </p>
             </section>
 
             <section className="prompt-library-requests" aria-label="Pick the template">
@@ -309,9 +307,15 @@ export const PromptLibrary = ({
                 const rowWrong = templatesChecked && learner !== request.template;
                 const revealRow = rowRight || templatesRevealed;
                 return (
-                  <article className="prompt-library-request-row" key={request.id}>
+                  <article
+                    className="prompt-library-request-row"
+                    key={request.id}
+                    aria-label={request.text}
+                  >
                     <div className="prompt-library-request-head">
-                      <p><strong>“{request.text}”</strong></p>
+                      <p>
+                        <strong>“{request.text}”</strong>
+                      </p>
                       {hint(request.id)}
                     </div>
                     <div
@@ -335,7 +339,10 @@ export const PromptLibrary = ({
                     {rowWrong && <p className="prompt-library-verdict wrong">Look again…</p>}
                     {revealRow && (
                       <p className="prompt-library-practice-reason">
-                        <strong>{TEMPLATE_TYPES.find((type) => type.id === request.template)?.label}</strong>. {request.why}
+                        <strong>
+                          {TEMPLATE_TYPES.find((type) => type.id === request.template)?.label}
+                        </strong>
+                        . {request.why}
                       </p>
                     )}
                   </article>
@@ -365,7 +372,11 @@ export const PromptLibrary = ({
                   const rowWrong = slotsChecked && learner !== slot.verdict;
                   const revealRow = rowRight || slotsRevealed;
                   return (
-                    <article className="prompt-library-slot-row" key={slot.id}>
+                    <article
+                      className="prompt-library-slot-row"
+                      key={slot.id}
+                      aria-label={`${slot.slot}: ${slot.text}`}
+                    >
                       <div className="prompt-library-slot-head">
                         <div>
                           <strong>{slot.slot}</strong>
@@ -394,7 +405,10 @@ export const PromptLibrary = ({
                       {rowWrong && <p className="prompt-library-verdict wrong">Look again…</p>}
                       {revealRow && (
                         <p className="prompt-library-practice-reason">
-                          <strong>{SLOT_VERDICTS.find((verdict) => verdict.id === slot.verdict)?.label}</strong>. {slot.why}
+                          <strong>
+                            {SLOT_VERDICTS.find((verdict) => verdict.id === slot.verdict)?.label}
+                          </strong>
+                          . {slot.why}
                         </p>
                       )}
                     </article>
@@ -495,7 +509,6 @@ export const PromptLibrary = ({
                 aria-label={template.title}
                 onClick={() => {
                   onChangeField('selected', template.body);
-                  onChangeField('title', '');
                   onChangeField('result', libraryResult(saved));
                 }}
               >
@@ -558,7 +571,7 @@ export const PromptLibrary = ({
         </div>
 
         <div className="prompt-library-own-right">
-          <div className="prompt-library-checks" aria-live="polite">
+          <div className="prompt-library-checks" aria-label="Draft checks" aria-live="polite">
             {draft.body.trim() && (
               <>
                 <span className="lbl">Parts</span>
@@ -581,8 +594,8 @@ export const PromptLibrary = ({
                 )}
                 {draftCheck.unsafe && (
                   <div className="prompt-library-safety-notice" role="alert">
-                    Remove keys, passwords, logins, emails and phone numbers before you save or send this prompt.
-                    {' '}Use placeholders such as &lt;API_KEY&gt; or user@example.com.
+                    Remove keys, passwords, logins, emails and phone numbers before you save or send
+                    this prompt. Use placeholders such as &lt;API_KEY&gt; or user@example.com.
                   </div>
                 )}
               </>
@@ -603,12 +616,14 @@ export const PromptLibrary = ({
             )}
           </div>
           {saved.length > 0 && (
-            <div className="prompt-library-saved" aria-live="polite">
+            <div className="prompt-library-saved" aria-label="Saved locally" aria-live="polite">
               <span className="lbl">Saved locally</span>
               {saved.map((item) => (
                 <span className="tag" key={item.title}>
                   {item.title}
-                  {needsWork.has(item.title) && <span className="prompt-library-needs-work">Needs work</span>}
+                  {needsWork.has(item.title) && (
+                    <span className="prompt-library-needs-work">Needs work</span>
+                  )}
                 </span>
               ))}
             </div>
@@ -619,26 +634,33 @@ export const PromptLibrary = ({
   );
 
   return (
-    <div className="prompt-library">
-      <div className="prompt-library-mode-toggle" role="group" aria-label="Library mode">
-        <button
-          type="button"
-          className={`bt sm${mode === 'own' ? ' pr' : ''}`}
-          aria-pressed={mode === 'own'}
-          onClick={() => setMode('own')}
-        >
-          Own project
-        </button>
-        <button
-          type="button"
-          className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
-          aria-pressed={mode === 'practice'}
-          onClick={() => setMode('practice')}
-        >
-          Practice cases
-        </button>
+    <section
+      className="pn prompt-library"
+      aria-label={`${projectName || 'My project'} Prompt Library`}
+    >
+      <div className="ph">
+        <h2 className="h2">Prompt Library</h2>
+        <div className="prompt-library-mode-toggle" role="group" aria-label="Prompt Library mode">
+          <button
+            type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
+            aria-pressed={mode === 'own'}
+            onClick={() => setMode('own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
+            aria-pressed={mode === 'practice'}
+            onClick={() => setMode('practice')}
+          >
+            Practice cases
+          </button>
+        </div>
+        {mode === 'own' && <span className="tag">Output: Prompt library</span>}
       </div>
       {mode === 'practice' ? practice : own}
-    </div>
+    </section>
   );
 };

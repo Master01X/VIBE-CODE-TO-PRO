@@ -264,9 +264,7 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             <PromptLibrary
               projectName={content.projectName}
               session={sessions['prompt-library']}
-              onChangeField={(field, value) =>
-                onChangeToolField('prompt-library', field, value)
-              }
+              onChangeField={(field, value) => onChangeToolField('prompt-library', field, value)}
             />
           </section>
         </SpecPackTool>
