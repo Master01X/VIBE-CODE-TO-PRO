@@ -78,12 +78,6 @@
   align-items: stretch;
 }
 
-.phase-four-tools__rules {
-  min-height: 180px;
-  resize: vertical;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  line-height: 1.6;
-}
 
 .phase-four-tools__tab:focus-visible {
   outline: 2px solid var(--ac);
