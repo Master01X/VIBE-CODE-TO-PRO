@@ -119,7 +119,8 @@ const COMMON = new Set([
 const stem = (word: string): string =>
   word.length > 4 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
 
-const contentWords = (text: string): string[] =>
+/** Words of four letters or more, without common ones; shared with the other own checks. */
+export const contentWords = (text: string): string[] =>
   (text.toLowerCase().match(/[a-z][a-z’'-]{3,}/g) ?? [])
     .filter((word) => !COMMON.has(word))
     .map(stem);

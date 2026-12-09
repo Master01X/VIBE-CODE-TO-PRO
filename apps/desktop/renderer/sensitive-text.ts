@@ -30,6 +30,9 @@ const PLACEHOLDER =
 
 /** Why the text looks like it holds a secret or personal data, or null. */
 export const sensitiveReason = (text: string): string | null => {
+  // A bracket is normally a placeholder, but not one that says it holds the real thing.
+  if (/\[(?:the |an? )?real [^\]]*\b(key|password|login|token|secret|email|username)/i.test(text))
+    return 'says it holds a real login or key';
   for (const [pattern, reason] of SENSITIVE) {
     const match = text.match(pattern);
     if (match && !PLACEHOLDER.test(match[0])) return reason;
