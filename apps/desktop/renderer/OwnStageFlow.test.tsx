@@ -76,4 +76,32 @@ describe('OwnStageFlow', () => {
     fireEvent.click(within(checks).getByRole('button', { name: 'Second' }));
     expect(screen.getByText('What comes second here?')).toBeTruthy();
   });
+
+  it('gives an untouched stage one note, not the whole list', () => {
+    const untouched: OwnFlow = {
+      stages: flow.stages,
+      checks: [
+        { id: 'x', stage: 'one', label: 'X', state: 'todo', hint: 'First thing.' },
+        { id: 'y', stage: 'one', label: 'Y', state: 'todo', hint: 'Second thing.' },
+        { id: 'z', stage: 'two', label: 'Z', state: 'todo', hint: 'Other stage.' },
+      ],
+    };
+    render(
+      <OwnStageFlow
+        flow={untouched}
+        active="one"
+        onSelect={() => undefined}
+        railLabel="Rail"
+        checksLabel="Checks"
+        editor={null}
+        sheet={null}
+      />,
+    );
+    const notes = screen.getByRole('list', { name: 'Notes on this stage' });
+    expect(
+      within(notes)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['First thing.']);
+  });
 });

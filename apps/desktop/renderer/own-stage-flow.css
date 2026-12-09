@@ -151,10 +151,11 @@
   font-size: 16px;
 }
 
-/* A stage's main text box grows with the card. */
+/* A stage's main text box: roomy, resizable, and never so tall that it pushes the notes and
+   Back / Next out of view. */
 .own-flow-editor .own-flow-area {
-  min-height: 140px;
-  flex: 1 0 auto;
+  min-height: 160px;
+  flex: 0 0 auto;
   resize: vertical;
 }
 
@@ -223,6 +224,7 @@
 
 .own-flow-sheet-section {
   display: flex;
+  width: 100%;
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
@@ -372,4 +374,20 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+}
+
+/* The tool header in Own project mode carries an extra "ready" tag: let it wrap as a row, and
+   keep the title and the mode buttons whole. */
+.pn:has(.own-flow) > .ph {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.pn:has(.own-flow) > .ph > h2 {
+  white-space: nowrap;
+}
+
+.pn:has(.own-flow) > .ph > [role='group'] {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }

@@ -45,7 +45,9 @@ export const OwnStageFlow = ({
     flow.stages.findIndex((stage) => stage.id === active),
   );
   const stage = flow.stages[index]!;
-  const open = flow.checks.filter((check) => check.stage === stage.id && check.state !== 'ok');
+  const unmet = flow.checks.filter((check) => check.stage === stage.id && check.state !== 'ok');
+  // An untouched stage gets one note, not a list of everything it still needs.
+  const open = unmet.every((check) => check.state === 'todo') ? unmet.slice(0, 1) : unmet;
   const met = flow.checks.filter((check) => check.state === 'ok').length;
   const previous = flow.stages[index - 1];
   const next = flow.stages[index + 1];

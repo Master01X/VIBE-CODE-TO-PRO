@@ -157,7 +157,10 @@ export const gauntletFlow = (session: Session): OwnFlow => {
         stage,
         label: 'Written',
         state: empty ? 'todo' : 'ok',
-        hint: GAUNTLET_QUESTIONS[level.level].question,
+        hint:
+          level.level === 1
+            ? 'Not written yet. A few rough words are enough here.'
+            : `Not written yet. Start from your L${level.level - 1} prompt and add one step.`,
       },
     ];
     for (const signal of GAUNTLET_SIGNALS)
@@ -261,7 +264,7 @@ export const rulesFlow = (text: string): OwnFlow => {
       stage: section.id,
       label: `${section.label} has a rule`,
       state: section.present ? 'ok' : 'todo',
-      hint: RULES_QUESTIONS[section.id].help,
+      hint: 'No rule here yet. One short, checkable line is enough to start.',
     });
     const flagged = result.flagged.filter((item) => item.sections.includes(section.id));
     checks.push({
