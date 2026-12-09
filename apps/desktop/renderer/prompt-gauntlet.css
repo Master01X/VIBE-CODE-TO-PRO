@@ -1,0 +1,237 @@
+.prompt-gauntlet {
+  container: gauntlet-panel / inline-size;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.prompt-gauntlet-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.prompt-gauntlet-own,
+.prompt-gauntlet-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.prompt-gauntlet-practice-layout:has(> .prompt-gauntlet-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.prompt-gauntlet-own {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  align-content: start;
+  container: gauntlet-own / inline-size;
+}
+
+.prompt-gauntlet-own-score,
+.prompt-gauntlet-own-limits {
+  margin: 0;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-gauntlet-own-score {
+  color: var(--tx);
+  font-size: 13px;
+}
+
+.prompt-gauntlet-safety-notice {
+  border: 1px solid var(--er);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--er);
+  background: var(--p2);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-gauntlet-own-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.prompt-gauntlet-own-box {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.prompt-gauntlet-own-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-gauntlet-own-area {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  font: inherit;
+}
+
+.prompt-gauntlet-status.empty {
+  color: var(--mu);
+}
+
+.prompt-gauntlet-status.needs-work,
+.prompt-gauntlet-status.unsafe {
+  color: var(--er);
+  border-color: var(--er);
+}
+
+.prompt-gauntlet-status.good {
+  color: var(--ok);
+}
+
+.prompt-gauntlet-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-gauntlet-own-reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.prompt-gauntlet-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.prompt-gauntlet-practice-main,
+.prompt-gauntlet-practice-side,
+.prompt-gauntlet-practice-card,
+.prompt-gauntlet-levels,
+.prompt-gauntlet-outputs,
+.prompt-gauntlet-practice-twist,
+.prompt-gauntlet-practice-debrief,
+.prompt-gauntlet-prompt-row,
+.prompt-gauntlet-output-row,
+.prompt-gauntlet-debrief-row {
+  min-width: 0;
+}
+
+.prompt-gauntlet-practice-card,
+.prompt-gauntlet-levels,
+.prompt-gauntlet-outputs,
+.prompt-gauntlet-practice-twist,
+.prompt-gauntlet-practice-debrief {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+
+.prompt-gauntlet-practice-card p,
+.prompt-gauntlet-levels h3,
+.prompt-gauntlet-outputs h3,
+.prompt-gauntlet-practice-twist h3,
+.prompt-gauntlet-practice-debrief h3,
+.prompt-gauntlet-prompt-row p,
+.prompt-gauntlet-output-row p,
+.prompt-gauntlet-debrief-row p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.prompt-gauntlet-prompt-row,
+.prompt-gauntlet-output-row,
+.prompt-gauntlet-debrief-row {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--ln);
+  padding-top: 8px;
+}
+
+.prompt-gauntlet-prompt-head,
+.prompt-gauntlet-output-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-gauntlet-level-buttons,
+.prompt-gauntlet-output-buttons,
+.prompt-gauntlet-twist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-gauntlet-level-buttons .bt,
+.prompt-gauntlet-output-buttons .bt,
+.prompt-gauntlet-twist-options .bt,
+.prompt-gauntlet-check {
+  width: fit-content;
+  min-width: 0;
+  flex: 0 0 auto;
+  white-space: normal;
+}
+
+.prompt-gauntlet-verdict.ok,
+.prompt-gauntlet-case-status {
+  color: var(--ok);
+}
+
+.prompt-gauntlet-verdict.wrong {
+  color: var(--er);
+}
+
+.prompt-gauntlet-practice-hint,
+.prompt-gauntlet-practice-reason {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@container gauntlet-own (max-width: 620px) {
+  .prompt-gauntlet-own-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container gauntlet-panel (max-width: 760px) {
+  .prompt-gauntlet-practice-layout:has(> .prompt-gauntlet-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
