@@ -2,6 +2,7 @@ import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vib
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
+import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -166,6 +167,14 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'rules-file-editor',
+    format: 'case-file',
+    persona: {
+      name: 'A team lead',
+      voice:
+        'Asks "could anyone tell whether this rule was followed?" and "is that true for this project?"; never rules on a line for the learner.',
+    },
+    cases: RULES_CASES,
+    keepFields: RULES_OWN_FIELDS,
     brief: {
       what: 'A project rules file (such as CLAUDE.md or AGENTS.md) tells the AI your stack, conventions, boundaries and how changes are reviewed and tested, so every session starts from the same ground rules.',
       why: 'Without rules, each session invents its own style and scope. A short, specific rules file prevents tangles, but it never replaces checking the AI’s work.',

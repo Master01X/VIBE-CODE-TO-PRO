@@ -6,6 +6,7 @@ import './phase-four-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { PromptAnatomyBuilder } from './PromptAnatomyBuilder.js';
 import { PromptLibrary } from './PromptLibrary.js';
+import { RulesFileEditor } from './RulesFileEditor.js';
 
 type ToolData = Record<string, string>;
 
@@ -19,18 +20,6 @@ const TOOL_IDS = {
 type ToolAlias = keyof typeof TOOL_IDS;
 
 const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
-
-const ruleLint = (text: string): string[] => {
-  const findings: string[] = [];
-  if (/keep it clean|be careful|good code/i.test(text)) {
-    findings.push('"Keep it clean" is vague. Say what clean means.');
-  }
-  if (!/do not|never|avoid/i.test(text)) {
-    findings.push('Add a Do Not section for boundaries and secrets.');
-  }
-  if (!text.trim()) findings.push('Add at least one project rule to review.');
-  return findings;
-};
 
 export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
   const memory = useUiMemory();
@@ -51,7 +40,6 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
     onChangeToolField(toolId, 'result', result(next));
   };
   const gauntlet = data('prompt-gauntlet');
-  const rules = data('rules-file');
   const gauntletPrompts = Array.from({ length: 5 }, (_, index) =>
     read(gauntlet, `prompt-${index + 1}`),
   );
@@ -211,44 +199,13 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             role="tabpanel"
             aria-labelledby="tab-phase-four-rules"
           >
-            <div className="ph">
-              <span>Rules File Editor</span>
-              <span className="tag">Output: Rules file</span>
-            </div>
-            <div className="pb">
-              <label className="lbl" htmlFor="phase-four-rules-text">
-                CLAUDE.md practice draft
-              </label>
-              <textarea
-                id="phase-four-rules-text"
-                className="in phase-four-tools__rules"
-                aria-label="Rules file contents"
-                placeholder={
-                  '- Stack: React, Postgres, managed auth\n- Follow existing patterns in src/components\n- Never edit files outside the task\n- Run tests before saying done'
-                }
-                value={read(rules, 'text')}
-                rows={8}
-                onChange={(event) =>
-                  update('rules-file', 'text', event.currentTarget.value, (next) =>
-                    read(next, 'text'),
-                  )
-                }
-              />
-              <div className="c" aria-live="polite">
-                {ruleLint(read(rules, 'text')).map((finding, index) => (
-                  <p className="r" key={finding}>
-                    <span className={`tag ${index === 0 ? 'er' : 'ac'}`}>Lint</span>
-                    <span>{finding}</span>
-                  </p>
-                ))}
-                {read(rules, 'text').trim() && ruleLint(read(rules, 'text')).length === 0 && (
-                  <p className="r">
-                    <span className="tag ok">Review</span>
-                    <span>No local practice hints found.</span>
-                  </p>
-                )}
-              </div>
-            </div>
+            <RulesFileEditor
+              projectName={content.projectName}
+              session={sessions['rules-file-editor']}
+              onChangeField={(field, value) =>
+                onChangeToolField('rules-file-editor', field, value)
+              }
+            />
           </section>
         </SpecPackTool>
       )}
