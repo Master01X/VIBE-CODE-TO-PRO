@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
+import { OwnStageFlow } from './OwnStageFlow.js';
+import { gauntletFlow, stagesReady } from './own-flows.js';
 import { StartOver } from './practice-console.js';
 import {
   GAUNTLET_CASES,
@@ -120,6 +123,7 @@ interface PromptGauntletProps {
 export const PromptGauntlet = ({ projectName, session, onChangeField }: PromptGauntletProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: GAUNTLET_OWN_FIELDS }, session) ?? 'own';
+  const [activeLevel, setActiveLevel] = useState('level-1');
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const item =
     GAUNTLET_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ??
@@ -464,77 +468,93 @@ export const PromptGauntlet = ({ projectName, session, onChangeField }: PromptGa
   );
 
   const ownChecks = checkGauntlet(session ?? {});
+  const gauntletFlowValue = gauntletFlow(session ?? {});
+  const activeId = Number.parseInt(activeLevel.replace('level-', ''), 10) || 1;
+  const activeGauntletLevel =
+    GAUNTLET_LEVELS.find((level) => level.id === activeId) ?? GAUNTLET_LEVELS[0]!;
+  const l2Text = session?.[promptField(2)] ?? '';
+
+  const gauntletSheet = (
+    <>
+      <div className="own-flow-sheet-title">
+        <strong>Your five prompts</strong>
+      </div>
+      {GAUNTLET_LEVELS.map((level) => {
+        const text = session?.[promptField(level.id)] ?? '';
+        const check = ownChecks.levels.find((item) => item.level === level.id)!;
+        const status =
+          check.status === 'empty'
+            ? 'Empty'
+            : check.status === 'needs-work'
+              ? 'Needs work'
+              : check.status === 'good'
+                ? 'Good'
+                : 'Unsafe';
+        return (
+          <button
+            type="button"
+            key={level.id}
+            className={`own-flow-sheet-section${level.id === activeId ? ' on' : ''}`}
+            onClick={() => setActiveLevel(`level-${level.id}`)}
+          >
+            <span className="own-flow-sheet-h">
+              {level.label} — {status}
+            </span>
+            <span className={text ? 'own-flow-sheet-body' : 'own-flow-sheet-empty'}>
+              {text || 'Not written yet'}
+            </span>
+          </button>
+        );
+      })}
+      <p className="prompt-gauntlet-own-limits">
+        These checks look for the parts each level adds and catch keys, passwords, logins, emails
+        and phone numbers. They cannot judge whether a prompt fits your project: ask the Guide.
+      </p>
+    </>
+  );
+
   const own = (
     <div className="prompt-gauntlet-own">
-      <p className="prompt-gauntlet-own-score">
-        {ownChecks.good} of 5 levels add what their name says
-      </p>
       {ownChecks.unsafe && (
         <div className="prompt-gauntlet-safety-notice" role="alert">
           Remove keys, passwords, logins, emails and phone numbers before you send these prompts.
           Use placeholders such as &lt;API_KEY&gt;.
         </div>
       )}
-      <div className="prompt-gauntlet-own-grid" aria-label="Prompt level checks">
-        {GAUNTLET_LEVELS.map((level) => {
-          const check = ownChecks.levels.find((item) => item.level === level.id)!;
-          const status =
-            check.status === 'empty'
-              ? 'Empty'
-              : check.status === 'needs-work'
-                ? 'Needs work'
-                : check.status === 'good'
-                  ? 'Good'
-                  : 'Unsafe';
-          return (
-            <label className="prompt-gauntlet-own-box" key={level.id}>
-              <span className="prompt-gauntlet-own-heading">
-                <strong>{level.label}</strong>
-                <span className={`tag prompt-gauntlet-status ${check.status}`}>{status}</span>
-              </span>
-              <textarea
-                aria-label={level.label}
-                className="in prompt-gauntlet-own-area"
-                placeholder={`Write ${level.label}…`}
-                value={session?.[promptField(level.id)] ?? ''}
-                rows={3}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  const next = { ...(session ?? {}), [promptField(level.id)]: value };
-                  onChangeField(promptField(level.id), value);
-                  onChangeField(
-                    'result',
-                    gauntletResult(GAUNTLET_LEVELS.map((item) => next[promptField(item.id)] ?? '')),
-                  );
-                }}
-              />
-              <div className="prompt-gauntlet-signals" aria-label={`${level.label} signals`}>
-                {GAUNTLET_SIGNALS.filter((signal) => signal.from <= level.id).map((signal) => {
-                  const present = check.signals.find((item) => item.id === signal.id)?.present;
-                  return (
-                    <span className={`tag${present ? ' ok' : ''}`} key={signal.id}>
-                      {present ? '✓ ' : ''}
-                      {signal.label}
-                      {present ? '' : ': not yet'}
-                    </span>
-                  );
-                })}
-              </div>
-              {check.reasons.length > 0 && (
-                <ul className="prompt-gauntlet-own-reasons" aria-live="polite">
-                  {check.reasons.map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              )}
-            </label>
-          );
-        })}
-      </div>
-      <p className="prompt-gauntlet-own-limits">
-        These checks look for the parts each level adds and catch keys, passwords, logins, emails
-        and phone numbers. They cannot judge whether a prompt fits your project: ask the Guide.
-      </p>
+      <OwnStageFlow
+        flow={gauntletFlowValue}
+        active={activeLevel}
+        onSelect={setActiveLevel}
+        railLabel="Prompt levels"
+        checksLabel="Level checks"
+        editor={
+          <>
+            {activeId >= 3 && (
+              <p className="prompt-gauntlet-l2-line">
+                {l2Text
+                  ? `Same feature as your L2: “${l2Text}”`
+                  : 'Write L2 first: it names the feature.'}
+              </p>
+            )}
+            <textarea
+              aria-label={activeGauntletLevel.label}
+              className="in own-flow-area"
+              placeholder={`Write ${activeGauntletLevel.label}…`}
+              value={session?.[promptField(activeId)] ?? ''}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                const next = { ...(session ?? {}), [promptField(activeId)]: value };
+                onChangeField(promptField(activeId), value);
+                onChangeField(
+                  'result',
+                  gauntletResult(GAUNTLET_LEVELS.map((item) => next[promptField(item.id)] ?? '')),
+                );
+              }}
+            />
+          </>
+        }
+        sheet={gauntletSheet}
+      />
     </div>
   );
 
@@ -563,7 +583,12 @@ export const PromptGauntlet = ({ projectName, session, onChangeField }: PromptGa
             Practice cases
           </button>
         </div>
-        {mode === 'own' && <span className="tag">Output: Prompt comparison</span>}
+        {mode === 'own' && (
+          <>
+            <span className="tag">Output: Prompt comparison</span>
+            <span className="tag">{stagesReady(gauntletFlowValue)} of 5 levels ready</span>
+          </>
+        )}
       </div>
       {mode === 'practice' ? practice : own}
     </section>

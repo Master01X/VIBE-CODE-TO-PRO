@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
+import { OwnStageFlow } from './OwnStageFlow.js';
+import { anatomyFlow, stagesReady } from './own-flows.js';
 import { StartOver } from './practice-console.js';
 import {
   ANATOMY_CASES,
@@ -172,6 +175,7 @@ export const PromptAnatomyBuilder = ({
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: ANATOMY_OWN_FIELDS }, session) ?? 'own';
   const ownChecks = checkOwnPrompt(session ?? {});
+  const [activePart, setActivePart] = useState('role');
   const setMode = (next: LabMode) => onChangeField(LAB_MODE_FIELD, next);
   const item =
     ANATOMY_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ??
@@ -562,99 +566,84 @@ export const PromptAnatomyBuilder = ({
     </div>
   );
 
+  const anatomyFlowValue = anatomyFlow(session ?? {});
+  const [activeField, activeLabel] =
+    anatomyParts.find(([field]) => field === activePart) ?? anatomyParts[0]!;
+
+  const anatomySheet = (
+    <>
+      <div className="own-flow-sheet-title">
+        <strong>Your prompt</strong>
+        <span className="sm mu">{projectName || 'My project'}</span>
+      </div>
+      {anatomyParts.map(([field, label]) => {
+        const text = readAnatomyPart(session ?? {}, field);
+        return (
+          <button
+            type="button"
+            key={field}
+            className={`own-flow-sheet-section${field === activeField ? ' on' : ''}`}
+            onClick={() => setActivePart(field)}
+          >
+            <span className="own-flow-sheet-h">{label}</span>
+            <span className={text ? 'own-flow-sheet-body' : 'own-flow-sheet-empty'}>
+              {text || 'Not written yet'}
+            </span>
+          </button>
+        );
+      })}
+      <section className="prompt-anatomy-guesses" aria-label="What the AI would still guess">
+        <h3>What the AI would still guess</h3>
+        {ownChecks.guesses.length ? (
+          <ul>
+            {ownChecks.guesses.map((guess) => (
+              <li key={guess}>{guess}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            Nothing obvious: every part passes the local checks. Ask the Guide whether it fits
+            your project.
+          </p>
+        )}
+      </section>
+    </>
+  );
+
   const own = (
     <div className="prompt-anatomy-own">
-      <div className="prompt-anatomy-own-layout">
-        <div className="prompt-anatomy-own-fields">
-          {anatomyParts.map(([field, label], index) => {
-            const check = ownChecks.parts.find((part) => part.part === field)!;
-            const statusLabel =
-              check.status === 'empty'
-                ? 'Empty'
-                : check.status === 'needs-work'
-                  ? 'Needs work'
-                  : check.status === 'good'
-                    ? 'Good'
-                    : 'Unsafe';
-            const showReason = check.status === 'needs-work' || check.status === 'unsafe';
-            const statusClass = check.status === 'good' ? 'good ok' : check.status;
-            return (
-              <label className="prompt-anatomy-own-field" key={field}>
-                <span
-                  className={`tag prompt-anatomy-own-status ${statusClass}`}
-                  aria-label={`${index + 1} ${label}, ${statusLabel}`}
-                >
-                  {index + 1} {label} — {statusLabel}
-                </span>
-                <textarea
-                  aria-label={label}
-                  className="in prompt-anatomy-own-area"
-                  placeholder={
-                    field === 'examples'
-                      ? 'Point to a similar component…'
-                      : `Add ${label.toLowerCase()}…`
-                  }
-                  value={readAnatomyPart(session ?? {}, field)}
-                  rows={field === 'context' || field === 'constraints' ? 2 : 1}
-                  onChange={(event) => {
-                    const value = event.currentTarget.value;
-                    const next = { ...(session ?? {}), [field]: value };
-                    onChangeField(field, value);
-                    const result = makeAnatomyResult(next);
-                    onChangeField('result', result);
-                  }}
-                />
-                {showReason && (
-                  <div className={`prompt-anatomy-own-reason ${check.status}`} aria-live="polite">
-                    {check.reasons[0]}
-                  </div>
-                )}
-              </label>
-            );
-          })}
+      {ownChecks.unsafe && (
+        <div className="prompt-anatomy-safety-notice" role="alert">
+          Remove keys, passwords, logins, emails and phone numbers before you send this prompt.
+          Use placeholders such as &lt;API_KEY&gt; or made-up examples.
         </div>
-        <div className="prompt-anatomy-own-right">
-          {ownChecks.unsafe && (
-            <div className="prompt-anatomy-safety-notice" role="alert">
-              Remove keys, passwords, logins, emails and phone numbers before you send this prompt.
-              Use placeholders such as &lt;API_KEY&gt; or made-up examples.
-            </div>
-          )}
-          <div className="prompt-anatomy-own-preview">
-            <p className="lbl">
-              Live preview ·{' '}
-              {
-                anatomyParts.filter(([field]) => readAnatomyPart(session ?? {}, field).trim())
-                  .length
-              }{' '}
-              of 7 parts
-            </p>
-            <pre className="code prompt-anatomy-own-code">
-              {makeAnatomyResult(session ?? {}) ||
-                'Your structured prompt will appear here as you write.'}
-            </pre>
-          </div>
-          <section className="prompt-anatomy-guesses" aria-label="What the AI would still guess">
-            <h3>What the AI would still guess</h3>
-            {ownChecks.guesses.length ? (
-              <ul>
-                {ownChecks.guesses.map((guess) => (
-                  <li key={guess}>{guess}</li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                Nothing obvious: every part passes the local checks. Ask the Guide whether it fits
-                your project.
-              </p>
-            )}
-          </section>
-          <p className="prompt-anatomy-own-limits">
-            These checks catch keys, passwords, logins, emails and phone numbers. They cannot spot
-            every name or private detail, so read your prompt before you send it.
-          </p>
-        </div>
-      </div>
+      )}
+      <OwnStageFlow
+        flow={anatomyFlowValue}
+        active={activeField}
+        onSelect={setActivePart}
+        railLabel="Prompt parts"
+        checksLabel="Prompt checks"
+        editor={
+          <textarea
+            aria-label={activeLabel}
+            className="in own-flow-area"
+            placeholder={
+              activeField === 'examples'
+                ? 'Point to a similar component…'
+                : `Add ${activeLabel.toLowerCase()}…`
+            }
+            value={readAnatomyPart(session ?? {}, activeField)}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              const next = { ...(session ?? {}), [activeField]: value };
+              onChangeField(activeField, value);
+              onChangeField('result', makeAnatomyResult(next));
+            }}
+          />
+        }
+        sheet={anatomySheet}
+      />
     </div>
   );
 
@@ -687,7 +676,12 @@ export const PromptAnatomyBuilder = ({
             Practice cases
           </button>
         </div>
-        {mode === 'own' && <span className="tag">Output: Structured prompt</span>}
+        {mode === 'own' && (
+          <>
+            <span className="tag">Output: Structured prompt</span>
+            <span className="tag">{stagesReady(anatomyFlowValue)} of 7 parts ready</span>
+          </>
+        )}
       </div>
       {mode === 'practice' ? practice : own}
     </section>

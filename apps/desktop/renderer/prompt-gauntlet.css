@@ -23,26 +23,12 @@
   grid-template-columns: minmax(0, 1fr) 220px;
 }
 
-.prompt-gauntlet-own {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  align-content: start;
-  container: gauntlet-own / inline-size;
-}
-
-.prompt-gauntlet-own-score,
 .prompt-gauntlet-own-limits {
   margin: 0;
   color: var(--mu);
   font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-
-.prompt-gauntlet-own-score {
-  color: var(--tx);
-  font-size: 13px;
 }
 
 .prompt-gauntlet-safety-notice {
@@ -52,74 +38,6 @@
   color: var(--er);
   background: var(--p2);
   font-size: 13px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.prompt-gauntlet-own-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-  align-items: stretch;
-}
-
-.prompt-gauntlet-own-box {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-  padding: 10px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.prompt-gauntlet-own-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.prompt-gauntlet-own-area {
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
-  font: inherit;
-}
-
-.prompt-gauntlet-status.empty {
-  color: var(--mu);
-}
-
-.prompt-gauntlet-status.needs-work,
-.prompt-gauntlet-status.unsafe {
-  color: var(--er);
-  border-color: var(--er);
-}
-
-.prompt-gauntlet-status.good {
-  color: var(--ok);
-}
-
-.prompt-gauntlet-signals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.prompt-gauntlet-own-reasons {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding-left: 20px;
-  min-width: 0;
-  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -222,12 +140,6 @@
 .prompt-gauntlet-practice-reason {
   font-size: 12px;
   line-height: 1.35;
-}
-
-@container gauntlet-own (max-width: 620px) {
-  .prompt-gauntlet-own-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @container gauntlet-panel (max-width: 760px) {

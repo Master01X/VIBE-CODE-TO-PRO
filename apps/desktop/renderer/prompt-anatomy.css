@@ -22,95 +22,11 @@
   grid-template-columns: minmax(0, 1fr) 220px;
 }
 
-.prompt-anatomy-own-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
-  align-items: start;
-  gap: 16px;
-  padding: 12px;
-  min-width: 0;
-}
-
-.prompt-anatomy-own-fields,
 .prompt-anatomy-practice-main,
 .prompt-anatomy-practice-side {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-}
-
-.prompt-anatomy-own-fields {
-  display: grid;
-  gap: 8px;
-}
-
-.prompt-anatomy-own {
-  /* The tool is narrow inside the lab, so its layout follows its own width, not the window. */
-  container: anatomy-own / inline-size;
-}
-
-/* The status tag sits above its box, so "Needs work" and "Unsafe" are never cut off. */
-.prompt-anatomy-own-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: 4px;
-}
-
-.prompt-anatomy-own-field > .prompt-anatomy-own-area {
-  justify-self: stretch;
-}
-
-.prompt-anatomy-own-area {
-  min-height: 38px;
-  resize: vertical;
-  font: inherit;
-}
-
-.prompt-anatomy-own-preview {
-  min-width: 0;
-}
-
-.prompt-anatomy-own-right {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-}
-
-.prompt-anatomy-own-status.empty {
-  color: var(--mu);
-}
-
-.prompt-anatomy-own-status.needs-work {
-  color: #c66a00;
-  border-color: #c66a00;
-}
-
-.prompt-anatomy-own-status.good,
-.prompt-anatomy-own-status.ok {
-  color: var(--ok);
-}
-
-.prompt-anatomy-own-status.unsafe {
-  color: var(--er);
-  border-color: var(--er);
-}
-
-.prompt-anatomy-own-reason {
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.prompt-anatomy-own-reason.needs-work {
-  color: #c66a00;
-}
-
-.prompt-anatomy-own-reason.unsafe {
-  color: var(--er);
 }
 
 .prompt-anatomy-safety-notice {
@@ -154,24 +70,13 @@
   overflow-wrap: anywhere;
 }
 
-.prompt-anatomy-guesses p,
-.prompt-anatomy-own-limits {
+.prompt-anatomy-guesses p {
   color: var(--mu);
   font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-.prompt-anatomy-own-limits {
-  margin: 0;
-}
-
-.prompt-anatomy-own-preview .lbl {
-  display: block;
-  margin: 0 0 8px;
-}
-
-.prompt-anatomy-own-code,
 .prompt-anatomy-original,
 .prompt-anatomy-improved .code,
 .prompt-anatomy-practice-debrief .code {
@@ -327,62 +232,3 @@
   }
 }
 
-@container anatomy-own (max-width: 820px) {
-  .prompt-anatomy-own-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/*
- * Own project fills the lab's workspace (the shared rule in spec-pack.css stretches the lab
- * down to this panel): the extra height goes to the seven boxes (context and
- * constraints get more) and to the live preview, instead of empty space under the tool. With
- * more content than fits, it scrolls as before.
- */
-.pn:has(> .prompt-anatomy-own),
-.prompt-anatomy:has(> .prompt-anatomy-own) > .prompt-anatomy-own {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.prompt-anatomy-own > .prompt-anatomy-own-layout {
-  flex: 1 0 auto;
-  align-items: stretch;
-}
-
-.prompt-anatomy-own-fields {
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
-}
-
-.prompt-anatomy-own-field {
-  flex: 1 0 auto;
-  grid-template-rows: auto minmax(38px, 1fr) auto;
-}
-
-.prompt-anatomy-own-field:nth-child(2),
-.prompt-anatomy-own-field:nth-child(4) {
-  flex-grow: 2;
-}
-
-.prompt-anatomy-own-field > .prompt-anatomy-own-area {
-  height: 100%;
-}
-
-.prompt-anatomy-own-right {
-  display: flex;
-  flex-direction: column;
-}
-
-.prompt-anatomy-own-right > .prompt-anatomy-own-preview {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.prompt-anatomy-own-preview > .prompt-anatomy-own-code {
-  flex: 1 0 120px;
-  max-height: none;
-}
