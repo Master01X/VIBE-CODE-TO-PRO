@@ -512,6 +512,7 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
             type="button"
             key={item.id}
             className={`own-flow-sheet-section${active === item.id ? ' on' : ''}`}
+            aria-current={active === item.id ? 'true' : undefined}
             onClick={() => setActive(item.id)}
           >
             <span className="own-flow-sheet-h">{item.label}</span>
@@ -523,6 +524,7 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
       <button
         type="button"
         className={`own-flow-sheet-section${active === RULES_FILE_STAGE ? ' on' : ''}`}
+        aria-current={active === RULES_FILE_STAGE ? 'true' : undefined}
         onClick={() => setActive(RULES_FILE_STAGE)}
       >
         <span className="own-flow-sheet-h">Whole file</span>

@@ -495,6 +495,7 @@ export const PromptGauntlet = ({ projectName, session, onChangeField }: PromptGa
             type="button"
             key={level.id}
             className={`own-flow-sheet-section${level.id === activeId ? ' on' : ''}`}
+            aria-current={level.id === activeId ? 'true' : undefined}
             onClick={() => setActiveLevel(`level-${level.id}`)}
           >
             <span className="own-flow-sheet-h">

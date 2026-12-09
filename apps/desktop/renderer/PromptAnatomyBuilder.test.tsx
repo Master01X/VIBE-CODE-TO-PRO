@@ -236,4 +236,19 @@ describe('Prompt Anatomy Builder', () => {
     expect(saved.role).toBe('Own role');
     expect(saved.result).toBe('Own result');
   });
+  it('marks the sheet block of the active stage as current', () => {
+    render(<Harness />);
+    const current = () =>
+      document.querySelector('.own-flow-sheet-section[aria-current="true"]')?.textContent ?? '';
+    expect(current()).toMatch(/^Role and goal/);
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Prompt parts' })).getByRole('button', {
+        name: /Task/,
+      }),
+    );
+    expect(current()).toMatch(/^Task/);
+    expect(document.querySelectorAll('.own-flow-sheet-section[aria-current="true"]')).toHaveLength(
+      1,
+    );
+  });
 });

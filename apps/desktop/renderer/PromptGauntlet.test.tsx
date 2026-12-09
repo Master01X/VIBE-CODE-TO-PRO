@@ -327,4 +327,19 @@ describe('Prompt Gauntlet', () => {
     });
     expect(screen.queryByRole('alert')).toBeNull();
   });
+  it('marks the sheet block of the active stage as current', () => {
+    render(<Harness />);
+    const current = () =>
+      document.querySelector('.own-flow-sheet-section[aria-current="true"]')?.textContent ?? '';
+    expect(current()).toMatch(/^L1 Lazy/);
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Prompt levels' })).getByRole('button', {
+        name: /L3 Scoped/,
+      }),
+    );
+    expect(current()).toMatch(/^L3 Scoped/);
+    expect(document.querySelectorAll('.own-flow-sheet-section[aria-current="true"]')).toHaveLength(
+      1,
+    );
+  });
 });

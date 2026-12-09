@@ -583,6 +583,7 @@ export const PromptAnatomyBuilder = ({
             type="button"
             key={field}
             className={`own-flow-sheet-section${field === activeField ? ' on' : ''}`}
+            aria-current={field === activeField ? 'true' : undefined}
             onClick={() => setActivePart(field)}
           >
             <span className="own-flow-sheet-h">{label}</span>
