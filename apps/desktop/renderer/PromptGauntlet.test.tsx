@@ -161,7 +161,7 @@ describe('Prompt Gauntlet', () => {
     expect(saved.labTwist).toBe('');
   });
 
-  it('shows each own level only the parts it needs, and what is missing', () => {
+  it('shows each own level only the active textarea and what is missing', () => {
     const l3 =
       'In Page Turner (plain HTML/CSS/JS; app.js; entries in localStorage key pageTurner), show a “Read today ✓” label at the top when today has an entry. No libraries; change only app.js and index.html.';
     render(
@@ -169,21 +169,16 @@ describe('Prompt Gauntlet', () => {
         initial={{ 'prompt-2': 'In my reading log, show a tick when I have read today.' }}
       />,
     );
-    const signals = (label: string) => screen.getByLabelText(`${label} signals`).textContent ?? '';
-    expect(signals('L1 Lazy')).toBe('');
-    expect(signals('L2 Vague')).not.toContain('Limits');
-    expect(signals('L5 Excellent')).toContain('Review boundary: not yet');
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    const rail = screen.getByRole('list', { name: 'Prompt levels' });
+    fireEvent.click(within(rail).getByRole('button', { name: /L5 Excellent/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'L5 Excellent' }), {
       target: { value: l3 },
     });
-    const l5 = screen.getByRole('textbox', { name: 'L5 Excellent' }).parentElement!;
-    for (const missing of [
-      'Ask for a reply format, such as a short plan and the changes by file.',
-      'Ask it to list its assumptions and edge cases.',
-      'Say you will review and test it before you accept it.',
-    ])
-      expect(within(l5).getByText(missing)).toBeTruthy();
-    expect(within(l5).getByText('✓ Limits')).toBeTruthy();
+    const notes = screen.getByRole('list', { name: 'Notes on this stage' });
+    expect(within(notes).getByText(/Ask for a reply format/)).toBeTruthy();
+    expect(within(notes).getByText(/Ask it to list its assumptions/)).toBeTruthy();
+    expect(within(notes).getByText(/Say you will review/)).toBeTruthy();
   });
 
   it('unlocks outputs only after levels are right and sets twist only after outputs are right', () => {
@@ -308,21 +303,18 @@ describe('Prompt Gauntlet', () => {
       'Everything in the L4 prompt, plus: reply with a short plan, the changes by file, your assumptions (time zones, old entries) and how I can check it by hand. Do not invent files. I will review it before using it.',
     ];
     render(<Harness />);
+    const rail = screen.getByRole('list', { name: 'Prompt levels' });
+    fireEvent.click(within(rail).getByRole('button', { name: /L3 Scoped/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'L3 Scoped' }), {
       target: { value: lesson[2]! },
     });
-    const l3 = screen.getByRole('textbox', { name: 'L3 Scoped' }).parentElement!;
-    expect(l3.textContent).toContain('L3 Scoped');
-    expect(l3.textContent).toContain('Good');
-
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    fireEvent.click(within(rail).getByRole('button', { name: /L5 Excellent/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'L5 Excellent' }), {
       target: { value: lesson[3]! },
     });
-    const l5 = screen.getByRole('textbox', { name: 'L5 Excellent' }).parentElement!;
-    expect(l5.textContent).toContain('L5 Excellent');
-    expect(l5.textContent).toContain('Needs work');
-
     const fakeKey = ['sk', 'live', 'a1b2c3d4e5f6g7h8'].join('-');
+    fireEvent.click(within(rail).getByRole('button', { name: /L3 Scoped/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'L3 Scoped' }), {
       target: { value: fakeKey },
     });

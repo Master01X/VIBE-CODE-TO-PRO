@@ -31,14 +31,13 @@ afterEach(() => {
 describe('Prompt Anatomy Builder', () => {
   it('shows own-part needs-work, good and empty-check status', () => {
     render(<Harness />);
+    const rail = screen.getByRole('list', { name: 'Prompt parts' });
+    fireEvent.click(within(rail).getByRole('button', { name: /Acceptance/ }));
     const acceptance = screen.getByRole('textbox', { name: 'Acceptance' });
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
     fireEvent.change(acceptance, { target: { value: 'It should work well.' } });
-    expect(screen.getByText(/6 Acceptance — Needs work/)).toBeTruthy();
-    expect(
-      within(acceptance.parentElement!).getByText(
-        /Nobody can check it\. Say exactly what you mean\./i,
-      ),
-    ).toBeTruthy();
+    const notes = screen.getByRole('list', { name: 'Notes on this stage' });
+    expect(within(notes).getByText(/Nobody can check it\. Say exactly what you mean\./i)).toBeTruthy();
 
     fireEvent.change(acceptance, {
       target: {
@@ -46,7 +45,9 @@ describe('Prompt Anatomy Builder', () => {
           'After logging 20 and 15 pages today it shows 35; on a new day it shows 0; yesterday’s pages do not count.',
       },
     });
-    expect(screen.getByText(/6 Acceptance — Good/)).toBeTruthy();
+    expect(
+      screen.queryByText(/Nobody can check it\. Say exactly what you mean\./i),
+    ).toBeNull();
   });
 
   it('lists empty-part guesses in part order and keeps the local-check limits', () => {
@@ -62,19 +63,15 @@ describe('Prompt Anatomy Builder', () => {
       'No acceptance criteria: "done" becomes a feeling, and gaps are hard to notice.',
       'No output format: the AI guesses whether to explain, plan or send code.',
     ]);
-    expect(
-      screen.getByText(
-        /They cannot spot every name or private detail, so read your prompt before you send it/,
-      ),
-    ).toBeTruthy();
   });
 
   it('guards sensitive Context but never blocks typing, saving or the result', () => {
     render(<Harness />);
     const fakeKey = ['sk', 'live', 'a1b2c3d4e5f6g7h8'].join('-');
+    const rail = screen.getByRole('list', { name: 'Prompt parts' });
+    fireEvent.click(within(rail).getByRole('button', { name: /Context/ }));
     const context = screen.getByRole('textbox', { name: 'Context' });
     fireEvent.change(context, { target: { value: fakeKey } });
-    expect(screen.getByText(/2 Context — Unsafe/)).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
       'Remove keys, passwords, logins, emails and phone numbers',
     );
@@ -84,7 +81,6 @@ describe('Prompt Anatomy Builder', () => {
 
     fireEvent.change(context, { target: { value: '<API_KEY>' } });
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByText(/2 Context — Unsafe/)).toBeNull();
     expect(saved.context).toBe('<API_KEY>');
   });
 
@@ -100,6 +96,8 @@ describe('Prompt Anatomy Builder', () => {
   it('keeps own mode and builds the seven-part result', () => {
     render(<Harness initial={{ role: 'Act carefully.', task: 'Add a counter.' }} />);
     expect(screen.getByRole('textbox', { name: 'Role and goal' })).toBeTruthy();
+    const rail = screen.getByRole('list', { name: 'Prompt parts' });
+    fireEvent.click(within(rail).getByRole('button', { name: /Context/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Context' }), {
       target: { value: 'Plain HTML and JavaScript.' },
     });
