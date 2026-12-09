@@ -506,8 +506,8 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
       className="pn rules-file-editor"
       aria-label={`${projectName || 'My project'} Rules File Editor`}
     >
-      <header className="ph">
-        <h2 className="h2">Rules File Editor</h2>
+      <div className="ph">
+        <h2>Rules File Editor</h2>
         <div className="rules-file-mode-toggle" role="group" aria-label="Editor mode">
           <button
             type="button"
@@ -527,7 +527,7 @@ export const RulesFileEditor = ({ projectName, session, onChangeField }: RulesFi
           </button>
         </div>
         {mode === 'own' && <span className="tag">Output: Rules file</span>}
-      </header>
+      </div>
       {mode === 'practice' ? practice : own}
     </section>
   );
