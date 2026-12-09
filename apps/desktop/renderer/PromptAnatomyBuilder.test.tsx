@@ -37,7 +37,9 @@ describe('Prompt Anatomy Builder', () => {
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     fireEvent.change(acceptance, { target: { value: 'It should work well.' } });
     const notes = screen.getByRole('list', { name: 'Notes on this stage' });
-    expect(within(notes).getByText(/Nobody can check it\. Say exactly what you mean\./i)).toBeTruthy();
+    expect(
+      within(notes).getByText(/Nobody can check it\. Say exactly what you mean\./i),
+    ).toBeTruthy();
 
     fireEvent.change(acceptance, {
       target: {
@@ -45,9 +47,7 @@ describe('Prompt Anatomy Builder', () => {
           'After logging 20 and 15 pages today it shows 35; on a new day it shows 0; yesterday’s pages do not count.',
       },
     });
-    expect(
-      screen.queryByText(/Nobody can check it\. Say exactly what you mean\./i),
-    ).toBeNull();
+    expect(screen.queryByText(/Nobody can check it\. Say exactly what you mean\./i)).toBeNull();
   });
 
   it('lists empty-part guesses in part order and keeps the local-check limits', () => {

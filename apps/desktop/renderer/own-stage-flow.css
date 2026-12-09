@@ -365,9 +365,10 @@
   }
 }
 
-/* In a lab, the tool panel that holds the flow grows to the bottom of the step card (the shared
+/* In a lab, the tool panel that holds the flow (and one wrapper inside it) grows to the bottom of the step card (the shared
    fill rule in spec-pack.css stops at the outer tab panel). */
-.lab-workspace .sp-tool-solo > .pn > .pn:has(> .own-flow) {
+.lab-workspace .sp-tool-solo > .pn > .pn:has(.own-flow),
+.lab-workspace .sp-tool-solo > .pn > .pn:has(.own-flow) > :has(> .own-flow) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;

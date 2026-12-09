@@ -602,8 +602,8 @@ export const PromptAnatomyBuilder = ({
           </ul>
         ) : (
           <p>
-            Nothing obvious: every part passes the local checks. Ask the Guide whether it fits
-            your project.
+            Nothing obvious: every part passes the local checks. Ask the Guide whether it fits your
+            project.
           </p>
         )}
       </section>
@@ -614,8 +614,8 @@ export const PromptAnatomyBuilder = ({
     <div className="prompt-anatomy-own">
       {ownChecks.unsafe && (
         <div className="prompt-anatomy-safety-notice" role="alert">
-          Remove keys, passwords, logins, emails and phone numbers before you send this prompt.
-          Use placeholders such as &lt;API_KEY&gt; or made-up examples.
+          Remove keys, passwords, logins, emails and phone numbers before you send this prompt. Use
+          placeholders such as &lt;API_KEY&gt; or made-up examples.
         </div>
       )}
       <OwnStageFlow

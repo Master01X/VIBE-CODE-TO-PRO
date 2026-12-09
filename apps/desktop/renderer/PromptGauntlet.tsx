@@ -12,7 +12,7 @@ import {
   type GauntletLevel,
   type OutputIssue,
 } from './gauntlet-cases.js';
-import { checkGauntlet, GAUNTLET_SIGNALS, promptField } from './gauntlet-own-checks.js';
+import { checkGauntlet, promptField } from './gauntlet-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prompt-gauntlet.css';
@@ -540,11 +540,11 @@ export const PromptGauntlet = ({ projectName, session, onChangeField }: PromptGa
               aria-label={activeGauntletLevel.label}
               className="in own-flow-area"
               placeholder={`Write ${activeGauntletLevel.label}…`}
-              value={session?.[promptField(activeId)] ?? ''}
+              value={session?.[promptField(activeGauntletLevel.id)] ?? ''}
               onChange={(event) => {
                 const value = event.currentTarget.value;
-                const next = { ...(session ?? {}), [promptField(activeId)]: value };
-                onChangeField(promptField(activeId), value);
+                const next = { ...(session ?? {}), [promptField(activeGauntletLevel.id)]: value };
+                onChangeField(promptField(activeGauntletLevel.id), value);
                 onChangeField(
                   'result',
                   gauntletResult(GAUNTLET_LEVELS.map((item) => next[promptField(item.id)] ?? '')),
