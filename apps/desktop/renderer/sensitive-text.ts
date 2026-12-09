@@ -11,6 +11,11 @@ const SENSITIVE: readonly (readonly [RegExp, string])[] = [
     /\b(here is|here[’']s|this is|i pasted|pasting|i[’']ve added) (my|our|the) ([\w-]+ ){0,3}(key|password|login|token|secret|credentials)\b/i,
     'shares a key or login',
   ],
+  [
+    /\b(here is|here[’']s|this is|i pasted|pasting|i[’']ve added|attached) (my|our|the) \.env\b/i,
+    'shares a .env file',
+  ],
+  [/\breal (api )?(key|password|token|secret) (pasted|is|goes)\b/i, 'says it holds a real key'],
   [/\b(password|passwd|pwd)\s*[:=]\s*\S+/i, 'holds a password'],
   [/\b(api[_ -]?key|secret|token)\s*[:=]\s*\S+/i, 'holds a key or token'],
   [/^[A-Z][A-Z0-9_]{2,}=\S+/m, 'looks like a line from a .env file'],

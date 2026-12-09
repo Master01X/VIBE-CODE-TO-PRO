@@ -48,7 +48,8 @@ export const MISSING_GUESS: Readonly<Record<PromptPart, string>> = {
   format: 'No output format: the AI guesses whether to explain, plan or send code.',
 };
 
-const VAGUE =
+/** Words nobody can check, shared with the other own-project checks. */
+export const VAGUE =
   /\b(works? (well|fine|properly|correctly)|nice|clean|properly|better|good code|look good|user[- ]friendly|as needed|and so on|etc|somehow|stuff|things)\b/i;
 const FLATTERY = /\b(genius|greatest|world[’']?s best|10x|rockstar|ninja)\b/i;
 const NAMES_STACK =
