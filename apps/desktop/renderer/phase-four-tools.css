@@ -49,31 +49,6 @@
   border-color: var(--ln);
 }
 
-.phase-four-tools__area {
-  min-height: 38px;
-  resize: vertical;
-  font: inherit;
-}
-
-.phase-four-tools__prompt-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.phase-four-tools__prompt-grid .card {
-  align-self: stretch;
-}
-
-.phase-four-tools__prompt-grid strong {
-  min-width: 0;
-}
-
-.phase-four-tools__checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
 .phase-four-tools__lower {
   align-items: stretch;
 }
@@ -95,18 +70,11 @@
   border: 0;
 }
 
-@media (max-width: 900px) {
-  .phase-four-tools__prompt-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 560px) {
   .phase-four-tools__heading h1 {
     font-size: 20px;
   }
 
-  .phase-four-tools__prompt-grid,
   .phase-four-tools__lower {
     grid-template-columns: minmax(0, 1fr);
   }

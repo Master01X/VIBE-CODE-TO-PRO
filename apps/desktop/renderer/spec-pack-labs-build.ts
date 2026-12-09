@@ -2,6 +2,7 @@ import { PASS_MARK, type PublicRubric, type SpecPackToolId } from '@learn-to-vib
 import type { SpecPackLab } from './spec-pack-labs.js';
 import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
+import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
@@ -124,6 +125,14 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'prompt-gauntlet',
+    format: 'case-file',
+    persona: {
+      name: 'A senior reviewer',
+      voice:
+        'Asks "what does this level add over the last one?" and "would that output fit the project?"; never ranks a prompt for the learner.',
+    },
+    cases: GAUNTLET_CASES,
+    keepFields: GAUNTLET_OWN_FIELDS,
     brief: {
       what: 'The same feature request can be asked at five levels: lazy, vague, scoped, constrained and excellent. Each level adds a concrete task, a scope or constraint, and acceptance detail.',
       why: 'Writing the levels side by side shows exactly what each addition buys you, and makes the excellent version your habit.',

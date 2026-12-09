@@ -77,7 +77,7 @@ describe('Rules File Editor, own project', () => {
     });
     expect(screen.getByRole('region', { name: 'Lint' }).textContent).toContain('Line 1:');
     expect(saved.text).toBe('- Keep it clean.');
-    expect(saved.result).toBe(rulesFileResult(saved.text));
+    expect(saved.result).toBe(rulesFileResult(saved.text ?? ''));
 
     const fakeKey = ['sk', 'live', 'a1b2c3d4e5f6g7h8'].join('-');
     fireEvent.change(screen.getByRole('textbox', { name: 'Rules file contents' }), {

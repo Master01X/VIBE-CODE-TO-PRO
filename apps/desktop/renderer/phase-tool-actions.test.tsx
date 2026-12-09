@@ -301,7 +301,7 @@ describe('Spec Pack tool actions', () => {
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Gauntlet' }));
-    fireEvent.change(screen.getByLabelText('Prompt 1'), {
+    fireEvent.change(screen.getByLabelText('L1 Lazy'), {
       target: { value: 'Build a plant tracker.' },
     });
 
