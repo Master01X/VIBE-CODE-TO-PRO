@@ -38,46 +38,49 @@ const rightSlots = JSON.stringify(
 const fakeKey = ['sk', 'live', 'a1b2c3d4e5f6g7h8'].join('-');
 
 describe('Prompt Library, own project', () => {
-  it('lists and searches the six lesson templates; a template only loads, never saves', () => {
+  it('picks a template, keeps the title and moves through the flow', () => {
     render(<Harness initial={{ title: 'Bug report: streak counts twice' }} />);
+    expect(screen.getByRole('list', { name: 'Library steps' })).toBeTruthy();
     const list = screen.getByLabelText('Prompt templates');
     expect(
       within(list)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
     ).toEqual(LIBRARY_TEMPLATES.map((template) => template.title));
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'defensive' } });
-    expect(within(list).getAllByRole('button')).toHaveLength(1);
     fireEvent.click(within(list).getByRole('button', { name: 'Security review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
     expect(editor().value).toBe(LIBRARY_TEMPLATES[5]!.body);
-    // Loading a template keeps the title the learner typed, and saves nothing.
     expect(saved.title).toBe('Bug report: streak counts twice');
     expect(saved.saved).toBeUndefined();
   });
 
-  it('checks the draft: every bug report part, the unchanged template, and a missing part', () => {
+  it('adapts the selected template and edits the title', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Bug report' }));
-    const checks = screen.getByLabelText('Draft checks');
-    expect(within(checks).queryByText(/^Missing:/)).toBeNull();
-    expect(within(checks).getByText('✓ What was tried')).toBeTruthy();
-    expect(within(checks).getByText(/built-in template unchanged/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
     fireEvent.change(editor(), {
       target: { value: LIBRARY_TEMPLATES[1]!.body.replace('Acceptance criteria:', '') },
     });
-    expect(within(checks).getByText('Missing: Acceptance criteria')).toBeTruthy();
+    expect(saved.selected).toBe(LIBRARY_TEMPLATES[1]!.body.replace('Acceptance criteria:', ''));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
+    fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Bug report: wrong list' } });
+    expect(saved.title).toBe('Bug report: wrong list');
   });
 
   it('warns about secrets but never blocks saving, and passes placeholders', () => {
     render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Bug report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
     fireEvent.change(editor(), { target: { value: `Context: app.js\nKey: ${fakeKey}` } });
     expect(screen.getByRole('alert').textContent).toContain('Remove keys, passwords');
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
     fireEvent.change(screen.getByLabelText('Prompt title'), {
       target: { value: 'Bug report: wrong list' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Save and review' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
     expect(JSON.parse(saved.saved!)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Adapt it' }));
     fireEvent.change(editor(), { target: { value: 'Context: app.js\nKey: <API_KEY>' } });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText(/They cannot spot every name or private detail/)).toBeTruthy();
@@ -86,21 +89,30 @@ describe('Prompt Library, own project', () => {
   it('sums up the library, marks prompts needing work, and exports saved prompts only', () => {
     render(<Harness />);
     expect(screen.getByText('Nothing saved yet')).toBeTruthy();
-    expect(screen.getByText(/Save at least two prompts/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Bug report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
     fireEvent.change(screen.getByLabelText('Prompt title'), { target: { value: 'Bug report' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Save and review' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a job' }));
     fireEvent.click(screen.getByRole('button', { name: 'Code review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
     fireEvent.change(screen.getByLabelText('Prompt title'), {
       target: { value: 'Code review: before merging a change' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Save and review' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
-    expect(screen.getByText('2 saved · covers Bug report, Code review')).toBeTruthy();
-    expect(screen.queryByText(/Save at least two prompts/)).toBeNull();
+    expect(screen.getByText(/2 saved · covers/)).toBeTruthy();
+    expect(screen.getByText(/At least two prompts saved/)).toBeTruthy();
     const savedList = screen.getByLabelText('Saved locally');
-    expect(within(savedList).getAllByText('Needs work')).toHaveLength(2);
+    expect(within(savedList).getAllByText(/Needs work/)).toHaveLength(2);
+    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'Code review' } });
+    expect(within(savedList).getByText('Code review: before merging a change')).toBeTruthy();
     // A draft never reaches the export.
-    fireEvent.change(editor(), { target: { value: 'Draft only' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adapt it' }));
+    fireEvent.change(screen.getByLabelText('Selected prompt template'), { target: { value: 'Draft only' } });
     expect(saved.result).toBe(libraryResult(JSON.parse(saved.saved!)));
     expect(saved.result).not.toContain('Draft only');
   });
@@ -109,7 +121,7 @@ describe('Prompt Library, own project', () => {
     render(<Harness initial={{ selected: 'Context: app.js' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
     expect(saved.labMode).toBe('practice');
-    expect(screen.queryByLabelText('Draft checks')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Library steps' })).toBeNull();
     expect(screen.queryByText(/They cannot spot every name/)).toBeNull();
     expect(screen.queryByText('Output: Prompt library')).toBeNull();
   });

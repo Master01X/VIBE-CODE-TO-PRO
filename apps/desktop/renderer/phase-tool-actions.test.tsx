@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -306,16 +306,24 @@ describe('Spec Pack tool actions', () => {
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Rules file' }));
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Rules file sections' })).getByRole('button', {
+        name: /^Whole file/,
+      }),
+    );
     fireEvent.change(screen.getByLabelText('Rules file contents'), {
       target: { value: 'Never expose secrets.' },
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Library' }));
-    // Templates load into the editor; saving is only through a title and "+ Save prompt".
+    // Open the job, adapt, title and save stages before saving.
     fireEvent.click(screen.getByRole('button', { name: 'Bug report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Adapt it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Name it' }));
     fireEvent.change(screen.getByLabelText('Prompt title'), {
       target: { value: 'Bug report: wrong list on a page' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Save and review' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
 
     assertToolSaved(props, [
