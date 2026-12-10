@@ -64,7 +64,7 @@ describe('Build Loop Tracker practice cases', () => {
           else expect(row.detail.at(-1), row.id).toMatch(/files? changed/);
         } else {
           for (const line of row.detail)
-            expect(line, row.id).toMatch(/^(\$ |  |\((browser|console|network|clock)\) )/);
+            expect(line, row.id).toMatch(/^(\$ | {2}|\((browser|console|network|clock)\) )/);
         }
         // The row text says what was looked at; the lines hold the answer.
         expect(row.text, row.id).not.toMatch(/^Diff:/);
