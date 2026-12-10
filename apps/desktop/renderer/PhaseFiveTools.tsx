@@ -116,7 +116,9 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
   };
 
   const generateHandoff = () => {
-    const done = LOOP_STEPS.filter((_, index) => completedLoopSteps.includes(index)).map((step) => step.label);
+    const done = LOOP_STEPS.filter((_, index) => completedLoopSteps.includes(index)).map(
+      (step) => step.label,
+    );
     const next = LOOP_STEPS.find((_, index) => !completedLoopSteps.includes(index))?.label;
     const generated = {
       ...handoff,
@@ -165,9 +167,7 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
           <BuildLoopTracker
             projectName={content.projectName}
             session={loop}
-            onChangeField={(field, value) =>
-              onChangeToolField('build-loop-tracker', field, value)
-            }
+            onChangeField={(field, value) => onChangeToolField('build-loop-tracker', field, value)}
           />
         </div>
       </SpecPackTool>

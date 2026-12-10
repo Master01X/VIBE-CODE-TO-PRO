@@ -4,10 +4,7 @@ import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
-import {
-  BUILD_LOOP_CASES,
-  BUILD_LOOP_OWN_FIELDS,
-} from './build-loop-cases.js';
+import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 

@@ -60,8 +60,7 @@ export const buildLoopPracticeProgress = (
   const evidence = readObject(next.practiceEvidence);
   const planCount = item.plan.filter((row) => plan[row.id] === row.verdict).length;
   const planRight =
-    next.practicePlanChecked === 'true' &&
-    item.plan.every((row) => plan[row.id] === row.verdict);
+    next.practicePlanChecked === 'true' && item.plan.every((row) => plan[row.id] === row.verdict);
   const evidenceCount =
     item.evidence.filter((row) => evidence[row.id] === row.verdict).length +
     (next.practiceMove === item.move ? 1 : 0);
@@ -82,7 +81,9 @@ export const buildLoopPracticeProgress = (
     const parsed: unknown = JSON.parse(next.practiceHints ?? '[]');
     if (Array.isArray(parsed))
       hintsUsed = parsed.filter((value): value is string => typeof value === 'string').length;
-  } catch {}
+  } catch {
+    // Damaged hint data counts as no hints used.
+  }
   const closed = caseClosed(readCaseLog(next), item.id);
   const summary = [
     `Practice case: ${item.title}`,
@@ -201,7 +202,7 @@ export const BuildLoopTracker = ({
     });
   };
   const chooseTwist = (index: number) =>
-    savePractice({ practiceTwist: String(index), practiceTwistChecked: '', [CASE_FIELDS.twist]: '' });
+    savePractice({ practiceTwist: String(index), practiceTwistChecked: '' });
   const checkTwist = () =>
     savePractice({
       practiceTwistChecked: 'true',
@@ -283,9 +284,13 @@ export const BuildLoopTracker = ({
               const right = PLAN_VERDICTS.find((verdict) => verdict.id === row.verdict);
               return (
                 <article className="build-loop-debrief-row" key={row.id}>
-                  <p><strong>{row.text}</strong></p>
+                  <p>
+                    <strong>{row.text}</strong>
+                  </p>
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
@@ -296,33 +301,56 @@ export const BuildLoopTracker = ({
               const right = EVIDENCE_VERDICTS.find((verdict) => verdict.id === row.verdict);
               return (
                 <article className="build-loop-debrief-row" key={row.id}>
-                  <p><strong>{row.text}</strong></p>
+                  <p>
+                    <strong>{row.text}</strong>
+                  </p>
+                  {evidenceDetail(row)}
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
             <article className="build-loop-debrief-row">
-              <p><strong>Your next move:</strong> {LOOP_MOVES.find((move) => move.id === session?.practiceMove)?.label ?? 'Not chosen'}</p>
+              <p>
+                <strong>Your next move:</strong>{' '}
+                {LOOP_MOVES.find((move) => move.id === session?.practiceMove)?.label ??
+                  'Not chosen'}
+              </p>
               <p>{item.moveWhy}</p>
             </article>
             <article className="build-loop-debrief-row">
-              <p><strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}</p>
+              <p>
+                <strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}
+              </p>
               <p>{item.twistWhy}</p>
             </article>
           </section>
         ) : (
           <>
             <section className="build-loop-practice-card" aria-label="Case card">
-              <p><strong>Project: {item.project}</strong></p>
-              <p><strong>Slice: {item.slice}</strong></p>
+              <p>
+                <strong>Project: {item.project}</strong>
+              </p>
+              <p>
+                <strong>Slice: {item.slice}</strong>
+              </p>
               <div>
                 <strong>Acceptance checks</strong>
-                <ul>{item.acceptance.map((text) => <li key={text}>{text}</li>)}</ul>
+                <ul>
+                  {item.acceptance.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
               </div>
               <div>
                 <strong>Out of scope</strong>
-                <ul>{item.outOfScope.map((text) => <li key={text}>{text}</li>)}</ul>
+                <ul>
+                  {item.outOfScope.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
               </div>
             </section>
 
@@ -338,7 +366,11 @@ export const BuildLoopTracker = ({
                   <article className="build-loop-plan-row" key={row.id} aria-label={row.text}>
                     <strong>{row.text}</strong>
                     {hint(row.id)}
-                    <div className="build-loop-verdict-buttons" role="group" aria-label={`Verdict for ${row.text}`}>
+                    <div
+                      className="build-loop-verdict-buttons"
+                      role="group"
+                      aria-label={`Verdict for ${row.text}`}
+                    >
                       {PLAN_VERDICTS.map((verdict) => (
                         <button
                           type="button"
@@ -355,7 +387,10 @@ export const BuildLoopTracker = ({
                     {rowWrong && <p className="build-loop-verdict wrong">Look again…</p>}
                     {revealRow && (
                       <p className="build-loop-practice-reason">
-                        <strong>{PLAN_VERDICTS.find((verdict) => verdict.id === row.verdict)?.label}</strong>. {row.why}
+                        <strong>
+                          {PLAN_VERDICTS.find((verdict) => verdict.id === row.verdict)?.label}
+                        </strong>
+                        . {row.why}
                       </p>
                     )}
                   </article>
@@ -364,7 +399,9 @@ export const BuildLoopTracker = ({
               {progress.planRight ? (
                 <span className="build-loop-verdict ok">✓ Plan adjusted</span>
               ) : (
-                <button type="button" className="bt pr" onClick={checkPlan}>Check plan</button>
+                <button type="button" className="bt pr" onClick={checkPlan}>
+                  Check plan
+                </button>
               )}
             </section>
 
@@ -379,10 +416,16 @@ export const BuildLoopTracker = ({
                   const revealRow = rowRight || evidenceRevealed;
                   return (
                     <article className="build-loop-evidence-row" key={row.id} aria-label={row.text}>
-                      <strong>{row.kind === 'run' ? 'Run' : 'Diff'}: {row.text}</strong>
+                      <strong>
+                        {row.kind === 'run' ? 'Run' : 'Diff'}: {row.text}
+                      </strong>
                       {evidenceDetail(row)}
                       {hint(row.id)}
-                      <div className="build-loop-verdict-buttons" role="group" aria-label={`Evidence verdict for ${row.text}`}>
+                      <div
+                        className="build-loop-verdict-buttons"
+                        role="group"
+                        aria-label={`Evidence verdict for ${row.text}`}
+                      >
                         {EVIDENCE_VERDICTS.map((verdict) => (
                           <button
                             type="button"
@@ -399,7 +442,10 @@ export const BuildLoopTracker = ({
                       {rowWrong && <p className="build-loop-verdict wrong">Look again…</p>}
                       {revealRow && (
                         <p className="build-loop-practice-reason">
-                          <strong>{EVIDENCE_VERDICTS.find((verdict) => verdict.id === row.verdict)?.label}</strong>. {row.why}
+                          <strong>
+                            {EVIDENCE_VERDICTS.find((verdict) => verdict.id === row.verdict)?.label}
+                          </strong>
+                          . {row.why}
                         </p>
                       )}
                     </article>
@@ -416,22 +462,29 @@ export const BuildLoopTracker = ({
                         checked={session?.practiceMove === move.id}
                         onChange={() => chooseMove(move.id)}
                       />
-                      <span><strong>{move.label}</strong> — {move.meaning}</span>
+                      <span>
+                        <strong>{move.label}</strong> — {move.meaning}
+                      </span>
                     </label>
                   ))}
                 </fieldset>
-                {evidenceChecked && !progress.evidenceRight && session?.practiceMove !== item.move && (
-                  <p className="build-loop-verdict wrong">Look again at your move</p>
-                )}
+                {evidenceChecked &&
+                  !progress.evidenceRight &&
+                  session?.practiceMove !== item.move && (
+                    <p className="build-loop-verdict wrong">Look again at your move</p>
+                  )}
                 {(progress.evidenceRight || evidenceRevealed) && (
                   <p className="build-loop-practice-reason">
-                    <strong>{LOOP_MOVES.find((move) => move.id === item.move)?.label}</strong>. {item.moveWhy}
+                    <strong>{LOOP_MOVES.find((move) => move.id === item.move)?.label}</strong>.{' '}
+                    {item.moveWhy}
                   </p>
                 )}
                 {progress.evidenceRight ? (
                   <span className="build-loop-verdict ok">✓ Evidence judged</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkEvidence}>Check evidence</button>
+                  <button type="button" className="bt pr" onClick={checkEvidence}>
+                    Check evidence
+                  </button>
                 )}
               </section>
             )}
@@ -439,8 +492,11 @@ export const BuildLoopTracker = ({
             {progress.evidenceRight && (
               <section className="build-loop-practice-twist" aria-label="Twist">
                 <h3>3. Twist</h3>
-                <p>{item.twist}</p>
-                <div className="build-loop-twist-options" role="radiogroup" aria-label="Twist ruling">
+                <div
+                  className="build-loop-twist-options"
+                  role="radiogroup"
+                  aria-label="Twist ruling"
+                >
                   {item.twistOptions.map((option, index) => (
                     <button
                       type="button"
@@ -460,11 +516,15 @@ export const BuildLoopTracker = ({
                   </p>
                 )}
                 {progress.twistRight ? (
-                  <p className="build-loop-case-status" role="status">✓ Case complete — <strong>File my verdict</strong></p>
+                  <p className="build-loop-case-status" role="status">
+                    ✓ Case complete — <strong>File my verdict</strong>
+                  </p>
                 ) : (
                   <>
                     {twistChecked && <p className="build-loop-verdict wrong">Look again…</p>}
-                    <button type="button" className="bt pr" onClick={checkTwist}>Check ruling</button>
+                    <button type="button" className="bt pr" onClick={checkTwist}>
+                      Check ruling
+                    </button>
                   </>
                 )}
               </section>
@@ -479,7 +539,10 @@ export const BuildLoopTracker = ({
   const flow = buildLoopFlow(session ?? {});
   const done = completedSteps(session ?? {});
   const past = pastLoops(session ?? {});
-  const activeIndex = Math.max(0, LOOP_STEPS.findIndex((step) => step.id === active));
+  const activeIndex = Math.max(
+    0,
+    LOOP_STEPS.findIndex((step) => step.id === active),
+  );
   const activeStep = LOOP_STEPS[activeIndex]!;
   const field = loopField(activeIndex);
   const saveOwnField = (value: string) => {
@@ -524,14 +587,23 @@ export const BuildLoopTracker = ({
         <p className="sm mu">Planned next: {plannedNext}</p>
       )}
       {activeStep.id === 'diff' && (
-        <p className="sm mu">For a deeper review of this diff, use the Diff Reviewer (Week 6 Day 2).</p>
+        <p className="sm mu">
+          For a deeper review of this diff, use the Diff Reviewer (Week 6 Day 2).
+        </p>
       )}
       {activeStep.id === 'run' && (
-        <p className="sm mu">Name the command you ran and where you looked: browser, console or network tab.</p>
+        <p className="sm mu">
+          Name the command you ran and where you looked: browser, console or network tab.
+        </p>
       )}
       {(activeStep.id === 'commit' || activeStep.id === 'repeat') && (
         <div className="build-loop-finish">
-          <button type="button" className="bt pr" disabled={!canFinishLoop(session ?? {})} onClick={finish}>
+          <button
+            type="button"
+            className="bt pr"
+            disabled={!canFinishLoop(session ?? {})}
+            onClick={finish}
+          >
             Finish this loop
           </button>
           {!canFinishLoop(session ?? {}) && (
@@ -555,9 +627,12 @@ export const BuildLoopTracker = ({
           aria-current={active === step.id ? 'true' : undefined}
           onClick={() => setActive(step.id)}
         >
-          <span className="own-flow-sheet-h">{index + 1} {step.label}</span>
+          <span className="own-flow-sheet-h">
+            {index + 1} {step.label}
+          </span>
           <span className="own-flow-sheet-body">
-            {done.includes(index) ? 'Done' : 'Not done'} · {session?.[loopField(index)]?.trim() || 'Not written yet'}
+            {done.includes(index) ? 'Done' : 'Not done'} ·{' '}
+            {session?.[loopField(index)]?.trim() || 'Not written yet'}
           </span>
         </button>
       ))}
@@ -579,19 +654,47 @@ export const BuildLoopTracker = ({
         </div>
       )}
       <p className="sm mu build-loop-sheet-note">
-        These checks look for the parts of the lesson&apos;s loop log. They cannot tell whether your slice really works: run it, read the diff, and ask the Guide.
+        These checks look for the parts of the lesson&apos;s loop log. They cannot tell whether your
+        slice really works: run it, read the diff, and ask the Guide.
       </p>
     </div>
   );
-  const own = <OwnStageFlow flow={flow} active={active} onSelect={setActive} railLabel="Loop steps" checksLabel="Loop checks" editor={editor} sheet={sheet} />;
+  const own = (
+    <OwnStageFlow
+      flow={flow}
+      active={active}
+      onSelect={setActive}
+      railLabel="Loop steps"
+      checksLabel="Loop checks"
+      editor={editor}
+      sheet={sheet}
+    />
+  );
 
   return (
-    <section className="build-loop-tracker pn">
+    <section
+      className="build-loop-tracker pn"
+      aria-label={`${projectName || 'My project'} Build Loop Tracker`}
+    >
       <div className="ph">
         <h2>Build Loop Tracker</h2>
         <div className="build-loop-mode-toggle" role="group" aria-label="Build Loop Tracker mode">
-          <button type="button" className={`bt sm${mode === 'own' ? ' pr' : ''}`} aria-pressed={mode === 'own'} onClick={() => setMode('own')}>Own project</button>
-          <button type="button" className={`bt sm${mode === 'practice' ? ' pr' : ''}`} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>Practice cases</button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
+            aria-pressed={mode === 'own'}
+            onClick={() => setMode('own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
+            aria-pressed={mode === 'practice'}
+            onClick={() => setMode('practice')}
+          >
+            Practice cases
+          </button>
         </div>
         {mode === 'own' && (
           <div className="build-loop-own-tags">
