@@ -48,6 +48,29 @@ describe('Build Loop Tracker practice cases', () => {
       expect(new Set(item.evidence.map((row) => row.kind))).toEqual(new Set(['run', 'diff']));
     });
 
+    it('shows evidence the way a professional sees it: commands, output and real diff lines', () => {
+      const firstRun = item.evidence.find((row) => row.kind === 'run');
+      expect(firstRun?.detail[0], 'the first run names its command').toMatch(/^\$ (npm|npx) /);
+      for (const row of item.evidence) {
+        expect(row.detail.length, row.id).toBeGreaterThanOrEqual(1);
+        if (row.kind === 'diff') {
+          expect(row.detail[0], row.id).toMatch(/^(diff --git a\/\S+ b\/\S+|\$ git diff --stat)$/);
+          // A real diff has hunks with added or removed lines; a stat ends with its totals.
+          if (row.detail[0]!.startsWith('diff'))
+            expect(
+              row.detail.some((line) => /^[+-][^+-]/.test(line)),
+              row.id,
+            ).toBe(true);
+          else expect(row.detail.at(-1), row.id).toMatch(/files? changed/);
+        } else {
+          for (const line of row.detail)
+            expect(line, row.id).toMatch(/^(\$ |  |\((browser|console|network|clock)\) )/);
+        }
+        // The row text says what was looked at; the lines hold the answer.
+        expect(row.text, row.id).not.toMatch(/^Diff:/);
+      }
+    });
+
     it('labels out-of-scope, vague and unsafe plan lines both ways', () => {
       for (const row of item.plan) {
         expect(SCOPE.test(row.text), row.id).toBe(row.verdict === 'scope');
@@ -69,7 +92,7 @@ describe('Build Loop Tracker practice cases', () => {
         item.slice,
         ...item.acceptance,
         ...item.plan.map((row) => row.text),
-        ...item.evidence.map((row) => row.text),
+        ...item.evidence.flatMap((row) => [row.text, ...row.detail]),
         item.twist,
         ...item.twistOptions,
       ].join('\n');
@@ -106,7 +129,7 @@ describe('Build Loop Tracker practice cases', () => {
 
   it('keeps the learner’s own loop apart from practice', () => {
     const lab = { ...labFor('build-loop-tracker')!, keepFields: BUILD_LOOP_OWN_FIELDS };
-    for (const field of ['completed', 'note', 'result', 'step-1', 'step-7'])
+    for (const field of ['completed', 'note', 'result', 'step-1', 'step-7', 'loops'])
       expect(keepsField(lab, field), field).toBe(true);
     for (const field of ['practicePlan', 'practiceEvidence', 'practiceMove', 'labCase'])
       expect(keepsField(lab, field), field).toBe(false);

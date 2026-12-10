@@ -1,4 +1,5 @@
 import type { FlowCheck, FlowStage, FlowState, OwnFlow } from './own-flows.js';
+import { contentWords } from './interview-own-checks.js';
 import { sensitiveReason } from './sensitive-text.js';
 
 /**
@@ -7,7 +8,9 @@ import { sensitiveReason } from './sensitive-text.js';
  * step once it is really done. Local and pure: no AI calls, and it never blocks saving.
  *
  * Saved fields: `completed` (JSON list of ticked step indexes, read by Handoff Notes too),
- * `note` (the Repeat stage: next slice and iteration note), `step-1` … `step-7` and `result`.
+ * `note` (the Repeat stage: next slice and iteration note), `step-1` … `step-7`, `loops` (JSON
+ * history of finished loops) and `result`. A professional runs the loop again and again, so a
+ * finished loop is kept in the history and the stages clear for the next slice.
  */
 
 export const LOOP_STEPS: readonly FlowStage[] = [
@@ -86,7 +89,43 @@ export const completedSteps = (session: Session): number[] => {
   }
 };
 
-/** The tool's export: the original tick list and notes, then the loop log when one is written. */
+/** One finished loop in the history: its notes by field, and how many steps were ticked. */
+export interface LoopRecord {
+  readonly fields: Readonly<Record<string, string>>;
+  readonly done: number;
+}
+
+const LOOP_FIELDS = LOOP_STEPS.map((_, index) => loopField(index));
+
+/** Finished loops, oldest first, from the saved `loops` field. Bad data reads as none. */
+export const pastLoops = (session: Session): LoopRecord[] => {
+  try {
+    const parsed: unknown = JSON.parse(session.loops ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((item: unknown): LoopRecord[] => {
+      if (typeof item !== 'object' || item === null) return [];
+      const raw = item as { fields?: unknown; done?: unknown };
+      const source = typeof raw.fields === 'object' && raw.fields !== null ? raw.fields : {};
+      const fields: Record<string, string> = {};
+      for (const field of LOOP_FIELDS) {
+        const value = (source as Record<string, unknown>)[field];
+        if (typeof value === 'string' && value.trim()) fields[field] = value;
+      }
+      const done = Number.isInteger(raw.done) ? Math.max(0, Math.min(8, raw.done as number)) : 0;
+      return Object.keys(fields).length ? [{ fields, done }] : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
+const firstLine = (text: string | undefined) => (text ?? '').trim().split('\n')[0]!.trim();
+
+/** A loop can be finished once its checkpoint is committed: the Commit step ticked and written. */
+export const canFinishLoop = (session: Session): boolean =>
+  completedSteps(session).includes(6) && firstLine(session['step-7']) !== '';
+
+/** The tool's export: the original tick list and notes, the loop log, then earlier loops. */
 export const buildLoopResult = (session: Session): string => {
   const done = completedSteps(session);
   const ticks = LOOP_STEPS.map(
@@ -96,7 +135,32 @@ export const buildLoopResult = (session: Session): string => {
     .map((step, index) => [step.label, (session[loopField(index)] ?? '').trim()] as const)
     .filter(([, text]) => text)
     .map(([label, text]) => `${label}: ${text}`);
-  return `${ticks}\n\nNotes: ${session.note || '—'}${log.length ? `\n\nLoop log:\n${log.join('\n')}` : ''}`;
+  const history = pastLoops(session).map(
+    (loop, index) =>
+      `${index + 1}. ${firstLine(loop.fields['step-7']) || firstLine(loop.fields['step-1']) || 'Untitled loop'} (${loop.done} of 8 steps)`,
+  );
+  return [
+    `${ticks}\n\nNotes: ${session.note || '—'}`,
+    ...(log.length ? [`Loop log:\n${log.join('\n')}`] : []),
+    ...(history.length ? [`Earlier loops:\n${history.join('\n')}`] : []),
+  ].join('\n\n');
+};
+
+/**
+ * Finishing a loop: the fields to save. The current loop joins the history; the stages and the
+ * ticks clear for the next slice; `result` is rebuilt. Returns null when the loop is not ready.
+ */
+export const finishLoop = (session: Session): Record<string, string> | null => {
+  if (!canFinishLoop(session)) return null;
+  const fields: Record<string, string> = {};
+  for (const field of LOOP_FIELDS) {
+    const value = session[field];
+    if (value?.trim()) fields[field] = value;
+  }
+  const loops = [...pastLoops(session), { fields, done: completedSteps(session).length }];
+  const patch: Record<string, string> = { loops: JSON.stringify(loops), completed: '[]' };
+  for (const field of LOOP_FIELDS) patch[field] = '';
+  return { ...patch, result: buildLoopResult({ ...session, ...patch }) };
 };
 
 const has = (pattern: RegExp, text: string) => pattern.test(text);
@@ -119,6 +183,9 @@ const MATCHES =
   /\b(match\w*|outside|unrelated|only|extra|as planned|in scope|out of scope|nothing else|no other)\b/i;
 const DECIDED =
   /\b(accept\w*|feedback|fix\w*|reject\w*|revert\w*|shrink|checkpoint|go(ing)? back)\b/i;
+const RAN =
+  /(^|\n)\s*\$ |\b(npm|pnpm|yarn|npx|node|python|pytest|vitest|jest|deno|bun|cargo|go run|dotnet|flutter|make|localhost|dev server|browser|console|terminal|network tab|curl|ran|opened)\b/i;
+const PAST_OR_ING = /^[A-Za-z]+(ed|ing)\b/;
 const VAGUE_COMMIT = /^(wip|update[sd]?|fix(es|ed)?|changes?|stuff|misc|commit|done|test)\.?$/i;
 
 /** The guided flow: stages, and the checks for the rail, the notes and the side list. */
@@ -196,6 +263,12 @@ export const buildLoopFlow = (session: Session): OwnFlow => {
         'Write what you expected and what actually happened.',
       );
       add(
+        'command',
+        'What you ran',
+        has(RAN, text),
+        'Name what you actually ran: the command (such as “npm run dev” or “npm test”) and where you looked (browser, console, network tab).',
+      );
+      add(
         'cases',
         'More than one case tried',
         has(TWO_CASES, text) || text.split('\n').filter((line) => line.trim()).length > 1,
@@ -233,6 +306,19 @@ export const buildLoopFlow = (session: Session): OwnFlow => {
         'A clear checkpoint message',
         first.length >= 10 && first.length <= 72 && !VAGUE_COMMIT.test(first),
         'Write one line of 10 to 72 characters that says what now works.',
+      );
+      add(
+        'imperative',
+        'Written as a command',
+        !PAST_OR_ING.test(first),
+        'Write it the way professionals do, as a command: “Add …”, “Fix …”, not “Added …” or “Fixing …”.',
+      );
+      const named = new Set(contentWords(`${session['step-1'] ?? ''} ${session['step-5'] ?? ''}`));
+      add(
+        'matches',
+        'Matches the slice and diff',
+        named.size === 0 || contentWords(first).some((word) => named.has(word)),
+        'The message should name what this slice changed; it shares no words with your slice or diff notes.',
       );
     }
 

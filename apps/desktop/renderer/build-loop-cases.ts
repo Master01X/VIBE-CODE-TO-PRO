@@ -90,6 +90,11 @@ export interface EvidenceItem {
   /** A result from running or using the app, or a line from the diff review. */
   readonly kind: 'run' | 'diff';
   readonly text: string;
+  /**
+   * What the learner saw, as a professional sees it: for a run, the command and what the
+   * browser, network tab or console showed; for a diff, real `git diff` lines.
+   */
+  readonly detail: readonly string[];
   readonly verdict: EvidenceVerdict;
   readonly why: string;
 }
@@ -118,6 +123,8 @@ const labelOf = <T extends string>(list: readonly { id: T; label: string }[], id
   list.find((item) => item.id === id)?.label ?? id;
 
 type Spec = Omit<BuildLoopCase, 'answerKey' | 'plan' | 'evidence'> & {
+  /** Each evidence row's detail lines, by row id. */
+  readonly details: Readonly<Record<string, readonly string[]>>;
   readonly plan: readonly (readonly [string, PlanVerdict, string, string])[];
   readonly evidence: readonly (readonly [
     string,
@@ -128,13 +135,14 @@ type Spec = Omit<BuildLoopCase, 'answerKey' | 'plan' | 'evidence'> & {
   ])[];
 };
 
-const makeCase = (spec: Spec): BuildLoopCase => {
+const makeCase = ({ details, ...spec }: Spec): BuildLoopCase => {
   const plan = spec.plan.map(([id, verdict, text, why]) => ({ id, verdict, text, why }));
   const evidence = spec.evidence.map(([id, kind, verdict, text, why]) => ({
     id,
     kind,
     verdict,
     text,
+    detail: details[id] ?? [],
     why,
   }));
   return {
@@ -146,7 +154,8 @@ const makeCase = (spec: Spec): BuildLoopCase => {
       `Acceptance: ${spec.acceptance.join(' ')} Out of scope: ${spec.outOfScope.join(', ')}.`,
       ...plan.map((p) => `Plan line "${p.text}" is ${labelOf(PLAN_VERDICTS, p.verdict)}: ${p.why}`),
       ...evidence.map(
-        (e) => `Evidence "${e.text}" is ${labelOf(EVIDENCE_VERDICTS, e.verdict)}: ${e.why}`,
+        (e) =>
+          `Evidence "${e.text}" [${e.detail.join(' | ')}] is ${labelOf(EVIDENCE_VERDICTS, e.verdict)}: ${e.why}`,
       ),
       `Next move: ${labelOf(LOOP_MOVES, spec.move)} (${spec.moveWhy})`,
       `Twist ruling: ${spec.twistOptions[spec.twistAnswer]} (${spec.twistWhy})`,
@@ -199,24 +208,46 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
         'e1',
         'run',
         'ok',
-        'Typed “soup”, pressed Clear: the box emptied and all 12 recipes showed.',
+        'Searched for “soup”, then pressed Clear.',
         'Passes the first acceptance check.',
       ],
       [
         'e2',
         'run',
         'ok',
-        'Pressed Clear on an empty box: nothing changed.',
+        'Pressed Clear with the box already empty.',
         'Passes the second acceptance check.',
       ],
       [
         'e3',
         'diff',
         'ok',
-        'Diff: index.html adds one button; search.js adds a clearSearch function. No other files.',
+        'The diff: index.html and search.js, the only files changed.',
         'Exactly the files and changes the plan named.',
       ],
     ],
+    details: {
+      e1: [
+        '$ npm run dev',
+        '  Local: http://localhost:5173/',
+        '(browser) typed “soup”: 2 recipes shown',
+        '(browser) pressed Clear: the box is empty, 12 of 12 recipes shown',
+      ],
+      e2: ['(browser) search box empty, pressed Clear: still 12 recipes', '(console) no errors'],
+      e3: [
+        'diff --git a/index.html b/index.html',
+        '@@ -14,6 +14,7 @@',
+        '   <input id="search" type="search" placeholder="Search recipes">',
+        '+  <button id="clear-search" type="button">Clear</button>',
+        ' </div>',
+        'diff --git a/search.js b/search.js',
+        '@@ -22,3 +22,8 @@ export function showRecipes(list) {',
+        '+export function clearSearch() {',
+        "+  searchBox.value = '';",
+        '+  showRecipes(allRecipes);',
+        '+}',
+      ],
+    },
     move: 'accept',
     moveWhy: 'Both checks pass and the diff matches the plan: commit a working checkpoint.',
     twist:
@@ -276,28 +307,41 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
       ],
     ],
     evidence: [
-      [
-        'x1',
-        'run',
-        'ok',
-        'Opened the page: “Tuesday 4 March” shows above the list and matches the clock.',
-        'Passes the first acceptance check.',
-      ],
+      ['x1', 'run', 'ok', 'Opened the page.', 'Passes the first acceptance check.'],
       [
         'x2',
         'run',
         'fails',
-        'Ticked “Drink water” and reloaded: the tick was gone.',
+        'Ticked a habit, then reloaded.',
         'Ticks were kept before this change, so the second check fails.',
       ],
       [
         'x3',
         'diff',
         'scope',
-        'Diff: app.js also removes the line that loaded saved ticks.',
+        'The diff of app.js.',
         'The plan did not include touching the saved ticks.',
       ],
     ],
+    details: {
+      x1: [
+        '$ npx serve .',
+        '  Serving at http://localhost:3000',
+        '(browser) top of the page: “Tuesday 4 March”',
+        '(clock) Tue 4 Mar',
+      ],
+      x2: ['(browser) ticked “Drink water”, pressed F5', '(browser) “Drink water” is unticked'],
+      x3: [
+        'diff --git a/app.js b/app.js',
+        "@@ -8,6 +8,8 @@ window.addEventListener('load', () => {",
+        "-  const ticks = JSON.parse(localStorage.getItem('ticks') ?? '{}');",
+        '-  renderHabits(habits, ticks);',
+        "+  dateLine.textContent = new Date().toLocaleDateString('en-GB', {",
+        "+    weekday: 'long', day: 'numeric', month: 'long' });",
+        '+  renderHabits(habits, {});',
+        ' });',
+      ],
+    },
     move: 'feedback',
     moveWhy:
       'One check fails and the diff shows the cause: send expected versus actual and ask to restore only that line.',
@@ -365,35 +409,45 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
       ],
     ],
     evidence: [
-      [
-        'o1',
-        'run',
-        'ok',
-        'All quantities 0, pressed Order: “Choose at least one item.” showed and nothing was sent.',
-        'Passes the first acceptance check.',
-      ],
-      [
-        'o2',
-        'run',
-        'ok',
-        'One cupcake, pressed Order: the sample order went through.',
-        'Passes the second acceptance check.',
-      ],
-      [
-        'o3',
-        'diff',
-        'ok',
-        'Diff: order.js adds a hasItems check; index.html adds one message line.',
-        'Matches the approved plan.',
-      ],
-      [
-        'o4',
-        'diff',
-        'scope',
-        'Diff: styles.css turns every button green.',
-        'No restyle was approved.',
-      ],
+      ['o1', 'run', 'ok', 'Every quantity 0, then Order.', 'Passes the first acceptance check.'],
+      ['o2', 'run', 'ok', 'One cupcake, then Order.', 'Passes the second acceptance check.'],
+      ['o3', 'diff', 'ok', 'The diff: order.js and index.html.', 'Matches the approved plan.'],
+      ['o4', 'diff', 'scope', 'The diff of styles.css.', 'No restyle was approved.'],
     ],
+    details: {
+      o1: [
+        '$ npm run dev',
+        '(browser) every quantity 0, pressed Order',
+        '(browser) under the button: “Choose at least one item.”',
+        '(network) no request sent',
+      ],
+      o2: [
+        '(browser) cupcakes: 1, pressed Order',
+        '(network) POST /orders 201, to the local sample server',
+      ],
+      o3: [
+        'diff --git a/order.js b/order.js',
+        "@@ -31,4 +31,9 @@ form.addEventListener('submit', (event) => {",
+        '   event.preventDefault();',
+        '+  const hasItems = quantities().some((qty) => qty > 0);',
+        '+  if (!hasItems) {',
+        "+    message.textContent = 'Choose at least one item.';",
+        '+    return;',
+        '+  }',
+        '   sendOrder(quantities());',
+        'diff --git a/index.html b/index.html',
+        '@@ -40,2 +40,3 @@',
+        '   <button type="submit">Order</button>',
+        '+  <p id="order-message" role="alert"></p>',
+      ],
+      o4: [
+        'diff --git a/styles.css b/styles.css',
+        '@@ -5,4 +5,4 @@ button {',
+        '-  background: #2f5d8a;',
+        '+  background: #2e9b4f;',
+        '   color: white;',
+      ],
+    },
     move: 'feedback',
     moveWhy:
       'The behaviour passes, but the diff holds a change nobody approved: ask to remove only the styles.css change, then check again.',
@@ -463,31 +517,48 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
         'm1',
         'run',
         'fails',
-        'The three sample meetings show in the order they were typed, not by date.',
+        'The three sample meetings, as the page lists them.',
         'The first acceptance check fails.',
       ],
       [
         'm2',
         'run',
         'fails',
-        'The meeting added for next week appears at the bottom.',
+        'Added a meeting for next week.',
         'The second acceptance check fails.',
       ],
       [
         'm3',
         'diff',
         'scope',
-        'Diff: 9 files changed, including a new database folder and renamed functions.',
+        'The diff summary.',
         'Far more than the approved plan: it seems the full plan was run, not the adjusted one.',
       ],
-      [
-        'm4',
-        'diff',
-        'fails',
-        'Diff: meetings.js sorts the list, but by title.',
-        'This is why the order is wrong.',
-      ],
+      ['m4', 'diff', 'fails', 'The diff of meetings.js.', 'This is why the order is wrong.'],
     ],
+    details: {
+      m1: [
+        '$ npm run dev',
+        '(browser) Circe, 21 May',
+        '(browser) Piranesi, 9 April',
+        '(browser) Kindred, 30 April',
+      ],
+      m2: ['(browser) added “Beloved, next Tuesday”', '(browser) it shows last in the list'],
+      m3: [
+        '$ git diff --stat',
+        ' db/client.js          |  58 +++++++',
+        ' db/schema.sql         |  21 +++',
+        ' meetings.js           |  96 ++++-----',
+        ' utils/date-helpers.js |  74 +++++++',
+        ' 9 files changed, 412 insertions(+), 168 deletions(-)',
+      ],
+      m4: [
+        'diff --git a/meetings.js b/meetings.js',
+        '@@ -12,2 +12,3 @@ export function showMeetings(meetings) {',
+        '+  meetings.sort((a, b) => a.title.localeCompare(b.title));',
+        '   list.replaceChildren(...meetings.map(card));',
+      ],
+    },
     move: 'checkpoint',
     moveWhy:
       'The change is tangled across nine files and still does not work: go back to the last checkpoint and redo the slice from the adjusted plan.',
@@ -551,42 +622,69 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
       ],
     ],
     evidence: [
-      [
-        'y1',
-        'run',
-        'ok',
-        '“Spin 7am” shows “Full” and its Book button is greyed out and does nothing.',
-        'Passes the first acceptance check.',
-      ],
+      ['y1', 'run', 'ok', 'A class with 0 places.', 'Passes the first acceptance check.'],
       [
         'y2',
         'run',
         'fails',
-        'Booked the last “Yoga 6pm” place: the button stayed active until the page was reloaded.',
+        'Booked the last place in a class.',
         'At 0 places the button must be disabled straight away.',
       ],
       [
         'y3',
         'diff',
         'ok',
-        'Diff: classes.js adds the full check; classes.html adds the “Full” label.',
-        'Matches the approved plan.',
+        'The diff of classes.js.',
+        'The full check the plan asked for, and nothing else.',
       ],
       [
         'y4',
         'diff',
         'unsafe',
-        'Diff: a new debug.log file that holds a member’s email address.',
+        'The diff of debug.log, a new file.',
         'Personal data must not be committed: remove the file.',
       ],
       [
         'y5',
         'run',
         'ok',
-        '“Yoga 6pm” with 1 place booked, and its places went from 1 to 0.',
+        'Booked a class with a place left.',
         'The booking itself works as before.',
       ],
     ],
+    details: {
+      y1: [
+        '$ npm run dev',
+        '(browser) Spin 7am, 0 places: Book is greyed out',
+        '(browser) clicked Book: nothing happens',
+      ],
+      y2: [
+        '(browser) Yoga 6pm, 1 place: pressed Book',
+        '(browser) places: 0, Book still active',
+        '(browser) pressed F5: Book greyed out',
+      ],
+      y3: [
+        'diff --git a/classes.js b/classes.js',
+        '@@ -18,3 +18,7 @@ function classCard(item) {',
+        "   const book = button('Book');",
+        '+  if (item.places === 0) {',
+        '+    book.disabled = true;',
+        "+    label.textContent = 'Full';",
+        '+  }',
+      ],
+      y4: [
+        'diff --git a/debug.log b/debug.log',
+        'new file mode 100644',
+        '@@ -0,0 +1,2 @@',
+        '+booking ok class=yoga-6pm member=<a member’s real email address>',
+        '+booking ok class=spin-7am member=<another member’s real email address>',
+      ],
+      y5: [
+        '(browser) Yoga 6pm, 1 place: pressed Book',
+        '(browser) places: 1 → 0',
+        '(console) no errors',
+      ],
+    },
     move: 'feedback',
     moveWhy:
       'Remove the debug file with the email first, then send one expected-versus-actual note about the last place.',
@@ -654,38 +752,60 @@ export const BUILD_LOOP_CASES: readonly BuildLoopCase[] = [
         'f1',
         'run',
         'ok',
-        'Pressing “Found it” on “Blue umbrella” shows it as claimed.',
+        'Pressed Found it on a sample post.',
         'Passes the first acceptance check.',
       ],
       [
         'f2',
         'run',
         'fails',
-        'The claimed post does not move; the Claimed section stays empty.',
+        'The Claimed section after that.',
         'The second acceptance check fails.',
       ],
       [
         'f3',
         'run',
         'fails',
-        'After a reload, every post shows as claimed.',
+        'Reloaded the page.',
         'A new failure that the earlier rounds did not have.',
       ],
       [
         'f4',
         'diff',
         'scope',
-        'Diff: this third round of fixes rewrote board.js, storage.js and the post layout.',
+        'The diff summary for this third round of fixes.',
         'Each round of feedback made the change bigger, not smaller.',
       ],
       [
         'f5',
         'diff',
         'ok',
-        'Diff: the button markup in board.html matches the plan.',
+        'The diff of board.js: the new button.',
         'This part matches the approved plan.',
       ],
     ],
+    details: {
+      f1: [
+        '$ npm run dev',
+        '(browser) Blue umbrella: pressed Found it',
+        '(browser) the post now says “Claimed”',
+      ],
+      f2: ['(browser) Claimed section: empty', '(browser) Blue umbrella is still in the main list'],
+      f3: ['(browser) pressed F5', '(browser) all 6 sample posts say “Claimed”'],
+      f4: [
+        '$ git diff --stat',
+        ' board.js        | 188 +++++++++-------',
+        ' storage.js      | 141 +++++++-----',
+        ' styles/post.css |  96 ++++---',
+        ' 3 files changed, 263 insertions(+), 162 deletions(-)',
+      ],
+      f5: [
+        'diff --git a/board.js b/board.js',
+        '@@ -40,3 +40,4 @@ function postCard(post) {',
+        '   card.append(title, where);',
+        "+  card.append(button('Found it', () => claim(post.id)));",
+      ],
+    },
     move: 'shrink',
     moveWhy:
       'Three rounds of feedback and the change keeps growing: cut the slice to marking a post claimed, and plan the move to the Claimed section as the next slice.',
@@ -715,4 +835,5 @@ export const BUILD_LOOP_OWN_FIELDS: readonly string[] = [
   'step-5',
   'step-6',
   'step-7',
+  'loops',
 ];

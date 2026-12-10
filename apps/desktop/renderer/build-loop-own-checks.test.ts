@@ -3,6 +3,9 @@ import {
   LOOP_STEPS,
   buildLoopFlow,
   buildLoopResult,
+  canFinishLoop,
+  finishLoop,
+  pastLoops,
   completedSteps,
   loopField,
 } from './build-loop-own-checks.js';
@@ -18,7 +21,7 @@ const GOOD: Record<string, string> = {
     'Plan: change snackList.js only, 2 steps. I removed the variable renames and approved the rest. Verify with an empty list and one snack.',
   'step-3': 'Added the empty-list message in snackList.js.',
   'step-4':
-    'Empty list: expected the message, and it showed.\nOne snack: expected the list only, and saw “Apple slices” with no message.',
+    'Ran npm run dev and opened localhost:5173.\nEmpty list: expected the message, and it showed.\nOne snack: expected the list only, and saw “Apple slices” with no message.',
   'step-5': 'snackList.js only. Matches the plan; nothing else changed.',
   'step-6': 'Accept: both cases pass and the diff matches.',
   'step-7': 'Add empty-state message to the snack list',
@@ -149,5 +152,71 @@ describe('Build Loop Tracker own flow', () => {
     expect(result).toContain('\n\nLoop log:\nPick a slice: Show “No snacks');
     expect(result).toContain('Commit: Add empty-state message to the snack list');
     expect(result).not.toContain('Repeat: ');
+  });
+
+  it('asks the run step to name what was actually run', () => {
+    const vague = { 'step-4': 'Expected the message; it showed. Tried an empty list too.' };
+    expect(check(vague, 'run-command')?.state).toBe('warn');
+    for (const ran of ['$ npm test', 'Ran pnpm dev, then the browser', 'Opened localhost:3000'])
+      expect(check({ 'step-4': ran }, 'run-command')?.state, ran).toBe('ok');
+  });
+
+  it('holds the commit message to a professional standard', () => {
+    expect(check({ 'step-7': 'Added the empty-state message' }, 'commit-imperative')?.state).toBe(
+      'warn',
+    );
+    expect(check({ 'step-7': 'Fixing the snack list layout' }, 'commit-imperative')?.state).toBe(
+      'warn',
+    );
+    expect(check(GOOD, 'commit-imperative')?.state).toBe('ok');
+    const unrelated = { ...GOOD, 'step-7': 'Improve the login page colours' };
+    expect(check(unrelated, 'commit-matches')?.state).toBe('warn');
+    expect(check(GOOD, 'commit-matches')?.state).toBe('ok');
+  });
+
+  it('keeps a history: a committed loop is finished, saved and the stages clear', () => {
+    expect(canFinishLoop({ ...GOOD, completed: '[0,1,2,3,4,5]' })).toBe(false);
+    expect(canFinishLoop({ ...GOOD, 'step-7': ' ' })).toBe(false);
+    expect(finishLoop({ ...GOOD, completed: '[0]' })).toBeNull();
+    expect(canFinishLoop(GOOD)).toBe(true);
+
+    const patch = finishLoop(GOOD)!;
+    for (const field of ['step-1', 'step-4', 'step-7', 'note'])
+      expect(patch[field], field).toBe('');
+    expect(patch.completed).toBe('[]');
+    const next = { ...GOOD, ...patch };
+    expect(pastLoops(next)).toEqual([
+      {
+        fields: Object.fromEntries(Object.entries(GOOD).filter(([key]) => key !== 'completed')),
+        done: 8,
+      },
+    ]);
+    expect(patch.result).toBe(buildLoopResult(next));
+    expect(patch.result).toContain(
+      '\n\nEarlier loops:\n1. Add empty-state message to the snack list (8 of 8 steps)',
+    );
+
+    // A second loop adds to the history, oldest first.
+    const second = {
+      ...next,
+      'step-1': 'Sort snacks by name.',
+      'step-7': 'Sort snacks by name',
+      completed: '[6]',
+    };
+    const after = { ...second, ...finishLoop(second)! };
+    expect(pastLoops(after).map((loop) => loop.fields['step-7'])).toEqual([
+      'Add empty-state message to the snack list',
+      'Sort snacks by name',
+    ]);
+    expect(buildLoopResult(after)).toContain('2. Sort snacks by name (1 of 8 steps)');
+  });
+
+  it('reads a damaged history safely', () => {
+    expect(pastLoops({ loops: 'nope' })).toEqual([]);
+    expect(pastLoops({ loops: '{"a":1}' })).toEqual([]);
+    expect(
+      pastLoops({ loops: '[null, 3, {"fields": {"step-1": "x", "evil": "y"}, "done": 99}]' }),
+    ).toEqual([{ fields: { 'step-1': 'x' }, done: 8 }]);
+    expect(buildLoopResult({ loops: 'nope' })).not.toContain('Earlier loops');
   });
 });
