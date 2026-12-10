@@ -3,6 +3,8 @@ import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-five-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { BuildLoopTracker } from './BuildLoopTracker.js';
+import { completedSteps as getCompletedSteps, LOOP_STEPS } from './build-loop-own-checks.js';
 
 type ToolData = Record<string, string>;
 
@@ -16,17 +18,6 @@ const TOOL_IDS = {
 type ToolAlias = keyof typeof TOOL_IDS;
 
 const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
-
-const loopSteps = [
-  'Pick a slice',
-  'Plan',
-  'Build',
-  'Run it',
-  'Review diff',
-  'Fix or accept',
-  'Commit',
-  'Repeat',
-];
 
 const handoffFields = [
   ['done', 'Done'],
@@ -94,17 +85,9 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
   const diff = data('diff-reviewer');
   const handoff = data('handoff-notes');
   const writer = data('test-writer');
-  const completedSteps = parseList<number>(read(loop, 'completed', '[]'), []);
+  const completedLoopSteps = getCompletedSteps(loop);
   const tests = parseList<{ text: string; done: boolean }>(read(writer, 'tests', '[]'), []);
 
-  const loopResult = (next: ToolData) => {
-    const completed = parseList<number>(read(next, 'completed', '[]'), []);
-    return (
-      loopSteps
-        .map((step, index) => `${completed.includes(index) ? '[x]' : '[ ]'} ${index + 1} ${step}`)
-        .join('\n') + `\n\nNotes: ${read(next, 'note') || '—'}`
-    );
-  };
   const handoffResult = (next: ToolData) => handoffText(next);
   const testResult = (next: ToolData) => {
     const items = parseList<{ text: string; done: boolean }>(read(next, 'tests', '[]'), []);
@@ -133,8 +116,8 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
   };
 
   const generateHandoff = () => {
-    const done = loopSteps.filter((_, index) => completedSteps.includes(index));
-    const next = loopSteps.find((_, index) => !completedSteps.includes(index));
+    const done = LOOP_STEPS.filter((_, index) => completedLoopSteps.includes(index)).map((step) => step.label);
+    const next = LOOP_STEPS.find((_, index) => !completedLoopSteps.includes(index))?.label;
     const generated = {
       ...handoff,
       done: done.length ? done.join(', ') : 'No build-loop steps marked complete yet.',
@@ -178,58 +161,15 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
       </nav>
 
       <SpecPackTool toolId="build-loop-tracker">
-        <section className="pn" id="phase-five-loop">
-          <div className="ph">
-            <span>Build Loop Tracker · Work one small change at a time</span>
-            <span className="tag">Output: Loop log</span>
-          </div>
-          <div className="pb">
-            <div className="phase-five-tools__steps">
-              {loopSteps.map((step, index) => {
-                const checked = completedSteps.includes(index);
-                return (
-                  <label
-                    className={`card phase-five-tools__step${checked ? ' is-done' : ''}`}
-                    key={step}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(event) => {
-                        const next = event.currentTarget.checked
-                          ? [...completedSteps, index].sort((a, b) => a - b)
-                          : completedSteps.filter((item) => item !== index);
-                        update('build-loop', 'completed', JSON.stringify(next), loopResult);
-                      }}
-                    />
-                    <span>
-                      {index + 1} {step}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className="g2">
-              <label className="c">
-                <span className="lbl">Loop note</span>
-                <textarea
-                  className="in phase-five-tools__area"
-                  aria-label="Build loop note"
-                  placeholder="What happened at this step?"
-                  rows={3}
-                  value={read(loop, 'note')}
-                  onChange={(event) =>
-                    update('build-loop', 'note', event.currentTarget.value, loopResult)
-                  }
-                />
-              </label>
-              <p className="msg tu phase-five-tools__reminder">
-                Practice reminder · Is this slice working? Do not start a new change from a broken
-                state.
-              </p>
-            </div>
-          </div>
-        </section>
+        <div id="phase-five-loop">
+          <BuildLoopTracker
+            projectName={content.projectName}
+            session={loop}
+            onChangeField={(field, value) =>
+              onChangeToolField('build-loop-tracker', field, value)
+            }
+          />
+        </div>
       </SpecPackTool>
 
       <div className="g2 phase-five-tools__middle">
