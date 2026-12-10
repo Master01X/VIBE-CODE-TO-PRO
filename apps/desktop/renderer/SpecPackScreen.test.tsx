@@ -72,10 +72,20 @@ describe('Spec Pack work areas', () => {
     const stages = ['Practice labs', 'Plan your project', 'Build it'];
     const cards = stages.flatMap((stage) =>
       within(screen.getByRole('navigation', { name: `${stage} work areas` })).getAllByRole(
-        'button',
+        'article',
       ),
     );
     expect(cards).toHaveLength(SPEC_PACK_PHASES.length);
+    // Each card lists its tools, like the Curriculum map lists a week's days.
+    const tools = within(screen.getByRole('list', { name: 'AI foundations tools' }));
+    expect(tools.getAllByRole('button').map((row) => row.textContent)).toEqual([
+      'Assumption HunterWeek 1 · Day 6',
+      'Hallucination SpotterNot started',
+      'Manifesto EditorWeek 2 · Day 1',
+    ]);
+    expect(
+      (tools.getByRole('button', { name: /Assumption Hunter/ }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(screen.getByRole('button', { name: 'AI foundations' }).textContent).toContain(
       '1 of 3 open',
     );

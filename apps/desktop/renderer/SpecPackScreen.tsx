@@ -598,14 +598,12 @@ export const SpecPackScreen = ({
                 );
                 return (
                   <section className="spec-pack-stage" key={stage.id} aria-label={stage.title}>
-                    <header className="spec-pack-stage-head">
-                      <span className="spec-pack-stage-number">{index + 1}</span>
-                      <div>
-                        <h2 className="h2">{stage.title}</h2>
-                        <p className="sm mu">
-                          {specPackStageWeeks(stage.phases)} · {stage.summary}
-                        </p>
-                      </div>
+                    <h2 className="spec-pack-stage-head">
+                      <span className="spec-pack-stage-number" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <span className="spec-pack-stage-title">{stage.title}</span>
+                      <span className="mu sm">{specPackStageWeeks(stage.phases)}</span>
                       <span className="tag">
                         {stageTools.filter(({ id }) => toolUnlocked(id)).length} of{' '}
                         {stageTools.length} tools open
@@ -616,54 +614,125 @@ export const SpecPackScreen = ({
                           {stageOutputs.length} outputs
                         </span>
                       )}
-                    </header>
+                    </h2>
+                    <p className="sm mu spec-pack-stage-summary">{stage.summary}</p>
                     <nav className="spec-pack-phase-nav" aria-label={`${stage.title} work areas`}>
                       {stage.phases.map((id) => {
                         const label = SPEC_PACK_PHASES.find((phase) => phase.id === id)!.label;
                         const tools = SPEC_PACK_TOOLS.filter(({ phase }) => phase === id);
                         const open = tools.filter(({ id: toolId }) => toolUnlocked(toolId)).length;
+                        const worked = tools.filter(({ id: toolId }) =>
+                          content.toolSessions[toolId]?.result?.trim(),
+                        ).length;
                         const outputs = SPEC_PACK_ARTIFACTS.filter(
                           ({ id: outputId }) => SPEC_PACK_OUTPUT_PHASES[outputId] === id,
                         );
                         const unlocked = open > 0;
                         const unlock = SPEC_PACK_PHASE_UNLOCKS[id];
+                        const labsOnly = tools.every(({ id: toolId }) => Boolean(labFor(toolId)));
                         return (
-                          <button
-                            className={`spec-pack-phase-card${unlocked ? '' : ' locked'}`}
-                            type="button"
+                          <article
+                            className={`pn spec-pack-area${unlocked ? '' : ' locked'}`}
                             key={id}
-                            aria-label={
-                              unlocked ? label : `${label}, locked until its lesson is passed`
-                            }
-                            onClick={() => openPhase(id)}
                           >
-                            <span className="spec-pack-phase-card-head">
-                              <span className="spec-pack-phase-card-name">{label}</span>
-                              <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
-                                {unlocked ? `${open} of ${tools.length} open` : 'Locked'}
-                              </span>
-                            </span>
-                            <span className="spec-pack-phase-card-goal">
-                              {phasePresentation[id].title}
-                            </span>
-                            {outputs.length > 0 && (
-                              <span className="spec-pack-phase-card-outputs">
-                                {outputs.map((output) => (
-                                  <span
-                                    key={output.id}
-                                    className={content.outputs[output.id].trim() ? 'done' : ''}
-                                  >
-                                    {content.outputs[output.id].trim() ? '✓ ' : ''}
-                                    {output.title}
+                            <div className="ph spec-pack-area-head">
+                              <button
+                                className="spec-pack-phase-card"
+                                type="button"
+                                aria-label={
+                                  unlocked ? label : `${label}, locked until its lesson is passed`
+                                }
+                                onClick={() => openPhase(id)}
+                              >
+                                <span className="spec-pack-phase-card-name">{label}</span>
+                                <span className="spec-pack-phase-card-goal">
+                                  {phasePresentation[id].title}
+                                </span>
+                                <span className={`tag${unlocked ? ' ok' : ' lock'}`}>
+                                  {unlocked ? `${open} of ${tools.length} open` : 'Locked'}
+                                </span>
+                              </button>
+                              {/* One segment per tool: the Spec Pack's own progress mark. */}
+                              <div className="spec-pack-area-meter">
+                                <span className="spec-pack-segments" aria-hidden="true">
+                                  {tools.map(({ id: toolId }) => (
+                                    <i
+                                      key={toolId}
+                                      className={
+                                        content.toolSessions[toolId]?.result?.trim()
+                                          ? 'work'
+                                          : toolUnlocked(toolId)
+                                            ? 'open'
+                                            : ''
+                                      }
+                                    />
+                                  ))}
+                                </span>
+                                <span className="mu sm">
+                                  {worked} of {tools.length} with work
+                                </span>
+                              </div>
+                            </div>
+                            <div className="pb spec-pack-area-body">
+                              <ul className="spec-pack-area-tools" aria-label={`${label} tools`}>
+                                {tools.map(({ id: toolId, title }) => {
+                                  const toolOpen = toolUnlocked(toolId);
+                                  const hasWork = Boolean(
+                                    content.toolSessions[toolId]?.result?.trim(),
+                                  );
+                                  const target = SPEC_PACK_TOOL_UNLOCKS[toolId];
+                                  return (
+                                    <li key={toolId}>
+                                      <button
+                                        className={`spec-pack-area-tool${toolOpen ? '' : ' lock'}`}
+                                        type="button"
+                                        disabled={!toolOpen}
+                                        onClick={() => {
+                                          openPhase(id);
+                                          if (labsOnly) openTool(toolId);
+                                        }}
+                                      >
+                                        <span
+                                          className={`dot${hasWork ? ' ac' : toolOpen ? ' tu' : ''}`}
+                                          aria-hidden="true"
+                                        />
+                                        <span className="spec-pack-area-tool-name">{title}</span>
+                                        <span
+                                          className={`tag${hasWork ? ' ok' : toolOpen ? '' : ' lock'}`}
+                                        >
+                                          {hasWork
+                                            ? '✓ Work saved'
+                                            : toolOpen
+                                              ? 'Not started'
+                                              : `Week ${target.week} · Day ${target.day}`}
+                                        </span>
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                              <footer className="spec-pack-area-foot">
+                                {outputs.length > 0 && (
+                                  <span className="spec-pack-phase-card-outputs">
+                                    <span className="lbl">Writes</span>
+                                    {outputs.map((output) => (
+                                      <span
+                                        key={output.id}
+                                        className={content.outputs[output.id].trim() ? 'done' : ''}
+                                      >
+                                        {content.outputs[output.id].trim() ? '✓ ' : ''}
+                                        {output.title}
+                                      </span>
+                                    ))}
                                   </span>
-                                ))}
-                              </span>
-                            )}
-                            <span className="spec-pack-phase-card-unlock">
-                              {unlocked ? 'First tool opened after' : 'Opens after'} Week{' '}
-                              {unlock.week} · Day {unlock.day}
-                            </span>
-                          </button>
+                                )}
+                                <span className="spec-pack-phase-card-unlock">
+                                  {unlocked ? 'First tool opened after' : 'Opens after'} Week{' '}
+                                  {unlock.week} · Day {unlock.day}
+                                </span>
+                              </footer>
+                            </div>
+                          </article>
                         );
                       })}
                     </nav>

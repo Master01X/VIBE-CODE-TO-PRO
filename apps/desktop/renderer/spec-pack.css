@@ -24,36 +24,38 @@
   align-self: end;
 }
 
-/* Work areas as a grid of phase cards: name, status, goal and when it unlocks. */
-/* Overview: three stages, each a row of work-area cards. */
+/* Overview: three stages, each a heading and a grid of work-area cards in the Curriculum map's
+   style (header with progress, then a list of rows), with the Spec Pack's own marks: a numbered
+   stage badge, a segmented meter with one segment per tool, and the outputs each area writes. */
 .spec-pack-stages {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-top: 8px;
+  gap: 22px;
+  margin-top: 10px;
 }
 
 .spec-pack-stage {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .spec-pack-stage-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-}
-
-.spec-pack-stage-head > div {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.spec-pack-stage-head h2,
-.spec-pack-stage-head p {
+  gap: 6px 10px;
   margin: 0;
+  font-size: 15px;
+}
+
+.spec-pack-stage-title {
+  font-weight: 700;
+}
+
+.spec-pack-stage-summary {
+  margin: -6px 0 0 38px;
 }
 
 .spec-pack-stage-number {
@@ -65,93 +67,228 @@
   border: 1px solid var(--ac);
   border-radius: 50%;
   color: var(--ac);
+  font-size: 13px;
   font-weight: 700;
 }
 
+/* Same columns as the Curriculum map: as many as fit, each at least 360px wide. */
 .spec-pack-phase-nav {
   display: grid;
-  /* Cards fill the row: no empty column when a stage has fewer cards than fit. */
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  align-items: stretch;
+  gap: 14px;
   max-width: 100%;
+}
+
+.spec-pack-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 10px;
+  transition: border-color 120ms ease;
+}
+
+.spec-pack-area:hover {
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+}
+
+.spec-pack-area > .ph {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+/* The header is the button that opens the area: name and status on top, goal under it. */
+.spec-pack-phase-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spec-pack-phase-card:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.spec-pack-phase-card-name {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.spec-pack-phase-card:hover .spec-pack-phase-card-name {
+  color: var(--ac);
+}
+
+.spec-pack-area.locked .spec-pack-phase-card-name {
+  color: var(--mu);
+}
+
+.spec-pack-phase-card > .tag {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+
+.spec-pack-phase-card-goal {
+  grid-column: 1 / -1;
+  color: var(--mu);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.spec-pack-area-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spec-pack-area-meter .sm {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One segment per tool: amber with saved work, blue when open, dim when locked. */
+.spec-pack-segments {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.spec-pack-segments > i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ln);
+}
+
+.spec-pack-segments > i.open {
+  background: color-mix(in srgb, var(--tu) 55%, var(--ln));
+}
+
+.spec-pack-segments > i.work {
+  background: var(--ac);
+}
+
+.spec-pack-area > .pb {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px 14px;
+}
+
+.spec-pack-area-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A tool row, like a lesson row on the Curriculum map. */
+.spec-pack-area-tool {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spec-pack-area-tool:hover:not(:disabled) {
+  background: var(--p2);
+  color: var(--ac);
+}
+
+.spec-pack-area-tool.lock {
+  color: var(--mu);
+  cursor: not-allowed;
+}
+
+.spec-pack-area-tool .dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+}
+
+.spec-pack-area-tool-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spec-pack-area-tool .tag {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* The footer sits at the bottom of every card: what the area writes, and when it opened. */
+.spec-pack-area-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln);
 }
 
 .spec-pack-phase-card-outputs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  align-items: center;
+  gap: 4px 6px;
   color: var(--mu);
   font-size: 11px;
 }
 
+.spec-pack-phase-card-outputs .lbl {
+  margin-right: 2px;
+}
+
+.spec-pack-phase-card-outputs > span:not(.lbl) {
+  padding: 1px 7px;
+  border: 1px dashed var(--ln);
+  border-radius: 4px;
+}
+
 .spec-pack-phase-card-outputs .done {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ok, var(--ac)) 50%, var(--ln));
   color: var(--ok, var(--tx));
 }
 
-.spec-pack-phase-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  background: var(--p1);
-  color: var(--tx);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease;
-}
-
-.spec-pack-phase-card:hover {
-  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
-}
-
-.spec-pack-phase-card:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-
-.spec-pack-phase-card.on {
-  border-color: var(--ac);
-  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
-}
-
-.spec-pack-phase-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.spec-pack-phase-card-name {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spec-pack-phase-card.locked .spec-pack-phase-card-name {
-  color: var(--mu);
-}
-
-.spec-pack-phase-card-head .tag {
-  flex: none;
-  padding: 0 6px;
-  font-size: 10px;
-}
-
-.spec-pack-phase-card-goal {
-  color: var(--mu);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 .spec-pack-phase-card-unlock {
-  margin-top: auto;
   color: var(--mu);
   font-size: 10.5px;
 }
@@ -174,7 +311,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spec-pack-phase-card {
+  .spec-pack-area {
     transition: none;
   }
 }
