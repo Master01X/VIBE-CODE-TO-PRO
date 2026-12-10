@@ -338,7 +338,11 @@ describe('Spec Pack tool actions', () => {
     const props = createProps();
     render(<PhaseFiveTools {...props} />);
 
-    fireEvent.click(screen.getByLabelText('1 Pick a slice'));
+    fireEvent.click(screen.getByRole('button', { name: /1 Pick a slice/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pick a slice notes' }), {
+      target: { value: 'Build loop note' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I have done this step' }));
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
     fireEvent.change(screen.getByLabelText('New behavior test'), {

@@ -4,6 +4,10 @@ import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
+import {
+  BUILD_LOOP_CASES,
+  BUILD_LOOP_OWN_FIELDS,
+} from './build-loop-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -228,6 +232,14 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   // ---- Build workflow (week 6) ----
   {
     toolId: 'build-loop-tracker',
+    format: 'case-file',
+    persona: {
+      name: 'A tech lead',
+      voice:
+        'Asks "what did you run, and what did the diff show?" and "is that still one slice?"; never makes the call for the learner.',
+    },
+    cases: BUILD_LOOP_CASES,
+    keepFields: BUILD_LOOP_OWN_FIELDS,
     brief: {
       what: 'The build loop: pick one small slice, plan it, build only that, run it, review the diff, fix or accept, commit, and repeat.',
       why: 'Big asks produce big, tangled changes you cannot check. One small, verified slice at a time keeps the app working and you in control.',

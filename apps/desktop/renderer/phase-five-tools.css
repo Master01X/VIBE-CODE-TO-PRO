@@ -47,43 +47,15 @@
   border-color: var(--ln);
 }
 
-.phase-five-tools__steps {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.phase-five-tools__step {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 58px;
-  cursor: pointer;
-}
-
-.phase-five-tools__step.is-done {
-  color: var(--ok);
-  border-color: var(--ok);
-}
-
-.phase-five-tools__step input,
 .phase-five-tools__test input {
   flex: 0 0 auto;
   margin: 2px 0 0;
   accent-color: var(--ok);
 }
 
-.phase-five-tools__area,
 .phase-five-tools__diff {
   resize: vertical;
   font: inherit;
-}
-
-.phase-five-tools__reminder {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  min-height: 82px;
 }
 
 .phase-five-tools__middle {
@@ -144,12 +116,6 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 1050px) {
-  .phase-five-tools__steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 720px) {
   .phase-five-tools__middle,
   .phase-five-tools__test-layout {
@@ -162,7 +128,4 @@
     font-size: 20px;
   }
 
-  .phase-five-tools__steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
