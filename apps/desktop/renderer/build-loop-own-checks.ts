@@ -185,8 +185,9 @@ const DECIDED =
   /\b(accept\w*|feedback|fix\w*|reject\w*|revert\w*|shrink|checkpoint|go(ing)? back)\b/i;
 const RAN =
   /(^|\n)\s*\$ |\b(npm|pnpm|yarn|npx|node|python|pytest|vitest|jest|deno|bun|cargo|go run|dotnet|flutter|make|localhost|dev server|browser|console|terminal|network tab|curl|ran|opened)\b/i;
-const PAST_OR_ING = /^[A-Za-z]+(ed|ing)\b/;
-const VAGUE_COMMIT = /^(wip|update[sd]?|fix(es|ed)?|changes?|stuff|misc|commit|done|test)\.?$/i;
+export const PAST_OR_ING = /^[A-Za-z]+(ed|ing)\b/;
+export const VAGUE_COMMIT =
+  /^(wip|update[sd]?|fix(es|ed)?|changes?|stuff|misc|commit|done|test)\.?$/i;
 
 /** The guided flow: stages, and the checks for the rail, the notes and the side list. */
 export const buildLoopFlow = (session: Session): OwnFlow => {
