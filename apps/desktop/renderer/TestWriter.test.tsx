@@ -7,7 +7,6 @@ import {
   TEST_WRITER_CASES,
   TEST_WRITER_OWN_FIELDS,
   TEST_VERDICTS,
-  RUN_VERDICTS,
   TEST_DECISIONS,
 } from './test-writer-cases.js';
 import { testWriterResult, testWriterPrompt } from './test-writer-own-checks.js';
@@ -212,5 +211,92 @@ describe('Test Writer lab and own mode', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(await screen.findByText('Copy failed: select the text instead')).toBeTruthy();
+  });
+});
+
+describe('Test Writer practice screen, more rules', () => {
+  const opened = (c: (typeof TEST_WRITER_CASES)[number]) => ({
+    labMode: 'practice',
+    labCase: c.id,
+    practiceTests: JSON.stringify(Object.fromEntries(c.tests.map((r) => [r.id, r.verdict]))),
+    practiceTestsChecked: 'true',
+    practiceGap: String(c.gapAnswer),
+    practiceGapChecked: 'true',
+  });
+
+  it('gives hints by level: shown at level 1, on request at level 2, none at level 3', () => {
+    render(<Harness initial={{ labMode: 'practice', labCase: item.id }} />);
+    expect(screen.getByText(`Hint: ${item.hints!.tests!}`)).toBeTruthy();
+    cleanup();
+
+    const second = TEST_WRITER_CASES.find((c) => c.tier === 2 && c.hints?.run)!;
+    render(<Harness initial={opened(second)} />);
+    const run = within(screen.getByRole('region', { name: 'Read the test run' }));
+    expect(run.queryByText(`Hint: ${second.hints!.run!}`)).toBeNull();
+    fireEvent.click(run.getAllByRole('button', { name: 'Hint' })[0]!);
+    expect(run.getByText(`Hint: ${second.hints!.run!}`)).toBeTruthy();
+    expect(JSON.parse(saved.practiceHints!)).toEqual(['run']);
+    expect(screen.getByText('1 hints used')).toBeTruthy();
+    cleanup();
+
+    const third = TEST_WRITER_CASES.find((c) => c.tier === 3 && c.hints)!;
+    render(<Harness initial={opened(third)} />);
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    expect(screen.queryByText(/^Hint:/)).toBeNull();
+  });
+
+  it('reveals the right decision only after three run checks', () => {
+    render(<Harness initial={opened(item)} />);
+    const wrong = TEST_DECISIONS.find((choice) => choice.id !== item.decision)!;
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(wrong.label) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check run' }));
+    expect(screen.queryByText(item.decisionWhy, { exact: false })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Check run' }));
+    expect(screen.getByText(item.decisionWhy, { exact: false })).toBeTruthy();
+  });
+
+  it('clears the twist when an earlier answer changes', () => {
+    render(<Harness initial={{ ...opened(item), [CASE_FIELDS.twist]: item.id }} />);
+    fireEvent.click(
+      screen.getByRole('radio', { name: item.gaps[(item.gapAnswer + 1) % item.gaps.length]! }),
+    );
+    expect(saved[CASE_FIELDS.twist]).toBe('');
+    expect(saved.practiceGapChecked).toBe('');
+  });
+
+  it('starts over clearing only practice fields', () => {
+    render(
+      <Harness
+        initial={{ ...opened(item), feature: 'Kept own work', [CASE_FIELDS.twist]: item.id }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    const confirm = screen.queryByRole('button', { name: /Yes|Confirm|Start over/ });
+    if (confirm) fireEvent.click(confirm);
+    expect(saved.practiceTests).toBe('');
+    expect(saved.practiceGap).toBe('');
+    expect(saved[CASE_FIELDS.twist]).toBe('');
+    expect(saved.feature).toBe('Kept own work');
+  });
+
+  it('debriefs a closed case with every answer and no check buttons', () => {
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          [CASE_FIELDS.log]: JSON.stringify([
+            { caseId: item.id, tier: item.tier, score: 80, at: '2026-12-11T00:00:00.000Z' },
+          ]),
+        }}
+      />,
+    );
+    const debrief = within(screen.getByRole('region', { name: 'Case debrief' }));
+    expect(debrief.getByText(item.tests[0]!.why, { exact: false })).toBeTruthy();
+    expect(debrief.getByText(item.gapWhy)).toBeTruthy();
+    expect(debrief.getByText(item.decisionWhy)).toBeTruthy();
+    expect(debrief.getByText(item.twistWhy)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Check tests' })).toBeNull();
   });
 });

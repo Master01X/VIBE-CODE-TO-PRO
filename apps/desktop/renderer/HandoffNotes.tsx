@@ -23,9 +23,8 @@ import {
   itemLines,
 } from './handoff-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
-import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
+import { LAB_MODE_FIELD, labModeOf } from './spec-pack-labs.js';
 import { stagesReady } from './own-flows.js';
-import { sensitiveReason } from './sensitive-text.js';
 import './handoff-notes.css';
 
 const readObject = (raw: string | undefined): Record<string, string> => {
@@ -156,7 +155,6 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
   const twistChecked = session?.practiceTwistChecked === 'true';
   const factsRevealed = factsChecked && stepRevealed(session, 'facts');
   const draftRevealed = draftChecked && stepRevealed(session, 'draft');
-  const decisionRevealed = draftChecked && stepRevealed(session, 'decision');
   const messageRevealed = messageChecked && stepRevealed(session, 'message');
   const twistRevealed = twistChecked && stepRevealed(session, 'twist');
 
@@ -489,12 +487,14 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
                 {draftChecked && session?.practiceDecision !== item.decision && (
                   <p className="handoff-verdict wrong">Look again at your decision</p>
                 )}
-                {session?.practiceDecision === item.decision &&
-                  draftChecked &&
-                  (decisionRevealed ||
-                  item.draft.every((row) => draftChoices[row.id] === row.verdict) ? (
-                    <p className="handoff-practice-reason">{item.decisionWhy}</p>
-                  ) : null)}
+                {(progress.draftRight || draftRevealed) && (
+                  <p className="handoff-practice-reason">
+                    <strong>
+                      {SESSION_DECISIONS.find((choice) => choice.id === item.decision)?.label}
+                    </strong>
+                    . {item.decisionWhy}
+                  </p>
+                )}
                 {progress.draftRight ? (
                   <span className="handoff-verdict ok">✓ Note reviewed</span>
                 ) : (
@@ -577,7 +577,7 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
           </>
         )}
       </div>
-      {practiceSide}
+      <LabSide>{practiceSide}</LabSide>
     </div>
   );
 
@@ -586,8 +586,10 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
     onChangeField(field, value);
     onChangeField('result', handoffResult(next));
   };
+  const loopDraft = handoffFromLoop(loop ?? {});
+  const flow = handoffFlow(session ?? {});
   const fillFromLoop = () => {
-    const draft = handoffFromLoop(loop ?? {});
+    const draft = loopDraft;
     // One patch, so the export is built from both filled sections, not from stale values.
     const patch: Record<string, string> = {};
     if (!(session?.done ?? '').trim() && draft.done) patch.done = draft.done;
@@ -596,23 +598,9 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
     for (const [field, value] of Object.entries(patch)) onChangeField(field, value);
     onChangeField('result', handoffResult({ ...(session ?? {}), ...patch }));
   };
-  const sheetText = handoffResult(session ?? {});
-  const unsafe = Object.entries(session ?? {})
-    .filter(
-      ([field]) =>
-        HANDOFF_FIELDS[field] ||
-        ['done', 'state', 'decisions', 'next', 'issues', 'doNotTouch'].includes(field),
-    )
-    .map(([, value]) => sensitiveReason(value))
-    .find(Boolean);
 
   const ownEditor = (
     <div className="handoff-own-editor">
-      {unsafe && (
-        <p className="handoff-secret-warning" role="alert">
-          Secret or personal data: {unsafe}. Remove it before saving or sharing.
-        </p>
-      )}
       {active === 'done' || active === 'next' ? (
         <button type="button" className="bt" onClick={fillFromLoop}>
           Fill from Build Loop
@@ -625,8 +613,7 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
           Completed work and Next steps are already written: clear one to refill.
         </p>
       ) : null}
-      {!(handoffFromLoop(loop ?? {}).done || handoffFromLoop(loop ?? {}).next) &&
-      (active === 'done' || active === 'next') ? (
+      {!(loopDraft.done || loopDraft.next) && (active === 'done' || active === 'next') ? (
         <p className="sm mu">The Build Loop Tracker has no finished loop yet.</p>
       ) : null}
       {active === 'state' && (
@@ -666,25 +653,26 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
 
   const ownSheet = (
     <div className="handoff-own-sheet">
-      <h3>PROGRESS.md</h3>
-      <div className="handoff-own-sections">
-        {HANDOFF_STAGES.map((stage) => {
-          const field = HANDOFF_FIELDS[stage.id]!;
-          const first = itemLines(session?.[field] ?? '')[0];
-          return (
-            <button
-              type="button"
-              className="own-flow-sheet-section"
-              aria-current={active === stage.id ? 'step' : undefined}
-              key={stage.id}
-              onClick={() => setActive(stage.id)}
-            >
-              <strong>{stage.label}</strong>
-              <span>{first ?? 'Not written yet'}</span>
-            </button>
-          );
-        })}
+      <div className="own-flow-sheet-title">
+        <strong>PROGRESS.md</strong>
       </div>
+      {HANDOFF_STAGES.map((stage) => {
+        const first = itemLines(session?.[HANDOFF_FIELDS[stage.id]!] ?? '')[0];
+        return (
+          <button
+            type="button"
+            className={`own-flow-sheet-section${active === stage.id ? ' on' : ''}`}
+            aria-current={active === stage.id ? 'true' : undefined}
+            key={stage.id}
+            onClick={() => setActive(stage.id)}
+          >
+            <span className="own-flow-sheet-h">{stage.label}</span>
+            <span className={first ? 'own-flow-sheet-body' : 'own-flow-sheet-empty'}>
+              {first ?? 'Not written yet'}
+            </span>
+          </button>
+        );
+      })}
       <div className="handoff-own-prompt">
         <strong>Start the next session with</strong>
         <p>{handoffPrompt(session ?? {})}</p>
@@ -704,7 +692,6 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
         </button>
         {copyStatus && <span role="status">{copyStatus}</span>}
       </div>
-      <pre className="handoff-own-export">{sheetText}</pre>
       <p className="sm mu">
         These checks read your text. They cannot see your project: run it, and ask the Guide.
       </p>
@@ -712,7 +699,10 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
   );
 
   return (
-    <section className="handoff-notes">
+    <section
+      className="handoff-notes pn"
+      aria-label={`${projectName || 'My project'} Handoff Notes`}
+    >
       <header className="ph">
         <h2>Handoff Notes</h2>
         <div className="handoff-mode-toggle" role="group" aria-label="Handoff Notes mode">
@@ -736,7 +726,7 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
         {mode === 'own' && (
           <div className="handoff-own-tags">
             <span className="tag">Output: PROGRESS.md</span>
-            <span className="tag">{stagesReady(handoffFlow(session ?? {}))} of 6 stages ready</span>
+            <span className="tag">{stagesReady(flow)} of 6 stages ready</span>
           </div>
         )}
       </header>
@@ -745,7 +735,7 @@ export const HandoffNotes = ({ projectName, session, loop, onChangeField }: Hand
           practice
         ) : (
           <OwnStageFlow
-            flow={handoffFlow(session ?? {})}
+            flow={flow}
             active={active}
             onSelect={setActive}
             railLabel="Handoff stages"
