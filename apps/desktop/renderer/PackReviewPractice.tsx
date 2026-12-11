@@ -14,6 +14,7 @@ import {
   type CaseRecord,
 } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
+import { REVIEW_OWN_FIELDS } from './review-own-flows.js';
 import {
   CHECK_RESULTS,
   FINDING_VERDICTS,
@@ -33,7 +34,6 @@ import {
 } from './spec-review-practice.js';
 import './spec-review-practice.css';
 
-export const REVIEW_OWN_FIELDS = ['conversation', 'passedAt'];
 
 interface PackReviewPracticeProps {
   session: Record<string, string> | undefined;

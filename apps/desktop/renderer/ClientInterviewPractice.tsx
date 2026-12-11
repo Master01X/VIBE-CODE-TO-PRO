@@ -1,4 +1,3 @@
-import { LabCaseBar } from './LabCaseBar.js';
 import { StartOver } from './practice-console.js';
 import {
   CASE_FIELDS,
@@ -21,6 +20,7 @@ import {
   interviewPracticeLocalScore,
 } from './interview-practice.js';
 import './interview-practice.css';
+import { LabSide } from './lab-side-slot.js';
 
 export interface ClientInterviewPracticeProps {
   readonly session: Record<string, string> | undefined;
@@ -199,14 +199,6 @@ export const ClientInterviewPractice = ({
 
   return (
     <div className="interview-practice">
-      <LabCaseBar
-        cases={CLIENT_INTERVIEW_CASES}
-        current={item}
-        log={log}
-        twisted={session?.labTwist === item.id}
-        hasWork={hasWork}
-        onStart={startCase}
-      />
       <div className="interview-practice-layout">
         <div className="interview-practice-main">
           {progress.closed ? (
@@ -445,6 +437,7 @@ export const ClientInterviewPractice = ({
             </>
           )}
         </div>
+        <LabSide>
         <aside className="interview-practice-side" aria-label="Practice progress">
           <div className="term-card">
             <div className="term-card-head">
@@ -465,6 +458,7 @@ export const ClientInterviewPractice = ({
             <StartOver what="this practice" onConfirm={clearPractice} />
           </div>
         </aside>
+        </LabSide>
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ import { SPOT_CASES } from './hallucination-cases.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
+import { REVIEW_STAGE_LABS } from './spec-pack-labs-review.js';
 import type { PromptingToolTabId } from './ui-memory.js';
 import type { LabCase, LabFormat } from './lab-engine.js';
 
@@ -277,6 +278,7 @@ export const SPEC_PACK_LABS: readonly SpecPackLab[] = [
   ...PRACTICE_STAGE_LABS,
   ...PLAN_STAGE_LABS,
   ...BUILD_STAGE_LABS,
+  ...REVIEW_STAGE_LABS,
 ];
 
 export const labFor = (toolId: SpecPackToolId): SpecPackLab | undefined =>
