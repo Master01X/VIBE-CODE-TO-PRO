@@ -1,0 +1,193 @@
+.component-playground {
+  min-width: 0;
+  overflow: hidden;
+  container: component-playground / inline-size;
+}
+.component-playground .ph h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.component-mode-toggle,
+.component-own-tags,
+.component-preview-buttons,
+.component-name-buttons,
+.component-verdict-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.component-mode-toggle {
+  margin-left: auto;
+}
+.component-own-tags {
+  margin-bottom: 8px;
+}
+.component-practice-pb,
+.component-own {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+.component-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.component-practice-layout:has(> .component-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+.component-practice-main,
+.component-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+.component-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+}
+.component-practice-card,
+.component-step,
+.component-practice-debrief,
+.component-row,
+.component-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+.component-row,
+.component-debrief-row {
+  background: var(--p1);
+}
+.component-practice-card p,
+.component-step p,
+.component-practice-debrief p,
+.component-practice-card h3,
+.component-step h3,
+.component-practice-debrief h3 {
+  margin: 0;
+  min-width: 0;
+}
+.component-practice-card ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.component-pre {
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  overflow-x: auto;
+  white-space: pre;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1.45;
+}
+.component-verdict-buttons .bt {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.component-owner-options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.component-radio {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.component-radio input {
+  margin-top: 3px;
+}
+.component-verdict,
+.component-practice-hint,
+.component-practice-reason {
+  font-size: 12px;
+}
+.component-verdict.ok,
+.component-case-status {
+  color: var(--ok);
+}
+.component-verdict.wrong {
+  color: var(--er);
+}
+.component-practice-hint,
+.component-practice-reason,
+.component-sheet-note {
+  color: var(--mu);
+}
+.component-twist-banner {
+  border-left: 3px solid var(--ac);
+  padding-left: 8px;
+}
+.component-case-status {
+  font-weight: 700;
+}
+.component-preview-controls {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.component-preview-frame {
+  display: flex;
+  min-height: 130px;
+  max-width: 100%;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+  overflow: hidden;
+}
+.component-preview-frame.narrow {
+  width: 390px;
+  max-width: 75%;
+}
+.component-preview-frame.wide {
+  width: 1280px;
+  max-width: 100%;
+}
+.component-skeletons {
+  display: grid;
+  gap: 8px;
+}
+.component-skeletons span {
+  display: block;
+  width: 72%;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--ln);
+}
+.component-skeletons span:last-child {
+  width: 42%;
+  height: 26px;
+}
+@container component-playground (max-width: 820px) {
+  .component-practice-layout:has(> .component-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .component-preview-frame.narrow {
+    max-width: 100%;
+  }
+}

@@ -8,6 +8,7 @@ import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
 import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.js';
 import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
 import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
+import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -445,45 +446,34 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   // ---- Full-stack design (weeks 7 and 8) ----
   {
     toolId: 'component-playground',
+    format: 'case-file',
+    persona: {
+      name: 'A front-end lead',
+      voice:
+        'Asks "what is this part\'s one job?", "where does this data come from?" and "what does the user see when it fails?"; never designs the screen for the learner.',
+    },
+    cases: COMPONENT_CASES,
+    keepFields: COMPONENT_OWN_FIELDS,
     brief: {
-      what: 'A component shows one piece of the screen from the data it is given (props). Every component has states, loaded, loading, error and empty, and must work on a phone and on a wide screen.',
-      why: 'Components that only handle the happy path break the moment data is slow, missing or wrong. Checking every state and size is what makes a front end feel solid.',
+      what: 'A component is one part of the screen with one job. It gets data in (props), may keep state, and reports events out to the part that owns the data. Every component has states, loaded, loading, error and empty, and must work on a phone and on a wide screen.',
+      why: 'Screens built as one big block, or from parts that guess where data comes from, are hard to change and break when data is slow, missing or wrong. Planning the parts, the data and every state first is what makes a front end solid, and what lets you check the AI\'s code against a plan.',
       good: [
-        'You name a component from your own project.',
-        'You check all four states: loaded, loading, error and empty.',
-        'You check it at phone (390 px) and desktop (1280 px) width.',
+        'Each component has one job, and the repeated part is one component used many times.',
+        'Data in, state and events out are traced, and guesses are labelled to confirm.',
+        'Every state is designed and checked at 390 px and 1280 px, and no message leaks internals.',
       ],
     },
     turn: {
-      heading: 'Check every state',
+      heading: 'Plan one screen as components',
       instructions:
-        'Name a component from your project. Switch through the loaded, loading, error and empty states at both widths, and tell the Guide what your component should show in each state and which props it needs.',
+        'Pick one screen of your project. Name its regions and the components you would build, trace their data and events, write what your main component shows in each state and preview it at both widths, plan the form if there is one, and list what you will read in the project before editing. Then ask the Guide which part has more than one job.',
     },
     rubric: rubric('component-playground', [
-      [
-        'name',
-        'Project component',
-        'The component name is one from the learner’s project and follows component naming (PascalCase).',
-        25,
-      ],
-      [
-        'states',
-        'States checked',
-        'The work shows the learner moved past the loaded state (loading, error or empty).',
-        35,
-      ],
-      [
-        'viewport',
-        'Both widths',
-        'The work shows the component was checked at both 390 px and 1280 px.',
-        25,
-      ],
-      [
-        'completed',
-        'Exercise completed',
-        'The preview result is saved, so the component was actually reviewed.',
-        15,
-      ],
+      ['split', 'Regions and components', 'The screen\'s regions and components each have one job, named in PascalCase, with the repeated part marked.', 25],
+      ['data', 'Data and events', 'Data in, state and events out are traced for three components or more, and guesses are labelled to confirm.', 20],
+      ['states', 'Every state', 'What the component shows loaded, loading, on error and empty, previewed at 390 px and 1280 px.', 25],
+      ['feedback', 'Messages and form', 'Validation and error messages say what happened and what to do, and never show internals or secrets.', 15],
+      ['confirm', 'Read before editing', 'Names what to read in the project first, such as package.json or a similar screen, and what each confirms.', 15],
     ]),
   },
   {

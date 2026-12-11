@@ -389,6 +389,11 @@ describe('Spec Pack tool actions', () => {
   it('updates all Phase 6 interactive local simulations without real services', () => {
     const props = createProps();
     render(<PhaseSixTools {...props} />);
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Component stages' })).getByRole('button', {
+        name: /States/,
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Loading' }));
     fireEvent.click(screen.getByRole('button', { name: 'Test locally' }));
     fireEvent.click(screen.getByLabelText('Up migration written'));
