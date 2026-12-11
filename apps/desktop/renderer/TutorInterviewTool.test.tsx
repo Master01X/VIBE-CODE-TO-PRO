@@ -10,8 +10,14 @@ const content = (session: Record<string, string>): SpecPackContent => ({
   projectName: 'Plant Pal',
   toolSessions: { 'tutor-interview': session },
   outputs: {
-    pipelineSheet: '', prd: '', storiesAndFlow: '', mvpList: '', schemaSql: '',
-    architecture: '', wireframes: '', interview: '',
+    pipelineSheet: '',
+    prd: '',
+    storiesAndFlow: '',
+    mvpList: '',
+    schemaSql: '',
+    architecture: '',
+    wireframes: '',
+    interview: '',
   },
 });
 
@@ -23,10 +29,9 @@ const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
     <TutorInterviewTool
       content={content(session)}
       tutorApi={{} as never}
-      scorerApi={{} as never}
-      tutorSubmission=""
-      canScore={false}
-      onChangeToolField={(_toolId, field, value) => setSession((current) => ({ ...current, [field]: value }))}
+      onChangeToolField={(_toolId, field, value) =>
+        setSession((current) => ({ ...current, [field]: value }))
+      }
       onChangeOutput={() => undefined}
       onChangeProjectName={() => undefined}
     />

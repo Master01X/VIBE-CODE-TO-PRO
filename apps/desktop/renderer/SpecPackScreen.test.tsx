@@ -150,7 +150,7 @@ describe('Spec Pack work areas', () => {
     expect(onReturnToLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4', 'step-2');
   });
 
-  it('still frames the interview tools, which are not labs', async () => {
+  it('shows the interviews and review as four labs, with the interview score as the debrief', async () => {
     renderSpecPack({
       catalog: [...catalog, lesson(5, 1, 'Interview the AI'), lesson(5, 2, 'Your Spec Pack')],
       lessonProgress: [
@@ -164,9 +164,28 @@ describe('Spec Pack work areas', () => {
           note: '',
         },
       ],
-      focusTool: { toolId: 'final-spec-summary', request: 1 },
     });
-    expect(await screen.findByRole('region', { name: 'Final spec summary, locked' })).toBeTruthy();
-    expect(document.getElementById('spec-tool-final-spec-summary')).not.toBeNull();
+    await screen.findAllByText(/of 8 outputs/);
+    fireEvent.click(screen.getByRole('button', { name: 'Interviews & review' }));
+
+    const tools = within(screen.getByRole('list', { name: 'Tools in this work area' }));
+    expect(tools.getByRole('button', { name: 'Open AI interview' })).toBeTruthy();
+    expect(tools.getByRole('button', { name: 'Open Client interview' })).toBeTruthy();
+    // The unlock days are unchanged: the summary and review open with the Week 5 Day 2 lesson.
+    expect(tools.getByRole('button', { name: 'Final spec summary, locked' })).toBeTruthy();
+    expect(tools.getByRole('button', { name: 'Spec Pack review, locked' })).toBeTruthy();
+
+    fireEvent.click(tools.getByRole('button', { name: 'Open AI interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')].map(
+        (tool) => tool.dataset.tool,
+      ),
+    ).toEqual(['tutor-interview']);
+    // One score per interview: the debrief is the interview score, not a second lab score.
+    fireEvent.click(screen.getByRole('button', { name: 'Debrief me' }));
+    const debrief = within(screen.getByRole('region', { name: 'Interview debrief' }));
+    expect(debrief.getByRole('button', { name: 'Finish interview and score' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Review and score' })).toBeNull();
   });
 });

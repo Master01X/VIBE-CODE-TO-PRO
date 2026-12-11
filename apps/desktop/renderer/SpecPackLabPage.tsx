@@ -114,9 +114,12 @@ export const SpecPackLabPage = ({
   verdict?: ReactNode;
 }) => {
   const toolId = lab.toolId;
-  const labMode = labModeOf(lab, session) ?? 'own';
   const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
   const session = content.toolSessions[toolId];
+  const labMode = labModeOf(lab, session) ?? 'own';
+  // An interview's own-project verdict is its own interview score, not the lab's Scorer.
+  const interviewVerdict = labMode === 'own' && lab.ownVerdict === 'interview';
+  const localPractice = labMode === 'practice' && Boolean(lab.localPractice);
   const work = describeToolWork(lab, content);
   const attempts = readLabAttempts(session);
   const best = labBestScore(session);
@@ -231,13 +234,13 @@ export const SpecPackLabPage = ({
       : step === 1
         ? closed
           ? 'Case closed: start a new case from the case bar'
-          : labMode === 'own' && lab.ownVerdict === 'interview'
+          : interviewVerdict
             ? 'Debrief me opens the interview score'
-            : labMode === 'practice' && lab.localPractice
+            : localPractice
               ? 'Practice cases are scored here in the workspace'
               : work
-            ? 'Scores your work in the tool against the rubric'
-            : 'Work in the tool first'
+                ? 'Scores your work in the tool against the rubric'
+                : 'Work in the tool first'
         : 'Keep improving your work, then score it again';
 
   return (
@@ -440,11 +443,11 @@ export const SpecPackLabPage = ({
                     </div>
                   )}
 
-                  {step === 2 && labMode === 'own' && lab.ownVerdict === 'interview' && verdict && (
+                  {step === 2 && interviewVerdict && verdict && (
                     <section aria-label="Interview debrief">{verdict}</section>
                   )}
 
-                  {step === 2 && !(labMode === 'own' && lab.ownVerdict === 'interview') && lastScore && (
+                  {step === 2 && !interviewVerdict && lastScore && (
                     <section aria-label="Review and score">
                       {!scoreIsCurrent && (
                         <p className="msg tu" role="status">
@@ -473,8 +476,8 @@ export const SpecPackLabPage = ({
                       Open the workspace
                     </button>
                   )}
-                  {step === 1 && (
-                    labMode === 'practice' && lab.localPractice ? (
+                  {step === 1 &&
+                    (localPractice ? (
                       <span className="sm mu">
                         Practice cases are scored here in the workspace when you finish one.
                       </span>
@@ -482,27 +485,22 @@ export const SpecPackLabPage = ({
                       <button
                         className="bt pr"
                         type="button"
-                        disabled={
-                          labMode === 'own' && lab.ownVerdict === 'interview'
-                            ? false
-                            : busy || !work || closed
-                        }
+                        disabled={interviewVerdict ? false : busy || !work || closed}
                         onClick={() => {
-                          if (labMode === 'own' && lab.ownVerdict === 'interview') {
+                          if (interviewVerdict) {
                             setStep(2);
                           } else {
                             void score();
                           }
                         }}
                       >
-                        {labMode === 'own' && lab.ownVerdict === 'interview'
+                        {interviewVerdict
                           ? 'Debrief me'
                           : busy
                             ? 'Scoring…'
                             : (format?.scoreAction ?? 'Score my work')}
                       </button>
-                    )
-                  )}
+                    ))}
                   {step === 2 && (
                     <span className="r">
                       {practice && progress?.complete && (

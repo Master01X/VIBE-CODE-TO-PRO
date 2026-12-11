@@ -13,8 +13,14 @@ const content = (session: Record<string, string>): SpecPackContent => ({
     'tutor-interview': { scoreResponse: '', scoreSubmission: '' },
   },
   outputs: {
-    pipelineSheet: '', prd: '', storiesAndFlow: '', mvpList: '', schemaSql: '',
-    architecture: '', wireframes: '', interview: '',
+    pipelineSheet: '',
+    prd: '',
+    storiesAndFlow: '',
+    mvpList: '',
+    schemaSql: '',
+    architecture: '',
+    wireframes: '',
+    interview: '',
   },
 });
 
@@ -26,10 +32,11 @@ const Harness = ({ tutorPassed = false }: { tutorPassed?: boolean }) => {
     <ClientInterviewTool
       content={content(session)}
       tutorApi={{} as never}
-      scorerApi={{} as never}
       tutorPassed={tutorPassed}
       clientDisabledReason="Pass the Tutor interview and make any requested corrections before continuing."
-      onChangeToolField={(_toolId, field, value) => setSession((current) => ({ ...current, [field]: value }))}
+      onChangeToolField={(_toolId, field, value) =>
+        setSession((current) => ({ ...current, [field]: value }))
+      }
       onChangeOutput={() => undefined}
       onChangeProjectName={() => undefined}
     />
@@ -41,12 +48,19 @@ afterEach(() => cleanup());
 describe('ClientInterviewTool', () => {
   it('disables the profile until Tutor passes and saves plan/result', () => {
     render(<Harness />);
-    expect(screen.getByRole('textbox', { name: 'Client profile for interview simulation' })).toBeDisabled();
+    expect(
+      screen
+        .getByRole('textbox', { name: 'Client profile for interview simulation' })
+        .matches(':disabled'),
+    ).toBe(true);
     cleanup();
     render(<Harness tutorPassed />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Client profile for interview simulation' }), {
-      target: { value: 'A cafe owner who handles 200 orders a week.' },
-    });
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Client profile for interview simulation' }),
+      {
+        target: { value: 'A cafe owner who handles 200 orders a week.' },
+      },
+    );
     expect(saved.profile).toBe('A cafe owner who handles 200 orders a week.');
     expect(saved.result).toBe(clientResult({ ...saved }));
   });

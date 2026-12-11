@@ -45,11 +45,17 @@ export const FinalSummaryTool = ({
   const summary = content.outputs.interview;
   const compare = session?.compare ?? '';
   const [active, setActive] = useState<string>(SUMMARY_STAGES[0]!.id);
-  const tutorMessages = readSavedConversation(content.toolSessions['tutor-interview']?.conversation);
-  const clientMessages = readSavedConversation(content.toolSessions['client-interview']?.conversation);
+  const tutorMessages = readSavedConversation(
+    content.toolSessions['tutor-interview']?.conversation,
+  );
+  const clientMessages = readSavedConversation(
+    content.toolSessions['client-interview']?.conversation,
+  );
   const said = [
     ...learnerTurns(tutorMessages, TUTOR_START_PROMPT),
-    ...clientMessages.filter((message) => message.role === 'assistant').map((message) => message.content),
+    ...clientMessages
+      .filter((message) => message.role === 'assistant')
+      .map((message) => message.content),
   ];
   const aiSummary = lastAssistant(session?.conversation);
   const flow = summaryFlow(session ?? {}, {
@@ -65,7 +71,6 @@ export const FinalSummaryTool = ({
     onChangeToolField('final-spec-summary', 'result', summaryResult(value, compare));
   };
   const saveCompare = (value: string) => {
-    const next = { ...(session ?? {}), compare: value };
     onChangeToolField('final-spec-summary', 'compare', value);
     onChangeToolField('final-spec-summary', 'result', summaryResult(summary, value));
   };
@@ -179,11 +184,7 @@ export const FinalSummaryTool = ({
           onClick={() => setActive(stage.id)}
         >
           <span className="own-flow-sheet-h">
-            {stage.id === 'summary'
-              ? 'Summary'
-              : stage.id === 'ai'
-                ? 'AI summary'
-                : 'Comparison'}
+            {stage.id === 'summary' ? 'Summary' : stage.id === 'ai' ? 'AI summary' : 'Comparison'}
           </span>
           <span className="own-flow-sheet-body">
             {stage.id === 'summary'
@@ -197,8 +198,8 @@ export const FinalSummaryTool = ({
         </button>
       ))}
       <p className="sm mu">
-        These checks compare your words with what was said in the interviews. They cannot tell whether
-        a decision is right: you decide.
+        These checks compare your words with what was said in the interviews. They cannot tell
+        whether a decision is right: you decide.
       </p>
     </div>
   );
@@ -229,7 +230,11 @@ export const FinalSummaryTool = ({
         <h2>Part C · Final spec summary</h2>
       </header>
       <div className="pb">
-        <SummaryPractice session={session} onChangeField={(field, value) => onChangeToolField('final-spec-summary', field, value)} ownContent={own} />
+        <SummaryPractice
+          session={session}
+          onChangeField={(field, value) => onChangeToolField('final-spec-summary', field, value)}
+          ownContent={own}
+        />
       </div>
     </section>
   );

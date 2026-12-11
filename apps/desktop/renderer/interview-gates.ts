@@ -48,8 +48,7 @@ export const interviewGates = (content: SpecPackContent): InterviewGates => {
       : tutorMessages
           .slice(tutorMessages.findIndex((message) => message.role === 'assistant') + 1)
           .filter((message) => message.role === 'user').length;
-  const canTutorScore =
-    tutorAnswerCount > 0 && tutorMessages.at(-1)?.role === 'assistant';
+  const canTutorScore = tutorAnswerCount > 0 && tutorMessages.at(-1)?.role === 'assistant';
   const canClientScore =
     tutorPassed &&
     Boolean(clientProfile.trim()) &&
@@ -66,8 +65,9 @@ export const interviewGates = (content: SpecPackContent): InterviewGates => {
   const hasGeneratedSummary = readSavedConversation(
     content.toolSessions['final-spec-summary']?.conversation,
   ).some((message) => message.role === 'assistant');
-  const allOutputsComplete =
-    SPEC_PACK_ARTIFACTS.every(({ id }) => Boolean(content.outputs[id].trim()));
+  const allOutputsComplete = SPEC_PACK_ARTIFACTS.every(({ id }) =>
+    Boolean(content.outputs[id].trim()),
+  );
 
   return {
     tutorSubmission,

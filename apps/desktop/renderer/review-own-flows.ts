@@ -817,3 +817,27 @@ export const reviewResult = (session: Session): string =>
     block('Goal traced through the Spec Pack', text(session, 'trace')),
     block('Review findings and decisions', text(session, 'decisions')),
   ]);
+
+/**
+ * Wraps the interview score's save: the score writes its own one-line result last, and this
+ * rebuilds that result from the learner's notes plus the new score, so the notes stay in it.
+ */
+export const keepInterviewNotes = <T extends string>(
+  build: (session: Session) => string,
+  session: Session,
+  save: (toolId: T, field: string, value: string) => void,
+) => {
+  let scored: string | undefined;
+  return (toolId: T, field: string, value: string): void => {
+    if (field === 'scoreResponse') scored = value;
+    if (field !== 'result') {
+      save(toolId, field, value);
+      return;
+    }
+    save(
+      toolId,
+      'result',
+      build(scored === undefined ? session : { ...session, scoreResponse: scored }),
+    );
+  };
+};

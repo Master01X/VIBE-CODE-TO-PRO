@@ -51,17 +51,14 @@ import {
   type LabLessonPractice,
 } from './spec-pack-labs.js';
 import { exportSpecPack, loadSpecPack, saveSpecPack } from './spec-pack-api.js';
-import { readSavedConversation } from './SpecPackAiConversation.js';
 import { updateUiMemory, useUiMemory } from './ui-memory.js';
 import {
-  buildInterviewScoreSubmission,
   CLIENT_INTERVIEW_RUBRIC,
-  hasPassingInterviewScore,
   SpecPackInterviewScoring,
   TUTOR_INTERVIEW_RUBRIC,
 } from './SpecPackInterviewScoring.js';
 import { interviewGates } from './interview-gates.js';
-import { clientResult, tutorResult } from './review-own-flows.js';
+import { clientResult, keepInterviewNotes, tutorResult } from './review-own-flows.js';
 import './spec-pack.css';
 
 const emptyContent: SpecPackContent = {
@@ -476,16 +473,11 @@ export const SpecPackScreen = ({
         canScore={gates.canScore.tutor}
         disabledReason="Complete at least one Tutor question and answer before scoring."
         submitLabel="Finish interview and score"
-        onChangeToolField={(toolId, field, value) => {
-          updateToolField(toolId, field, value);
-          if (field === 'scoreResponse') {
-            const nextSession = {
-              ...(content.toolSessions[toolId] ?? {}),
-              scoreResponse: value,
-            };
-            updateToolField(toolId, 'result', tutorResult(nextSession));
-          }
-        }}
+        onChangeToolField={keepInterviewNotes(
+          tutorResult,
+          content.toolSessions['tutor-interview'] ?? {},
+          updateToolField,
+        )}
       />
     ) : null;
   const clientVerdict =
@@ -500,16 +492,11 @@ export const SpecPackScreen = ({
         canScore={gates.canScore.client}
         disabledReason="Ask the client at least one question and receive a response before scoring."
         submitLabel="Finish interview and score"
-        onChangeToolField={(toolId, field, value) => {
-          updateToolField(toolId, field, value);
-          if (field === 'scoreResponse') {
-            const nextSession = {
-              ...(content.toolSessions[toolId] ?? {}),
-              scoreResponse: value,
-            };
-            updateToolField(toolId, 'result', clientResult(nextSession));
-          }
-        }}
+        onChangeToolField={keepInterviewNotes(
+          clientResult,
+          content.toolSessions['client-interview'] ?? {},
+          updateToolField,
+        )}
       />
     ) : null;
 

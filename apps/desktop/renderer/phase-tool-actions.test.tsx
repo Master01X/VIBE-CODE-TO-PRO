@@ -274,6 +274,14 @@ describe('Spec Pack tool actions', () => {
       />,
     );
 
+    // Each tool is a guided flow: open the stage that holds the work.
+    const stage = (tool: string, rail: string, label: RegExp) =>
+      fireEvent.click(
+        within(
+          within(screen.getByRole('region', { name: tool })).getByRole('list', { name: rail }),
+        ).getByRole('button', { name: label }),
+      );
+    stage('Tutor interview', 'Interview stages', /Interview/);
     fireEvent.click(screen.getByRole('button', { name: 'Ask the Tutor' }));
     fireEvent.change(screen.getByLabelText('Client profile for interview simulation'), {
       target: { value: 'Apartment gardener with three plants.' },
@@ -281,7 +289,9 @@ describe('Spec Pack tool actions', () => {
     fireEvent.change(screen.getByLabelText('Your final spec summary'), {
       target: { value: 'Help gardeners remember plant care.' },
     });
+    stage('Final spec summary', 'Summary stages', /AI summary/);
     fireEvent.click(screen.getByRole('button', { name: 'Generate AI summary' }));
+    stage('Project readiness review', 'Review stages', /AI review/);
     fireEvent.click(screen.getByRole('button', { name: 'Run review' }));
 
     expect(tutorApi.sendTutorMessage).toHaveBeenCalledTimes(3);

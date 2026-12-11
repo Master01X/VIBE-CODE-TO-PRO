@@ -171,15 +171,19 @@ describe('Phase 3 Spec Pack tools', () => {
         readyToPass
       />,
     );
-    expect(markup).toContain('Part A · The Tutor interviews you');
-    expect(markup).toContain('Part B · You interview a client');
+    // Each tool stands on its own, as a guided own-project flow.
+    expect(markup).toContain('Tutor interview');
+    expect(markup).toContain('Client interview');
     expect(markup).toContain('Part C · Final spec summary');
     expect(markup).toContain('Project readiness review');
-    expect(markup).toContain('Live Tutor');
-    expect(markup).toContain('Complete Part A first');
-    expect(markup).toContain('AI-generated summary');
-    expect(markup).toContain('AI cross-artifact review');
+    expect(markup).toContain('Interview stages');
+    expect(markup).toContain('Summary stages');
+    expect(markup).toContain('Review stages');
+    // The existing gates still hold: the client interview waits for the Tutor pass.
+    expect(markup).toContain('Pass the Tutor interview and make any requested corrections');
     expect(markup).toContain('Client profile for interview simulation');
+    // No invented scores or findings.
+    expect(markup).toContain('Not scored yet');
     expect(markup).not.toContain('Coming later');
     expect(markup).not.toContain('Review coming later');
   });

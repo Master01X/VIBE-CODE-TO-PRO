@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Every Spec Pack lab: a valid definition, its real tool as the only thing in the workspace,
 // and a full round (work in the tool, then a saved score).
-import { useState, type ComponentType } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -18,6 +18,7 @@ import { PhaseTwoDeveloperTools } from './PhaseTwoDeveloperTools.js';
 import { PhaseTwoLiteracyTools } from './PhaseTwoLiteracyTools.js';
 import {
   PhaseThreeDataTools,
+  PhaseThreeInterviewTools,
   PhaseThreePipelineTools,
   PhaseThreeStackTools,
 } from './PhaseThreeTools.js';
@@ -60,6 +61,16 @@ const PHASE_TOOLS: Partial<Record<SpecPackPhaseId, ComponentType<SpecPackToolScr
   pipeline: PhaseThreePipelineTools,
   'data-wireframes': PhaseThreeDataTools,
   stack: PhaseThreeStackTools,
+  interview: (props) => (
+    <PhaseThreeInterviewTools
+      {...props}
+      onExport={vi.fn()}
+      onPass={vi.fn()}
+      readyToPass={false}
+      tutorApi={tutor}
+      scorerApi={{} as never}
+    />
+  ),
   prompting: PhaseFourTools,
   workflow: PhaseFiveTools,
   'full-stack': PhaseSixTools,
@@ -95,7 +106,15 @@ const fakeScorer = (lab: SpecPackLab) => ({
 
 let latest: SpecPackContent = empty;
 
-const Harness = ({ lab, scorer }: { lab: SpecPackLab; scorer: ScorerTestApi }) => {
+const Harness = ({
+  lab,
+  scorer,
+  verdict,
+}: {
+  lab: SpecPackLab;
+  scorer: ScorerTestApi;
+  verdict?: ReactNode;
+}) => {
   const [content, setContent] = useState(empty);
   latest = content;
   const phase = SPEC_PACK_TOOLS.find(({ id }) => id === lab.toolId)!.phase;
@@ -142,6 +161,7 @@ const Harness = ({ lab, scorer }: { lab: SpecPackLab; scorer: ScorerTestApi }) =
       onBackToArea={vi.fn()}
       onOpenTeachingLesson={vi.fn()}
       onReturnToLesson={vi.fn()}
+      verdict={verdict}
     />
   );
 };
@@ -180,7 +200,8 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
   it('has a complete definition and a valid rubric', () => {
     expect(SPEC_PACK_TOOLS.some(({ id }) => id === toolId)).toBe(true);
     expect(PublicRubricSchema.safeParse(lab.rubric).success).toBe(true);
-    expect(lab.rubric.id).toBe(`lab-${toolId}`);
+    // An interview's own verdict is its interview score, on the interview rubric.
+    if (lab.ownVerdict !== 'interview') expect(lab.rubric.id).toBe(`lab-${toolId}`);
     expect(lab.brief.what && lab.brief.why).toBeTruthy();
     expect(lab.brief.good.length).toBeGreaterThanOrEqual(3);
     expect(lab.turn.heading.trim()).not.toBe('');
@@ -201,7 +222,11 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
           toolId === 'prompt-library' ||
           toolId === 'prompt-gauntlet' ||
           toolId === 'rules-file-editor' ||
-          toolId === 'build-loop-tracker'
+          toolId === 'build-loop-tracker' ||
+          toolId === 'tutor-interview' ||
+          toolId === 'client-interview' ||
+          toolId === 'final-spec-summary' ||
+          toolId === 'spec-pack-review'
           ? 6
           : 8,
       );
@@ -211,41 +236,97 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
     }
   });
 
-  it('shows only its own tool in the workspace, and scores the work done in it', async () => {
-    const tab = LAB_PROMPTING_TABS[toolId];
-    if (tab) updateUiMemory({ promptingToolTab: tab });
+  it.skipIf(lab.ownVerdict === 'interview')(
+    'shows only its own tool in the workspace, and scores the work done in it',
+    async () => {
+      const tab = LAB_PROMPTING_TABS[toolId];
+      if (tab) updateUiMemory({ promptingToolTab: tab });
+      const scorer = fakeScorer(lab);
+      render(<Harness lab={lab} scorer={scorer as never} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+
+      const tools = [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')];
+      expect(tools.map((tool) => tool.dataset.tool)).toEqual([toolId]);
+      // Nothing else from the work area: every panel in the workspace belongs to this tool.
+      const stray = [...document.querySelectorAll<HTMLElement>('.lab-workspace .pn')].filter(
+        (panel) => !panel.closest('.sp-tool-solo'),
+      );
+      expect(stray.map((panel) => panel.textContent?.slice(0, 40))).toEqual([]);
+      await workInTool(tools[0]!);
+      // Pressing every button opens the practice cases; a lab that scores practice in the
+      // tool shows its Scorer button only for the own project.
+      if (lab.localPractice) {
+        fireEvent.click(within(tools[0]!).getByRole('button', { name: 'Own project' }));
+        // Its own notes sit on later stages of the guided flow: write in each stage.
+        for (const stage of [
+          ...tools[0]!.querySelectorAll<HTMLButtonElement>('.own-flow-stage button'),
+        ]) {
+          fireEvent.click(stage);
+          for (const field of [
+            ...tools[0]!.querySelectorAll<HTMLTextAreaElement>('.own-flow-editor textarea'),
+          ]) {
+            if (!field.disabled) {
+              fireEvent.change(field, { target: { value: 'Users plan tasks; title, due date' } });
+            }
+          }
+        }
+      }
+
+      const scoreButton = screen.getByRole('button', {
+        name: lab.format ? LAB_FORMATS[lab.format].scoreAction : 'Score my work',
+      });
+      expect((scoreButton as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(scoreButton);
+      await screen.findByRole('region', { name: 'Review and score' });
+      const scored = scorer.submitForScore.mock.calls[0]![0].payload as unknown as {
+        rubric: { id: string };
+        submission: string;
+      };
+      expect(scored.rubric.id).toBe(lab.rubric.id);
+      expect(scored.submission).toContain(
+        `work in the ${SPEC_PACK_TOOLS.find(({ id }) => id === toolId)!.title} tool`,
+      );
+      expect(readLabAttempts(latest.toolSessions[toolId]).map((a) => a.score)).toEqual([75]);
+      if (lab.cases && !lab.localPractice) {
+        // A case lab scores against the case in play, and records it in the case log.
+        expect(scored.submission).toContain('Grading key for this case');
+        expect(readCaseLog(latest.toolSessions[toolId]).map((r) => r.score)).toEqual([75]);
+      }
+    },
+  );
+});
+
+describe.each(
+  SPEC_PACK_LABS.filter((lab) => lab.ownVerdict === 'interview').map(
+    (lab) => [lab.toolId, lab] as const,
+  ),
+)('interview lab %s', (toolId, lab) => {
+  it('shows only its own tool, and debriefs with the interview score, not the lab Scorer', () => {
+    const scorer = fakeScorer(lab);
+    render(<Harness lab={lab} scorer={scorer as never} verdict={<p>Interview score panel</p>} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
+    const tools = [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')];
+    expect(tools.map((tool) => tool.dataset.tool)).toEqual([toolId]);
+    const debrief = screen.getByRole('button', { name: 'Debrief me' }) as HTMLButtonElement;
+    expect(debrief.disabled).toBe(false);
+    fireEvent.click(debrief);
+    expect(
+      within(screen.getByRole('region', { name: 'Interview debrief' })).getByText(
+        'Interview score panel',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Review and score' })).toBeNull();
+    expect(scorer.submitForScore).not.toHaveBeenCalled();
+  });
+
+  it('scores practice cases in the workspace, with no lab Scorer button', () => {
     const scorer = fakeScorer(lab);
     render(<Harness lab={lab} scorer={scorer as never} />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
-
-    const tools = [...document.querySelectorAll<HTMLElement>('.lab-workspace [data-tool]')];
-    expect(tools.map((tool) => tool.dataset.tool)).toEqual([toolId]);
-    // Nothing else from the work area: every panel in the workspace belongs to this tool.
-    const stray = [...document.querySelectorAll<HTMLElement>('.lab-workspace .pn')].filter(
-      (panel) => !panel.closest('.sp-tool-solo'),
-    );
-    expect(stray.map((panel) => panel.textContent?.slice(0, 40))).toEqual([]);
-    await workInTool(tools[0]!);
-
-    const scoreButton = screen.getByRole('button', {
-      name: lab.format ? LAB_FORMATS[lab.format].scoreAction : 'Score my work',
-    });
-    expect((scoreButton as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(scoreButton);
-    await screen.findByRole('region', { name: 'Review and score' });
-    const scored = scorer.submitForScore.mock.calls[0]![0].payload as unknown as {
-      rubric: { id: string };
-      submission: string;
-    };
-    expect(scored.rubric.id).toBe(lab.rubric.id);
-    expect(scored.submission).toContain(
-      `work in the ${SPEC_PACK_TOOLS.find(({ id }) => id === toolId)!.title} tool`,
-    );
-    expect(readLabAttempts(latest.toolSessions[toolId]).map((a) => a.score)).toEqual([75]);
-    if (lab.cases) {
-      // A case lab scores against the case in play, and records it in the case log.
-      expect(scored.submission).toContain('Grading key for this case');
-      expect(readCaseLog(latest.toolSessions[toolId]).map((r) => r.score)).toEqual([75]);
-    }
+    const tool = document.querySelector<HTMLElement>('.lab-workspace [data-tool]')!;
+    fireEvent.click(within(tool).getByRole('button', { name: 'Practice cases' }));
+    expect(screen.queryByRole('button', { name: 'Debrief me' })).toBeNull();
+    expect(screen.getAllByText(/Practice cases are scored here in the workspace/).length).toBe(2);
+    expect(scorer.submitForScore).not.toHaveBeenCalled();
   });
 });

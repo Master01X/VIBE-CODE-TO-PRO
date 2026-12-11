@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import type { TutorTestApi } from './tutor-test.js';
-import type { ScorerTestApi } from './scorer-test.js';
 import { readSavedConversation, SpecPackAiConversation } from './SpecPackAiConversation.js';
 import { InterviewOwnChecks } from './InterviewOwnChecks.js';
 import {
   CLIENT_FIELDS,
+  CLIENT_OWN_FIELDS,
   CLIENT_STAGES,
   clientFlow,
   clientResult,
@@ -19,7 +19,6 @@ import { ClientInterviewPractice } from './ClientInterviewPractice.js';
 
 export interface ClientInterviewToolProps extends SpecPackToolScreenProps {
   readonly tutorApi: TutorTestApi;
-  readonly scorerApi: ScorerTestApi;
   readonly tutorPassed: boolean;
   readonly clientDisabledReason: string;
 }
@@ -35,20 +34,14 @@ export const ClientInterviewTool = ({
   const messages = readSavedConversation(session.conversation) as ChatMessage[];
   const flow = clientFlow(session, messages, tutorPassed);
   const [active, setActive] = useState(CLIENT_STAGES[0]!.id);
-  const mode = labModeOf({ keepFields: ['conversation', 'profile', 'scoreResponse', 'scoreSubmission', 'result', 'plan', 'learned'] }, session) ?? 'own';
+  const mode = labModeOf({ keepFields: CLIENT_OWN_FIELDS }, session) ?? 'own';
   const setMode = (next: LabMode) => onChangeToolField('client-interview', LAB_MODE_FIELD, next);
   const stage = CLIENT_STAGES.find((item) => item.id === active) ?? CLIENT_STAGES[0]!;
   const saveNote = (field: string, value: string) => {
     onChangeToolField('client-interview', field, value);
-    onChangeToolField(
-      'client-interview',
-      'result',
-      clientResult({ ...session, [field]: value }),
-    );
+    onChangeToolField('client-interview', 'result', clientResult({ ...session, [field]: value }));
   };
-  const questions = messages.filter(
-    (message) => message.role === 'user',
-  ).length;
+  const questions = messages.filter((message) => message.role === 'user').length;
   const planned = (session.plan ?? '')
     .split('\n')
     .map((line) => line.replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim())
@@ -116,11 +109,7 @@ export const ClientInterviewTool = ({
           {...(clientDisabledReason && { disabledReason: clientDisabledReason })}
           onChangeToolField={onChangeToolField}
         />
-        <InterviewOwnChecks
-          part="b"
-          conversation={session.conversation}
-          initialPrompt=""
-        />
+        <InterviewOwnChecks part="b" conversation={session.conversation} initialPrompt="" />
       </>
     );
   }
@@ -130,11 +119,12 @@ export const ClientInterviewTool = ({
       <h3 className="own-flow-sheet-h">Your client interview</h3>
       {CLIENT_STAGES.map((item) => {
         const field = item.id === 'interview' ? null : CLIENT_FIELDS[item.id];
-        const text = item.id === 'interview'
-          ? `${questions} questions asked`
-          : field
-            ? session[field]?.trim() || 'Not written yet'
-            : 'Not written yet';
+        const text =
+          item.id === 'interview'
+            ? `${questions} questions asked`
+            : field
+              ? session[field]?.trim() || 'Not written yet'
+              : 'Not written yet';
         return (
           <button
             type="button"
@@ -149,7 +139,8 @@ export const ClientInterviewTool = ({
         );
       })}
       <p className="sm mu">
-        Score: {interviewScoreLine(session.scoreResponse) || 'Not scored yet. Finish with Debrief me.'}
+        Score:{' '}
+        {interviewScoreLine(session.scoreResponse) || 'Not scored yet. Finish with Debrief me.'}
       </p>
     </section>
   );
@@ -159,30 +150,49 @@ export const ClientInterviewTool = ({
       <header className="ph">
         <h2>Client interview</h2>
         <div role="group" aria-label="Client interview mode">
-          <button type="button" className={`bt sm${mode === 'own' ? ' pr' : ''}`} aria-pressed={mode === 'own'} onClick={() => setMode('own')}>Own project</button>
-          <button type="button" className={`bt sm${mode === 'practice' ? ' pr' : ''}`} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>Practice cases</button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
+            aria-pressed={mode === 'own'}
+            onClick={() => setMode('own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
+            aria-pressed={mode === 'practice'}
+            onClick={() => setMode('practice')}
+          >
+            Practice cases
+          </button>
         </div>
         {mode === 'own' && <span className="tag">{stagesReady(flow)} of 4 stages ready</span>}
       </header>
       <div className="pb">
         {mode === 'practice' ? (
-          <ClientInterviewPractice session={session} onChangeField={(field, value) => onChangeToolField('client-interview', field, value)} />
-        ) : <>
-        {!tutorPassed && (
-          <p className="msg tu" role="status">
-            {clientDisabledReason}
-          </p>
+          <ClientInterviewPractice
+            session={session}
+            onChangeField={(field, value) => onChangeToolField('client-interview', field, value)}
+          />
+        ) : (
+          <>
+            {!tutorPassed && (
+              <p className="msg tu" role="status">
+                {clientDisabledReason}
+              </p>
+            )}
+            <OwnStageFlow
+              flow={flow}
+              active={active}
+              onSelect={setActive}
+              railLabel="Interview stages"
+              checksLabel="Interview checks"
+              editor={editor}
+              sheet={sheet}
+            />
+          </>
         )}
-        <OwnStageFlow
-          flow={flow}
-          active={active}
-          onSelect={setActive}
-          railLabel="Interview stages"
-          checksLabel="Interview checks"
-          editor={editor}
-          sheet={sheet}
-        />
-        </>}
       </div>
     </section>
   );

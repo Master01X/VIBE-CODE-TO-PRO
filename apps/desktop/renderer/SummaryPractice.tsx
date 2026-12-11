@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { LabCaseBar } from './LabCaseBar.js';
 import { LabSide } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
 import {
@@ -30,7 +29,6 @@ import {
   recordPracticeFirstCheck,
 } from './spec-review-practice.js';
 import './spec-review-practice.css';
-
 
 interface SummaryPracticeProps {
   session: Record<string, string> | undefined;
@@ -292,19 +290,6 @@ export const SummaryPractice = ({ session, onChangeField, ownContent }: SummaryP
       ) : (
         <div className="spec-practice-layout">
           <div className="spec-practice-main">
-            <LabCaseBar
-              cases={SUMMARY_CASES}
-              current={item}
-              log={log}
-              twisted={session?.labTwist === item.id}
-              hasWork={Object.entries(session ?? {}).some(
-                ([field, value]) => field.startsWith('practice') && value.trim(),
-              )}
-              onStart={(next) => {
-                clearPractice();
-                onChangeField(CASE_FIELDS.current, next.id);
-              }}
-            />
             <section className="spec-practice-pack" aria-label="Spec Pack">
               <p>
                 <strong>

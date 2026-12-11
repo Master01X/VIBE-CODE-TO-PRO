@@ -11,7 +11,6 @@ import {
 import {
   CLIENT_INTERVIEW_CASES,
   REQUIREMENT_VERDICTS,
-  type ClientInterviewCase,
   type RequirementVerdict,
 } from './interview-cases.js';
 import {
@@ -188,14 +187,6 @@ export const ClientInterviewPractice = ({
     }
     onChangeField(CASE_FIELDS.twist, '');
   };
-  const startCase = (next: ClientInterviewCase) => {
-    clearPractice();
-    onChangeField(CASE_FIELDS.current, next.id);
-  };
-  const hasWork =
-    Object.entries(session ?? {}).some(
-      ([field, value]) => field.startsWith('practice') && value.trim(),
-    ) || session?.labTwist === item.id;
 
   return (
     <div className="interview-practice">
@@ -438,26 +429,28 @@ export const ClientInterviewPractice = ({
           )}
         </div>
         <LabSide>
-        <aside className="interview-practice-side" aria-label="Practice progress">
-          <div className="term-card">
-            <div className="term-card-head">
-              <span className="lbl">Practice progress</span>
-              <span className="tag">{progress.closed ? 'Closed' : 'Open'}</span>
+          <aside className="interview-practice-side" aria-label="Practice progress">
+            <div className="term-card">
+              <div className="term-card-head">
+                <span className="lbl">Practice progress</span>
+                <span className="tag">{progress.closed ? 'Closed' : 'Open'}</span>
+              </div>
+              <p>{progress.followUpsRight ? 'Follow-ups chosen' : 'Follow-ups not chosen yet'}</p>
+              {progress.followUpsRight && (
+                <p>
+                  {progress.requirementsRight
+                    ? 'Requirements judged'
+                    : 'Requirements not judged yet'}
+                </p>
+              )}
+              {session?.labTwist === item.id && (
+                <p>{progress.twistRight ? 'Twist right' : 'Twist not ruled yet'}</p>
+              )}
+              <p>{progress.attempts} attempts</p>
+              <p>{progress.hintsUsed} hints used</p>
+              <StartOver what="this practice" onConfirm={clearPractice} />
             </div>
-            <p>{progress.followUpsRight ? 'Follow-ups chosen' : 'Follow-ups not chosen yet'}</p>
-            {progress.followUpsRight && (
-              <p>
-                {progress.requirementsRight ? 'Requirements judged' : 'Requirements not judged yet'}
-              </p>
-            )}
-            {session?.labTwist === item.id && (
-              <p>{progress.twistRight ? 'Twist right' : 'Twist not ruled yet'}</p>
-            )}
-            <p>{progress.attempts} attempts</p>
-            <p>{progress.hintsUsed} hints used</p>
-            <StartOver what="this practice" onConfirm={clearPractice} />
-          </div>
-        </aside>
+          </aside>
         </LabSide>
       </div>
     </div>

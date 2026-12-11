@@ -11,6 +11,7 @@ import {
   summaryFlow,
   summaryResult,
   tutorFlow,
+  keepInterviewNotes,
   tutorResult,
   untracedFacts,
   type ChatMessage,
@@ -149,6 +150,20 @@ describe('Tutor interview flow', () => {
     expect(result).toContain('Corrections to the summary:\nRemoved');
     expect(result).toContain('Reflection:\nIt uncovered');
     expect(tutorResult({})).toBe('');
+  });
+
+  it('keeps the notes in the result when the interview score saves its own line', () => {
+    const saved: [string, string][] = [];
+    const save = keepInterviewNotes(tutorResult, goodSession, (_tool: string, field, value) => {
+      saved.push([field, value]);
+    });
+    save('tutor-interview', 'scoreResponse', scored);
+    save('tutor-interview', 'scoreSubmission', 'submission');
+    save('tutor-interview', 'result', 'Interview score: 84/100 (pass).');
+    expect(saved.map(([field]) => field)).toEqual(['scoreResponse', 'scoreSubmission', 'result']);
+    expect(saved[0]![1]).toBe(scored);
+    expect(saved[2]![1]).toBe(tutorResult({ ...goodSession, scoreResponse: scored }));
+    expect(saved[2]![1]).toContain('Reflection:\nIt uncovered');
   });
 });
 
