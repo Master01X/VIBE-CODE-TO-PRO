@@ -6,6 +6,7 @@ import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
 import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.js';
+import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -366,34 +367,42 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'test-writer',
+    format: 'case-file',
+    persona: {
+      name: 'A test-minded senior developer',
+      voice:
+        'Asks "what would I see if this broke?" and "is the code wrong, or the test?"; never writes the checks for the learner.',
+    },
+    cases: TEST_WRITER_CASES,
+    keepFields: TEST_WRITER_OWN_FIELDS,
     brief: {
-      what: 'Test-first planning: before building a behaviour, write the tests that will show it works, as things a user could observe, including edge cases.',
-      why: 'AI says “done” confidently. Tests written first make “done” observable and catch old behaviour breaking when something new is added.',
+      what: 'Test-first planning: before building a feature, write the checks that show it works, as things a user could see: the normal case, edge cases, failure cases and what must keep working. After the build, read the results: trust them, or find whether the code, the test or the spec is wrong.',
+      why: 'AI says “done” confidently. Checks written first make “done” observable, catch old behaviour breaking, and stop anyone, you or the AI, from bending a test to fit broken code.',
       good: [
-        'Each test describes behaviour a user could observe, not code.',
-        'You cover the normal case, edge cases and failure cases.',
-        'There are enough tests to show the feature works, at least four.',
+        'Each check has a starting point, an action and a result the user can see.',
+        'Normal, edge and failure cases are covered, plus one check that protects what already works.',
+        'A failing check is fixed on the right side: the code, the test, or a question about the spec.',
       ],
     },
     turn: {
-      heading: 'Write the tests first',
-      instructions:
-        'Pick one feature of your project that is not built yet and add behaviour tests for it, one per line: the normal case, edge cases (for example the day boundary) and failure cases. Each should describe what the user sees. Ask the Guide which case you missed.',
+      heading: 'Write the checks before the code',
+      instructions: 'Pick one feature of your project that is not built yet. Write its checks stage by stage: the normal case, edge cases, failure cases and what must keep working. Hand them to the AI with the prompt the tool writes, then tick each check you saw pass. Ask the Guide which case you missed.',
     },
     rubric: rubric('test-writer', [
       [
         'behaviour',
-        'Observable behaviour',
-        'Tests describe what a user sees or can do, not implementation details.',
+        'Observable checks',
+        'Each check has a starting point, an action and a result the user can see, not code.',
         30,
       ],
-      ['edge', 'Edge cases', 'Includes edge cases such as boundaries, empty input or repeats.', 25],
-      ['failure', 'Failure cases', 'Includes what should happen when something goes wrong.', 20],
+      ['edge', 'Edge cases', 'Includes edges such as empty input, zero, limits, repeats or midnight.', 20],
+      ['failure', 'Failure cases', 'Says what the user sees when something goes wrong.', 20],
+      ['protect', 'Protects what works', 'At least one check guards existing behaviour near the change.', 15],
       [
         'enough',
-        'Enough tests',
-        'At least four tests that together would show the feature works.',
-        25,
+        'Enough, and run',
+        'At least four distinct checks, ticked as passing only after they were seen to pass.',
+        15,
       ],
     ]),
   },

@@ -1,0 +1,177 @@
+.test-writer {
+  min-width: 0;
+  overflow: hidden;
+  container: test-writer / inline-size;
+}
+.test-writer-mode-toggle,
+.test-writer-own-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.test-writer-own-tags { margin-left: 0; }
+.test-writer-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.test-writer-practice-layout:has(> .test-writer-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+.test-writer-practice-main,
+.test-writer-practice-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.test-writer-practice-main {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px;
+  overflow: clip;
+}
+.test-writer-practice-card,
+.test-writer-tests,
+.test-writer-gap,
+.test-writer-run,
+.test-writer-twist,
+.test-writer-practice-debrief,
+.test-writer-row,
+.test-writer-debrief-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--p2);
+}
+.test-writer-row,
+.test-writer-debrief-row { background: var(--p1); }
+.test-writer-practice-card h3,
+.test-writer-tests h3,
+.test-writer-gap h3,
+.test-writer-run h3,
+.test-writer-twist h3,
+.test-writer-practice-debrief h3,
+.test-writer-practice-card p,
+.test-writer-tests p,
+.test-writer-gap p,
+.test-writer-run p,
+.test-writer-twist p,
+.test-writer-practice-debrief p {
+  margin: 0;
+  min-width: 0;
+}
+.test-writer-practice-card ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.test-writer-verdict-buttons,
+.test-writer-twist [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.test-writer-verdict-buttons .bt,
+.test-writer-twist [role="radiogroup"] .bt {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.test-writer-decision {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.test-writer-decision legend { font-weight: 700; margin-bottom: 4px; }
+.test-writer-radio,
+.test-writer-own-run-row {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.test-writer-radio input,
+.test-writer-own-run-row input { margin-top: 3px; }
+.test-writer-command,
+.test-writer-pre {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--mono, monospace);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--p1);
+  line-height: 1.45;
+}
+.test-writer-command { font-weight: 700; }
+.test-writer-pass { color: var(--ok); }
+.test-writer-fail { color: var(--er); }
+.test-writer-verdict,
+.test-writer-practice-hint,
+.test-writer-practice-reason { font-size: 12px; }
+.test-writer-verdict.ok,
+.test-writer-case-status { color: var(--ok); }
+.test-writer-verdict.wrong { color: var(--er); }
+.test-writer-practice-hint,
+.test-writer-practice-reason { color: var(--mu); }
+.test-writer-case-status { font-weight: 700; }
+.test-writer-own-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.test-writer-own-test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 8px;
+}
+.test-writer-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.test-writer-add-row .in { flex: 1 1 220px; min-width: 0; }
+.test-writer-run-kind {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.test-writer-prompt-box {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--p2);
+}
+.test-writer-sheet-note { margin: 8px 0 0; }
+@container test-writer (max-width: 820px) {
+  .test-writer-practice-layout:has(> .test-writer-practice-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .test-writer-own-test { grid-template-columns: minmax(0, 1fr) auto; }
+}
