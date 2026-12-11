@@ -47,6 +47,13 @@ export interface SpecPackLab {
    * An entry ending in `*` keeps every field that starts with the text before it.
    */
   readonly keepFields?: readonly string[];
+  /** Practice cases are scored in the tool itself, never by the lab's Scorer step. */
+  readonly localPractice?: true;
+  /**
+   * On the learner's own project the verdict is the interview's own score (the same rubric and
+   * pass that opens the next part), so there is one score, not two.
+   */
+  readonly ownVerdict?: 'interview';
 }
 
 /** Whether a lab keeps this field as own-project work. */
