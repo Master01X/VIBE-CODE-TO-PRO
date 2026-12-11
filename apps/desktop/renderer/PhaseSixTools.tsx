@@ -3,6 +3,7 @@ import type { SpecPackToolId } from '@learn-to-vibe-code/shared';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-six-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
+import { ComponentPlayground } from './ComponentPlayground.js';
 
 type ToolData = Record<string, string>;
 
@@ -75,16 +76,12 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
     onChangeToolField(toolId, field, value);
     onChangeToolField(toolId, 'result', result(next));
   };
-  const components = data('component-playground');
   const api = data('api-builder');
   const schema = data('schema-lab');
   const auth = data('auth-simulator');
   const payment = data('payment-sandbox');
   const migrationChecks = parseList<string>(read(schema, 'checks', '[]'), []);
   const authSelected = parseList<string>(read(auth, 'checks', '[]'), []);
-
-  const componentResult = (next: ToolData) =>
-    `Component practice preview · ${read(next, 'name', 'HabitCard') || 'Untitled component'}\nState: ${read(next, 'state', 'Loaded')}\nViewport: ${read(next, 'viewport', '390')} px\nPreview is a static local mock; no component code is executed.`;
 
   const simulateApi = () => {
     const method = read(api, 'method', 'POST');
@@ -178,184 +175,89 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
         ))}
       </nav>
 
-      <div className="g2 phase-six-tools__top">
-        <SpecPackTool toolId="component-playground">
-          <section className="pn" id="phase-six-components">
-            <div className="ph">
-              <span>Component Playground</span>
-              <span className="tag">Output: Components</span>
-            </div>
-            <div className="pb">
-              <div className="r wr phase-six-tools__selectors">
-                <div className="r" role="group" aria-label="Preview state">
-                  {['Loaded', 'Loading', 'Error', 'Empty'].map((state) => (
-                    <button
-                      className={`bt sm${read(components, 'state', 'Loaded') === state ? ' pr' : ''}`}
-                      type="button"
-                      aria-pressed={read(components, 'state', 'Loaded') === state}
-                      key={state}
-                      onClick={() =>
-                        update('component-playground', 'state', state, componentResult)
-                      }
-                    >
-                      {state}
-                    </button>
-                  ))}
-                </div>
-                <span className="sp" />
-                <div className="r" role="group" aria-label="Preview width">
-                  {['390', '1280'].map((width) => (
-                    <button
-                      className={`bt sm${read(components, 'viewport', '390') === width ? ' pr' : ''}`}
-                      type="button"
-                      aria-pressed={read(components, 'viewport', '390') === width}
-                      key={width}
-                      onClick={() =>
-                        update('component-playground', 'viewport', width, componentResult)
-                      }
-                    >
-                      {width} px
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="c">
-                <span className="lbl">Component name</span>
-                <input
-                  className="in"
-                  aria-label="Component name"
-                  placeholder="HabitCard"
-                  value={read(components, 'name')}
-                  onChange={(event) =>
-                    update(
-                      'component-playground',
-                      'name',
-                      event.currentTarget.value,
-                      componentResult,
-                    )
-                  }
-                />
-              </label>
-              <div className="phase-six-tools__preview">
-                <article
-                  className="card phase-six-tools__mock-card"
-                  aria-label={`Static ${read(components, 'state', 'Loaded')} component mock`}
-                >
-                  {read(components, 'state', 'Loaded') === 'Loaded' && (
-                    <>
-                      <strong>Read 20 pages</strong>
-                      <span className="sm mu">Streak 6</span>
-                      <button className="bt pr" type="button" disabled>
-                        Check in · preview
-                      </button>
-                    </>
-                  )}
-                  {read(components, 'state') === 'Loading' && (
-                    <>
-                      <span className="phase-six-tools__skeleton" />
-                      <span className="phase-six-tools__skeleton phase-six-tools__skeleton--short" />
-                      <span className="sm mu">Loading state</span>
-                    </>
-                  )}
-                  {read(components, 'state') === 'Error' && (
-                    <p className="msg">
-                      <span className="tag er">Error state</span> Could not load sample data.
-                    </p>
-                  )}
-                  {read(components, 'state') === 'Empty' && (
-                    <p className="msg">No sample items yet.</p>
-                  )}
-                </article>
-                <pre className="code phase-six-tools__snippet">
-                  &lt;HabitCard name={'{'}habit.name{'}'} streak={'{'}habit.streak{'}'} /&gt;
-                </pre>
-              </div>
-              <p className="msg tu">
-                Practice scenario · Sample habit-card states are static local mocks. Controls do not
-                compile or run code.
-              </p>
-            </div>
-          </section>
-        </SpecPackTool>
+      <SpecPackTool toolId="component-playground">
+        <ComponentPlayground
+          projectName={content.projectName}
+          session={sessions['component-playground']}
+          onChangeField={(field, value) => onChangeToolField('component-playground', field, value)}
+        />
+      </SpecPackTool>
 
-        <SpecPackTool toolId="api-builder">
-          <section className="pn" id="phase-six-api">
-            <div className="ph">
-              <span>API Builder and Tester</span>
-              <span className="tag">Output: API spec</span>
-            </div>
-            <div className="pb">
-              <p className="msg tu">
-                Practice scenario · No endpoint or network request is used; responses are
-                deterministic local simulations.
-              </p>
-              <div className="phase-six-tools__endpoint-list">
-                <div className="phase-six-tools__endpoint">
-                  <span className="tag ok">GET</span>
-                  <code className="mono">/habits</code>
-                  <span>auth</span>
-                </div>
-                <div className="phase-six-tools__endpoint">
-                  <span className="tag ac">POST</span>
-                  <code className="mono">/habits</code>
-                  <span>name</span>
-                </div>
-                <div className="phase-six-tools__endpoint">
-                  <span className="tag ac">POST</span>
-                  <code className="mono">/checkins</code>
-                  <span>habit_id, owner</span>
-                </div>
+      <SpecPackTool toolId="api-builder">
+        <section className="pn" id="phase-six-api">
+          <div className="ph">
+            <span>API Builder and Tester</span>
+            <span className="tag">Output: API spec</span>
+          </div>
+          <div className="pb">
+            <p className="msg tu">
+              Practice scenario · No endpoint or network request is used; responses are
+              deterministic local simulations.
+            </p>
+            <div className="phase-six-tools__endpoint-list">
+              <div className="phase-six-tools__endpoint">
+                <span className="tag ok">GET</span>
+                <code className="mono">/habits</code>
+                <span>auth</span>
               </div>
-              <div className="r phase-six-tools__request">
-                <label>
-                  <span className="phase-six-tools__sr-only">Request method</span>
-                  <select
-                    className="in"
-                    aria-label="Request method"
-                    value={read(api, 'method', 'POST')}
-                    onChange={(event) => updateApiInput('method', event.currentTarget.value)}
-                  >
-                    {['GET', 'POST', 'PATCH', 'DELETE'].map((method) => (
-                      <option key={method}>{method}</option>
-                    ))}
-                  </select>
-                </label>
-                <input
+              <div className="phase-six-tools__endpoint">
+                <span className="tag ac">POST</span>
+                <code className="mono">/habits</code>
+                <span>name</span>
+              </div>
+              <div className="phase-six-tools__endpoint">
+                <span className="tag ac">POST</span>
+                <code className="mono">/checkins</code>
+                <span>habit_id, owner</span>
+              </div>
+            </div>
+            <div className="r phase-six-tools__request">
+              <label>
+                <span className="phase-six-tools__sr-only">Request method</span>
+                <select
                   className="in"
-                  aria-label="Request route"
-                  placeholder="/habits"
-                  value={read(api, 'route', '/habits')}
-                  onChange={(event) => updateApiInput('route', event.currentTarget.value)}
-                />
-                <button className="bt pr" type="button" onClick={simulateApi}>
-                  Test locally
-                </button>
-              </div>
-              <label className="c">
-                <span className="lbl">JSON body</span>
-                <textarea
-                  className="in phase-six-tools__body"
-                  aria-label="JSON request body"
-                  placeholder={'{ "name": "" }'}
-                  value={read(api, 'body', '{}')}
-                  rows={3}
-                  onChange={(event) => updateApiInput('body', event.currentTarget.value)}
-                />
-              </label>
-              <div className="r phase-six-tools__response" aria-live="polite">
-                <span
-                  className={`tag${apiStatus === '400' || apiStatus === '404' ? ' er' : apiStatus ? ' ok' : ''}`}
+                  aria-label="Request method"
+                  value={read(api, 'method', 'POST')}
+                  onChange={(event) => updateApiInput('method', event.currentTarget.value)}
                 >
-                  {apiStatus || 'Not run'}
-                </span>
-                <span>
-                  {apiMessage || 'Test the request to see a deterministic local response.'}
-                </span>
-              </div>
+                  {['GET', 'POST', 'PATCH', 'DELETE'].map((method) => (
+                    <option key={method}>{method}</option>
+                  ))}
+                </select>
+              </label>
+              <input
+                className="in"
+                aria-label="Request route"
+                placeholder="/habits"
+                value={read(api, 'route', '/habits')}
+                onChange={(event) => updateApiInput('route', event.currentTarget.value)}
+              />
+              <button className="bt pr" type="button" onClick={simulateApi}>
+                Test locally
+              </button>
             </div>
-          </section>
-        </SpecPackTool>
-      </div>
+            <label className="c">
+              <span className="lbl">JSON body</span>
+              <textarea
+                className="in phase-six-tools__body"
+                aria-label="JSON request body"
+                placeholder={'{ "name": "" }'}
+                value={read(api, 'body', '{}')}
+                rows={3}
+                onChange={(event) => updateApiInput('body', event.currentTarget.value)}
+              />
+            </label>
+            <div className="r phase-six-tools__response" aria-live="polite">
+              <span
+                className={`tag${apiStatus === '400' || apiStatus === '404' ? ' er' : apiStatus ? ' ok' : ''}`}
+              >
+                {apiStatus || 'Not run'}
+              </span>
+              <span>{apiMessage || 'Test the request to see a deterministic local response.'}</span>
+            </div>
+          </div>
+        </section>
+      </SpecPackTool>
 
       <div className="g3 phase-six-tools__lower">
         <SpecPackTool toolId="schema-migration-lab">
