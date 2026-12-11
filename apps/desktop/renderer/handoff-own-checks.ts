@@ -90,6 +90,8 @@ const CHECKED =
 const WORKS = /\b(works?|working|passes|passing|done|shows?|✓)\b/i;
 const BROKEN =
   /\b(broken|fails?|failing|wrong|crash\w*|error|bug|does ?n[o’']t|not working|✗|expected .* got)\b/i;
+/** Work not finished yet: an honest "what does not work", but not a known issue. */
+const UNFINISHED = /\b(not (yet )?(started|built|done|finished|wired)|unfinished|half[- ]done)\b/i;
 const REASON =
   /\b(because|so (that|it|the|we|i)|since|to (keep|avoid|stay|make|stop)|otherwise|instead of|why|as the)\b|[:—–]\s*\S|\(.+\)/i;
 /** A first word that is a verb in the imperative, as in “Add …” or “Run …”. */
@@ -168,6 +170,7 @@ export const handoffFlow = (session: Session): OwnFlow => {
         current,
         WORKS.test(current) &&
           (BROKEN.test(current) ||
+            UNFINISHED.test(current) ||
             /\b(nothing|no) (is )?(broken|failing)|all (tests )?pass/i.test(current)),
       ),
       hint: 'Name what works and what does not. If nothing is broken, say so: “nothing known broken”.',

@@ -61,6 +61,10 @@ describe('Handoff Notes own flow', () => {
     expect(warns({ ...GOOD, state: 'Ran npm test: the list works, nothing is broken.' })).toEqual(
       [],
     );
+    // Unfinished work is an honest "what does not work yet".
+    expect(
+      warns({ ...GOOD, state: 'npm test: 12 passing. Search works; tag filter not started.' }),
+    ).not.toContain('state-both');
   });
 
   it('asks for a reason with every decision', () => {
