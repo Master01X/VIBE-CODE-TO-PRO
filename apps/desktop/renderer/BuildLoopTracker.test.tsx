@@ -80,7 +80,10 @@ describe('Build Loop Tracker lab and own mode', () => {
         }}
       />,
     );
-    expect(screen.getByRole('region', { name: 'Judge the evidence' })).toBeTruthy();
+    const evidence = within(screen.getByRole('region', { name: 'Judge the evidence' }));
+    const note = evidence.getByText('How to read this').closest('details')!;
+    expect(note.open).toBe(false);
+    expect(within(note).getByText('$ npm run dev')).toBeTruthy();
     const evidenceRow = item.evidence[0]!;
     const row = screen.getByRole('article', { name: evidenceRow.text });
     const right = EVIDENCE_VERDICTS.find((verdict) => verdict.id === evidenceRow.verdict)!;

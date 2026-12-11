@@ -66,7 +66,12 @@ describe('Diff Reviewer lab and own mode', () => {
     );
     expect(screen.queryByRole('region', { name: 'Read the diff' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Check status' }));
-    expect(screen.getByRole('region', { name: 'Read the diff' })).toBeTruthy();
+    const diff = within(screen.getByRole('region', { name: 'Read the diff' }));
+    // A closed note explains the diff and command lines the learner is graded on.
+    const note = diff.getByText('How to read this').closest('details')!;
+    expect(note.open).toBe(false);
+    expect(within(note).getByText('@@ -12,4 +12,6 @@')).toBeTruthy();
+    expect(within(note).getByText('$ npm run dev')).toBeTruthy();
   });
 
   it('refuses the review when every hunk is right but the decision is not', () => {
@@ -137,6 +142,9 @@ describe('Diff Reviewer lab and own mode', () => {
     expect(saved.result).toBe(diffReviewResult(saved));
     // Under the preview and on the review sheet.
     expect(screen.getAllByText(/1 files · 2 changed lines/)).toHaveLength(2);
+    // The own diff stage explains diff lines but not the practice run commands.
+    const note = screen.getByText('How to read this').closest('details')!;
+    expect(within(note).queryByText('$ npm run dev')).toBeNull();
   });
 
   it('opens old Request changes values and guards the practice summary', () => {

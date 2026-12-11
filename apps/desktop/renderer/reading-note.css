@@ -1,0 +1,44 @@
+.reading-note {
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 7px;
+}
+
+.reading-note summary {
+  color: var(--tu);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.reading-note dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 10px 0 2px;
+}
+
+.reading-note dt {
+  white-space: nowrap;
+}
+
+.reading-note dd {
+  margin: 0;
+}
+
+.reading-note-added,
+.reading-note-removed {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.reading-note-added {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+
+.reading-note-removed {
+  background: color-mix(in srgb, var(--er) 16%, transparent);
+  color: var(--er);
+}

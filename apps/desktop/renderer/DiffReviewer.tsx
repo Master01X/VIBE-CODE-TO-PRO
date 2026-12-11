@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { OwnStageFlow } from './OwnStageFlow.js';
+import { ReadingNote } from './ReadingNote.js';
 import { StartOver } from './practice-console.js';
 import {
   DIFF_REVIEW_CASES,
@@ -451,6 +452,7 @@ export const DiffReviewer = ({ projectName, session, onChangeField }: DiffReview
             {progress.statusRight && (
               <section className="diff-review-diff" aria-label="Read the diff">
                 <h3>2. Read the diff</h3>
+                <ReadingNote commands />
                 {hint('diff')}
                 {item.hunks.map((row) => {
                   const learner = hunkChoices[row.id];
@@ -651,6 +653,7 @@ export const DiffReviewer = ({ projectName, session, onChangeField }: DiffReview
   const planned = plannedFiles(scope);
   const textDiff = session?.text ?? '';
   const found = inspectDiff(textDiff, planned);
+  const diffLines = textDiff.split('\n');
   const editor = (
     <>
       {stage.id === 'status' && (
@@ -670,9 +673,10 @@ export const DiffReviewer = ({ projectName, session, onChangeField }: DiffReview
       )}
       {stage.id === 'diff' && (
         <>
+          <ReadingNote />
           <pre className="diff-review-pre diff-review-preview">
             {textDiff
-              ? textDiff.split('\n').map((line, index) => (
+              ? diffLines.map((line, index) => (
                   <span
                     className={
                       line.startsWith('+') && !line.startsWith('+++')
@@ -686,7 +690,7 @@ export const DiffReviewer = ({ projectName, session, onChangeField }: DiffReview
                     key={`${line}-${index}`}
                   >
                     {line}
-                    {index < textDiff.split('\n').length - 1 ? '\n' : ''}
+                    {index < diffLines.length - 1 ? '\n' : ''}
                   </span>
                 ))
               : 'Paste a diff to preview it.'}

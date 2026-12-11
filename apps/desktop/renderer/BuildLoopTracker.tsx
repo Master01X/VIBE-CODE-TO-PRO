@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LabSide, useLabSlots } from './lab-side-slot.js';
 import { OwnStageFlow } from './OwnStageFlow.js';
+import { ReadingNote } from './ReadingNote.js';
 import { StartOver } from './practice-console.js';
 import {
   BUILD_LOOP_CASES,
@@ -408,6 +409,7 @@ export const BuildLoopTracker = ({
             {progress.planRight && (
               <section className="build-loop-evidence" aria-label="Judge the evidence">
                 <h3>2. Judge the evidence</h3>
+                <ReadingNote commands />
                 {hint('evidence')}
                 {item.evidence.map((row) => {
                   const learner = evidenceChoices[row.id];
