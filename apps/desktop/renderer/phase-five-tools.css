@@ -53,16 +53,10 @@
   accent-color: var(--ok);
 }
 
-.phase-five-tools__diff {
-  resize: vertical;
-  font: inherit;
-}
-
 .phase-five-tools__middle {
   align-items: stretch;
 }
 
-.phase-five-tools__diff,
 .phase-five-tools__output {
   min-height: 150px;
   line-height: 1.6;
@@ -73,11 +67,6 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.phase-five-tools__verdict .bt.is-selected {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
 }
 
 .phase-five-tools__test-layout {

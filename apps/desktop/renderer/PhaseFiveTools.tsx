@@ -4,6 +4,7 @@ import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import './phase-five-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { BuildLoopTracker } from './BuildLoopTracker.js';
+import { DiffReviewer } from './DiffReviewer.js';
 import { completedSteps as getCompletedSteps, LOOP_STEPS } from './build-loop-own-checks.js';
 
 type ToolData = Record<string, string>;
@@ -36,26 +37,6 @@ const parseList = <T,>(serialized: string, fallback: T[]): T[] => {
   }
 };
 
-const inspectDiff = (diff: string, scope: string) => {
-  const findings: string[] = [];
-  if (/\b(?:API_KEY|SECRET|PASSWORD|TOKEN)\s*=\s*['"]?[^'"\s]+/i.test(diff)) {
-    findings.push(
-      'Possible secret-like value in the sample diff. Verify locally; do not paste real secrets.',
-    );
-  }
-  const changedPaths = [...diff.matchAll(/^(?:\+\+\+\s+b\/|diff --git a\/)([^\s]+)/gm)].map(
-    (match) => match[1] ?? '',
-  );
-  if (
-    scope.trim() &&
-    changedPaths.some((path) => !scope.split(',').some((allowed) => path.includes(allowed.trim())))
-  ) {
-    findings.push('A changed path may be outside the written scope. Check the allowed files.');
-  }
-  if (!diff.trim()) findings.push('Add a diff to review.');
-  return findings;
-};
-
 const handoffText = (data: ToolData) =>
   [
     'PROGRESS.md',
@@ -82,7 +63,6 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
     onChangeToolField(toolId, 'result', result(next));
   };
   const loop = data('build-loop');
-  const diff = data('diff-reviewer');
   const handoff = data('handoff-notes');
   const writer = data('test-writer');
   const completedLoopSteps = getCompletedSteps(loop);
@@ -93,20 +73,6 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
     const items = parseList<{ text: string; done: boolean }>(read(next, 'tests', '[]'), []);
     return items.map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`).join('\n');
   };
-  const findings = inspectDiff(read(diff, 'text'), read(diff, 'scope'));
-  const updateDiff = (field: string, value: string) => {
-    const next = { ...diff, [field]: value };
-    const notes = inspectDiff(read(next, 'text'), read(next, 'scope'));
-    const toolId = TOOL_IDS['diff-reviewer'];
-    onChangeToolField(toolId, field, value);
-    onChangeToolField(toolId, 'verdict', '');
-    onChangeToolField(
-      toolId,
-      'result',
-      notes.join('\n') || 'No local pattern flags. Review the changes yourself before approval.',
-    );
-  };
-
   const writeTest = () => {
     const draft = read(writer, 'draft').trim();
     if (!draft) return;
@@ -174,73 +140,13 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
 
       <div className="g2 phase-five-tools__middle">
         <SpecPackTool toolId="diff-reviewer">
-          <section className="pn" id="phase-five-diff">
-            <div className="ph">
-              <span>Diff Reviewer</span>
-              <span className="tag">Output: Review notes</span>
-            </div>
-            <div className="pb">
-              <p className="msg tu">
-                Local practice review · The checks below are simple pattern checks, not a security
-                audit or AI review.
-              </p>
-              <label className="c">
-                <span className="lbl">Changed-file scope (comma-separated names)</span>
-                <input
-                  className="in"
-                  aria-label="Allowed changed-file scope"
-                  placeholder="Home.tsx"
-                  value={read(diff, 'scope')}
-                  onChange={(event) => updateDiff('scope', event.currentTarget.value)}
-                />
-              </label>
-              <label className="c">
-                <span className="lbl">Paste a sample diff (not executed)</span>
-                <textarea
-                  className="in phase-five-tools__diff"
-                  aria-label="Sample diff for local review"
-                  placeholder={'+++ b/Home.tsx\n+function checkIn() { /* behavior */ }'}
-                  value={read(diff, 'text')}
-                  rows={7}
-                  onChange={(event) => updateDiff('text', event.currentTarget.value)}
-                />
-              </label>
-              <div className="c" aria-live="polite">
-                {findings.map((item) => (
-                  <p className="r" key={item}>
-                    <span className="tag ac">Practice check</span>
-                    <span>{item}</span>
-                  </p>
-                ))}
-                {!findings.length && (
-                  <p className="r">
-                    <span className="tag">Local check</span>
-                    <span>
-                      No pattern flags in the current text. Manual review is still needed.
-                    </span>
-                  </p>
-                )}
-              </div>
-              <div className="r phase-five-tools__verdict" aria-label="Review decision">
-                {['Reject', 'Request changes', 'Approve'].map((verdict) => (
-                  <button
-                    className={`bt${verdict === 'Approve' ? ' pr' : verdict === 'Reject' ? ' er' : ''}${read(diff, 'verdict') === verdict ? ' is-selected' : ''}`}
-                    type="button"
-                    key={verdict}
-                    aria-pressed={read(diff, 'verdict') === verdict}
-                    onClick={() =>
-                      update('diff-reviewer', 'verdict', verdict, (next) => {
-                        const notes = inspectDiff(read(next, 'text'), read(next, 'scope'));
-                        return `Local review decision: ${verdict}\n${notes.join('\n') || 'No local pattern flags. Manual review is still needed.'}`;
-                      })
-                    }
-                  >
-                    {verdict}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
+          <div id="phase-five-diff">
+            <DiffReviewer
+              projectName={content.projectName}
+              session={data('diff-reviewer')}
+              onChangeField={(field, value) => onChangeToolField('diff-reviewer', field, value)}
+            />
+          </div>
         </SpecPackTool>
 
         <SpecPackTool toolId="handoff-notes">
