@@ -6,9 +6,14 @@
 
 .interview-practice-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
+}
+
+/* Two columns only while the progress card sits here; in a lab it moves to the side pane. */
+.interview-practice-layout:has(> .interview-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
 }
 
 .interview-practice-main,
@@ -98,7 +103,7 @@
 }
 
 @media (max-width: 900px) {
-  .interview-practice-layout {
+  .interview-practice-layout:has(> .interview-practice-side) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

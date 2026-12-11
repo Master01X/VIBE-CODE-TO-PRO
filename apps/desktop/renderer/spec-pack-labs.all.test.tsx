@@ -327,7 +327,7 @@ describe.each(
     const tool = document.querySelector<HTMLElement>('.lab-workspace [data-tool]')!;
     fireEvent.click(within(tool).getByRole('button', { name: 'Practice cases' }));
     expect(screen.queryByRole('button', { name: 'Debrief me' })).toBeNull();
-    expect(screen.getAllByText(/Practice cases are scored here in the workspace/).length).toBe(2);
+    expect(screen.getAllByText(/Practice cases are scored here in the workspace/)).toHaveLength(1);
     expect(scorer.submitForScore).not.toHaveBeenCalled();
   });
 });

@@ -476,31 +476,27 @@ export const SpecPackLabPage = ({
                       Open the workspace
                     </button>
                   )}
-                  {step === 1 &&
-                    (localPractice ? (
-                      <span className="sm mu">
-                        Practice cases are scored here in the workspace when you finish one.
-                      </span>
-                    ) : (
-                      <button
-                        className="bt pr"
-                        type="button"
-                        disabled={interviewVerdict ? false : busy || !work || closed}
-                        onClick={() => {
-                          if (interviewVerdict) {
-                            setStep(2);
-                          } else {
-                            void score();
-                          }
-                        }}
-                      >
-                        {interviewVerdict
-                          ? 'Debrief me'
-                          : busy
-                            ? 'Scoring…'
-                            : (format?.scoreAction ?? 'Score my work')}
-                      </button>
-                    ))}
+                  {/* Practice scored in the tool has no Scorer button: the hint beside it says so. */}
+                  {step === 1 && !localPractice && (
+                    <button
+                      className="bt pr"
+                      type="button"
+                      disabled={interviewVerdict ? false : busy || !work || closed}
+                      onClick={() => {
+                        if (interviewVerdict) {
+                          setStep(2);
+                        } else {
+                          void score();
+                        }
+                      }}
+                    >
+                      {interviewVerdict
+                        ? 'Debrief me'
+                        : busy
+                          ? 'Scoring…'
+                          : (format?.scoreAction ?? 'Score my work')}
+                    </button>
+                  )}
                   {step === 2 && (
                     <span className="r">
                       {practice && progress?.complete && (

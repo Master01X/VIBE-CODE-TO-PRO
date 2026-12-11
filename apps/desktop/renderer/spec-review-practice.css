@@ -15,9 +15,14 @@
 
 .spec-practice-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
+}
+
+/* Two columns only while the progress card sits here; in a lab it moves to the side pane. */
+.spec-practice-layout:has(> .spec-practice-side) {
+  grid-template-columns: minmax(0, 1fr) 220px;
 }
 
 .spec-practice-main,
@@ -125,7 +130,7 @@
 }
 
 @media (max-width: 900px) {
-  .spec-practice-layout {
+  .spec-practice-layout:has(> .spec-practice-side) {
     grid-template-columns: minmax(0, 1fr);
   }
 
