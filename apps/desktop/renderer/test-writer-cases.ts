@@ -1,4 +1,4 @@
-import type { LabCase } from './lab-engine.js';
+import { placeAnswer, type LabCase } from './lab-engine.js';
 
 /**
  * Test Writer practice cases (Week 6 Day 3, "Fresh sessions, handoff notes and test-first
@@ -121,7 +121,16 @@ type Spec = Omit<TestWriterCase, 'answerKey' | 'tests' | 'run'> & {
   readonly run: readonly (readonly [string, RunVerdict, string, string, (readonly string[])?])[];
 };
 
-const makeCase = (spec: Spec): TestWriterCase => {
+const makeCase = (written: Spec): TestWriterCase => {
+  const gap = placeAnswer(written.gaps, written.gapAnswer, written.id, 'gap');
+  const twist = placeAnswer(written.twistOptions, written.twistAnswer, written.id, 'twist');
+  const spec: Spec = {
+    ...written,
+    gaps: gap.options,
+    gapAnswer: gap.answer,
+    twistOptions: twist.options,
+    twistAnswer: twist.answer,
+  };
   const tests = spec.tests.map(([id, verdict, text, why]) => ({ id, verdict, text, why }));
   const run = spec.run.map(([id, verdict, line, why, detail]) =>
     detail ? { id, verdict, line, why, detail } : { id, verdict, line, why },

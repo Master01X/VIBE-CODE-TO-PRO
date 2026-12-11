@@ -254,3 +254,26 @@ export const countStepTry = (session: PracticeSession, step: string): Record<str
 /** True once this step has been checked often enough to show its answers. */
 export const stepRevealed = (session: PracticeSession, step: string): boolean =>
   stepTries(session, step) >= REVEAL_AFTER_TRIES;
+
+/**
+ * Case content is easiest to review with the right option written first. This moves it to a
+ * stable position chosen from the case id and `salt`, so the right answer is not always the
+ * first button, and every learner sees the same order.
+ */
+export const placeAnswer = <T>(
+  options: readonly T[],
+  answer: number,
+  caseId: string,
+  salt: string,
+): { readonly options: readonly T[]; readonly answer: number } => {
+  if (options.length < 2 || !options[answer]) return { options, answer };
+  // FNV-1a, then mixed: small moduli such as 4 need the high bits folded in.
+  let hash = 0x811c9dc5;
+  for (const char of `${caseId}:${salt}`) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 0x2c1b3c6d);
+  hash ^= hash >>> 12;
+  const at = (hash >>> 0) % options.length;
+  const rest = options.filter((_, index) => index !== answer);
+  return { options: [...rest.slice(0, at), options[answer], ...rest.slice(at)], answer: at };
+};

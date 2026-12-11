@@ -1,4 +1,4 @@
-import type { LabCase } from './lab-engine.js';
+import { placeAnswer, type LabCase } from './lab-engine.js';
 
 /**
  * Handoff Notes practice cases (Week 6 Day 3, "Fresh sessions, handoff notes and test-first
@@ -139,7 +139,16 @@ type Spec = Omit<HandoffCase, 'answerKey' | 'facts' | 'draft'> & {
   readonly draft: readonly (readonly [string, NoteLineVerdict, string, string])[];
 };
 
-const makeCase = (spec: Spec): HandoffCase => {
+const makeCase = (written: Spec): HandoffCase => {
+  const message = placeAnswer(written.messages, written.messageAnswer, written.id, 'message');
+  const twist = placeAnswer(written.twistOptions, written.twistAnswer, written.id, 'twist');
+  const spec: Spec = {
+    ...written,
+    messages: message.options,
+    messageAnswer: message.answer,
+    twistOptions: twist.options,
+    twistAnswer: twist.answer,
+  };
   const facts = spec.facts.map(([id, section, text, why]) => ({ id, section, text, why }));
   const draft = spec.draft.map(([id, verdict, line, why]) => ({ id, verdict, line, why }));
   return {

@@ -1,4 +1,4 @@
-import type { LabCase } from './lab-engine.js';
+import { placeAnswer, type LabCase } from './lab-engine.js';
 
 /**
  * Component Playground practice cases (Week 7 Day 1, "Front-end component thinking"). Each
@@ -132,7 +132,16 @@ type Spec = Omit<ComponentCase, 'answerKey' | 'split' | 'trace' | 'feedback'> & 
   readonly feedback: readonly (readonly [string, FeedbackVerdict, string, string, string])[];
 };
 
-const makeCase = (spec: Spec): ComponentCase => {
+const makeCase = (written: Spec): ComponentCase => {
+  const owner = placeAnswer(written.owners, written.ownerAnswer, written.id, 'owner');
+  const twist = placeAnswer(written.twistOptions, written.twistAnswer, written.id, 'twist');
+  const spec: Spec = {
+    ...written,
+    owners: owner.options,
+    ownerAnswer: owner.answer,
+    twistOptions: twist.options,
+    twistAnswer: twist.answer,
+  };
   const split = spec.split.map(([id, verdict, text, why]) => ({ id, verdict, text, why }));
   const trace = spec.trace.map(([id, verdict, text, why]) => ({ id, verdict, text, why }));
   const feedback = spec.feedback.map(([id, verdict, state, text, why]) => ({

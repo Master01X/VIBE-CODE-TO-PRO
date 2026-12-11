@@ -10,6 +10,7 @@ import {
   currentCase,
   drawCase,
   highestOpenTier,
+  placeAnswer,
   readCaseLog,
   recordCaseScore,
   serializeCaseLog,
@@ -17,6 +18,9 @@ import {
   type CaseRecord,
   type LabCase,
 } from './lab-engine.js';
+import { COMPONENT_CASES } from './component-cases.js';
+import { HANDOFF_CASES } from './handoff-cases.js';
+import { TEST_WRITER_CASES } from './test-writer-cases.js';
 
 const make = (id: string, tier: 1 | 2 | 3): LabCase => ({
   id,
@@ -116,5 +120,42 @@ describe('practice tries per step', () => {
     for (const bad of ['{bad', '[3]', 'null', '{"review":"3"}', '{"review":-2}'])
       expect(stepTries({ [STEP_TRIES_FIELD]: bad }, 'review')).toBe(0);
     expect(STEP_TRIES_FIELD.startsWith('practice')).toBe(true);
+  });
+});
+
+describe('placeAnswer', () => {
+  it('moves the right option to a stable position and keeps every option once', () => {
+    const options = ['right', 'b', 'c', 'd'];
+    const placed = placeAnswer(options, 0, 'case-a', 'twist');
+    expect(placed.options[placed.answer]).toBe('right');
+    expect([...placed.options].sort()).toEqual([...options].sort());
+    expect(placeAnswer(options, 0, 'case-a', 'twist')).toEqual(placed);
+    expect(placeAnswer(['only'], 0, 'case-a', 'twist')).toEqual({ options: ['only'], answer: 0 });
+  });
+
+  it('keeps the right answer off a single fixed position across a lab', () => {
+    // Content writes the right option first; without placing it, it was always the first button.
+    const sets: [string, readonly { options: readonly string[]; answer: number }[]][] = [
+      ['owners', COMPONENT_CASES.map((c) => ({ options: c.owners, answer: c.ownerAnswer }))],
+      [
+        'component twist',
+        COMPONENT_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
+      ],
+      ['messages', HANDOFF_CASES.map((c) => ({ options: c.messages, answer: c.messageAnswer }))],
+      [
+        'handoff twist',
+        HANDOFF_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
+      ],
+      ['gaps', TEST_WRITER_CASES.map((c) => ({ options: c.gaps, answer: c.gapAnswer }))],
+      [
+        'writer twist',
+        TEST_WRITER_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
+      ],
+    ];
+    for (const [name, cases] of sets) {
+      const positions = new Set(cases.map((c) => c.answer));
+      expect(positions.size, name).toBeGreaterThan(1);
+      for (const c of cases) expect(c.options[c.answer], name).toBeTruthy();
+    }
   });
 });
