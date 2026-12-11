@@ -370,7 +370,7 @@ describe('Spec Pack tool actions', () => {
       }),
     );
     fireEvent.click(screen.getByRole('radio', { name: /Fix forward/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill from Build Loop' }));
     fireEvent.change(screen.getByLabelText('New behavior test'), {
       target: { value: 'The empty list explains how to add a plant.' },
     });

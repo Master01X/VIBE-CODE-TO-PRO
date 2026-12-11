@@ -57,18 +57,6 @@
   align-items: stretch;
 }
 
-.phase-five-tools__output {
-  min-height: 150px;
-  line-height: 1.6;
-}
-
-.phase-five-tools__output {
-  max-height: 340px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .phase-five-tools__test-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 0.45fr);
