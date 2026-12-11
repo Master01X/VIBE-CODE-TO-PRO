@@ -312,6 +312,23 @@ export const SpecPackScreen = ({
     return () => window.clearTimeout(timer);
   }, [content, loadStatus, persist, saveStatus]);
 
+  // The save above waits for a pause in typing. Leaving the Spec Pack or closing the window
+  // inside that pause cancelled it and lost the last change: save it at once instead.
+  const unsavedRef = useRef(false);
+  unsavedRef.current = loadStatus === 'ready' && saveStatus === 'dirty';
+  useEffect(() => {
+    const flush = () => {
+      if (!unsavedRef.current) return;
+      unsavedRef.current = false;
+      void persist(contentRef.current);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [persist]);
+
   const updateToolField = useCallback(
     (toolId: SpecPackToolId, field: string, value: string): void => {
       updateContent((current) => ({

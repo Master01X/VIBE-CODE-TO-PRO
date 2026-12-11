@@ -150,6 +150,37 @@ describe('Spec Pack work areas', () => {
     expect(onReturnToLesson).toHaveBeenCalledExactlyOnceWith('week-1-day-4', 'step-2');
   });
 
+  it('saves a pending change at once when the learner leaves or the window closes', async () => {
+    const saveSpecPack = vi.mocked(api.saveSpecPack);
+    saveSpecPack.mockClear();
+    const practice = {
+      toolId: 'hallucination-spotter' as const,
+      request: 1,
+      practice: {
+        lessonId: 'week-1-day-4',
+        lessonTitle: 'Week 1 · Day 4: Hallucinations',
+        sectionId: 'step-2',
+      },
+    };
+    // Opening a lesson practice changes the pack; leaving before the save delay must not lose it.
+    const view = renderSpecPack({ focusTool: practice });
+    await screen.findByText(/round 1 of 3/);
+    expect(saveSpecPack).not.toHaveBeenCalled();
+    view.unmount();
+    expect(saveSpecPack).toHaveBeenCalledTimes(1);
+    const sent = JSON.stringify(saveSpecPack.mock.calls[0]![0]);
+    expect(sent).toContain('labLessonPractice');
+
+    saveSpecPack.mockClear();
+    renderSpecPack({ focusTool: { ...practice, request: 2 } });
+    await screen.findByText(/round 1 of 3/);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(saveSpecPack).toHaveBeenCalledTimes(1);
+    // Nothing left to save: leaving afterwards does not save again.
+    cleanup();
+    expect(saveSpecPack).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the interviews and review as four labs, with the interview score as the debrief', async () => {
     renderSpecPack({
       catalog: [...catalog, lesson(5, 1, 'Interview the AI'), lesson(5, 2, 'Your Spec Pack')],
