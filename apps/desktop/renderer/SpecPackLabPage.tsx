@@ -95,6 +95,7 @@ export const SpecPackLabPage = ({
   onBackToArea,
   onOpenTeachingLesson,
   onReturnToLesson,
+  verdict,
 }: {
   lab: SpecPackLab;
   content: SpecPackContent;
@@ -109,8 +110,11 @@ export const SpecPackLabPage = ({
   onBackToArea: () => void;
   onOpenTeachingLesson: () => void;
   onReturnToLesson: (lessonId: string, sectionId: string | null) => void;
+  /** Own-project interview verdict rendered in step 3 instead of the lab Scorer. */
+  verdict?: ReactNode;
 }) => {
   const toolId = lab.toolId;
+  const labMode = labModeOf(lab, session) ?? 'own';
   const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
   const session = content.toolSessions[toolId];
   const work = describeToolWork(lab, content);
@@ -227,7 +231,11 @@ export const SpecPackLabPage = ({
       : step === 1
         ? closed
           ? 'Case closed: start a new case from the case bar'
-          : work
+          : labMode === 'own' && lab.ownVerdict === 'interview'
+            ? 'Debrief me opens the interview score'
+            : labMode === 'practice' && lab.localPractice
+              ? 'Practice cases are scored here in the workspace'
+              : work
             ? 'Scores your work in the tool against the rubric'
             : 'Work in the tool first'
         : 'Keep improving your work, then score it again';
@@ -432,7 +440,11 @@ export const SpecPackLabPage = ({
                     </div>
                   )}
 
-                  {step === 2 && lastScore && (
+                  {step === 2 && labMode === 'own' && lab.ownVerdict === 'interview' && verdict && (
+                    <section aria-label="Interview debrief">{verdict}</section>
+                  )}
+
+                  {step === 2 && !(labMode === 'own' && lab.ownVerdict === 'interview') && lastScore && (
                     <section aria-label="Review and score">
                       {!scoreIsCurrent && (
                         <p className="msg tu" role="status">
@@ -462,14 +474,34 @@ export const SpecPackLabPage = ({
                     </button>
                   )}
                   {step === 1 && (
-                    <button
-                      className="bt pr"
-                      type="button"
-                      disabled={busy || !work || closed}
-                      onClick={() => void score()}
-                    >
-                      {busy ? 'Scoring…' : (format?.scoreAction ?? 'Score my work')}
-                    </button>
+                    labMode === 'practice' && lab.localPractice ? (
+                      <span className="sm mu">
+                        Practice cases are scored here in the workspace when you finish one.
+                      </span>
+                    ) : (
+                      <button
+                        className="bt pr"
+                        type="button"
+                        disabled={
+                          labMode === 'own' && lab.ownVerdict === 'interview'
+                            ? false
+                            : busy || !work || closed
+                        }
+                        onClick={() => {
+                          if (labMode === 'own' && lab.ownVerdict === 'interview') {
+                            setStep(2);
+                          } else {
+                            void score();
+                          }
+                        }}
+                      >
+                        {labMode === 'own' && lab.ownVerdict === 'interview'
+                          ? 'Debrief me'
+                          : busy
+                            ? 'Scoring…'
+                            : (format?.scoreAction ?? 'Score my work')}
+                      </button>
+                    )
                   )}
                   {step === 2 && (
                     <span className="r">

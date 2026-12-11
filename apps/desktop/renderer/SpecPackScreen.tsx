@@ -57,8 +57,11 @@ import {
   buildInterviewScoreSubmission,
   CLIENT_INTERVIEW_RUBRIC,
   hasPassingInterviewScore,
+  SpecPackInterviewScoring,
   TUTOR_INTERVIEW_RUBRIC,
 } from './SpecPackInterviewScoring.js';
+import { interviewGates } from './interview-gates.js';
+import { clientResult, tutorResult } from './review-own-flows.js';
 import './spec-pack.css';
 
 const emptyContent: SpecPackContent = {
@@ -396,33 +399,12 @@ export const SpecPackScreen = ({
       return;
     }
 
-    const allOutputsComplete = Object.values(content.outputs).every((value) => value.trim());
-    const reviewComplete = readSavedConversation(
-      content.toolSessions['spec-pack-review']?.conversation,
-    ).some((message) => message.role === 'assistant');
-    const summaryComplete = readSavedConversation(
-      content.toolSessions['final-spec-summary']?.conversation,
-    ).some((message) => message.role === 'assistant');
-    const tutorSession = content.toolSessions['tutor-interview'];
-    const clientSession = content.toolSessions['client-interview'];
-    const tutorPassed = hasPassingInterviewScore(
-      tutorSession,
-      TUTOR_INTERVIEW_RUBRIC,
-      buildInterviewScoreSubmission(
-        readSavedConversation(tutorSession?.conversation),
-        'interviewer',
-      ),
-    );
-    const clientProfile = clientSession?.profile ?? '';
-    const clientPassed = hasPassingInterviewScore(
-      clientSession,
-      CLIENT_INTERVIEW_RUBRIC,
-      buildInterviewScoreSubmission(
-        readSavedConversation(clientSession?.conversation),
-        'interviewee',
-        clientProfile,
-      ),
-    );
+    const gates = interviewGates(content);
+    const allOutputsComplete = gates.allOutputsComplete;
+    const reviewComplete = gates.hasReview;
+    const summaryComplete = gates.hasGeneratedSummary;
+    const tutorPassed = gates.tutorPassed;
+    const clientPassed = gates.clientPassed;
     if (
       !allOutputsComplete ||
       !reviewComplete ||
@@ -480,6 +462,56 @@ export const SpecPackScreen = ({
     Boolean(labFor(id)),
   );
   const openLab = openToolId ? labFor(openToolId) : undefined;
+
+  const gates = interviewGates(content);
+  const tutorVerdict =
+    openLab?.toolId === 'tutor-interview' ? (
+      <SpecPackInterviewScoring
+        api={scorerApi}
+        content={content}
+        toolId="tutor-interview"
+        rubric={TUTOR_INTERVIEW_RUBRIC}
+        mode="interviewer"
+        submission={gates.tutorSubmission}
+        canScore={gates.canScore.tutor}
+        disabledReason="Complete at least one Tutor question and answer before scoring."
+        submitLabel="Finish interview and score"
+        onChangeToolField={(toolId, field, value) => {
+          updateToolField(toolId, field, value);
+          if (field === 'scoreResponse') {
+            const nextSession = {
+              ...(content.toolSessions[toolId] ?? {}),
+              scoreResponse: value,
+            };
+            updateToolField(toolId, 'result', tutorResult(nextSession));
+          }
+        }}
+      />
+    ) : null;
+  const clientVerdict =
+    openLab?.toolId === 'client-interview' ? (
+      <SpecPackInterviewScoring
+        api={scorerApi}
+        content={content}
+        toolId="client-interview"
+        rubric={CLIENT_INTERVIEW_RUBRIC}
+        mode="interviewee"
+        submission={gates.clientSubmission}
+        canScore={gates.canScore.client}
+        disabledReason="Ask the client at least one question and receive a response before scoring."
+        submitLabel="Finish interview and score"
+        onChangeToolField={(toolId, field, value) => {
+          updateToolField(toolId, field, value);
+          if (field === 'scoreResponse') {
+            const nextSession = {
+              ...(content.toolSessions[toolId] ?? {}),
+              scoreResponse: value,
+            };
+            updateToolField(toolId, 'result', clientResult(nextSession));
+          }
+        }}
+      />
+    ) : null;
 
   const renderPhase = () => {
     switch (activePhase) {
@@ -539,6 +571,13 @@ export const SpecPackScreen = ({
           onBackToArea={() => setOpenToolId(null)}
           onOpenTeachingLesson={() => toolAccess.openLesson(openLab.toolId)}
           onReturnToLesson={onReturnToLesson}
+          verdict={
+            openLab.toolId === 'tutor-interview'
+              ? tutorVerdict
+              : openLab.toolId === 'client-interview'
+                ? clientVerdict
+                : undefined
+          }
         />
       </section>
     );
