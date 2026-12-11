@@ -141,6 +141,13 @@ describe('Handoff Notes export', () => {
     expect(prompt).toContain('Do not touch: The add-book form in index.html');
     expect(handoffPrompt({})).toContain('Then ask me what to do first.');
     expect(handoffPrompt({})).not.toContain('Do not touch');
+    // Each part ends as a sentence, without doubling a full stop the learner already wrote.
+    const punctuated = handoffPrompt({
+      next: '1. Write a test for the tag filter first',
+      doNotTouch: '- Leave src/storage.js alone.',
+    });
+    expect(punctuated).toContain('tag filter first. Do not touch: Leave src/storage.js alone.');
+    expect(punctuated).not.toContain('..');
   });
 });
 

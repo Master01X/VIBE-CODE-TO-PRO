@@ -269,12 +269,15 @@ const section = (heading: string, text: string): string => `## ${heading}\n${tex
  * The opening message for the next session: it asks the AI to restate the note before it
  * changes anything, as the lesson does.
  */
+/** The text as a sentence: a full stop added unless it already ends one. */
+const sentence = (text: string): string => (/[.!?:]$/.test(text) ? text : `${text}.`);
+
 export const handoffPrompt = (session: Session): string => {
   const first = itemLines(field(session, 'next'))[0];
-  const protect = itemLines(field(session, 'doNotTouch'));
+  const protect = itemLines(field(session, 'doNotTouch')).map((item) => item.replace(/[.;]+$/, ''));
   return [
     'Here is my handoff note (PROGRESS.md). Before changing anything, restate the current state, the decisions and the first next step in your own words.',
-    first ? `Then plan only this step: ${first}` : 'Then ask me what to do first.',
+    first ? sentence(`Then plan only this step: ${first}`) : 'Then ask me what to do first.',
     protect.length ? `Do not touch: ${protect.join('; ')}.` : '',
   ]
     .filter(Boolean)

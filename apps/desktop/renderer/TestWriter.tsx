@@ -682,10 +682,6 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
       )}
       {stage.id === 'run' && (
         <>
-          <p className="sm mu">
-            Build it, try each check, and tick it only when you saw it pass. Never edit a check to
-            make it pass.
-          </p>
           {TEST_KINDS.map((kindItem) => (
             <div className="test-writer-run-kind" key={kindItem.id}>
               <strong>{kindItem.label}</strong>
