@@ -140,6 +140,7 @@
 }
 .component-preview-controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }
@@ -156,13 +157,12 @@
   background: var(--p1);
   overflow: hidden;
 }
-.component-preview-frame.narrow {
-  width: 390px;
-  max-width: 75%;
+.component-preview-frame {
+  /* Sized from the column: a fixed 1280px width would widen the stage column past the panel. */
+  width: 100%;
 }
-.component-preview-frame.wide {
-  width: 1280px;
-  max-width: 100%;
+.component-preview-frame.narrow {
+  width: min(390px, 60%);
 }
 .component-skeletons {
   display: grid;
@@ -184,6 +184,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .component-preview-frame.narrow {
-    max-width: 100%;
+    width: min(390px, 100%);
   }
 }
