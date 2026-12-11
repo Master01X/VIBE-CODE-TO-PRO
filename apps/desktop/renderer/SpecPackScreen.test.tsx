@@ -174,11 +174,20 @@ describe('Spec Pack work areas', () => {
     saveSpecPack.mockClear();
     renderSpecPack({ focusTool: { ...practice, request: 2 } });
     await screen.findByText(/round 1 of 3/);
-    window.dispatchEvent(new Event('pagehide'));
+    // Closing the window holds the close, saves, then closes once the save has landed.
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
+    const closing = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
     expect(saveSpecPack).toHaveBeenCalledTimes(1);
-    // Nothing left to save: leaving afterwards does not save again.
+    await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    // Nothing left to save: the second close and leaving the screen save nothing more.
+    const again = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(again);
+    expect(again.defaultPrevented).toBe(false);
     cleanup();
     expect(saveSpecPack).toHaveBeenCalledTimes(1);
+    close.mockRestore();
   });
 
   it('shows the interviews and review as four labs, with the interview score as the debrief', async () => {

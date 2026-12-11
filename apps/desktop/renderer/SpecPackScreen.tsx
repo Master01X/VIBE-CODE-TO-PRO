@@ -315,19 +315,33 @@ export const SpecPackScreen = ({
   // The save above waits for a pause in typing. Leaving the Spec Pack or closing the window
   // inside that pause cancelled it and lost the last change: save it at once instead.
   const unsavedRef = useRef(false);
-  unsavedRef.current = loadStatus === 'ready' && saveStatus === 'dirty';
+  unsavedRef.current =
+    loadStatus === 'ready' && (saveStatus === 'dirty' || saveStatus === 'saving');
   useEffect(() => {
-    const flush = () => {
+    // Leaving the screen: the app keeps running, so the queued save can finish.
+    const flushOnLeave = () => {
       if (!unsavedRef.current) return;
       unsavedRef.current = false;
       void persist(contentRef.current);
     };
-    window.addEventListener('pagehide', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      flush();
+    // Closing the window: the app quits and closes its database, so a save sent while the
+    // page unloads can be lost. Hold this close, save, then close once the save has landed.
+    // (In Electron a cancelled beforeunload stops the close without a dialog.)
+    const holdCloseToSave = (event: BeforeUnloadEvent) => {
+      if (!unsavedRef.current) return;
+      unsavedRef.current = false;
+      event.preventDefault();
+      event.returnValue = '';
+      void saveSpecPack(api, contentRef.current)
+        .catch(() => undefined)
+        .finally(() => window.close());
     };
-  }, [persist]);
+    window.addEventListener('beforeunload', holdCloseToSave);
+    return () => {
+      window.removeEventListener('beforeunload', holdCloseToSave);
+      flushOnLeave();
+    };
+  }, [api, persist]);
 
   const updateToolField = useCallback(
     (toolId: SpecPackToolId, field: string, value: string): void => {
