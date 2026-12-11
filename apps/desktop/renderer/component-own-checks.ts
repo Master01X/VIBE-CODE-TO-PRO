@@ -158,7 +158,8 @@ const SAFE_INPUT =
   /\b(untrusted|validat\w*|check\w*|trim\w*|length|limit|max\w*|min\w*|required|allowed|only (digits|numbers|letters)|sanitis\w*|sanitiz\w*|server)\b/i;
 const PROJECT_THING =
   /package\.json|\brout(er|es|ing)\b|\b(components?|pages?|app|src|features?)\/|\bfolders?\b|\bsimilar (screen|page|form|component)\b|\bexisting\b|\bpatterns?\b|\bconventions?\b|\.(tsx?|jsx?|vue|svelte)\b/i;
-const CONFIRMS = /\b(confirm\w*|check\w*|verify|see (if|whether|how)|find out|learn|tells? me)\b/i;
+const CONFIRMS =
+  /\b(confirm\w*|check\w*|verify|see (if|whether|how)|find out|learn|tells? me|shows? (me )?(how|which|what|where)|to (copy|follow|match|reuse))\b/i;
 
 /** The flow: stages, and the checks for the rail, the notes and the side list. */
 export const componentFlow = (session: Session): OwnFlow => {

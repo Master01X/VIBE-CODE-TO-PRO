@@ -141,6 +141,13 @@ describe('Component Playground own flow', () => {
     expect(
       warns({ ...GOOD, confirm: 'package.json\nsrc/components/\nthe router setup' }),
     ).toContain('confirm-what');
+    // Saying what a file shows, or which pattern to copy, also says what it will confirm.
+    const shows = [
+      'package.json: confirms React',
+      'src/App.jsx: shows how the routes are set up',
+      'src/pages/List.jsx: a similar screen to copy the pattern from',
+    ].join('\n');
+    expect(warns({ ...GOOD, confirm: shows })).not.toContain('confirm-what');
     const unlabelled = {
       ...GOOD,
       components: GOOD.components.replace(' (to confirm)', ''),
