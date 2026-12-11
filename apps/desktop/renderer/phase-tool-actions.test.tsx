@@ -371,10 +371,15 @@ describe('Spec Pack tool actions', () => {
     );
     fireEvent.click(screen.getByRole('radio', { name: /Fix forward/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
-    fireEvent.change(screen.getByLabelText('New behavior test'), {
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Test stages' })).getByRole('button', {
+        name: /Edge cases/,
+      }),
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'New Edge cases check' }), {
       target: { value: 'The empty list explains how to add a plant.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add test' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add check' }));
 
     assertToolSaved(props, ['build-loop-tracker', 'diff-reviewer', 'handoff-notes', 'test-writer']);
   });

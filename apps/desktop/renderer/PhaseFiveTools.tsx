@@ -5,6 +5,7 @@ import './phase-five-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { BuildLoopTracker } from './BuildLoopTracker.js';
 import { DiffReviewer } from './DiffReviewer.js';
+import { TestWriter } from './TestWriter.js';
 import { completedSteps as getCompletedSteps, LOOP_STEPS } from './build-loop-own-checks.js';
 
 type ToolData = Record<string, string>;
@@ -27,15 +28,6 @@ const handoffFields = [
   ['issues', 'Known issues'],
   ['doNotTouch', 'Do not touch'],
 ] as const;
-
-const parseList = <T,>(serialized: string, fallback: T[]): T[] => {
-  try {
-    const parsed: unknown = JSON.parse(serialized);
-    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
-  } catch {
-    return fallback;
-  }
-};
 
 const handoffText = (data: ToolData) =>
   [
@@ -64,22 +56,8 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
   };
   const loop = data('build-loop');
   const handoff = data('handoff-notes');
-  const writer = data('test-writer');
   const completedLoopSteps = getCompletedSteps(loop);
-  const tests = parseList<{ text: string; done: boolean }>(read(writer, 'tests', '[]'), []);
-
   const handoffResult = (next: ToolData) => handoffText(next);
-  const testResult = (next: ToolData) => {
-    const items = parseList<{ text: string; done: boolean }>(read(next, 'tests', '[]'), []);
-    return items.map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`).join('\n');
-  };
-  const writeTest = () => {
-    const draft = read(writer, 'draft').trim();
-    if (!draft) return;
-    const next = [...tests, { text: draft, done: false }];
-    update('test-writer', 'tests', JSON.stringify(next), testResult);
-    onChangeToolField(TOOL_IDS['test-writer'], 'draft', '');
-  };
 
   const generateHandoff = () => {
     const done = LOOP_STEPS.filter((_, index) => completedLoopSteps.includes(index)).map(
@@ -192,73 +170,13 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
       </div>
 
       <SpecPackTool toolId="test-writer">
-        <section className="pn" id="phase-five-tests">
-          <div className="ph">
-            <span>Test Writer · Describe behavior before the feature</span>
-            <span className="tag">Output: Test list</span>
-          </div>
-          <div className="pb phase-five-tools__test-layout">
-            <div className="c">
-              {tests.map((test, index) => (
-                <label className="card r phase-five-tools__test" key={`${test.text}-${index}`}>
-                  <input
-                    type="checkbox"
-                    checked={test.done}
-                    onChange={(event) => {
-                      const next = tests.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, done: event.currentTarget.checked } : item,
-                      );
-                      update('test-writer', 'tests', JSON.stringify(next), testResult);
-                    }}
-                  />
-                  <span>{test.text}</span>
-                </label>
-              ))}
-              {tests.length === 0 && (
-                <p className="sm mu">
-                  No behavior tests yet. Add one that describes what the user should observe.
-                </p>
-              )}
-              <label className="r">
-                <span className="phase-five-tools__sr-only">New behavior test</span>
-                <input
-                  className="in"
-                  aria-label="New behavior test"
-                  placeholder="Add a behavior test…"
-                  value={read(writer, 'draft')}
-                  onChange={(event) =>
-                    update('test-writer', 'draft', event.currentTarget.value, testResult)
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      writeTest();
-                    }
-                  }}
-                />
-                <button className="bt pr" type="button" onClick={writeTest}>
-                  Add test
-                </button>
-              </label>
-            </div>
-            <aside className="c">
-              <p className="msg tu">
-                Good tests describe behavior, not code. What should happen at an edge case?
-              </p>
-              <div className="r wr">
-                <span className="tag ok">{tests.length} written</span>
-                <span className="tag">
-                  {
-                    tests.filter((test) =>
-                      /midnight|empty|twice|rapid|boundary|edge/i.test(test.text),
-                    ).length
-                  }{' '}
-                  edge cases
-                </span>
-              </div>
-            </aside>
-          </div>
-        </section>
+        <div id="phase-five-tests">
+          <TestWriter
+            projectName={content.projectName}
+            session={data('test-writer')}
+            onChangeField={(field, value) => onChangeToolField('test-writer', field, value)}
+          />
+        </div>
       </SpecPackTool>
       <div className="ft">
         <span>Changes are stored with this Spec Pack.</span>
