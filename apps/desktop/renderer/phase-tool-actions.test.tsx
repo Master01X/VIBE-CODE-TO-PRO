@@ -353,7 +353,23 @@ describe('Spec Pack tool actions', () => {
       target: { value: 'Build loop note' },
     });
     fireEvent.click(screen.getByRole('checkbox', { name: 'I have done this step' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Planned files' }), {
+      target: { value: 'src/list.js' },
+    });
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Review stages' })).getByRole('button', {
+        name: /Status/,
+      }),
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Status' }), {
+      target: { value: ' M src/list.js' },
+    });
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Review stages' })).getByRole('button', {
+        name: /Decide/,
+      }),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /Fix forward/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
     fireEvent.change(screen.getByLabelText('New behavior test'), {
       target: { value: 'The empty list explains how to add a plant.' },

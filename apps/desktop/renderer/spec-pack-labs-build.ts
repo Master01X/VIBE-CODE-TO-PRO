@@ -5,6 +5,7 @@ import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
+import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -280,35 +281,54 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'diff-reviewer',
+    format: 'case-file',
+    persona: {
+      name: 'A senior reviewer',
+      voice:
+        'Asks "is that file part of the slice?" and "what does that minus line take away?"; never approves or rejects for the learner.',
+    },
+    cases: DIFF_REVIEW_CASES,
+    keepFields: DIFF_REVIEW_OWN_FIELDS,
     brief: {
-      what: 'A diff shows exactly what a change adds and removes. Reviewing it against the files you meant to change is how you catch unrelated edits, risky changes and secrets.',
-      why: 'AI changes often include “helpful” extras: a rename here, a removed check there. A focused change you understand is a save point you can trust.',
+      what: 'Before a commit, a professional reads git status (which files changed) and git diff (exactly which lines), then decides: commit the slice, fix forward, or abandon the experiment and go back to the last good commit.',
+      why: 'AI changes arrive with extras: a rename, a removed check, a debug line, a password. A commit you reviewed is a save point you can trust; one you did not is a bug you have saved.',
       good: [
-        'You write the scope: the files this change was allowed to touch.',
-        'You review a real diff from your project, with no real secrets in it.',
-        'Your decision follows from the checks and your own reading.',
+        'Every changed file is checked against the files you planned.',
+        'Each concern names the file and line and says why it matters.',
+        'The decision follows the evidence, and an approval comes with a clear commit message.',
       ],
     },
     turn: {
-      heading: 'Review a diff',
+      heading: 'Review a change before you commit',
       instructions:
-        'Write the files the change was allowed to touch, then paste a diff from your project (git diff output; remove any real secrets first). Read every line and the pattern checks, then approve, request changes or reject. Tell the Guide why you decided that way.',
+        'Write the files your plan allowed. Paste git status --short and git diff from your project (remove any real secret first). Write a review note for each concern with its file and line, then approve and commit, fix forward or abandon the experiment. Ask the Guide whether your decision fits the evidence.',
     },
     rubric: rubric('diff-reviewer', [
-      ['scope', 'Scope written', 'The allowed files are written down before the review.', 20],
+      ['scope', 'Planned files', 'The files the plan allowed are written as real file names.', 15],
       [
-        'diff',
-        'Real diff',
-        'A real unified diff is reviewed (file headers and +/- lines), not placeholder text.',
+        'evidence',
+        'Status and diff read',
+        'Real git status and unified diff output are reviewed, and files outside the plan are noticed.',
+        25,
+      ],
+      [
+        'notes',
+        'Precise review notes',
+        'Each concern names its file and line and says why it matters, including secrets, debug leftovers and removed checks.',
         25,
       ],
       [
         'decision',
-        'Sound decision',
-        'The decision matches the diff: out-of-scope paths or secret-like values are not approved.',
-        35,
+        'Decision fits the evidence',
+        'Out-of-scope files, secrets or broken behaviour are never approved; fix forward or abandon is chosen when they appear.',
+        25,
       ],
-      ['safe', 'No secrets shared', 'The pasted diff contains no real secret values.', 20],
+      [
+        'message',
+        'Commit message',
+        'An approval comes with a one-line, imperative message of at most 72 characters that says what now works.',
+        10,
+      ],
     ]),
   },
   {
