@@ -15,6 +15,7 @@ import {
 } from './test-writer-cases.js';
 import {
   TEST_KINDS,
+  TEST_WRITER_STAGES,
   KIND_OF_STAGE,
   writtenTests,
   addTest,
@@ -109,7 +110,21 @@ export const testWriterPracticeProgress = (
     `Hints used: ${hintsUsed}`,
     closed ? 'Case: closed' : 'Case: open',
   ].join('\n');
-  return { testsRight, testsCount, testsTotal: item.tests.length, gapRight, runRight, runCount, runTotal: item.run.length + 1, decisionRight, twistRight, attempts, hintsUsed, closed, summary };
+  return {
+    testsRight,
+    testsCount,
+    testsTotal: item.tests.length,
+    gapRight,
+    runRight,
+    runCount,
+    runTotal: item.run.length + 1,
+    decisionRight,
+    twistRight,
+    attempts,
+    hintsUsed,
+    closed,
+    summary,
+  };
 };
 
 interface TestWriterProps {
@@ -207,10 +222,15 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
     };
     if (
       testWriterPracticeProgress(
-        { ...(session ?? {}), practiceRunChecked: 'true', practiceDecision: session?.practiceDecision ?? '' },
+        {
+          ...(session ?? {}),
+          practiceRunChecked: 'true',
+          practiceDecision: session?.practiceDecision ?? '',
+        },
         item,
       ).runRight
-    ) fields[CASE_FIELDS.twist] = item.id;
+    )
+      fields[CASE_FIELDS.twist] = item.id;
     savePractice(fields);
   };
   const chooseTwist = (index: number) =>
@@ -254,7 +274,8 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
               'practiceAttempts',
               'practiceStepTries',
               'practiceResult',
-            ]) onChangeField(field, '');
+            ])
+              onChangeField(field, '');
             onChangeField(CASE_FIELDS.twist, '');
           }}
         />
@@ -273,14 +294,20 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
               const right = TEST_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article className="test-writer-debrief-row" key={row.id}>
-                  <p><strong>{row.text}</strong></p>
+                  <p>
+                    <strong>{row.text}</strong>
+                  </p>
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
             <article className="test-writer-debrief-row">
-              <p><strong>Gap: {item.gaps[item.gapAnswer]}</strong></p>
+              <p>
+                <strong>Gap: {item.gaps[item.gapAnswer]}</strong>
+              </p>
               <p>{item.gapWhy}</p>
             </article>
             {item.run.map((row) => {
@@ -288,28 +315,51 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
               const right = RUN_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article className="test-writer-debrief-row" key={row.id}>
-                  <p><code>{row.line}</code></p>
-                  {row.detail?.map((line, index) => <pre key={`${line}-${index}`}>{line}</pre>)}
+                  <p>
+                    <code>{row.line}</code>
+                  </p>
+                  {row.detail?.map((line, index) => (
+                    <pre key={`${line}-${index}`}>{line}</pre>
+                  ))}
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
             <article className="test-writer-debrief-row">
-              <p><strong>Your decision:</strong> {TEST_DECISIONS.find((choice) => choice.id === session?.practiceDecision)?.label ?? 'Not chosen'}</p>
+              <p>
+                <strong>Your decision:</strong>{' '}
+                {TEST_DECISIONS.find((choice) => choice.id === session?.practiceDecision)?.label ??
+                  'Not chosen'}
+              </p>
               <p>{item.decisionWhy}</p>
             </article>
             <article className="test-writer-debrief-row">
-              <p><strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}</p>
+              <p>
+                <strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}
+              </p>
               <p>{item.twistWhy}</p>
             </article>
           </section>
         ) : (
           <>
             <section className="test-writer-practice-card" aria-label="Case card">
-              <p><strong>Project: {item.project}</strong></p>
-              <p><strong>Feature: {item.feature}</strong></p>
-              <div><strong>The spec</strong><ul>{item.spec.map((text) => <li key={text}>{text}</li>)}</ul></div>
+              <p>
+                <strong>Project: {item.project}</strong>
+              </p>
+              <p>
+                <strong>Feature: {item.feature}</strong>
+              </p>
+              <div>
+                <strong>The spec</strong>
+                <ul>
+                  {item.spec.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </div>
             </section>
 
             <section className="test-writer-tests" aria-label="Judge the checks">
@@ -324,22 +374,42 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
                   <article className="test-writer-row" key={row.id} aria-label={row.text}>
                     <p>{row.text}</p>
                     {hint(row.id)}
-                    <div className="test-writer-verdict-buttons" role="group" aria-label={`Verdict for ${row.text}`}>
+                    <div
+                      className="test-writer-verdict-buttons"
+                      role="group"
+                      aria-label={`Verdict for ${row.text}`}
+                    >
                       {TEST_VERDICTS.map((choice) => (
-                        <button type="button" className={`bt sm${learner === choice.id ? ' pr' : ''}`} title={choice.meaning} aria-pressed={learner === choice.id} key={choice.id} onClick={() => chooseTest(row.id, choice.id)}>
+                        <button
+                          type="button"
+                          className={`bt sm${learner === choice.id ? ' pr' : ''}`}
+                          title={choice.meaning}
+                          aria-pressed={learner === choice.id}
+                          key={choice.id}
+                          onClick={() => chooseTest(row.id, choice.id)}
+                        >
                           {choice.label}
                         </button>
                       ))}
                     </div>
                     {rowWrong && <p className="test-writer-verdict wrong">Look again…</p>}
-                    {revealRow && <p className="test-writer-practice-reason"><strong>{TEST_VERDICTS.find((choice) => choice.id === row.verdict)?.label}</strong>. {row.why}</p>}
+                    {revealRow && (
+                      <p className="test-writer-practice-reason">
+                        <strong>
+                          {TEST_VERDICTS.find((choice) => choice.id === row.verdict)?.label}
+                        </strong>
+                        . {row.why}
+                      </p>
+                    )}
                   </article>
                 );
               })}
               {progress.testsRight ? (
                 <span className="test-writer-verdict ok">✓ Checks judged</span>
               ) : (
-                <button type="button" className="bt pr" onClick={checkTests}>Check tests</button>
+                <button type="button" className="bt pr" onClick={checkTests}>
+                  Check tests
+                </button>
               )}
             </section>
 
@@ -350,17 +420,30 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
                 <div role="radiogroup" aria-label="Missing check">
                   {item.gaps.map((gap, index) => (
                     <label className="test-writer-radio" key={gap}>
-                      <input type="radio" name="practiceGap" checked={session?.practiceGap === String(index)} onChange={() => chooseGap(index)} />
+                      <input
+                        type="radio"
+                        name="practiceGap"
+                        checked={session?.practiceGap === String(index)}
+                        onChange={() => chooseGap(index)}
+                      />
                       <span>{gap}</span>
                     </label>
                   ))}
                 </div>
-                {gapChecked && (gapRevealed || progress.gapRight) && <p className="test-writer-practice-reason"><strong>{item.gaps[item.gapAnswer]}</strong>. {item.gapWhy}</p>}
-                {gapChecked && !progress.gapRight && <p className="test-writer-verdict wrong">Look again…</p>}
+                {gapChecked && (gapRevealed || progress.gapRight) && (
+                  <p className="test-writer-practice-reason">
+                    <strong>{item.gaps[item.gapAnswer]}</strong>. {item.gapWhy}
+                  </p>
+                )}
+                {gapChecked && !progress.gapRight && (
+                  <p className="test-writer-verdict wrong">Look again…</p>
+                )}
                 {progress.gapRight ? (
                   <span className="test-writer-verdict ok">✓ Gap found</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkGap}>Check gap</button>
+                  <button type="button" className="bt pr" onClick={checkGap}>
+                    Check gap
+                  </button>
                 )}
               </section>
             )}
@@ -369,7 +452,9 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
               <section className="test-writer-run" aria-label="Read the test run">
                 <h3>3. Read the test run</h3>
                 <p className="test-writer-command">$ npm test</p>
-                <p className="sm mu">✓ passed, ✗ failed: a failed line says what the test expected and what it got.</p>
+                <p className="sm mu">
+                  ✓ passed, ✗ failed: a failed line says what the test expected and what it got.
+                </p>
                 {hint('run')}
                 {item.run.map((row) => {
                   const learner = runChoices[row.id];
@@ -378,18 +463,46 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
                   const revealRow = rowRight || runRevealed;
                   return (
                     <article className="test-writer-row" key={row.id} aria-label={row.line}>
-                      <code className={row.line.startsWith('✓') ? 'test-writer-pass' : 'test-writer-fail'}>{row.line}</code>
-                      {row.detail?.map((line, index) => <pre className="test-writer-pre" key={`${line}-${index}`}>{line}</pre>)}
+                      <code
+                        className={
+                          row.line.startsWith('✓') ? 'test-writer-pass' : 'test-writer-fail'
+                        }
+                      >
+                        {row.line}
+                      </code>
+                      {row.detail?.map((line, index) => (
+                        <pre className="test-writer-pre" key={`${line}-${index}`}>
+                          {line}
+                        </pre>
+                      ))}
                       {hint(row.id)}
-                      <div className="test-writer-verdict-buttons" role="group" aria-label={`Verdict for ${row.line}`}>
+                      <div
+                        className="test-writer-verdict-buttons"
+                        role="group"
+                        aria-label={`Verdict for ${row.line}`}
+                      >
                         {RUN_VERDICTS.map((choice) => (
-                          <button type="button" className={`bt sm${learner === choice.id ? ' pr' : ''}`} title={choice.meaning} aria-pressed={learner === choice.id} key={choice.id} onClick={() => chooseRun(row.id, choice.id)}>
+                          <button
+                            type="button"
+                            className={`bt sm${learner === choice.id ? ' pr' : ''}`}
+                            title={choice.meaning}
+                            aria-pressed={learner === choice.id}
+                            key={choice.id}
+                            onClick={() => chooseRun(row.id, choice.id)}
+                          >
                             {choice.label}
                           </button>
                         ))}
                       </div>
                       {rowWrong && <p className="test-writer-verdict wrong">Look again…</p>}
-                      {revealRow && <p className="test-writer-practice-reason"><strong>{RUN_VERDICTS.find((choice) => choice.id === row.verdict)?.label}</strong>. {row.why}</p>}
+                      {revealRow && (
+                        <p className="test-writer-practice-reason">
+                          <strong>
+                            {RUN_VERDICTS.find((choice) => choice.id === row.verdict)?.label}
+                          </strong>
+                          . {row.why}
+                        </p>
+                      )}
                     </article>
                   );
                 })}
@@ -398,17 +511,37 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
                   {hint('decision')}
                   {TEST_DECISIONS.map((choice) => (
                     <label className="test-writer-radio" key={choice.id}>
-                      <input type="radio" name="practiceDecision" checked={session?.practiceDecision === choice.id} onChange={() => chooseDecision(choice.id)} />
-                      <span><strong>{choice.label}</strong> — {choice.meaning}</span>
+                      <input
+                        type="radio"
+                        name="practiceDecision"
+                        checked={session?.practiceDecision === choice.id}
+                        onChange={() => chooseDecision(choice.id)}
+                      />
+                      <span>
+                        <strong>{choice.label}</strong> — {choice.meaning}
+                      </span>
                     </label>
                   ))}
                 </fieldset>
-                {runChecked && !progress.runRight && session?.practiceDecision !== item.decision && <p className="test-writer-verdict wrong">Look again at your decision</p>}
-                {(progress.runRight || runRevealed) && <p className="test-writer-practice-reason"><strong>{TEST_DECISIONS.find((choice) => choice.id === item.decision)?.label}</strong>. {item.decisionWhy}</p>}
+                {runChecked &&
+                  !progress.runRight &&
+                  session?.practiceDecision !== item.decision && (
+                    <p className="test-writer-verdict wrong">Look again at your decision</p>
+                  )}
+                {(progress.runRight || runRevealed) && (
+                  <p className="test-writer-practice-reason">
+                    <strong>
+                      {TEST_DECISIONS.find((choice) => choice.id === item.decision)?.label}
+                    </strong>
+                    . {item.decisionWhy}
+                  </p>
+                )}
                 {progress.runRight ? (
                   <span className="test-writer-verdict ok">✓ Run read</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkRun}>Check run</button>
+                  <button type="button" className="bt pr" onClick={checkRun}>
+                    Check run
+                  </button>
                 )}
               </section>
             )}
@@ -419,17 +552,32 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
                 {hint('twist')}
                 <div role="radiogroup" aria-label="Twist ruling">
                   {item.twistOptions.map((option, index) => (
-                    <button type="button" role="radio" aria-checked={session?.practiceTwist === String(index)} className={`bt${session?.practiceTwist === String(index) ? ' pr' : ''}`} key={option} onClick={() => chooseTwist(index)}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={session?.practiceTwist === String(index)}
+                      className={`bt${session?.practiceTwist === String(index) ? ' pr' : ''}`}
+                      key={option}
+                      onClick={() => chooseTwist(index)}
+                    >
                       {option}
                     </button>
                   ))}
                 </div>
-                {twistChecked && (twistRevealed || progress.twistRight) && <p className="test-writer-practice-reason"><strong>{item.twistOptions[item.twistAnswer]}</strong>. {item.twistWhy}</p>}
+                {twistChecked && (twistRevealed || progress.twistRight) && (
+                  <p className="test-writer-practice-reason">
+                    <strong>{item.twistOptions[item.twistAnswer]}</strong>. {item.twistWhy}
+                  </p>
+                )}
                 {progress.twistRight ? (
-                  <p className="test-writer-case-status" role="status">Case complete — <strong>File my verdict</strong></p>
+                  <p className="test-writer-case-status" role="status">
+                    Case complete — <strong>File my verdict</strong>
+                  </p>
                 ) : (
                   <>
-                    <button type="button" className="bt pr" onClick={checkTwist}>Check ruling</button>
+                    <button type="button" className="bt pr" onClick={checkTwist}>
+                      Check ruling
+                    </button>
                     {twistChecked && <p className="test-writer-verdict wrong">Look again…</p>}
                   </>
                 )}
@@ -461,8 +609,8 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
     onChangeField('result', testWriterResult(next));
   };
 
+  const prompt = testWriterPrompt(session ?? {});
   const copyPrompt = async () => {
-    const prompt = testWriterPrompt(session ?? {});
     try {
       await navigator.clipboard.writeText(prompt);
       setCopyStatus('Copied');
@@ -474,97 +622,166 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
   const editor = (
     <>
       {stage.id === 'feature' && (
-        <textarea aria-label="Feature" className="in own-flow-area" placeholder={stage.help} value={session?.feature ?? ''} onChange={(event) => saveOwnField('feature', event.currentTarget.value)} />
+        <textarea
+          aria-label="Feature"
+          className="in own-flow-area"
+          placeholder={stage.help}
+          value={session?.feature ?? ''}
+          onChange={(event) => saveOwnField('feature', event.currentTarget.value)}
+        />
       )}
       {kind && (
         <>
-          <ul className="test-writer-own-list" aria-label={`${TEST_KINDS.find((item) => item.id === kind)?.label} checks`}>
+          <ul
+            className="test-writer-own-list"
+            aria-label={`${TEST_KINDS.find((item) => item.id === kind)?.label} checks`}
+          >
             {tests.map((test, fullIndex) =>
               test.kind === kind ? (
                 <li className="test-writer-own-test" key={`${fullIndex}-${test.text}`}>
                   <span>{test.text}</span>
                   {testIssue(test.text) && <span className="tag">Needs work</span>}
-                  <button type="button" className="bt sm" aria-label={`Remove check: ${test.text}`} onClick={() => {
-                    const next = { ...(session ?? {}), tests: removeTest(session ?? {}, fullIndex) };
-                    onChangeField('tests', next.tests);
-                    onChangeField('result', testWriterResult(next));
-                  }}>Remove</button>
+                  <button
+                    type="button"
+                    className="bt sm"
+                    aria-label={`Remove check: ${test.text}`}
+                    onClick={() => {
+                      const next = {
+                        ...(session ?? {}),
+                        tests: removeTest(session ?? {}, fullIndex),
+                      };
+                      onChangeField('tests', next.tests);
+                      onChangeField('result', testWriterResult(next));
+                    }}
+                  >
+                    Remove
+                  </button>
                 </li>
-              ) : null
+              ) : null,
             )}
           </ul>
           <div className="test-writer-add-row">
-            <input aria-label={`New ${stage.label} check`} className="in" placeholder={stage.help} value={session?.draft ?? ''} onChange={(event) => saveOwnField('draft', event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addDraft(); } }} />
-            <button type="button" className="bt pr" onClick={addDraft}>Add check</button>
+            <input
+              aria-label={`New ${stage.label} check`}
+              className="in"
+              placeholder={stage.help}
+              value={session?.draft ?? ''}
+              onChange={(event) => saveOwnField('draft', event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  addDraft();
+                }
+              }}
+            />
+            <button type="button" className="bt pr" onClick={addDraft}>
+              Add check
+            </button>
           </div>
         </>
       )}
       {stage.id === 'run' && (
         <>
-          <p className="sm mu">Build it, try each check, and tick it only when you saw it pass. Never edit a check to make it pass.</p>
+          <p className="sm mu">
+            Build it, try each check, and tick it only when you saw it pass. Never edit a check to
+            make it pass.
+          </p>
           {TEST_KINDS.map((kindItem) => (
             <div className="test-writer-run-kind" key={kindItem.id}>
               <strong>{kindItem.label}</strong>
-              {tests.map((test, fullIndex) => test.kind === kindItem.id ? (
-                <label className="test-writer-own-run-row" key={`${fullIndex}-${test.text}`}>
-                  <input type="checkbox" aria-label={`Passes: ${test.text}`} checked={test.done} onChange={(event) => {
-                    const next = { ...(session ?? {}), tests: tickTest(session ?? {}, fullIndex, event.currentTarget.checked) };
-                    onChangeField('tests', next.tests);
-                    onChangeField('result', testWriterResult(next));
-                  }} />
-                  <span>{test.text}</span>
-                </label>
-              ) : null)}
+              {tests.map((test, fullIndex) =>
+                test.kind === kindItem.id ? (
+                  <label className="test-writer-own-run-row" key={`${fullIndex}-${test.text}`}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Passes: ${test.text}`}
+                      checked={test.done}
+                      onChange={(event) => {
+                        const next = {
+                          ...(session ?? {}),
+                          tests: tickTest(session ?? {}, fullIndex, event.currentTarget.checked),
+                        };
+                        onChangeField('tests', next.tests);
+                        onChangeField('result', testWriterResult(next));
+                      }}
+                    />
+                    <span>{test.text}</span>
+                  </label>
+                ) : null,
+              )}
             </div>
           ))}
-          <p className="sm mu">{tests.filter((test) => test.done).length} of {tests.length} passing</p>
+          <p className="sm mu">
+            {tests.filter((test) => test.done).length} of {tests.length} passing
+          </p>
         </>
       )}
-      {stage.id === 'run' && testWriterPrompt(session ?? {}) && (
-        <div className="test-writer-prompt-box">
-          <strong>Hand these to the AI</strong>
-          <pre className="test-writer-pre">{testWriterPrompt(session ?? {})}</pre>
-          <button type="button" className="bt sm" onClick={copyPrompt}>Copy</button>
-          {copyStatus && <span role="status">{copyStatus}</span>}
-        </div>
+      {stage.id === 'regression' && (
+        <p className="sm mu">
+          After a bug, add the check that would have caught it. Note the plan in Handoff Notes.
+        </p>
       )}
-      {stage.id === 'regression' && <p className="sm mu">After a bug, add the check that would have caught it. Note the plan in Handoff Notes.</p>}
     </>
   );
 
   const sheet = (
     <div>
-      <div className="own-flow-sheet-title"><strong>Your test plan</strong></div>
+      <div className="own-flow-sheet-title">
+        <strong>Your test plan</strong>
+      </div>
       {flow.stages.map((candidate) => {
         let body = 'Not written yet';
-        if (candidate.id === 'feature') body = session?.feature?.trim().split('\n')[0] || 'Not written yet';
+        if (candidate.id === 'feature')
+          body = session?.feature?.trim().split('\n')[0] || 'Not written yet';
         if (candidate.id !== 'feature' && candidate.id !== 'run') {
           const candidateKind = KIND_OF_STAGE[candidate.id];
-          const count = candidateKind ? tests.filter((test) => test.kind === candidateKind).length : 0;
+          const count = candidateKind
+            ? tests.filter((test) => test.kind === candidateKind).length
+            : 0;
           body = `${count} checks`;
         }
-        if (candidate.id === 'run') body = `${tests.filter((test) => test.done).length} of ${tests.length} passing`;
+        if (candidate.id === 'run')
+          body = `${tests.filter((test) => test.done).length} of ${tests.length} passing`;
         return (
-          <button type="button" key={candidate.id} className={`own-flow-sheet-section${active === candidate.id ? ' on' : ''}`} aria-current={active === candidate.id ? 'true' : undefined} onClick={() => setActive(candidate.id)}>
+          <button
+            type="button"
+            key={candidate.id}
+            className={`own-flow-sheet-section${active === candidate.id ? ' on' : ''}`}
+            aria-current={active === candidate.id ? 'true' : undefined}
+            onClick={() => setActive(candidate.id)}
+          >
             <span className="own-flow-sheet-h">{candidate.label}</span>
             <span className="own-flow-sheet-body">{body}</span>
           </button>
         );
       })}
-      {stage.id === 'run' && testWriterPrompt(session ?? {}) && (
+      {prompt && (
         <div className="test-writer-prompt-box">
           <strong>Hand these to the AI</strong>
-          <pre className="test-writer-pre">{testWriterPrompt(session ?? {})}</pre>
-          <button type="button" className="bt sm" onClick={copyPrompt}>Copy</button>
+          <pre className="test-writer-pre">{prompt}</pre>
+          <button type="button" className="bt sm" onClick={copyPrompt}>
+            Copy
+          </button>
           {copyStatus && <span role="status">{copyStatus}</span>}
         </div>
       )}
-      <p className="sm mu test-writer-sheet-note">These checks read your text. They cannot run your code: try each check, and ask the Guide which case you missed.</p>
+      <p className="sm mu test-writer-sheet-note">
+        These checks read your text. They cannot run your code: try each check, and ask the Guide
+        which case you missed.
+      </p>
     </div>
   );
 
   const own = (
-    <OwnStageFlow flow={flow} active={active} onSelect={setActive} railLabel="Test stages" checksLabel="Test checks" editor={editor} sheet={sheet} />
+    <OwnStageFlow
+      flow={flow}
+      active={active}
+      onSelect={setActive}
+      railLabel="Test stages"
+      checksLabel="Test checks"
+      editor={editor}
+      sheet={sheet}
+    />
   );
 
   return (
@@ -572,8 +789,22 @@ export const TestWriter = ({ projectName, session, onChangeField }: TestWriterPr
       <div className="ph">
         <h2>Test Writer</h2>
         <div className="test-writer-mode-toggle" role="group" aria-label="Test Writer mode">
-          <button type="button" className={`bt sm${mode === 'own' ? ' pr' : ''}`} aria-pressed={mode === 'own'} onClick={() => setMode('own')}>Own project</button>
-          <button type="button" className={`bt sm${mode === 'practice' ? ' pr' : ''}`} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>Practice cases</button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
+            aria-pressed={mode === 'own'}
+            onClick={() => setMode('own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
+            aria-pressed={mode === 'practice'}
+            onClick={() => setMode('practice')}
+          >
+            Practice cases
+          </button>
         </div>
         {mode === 'own' && (
           <div className="test-writer-own-tags">

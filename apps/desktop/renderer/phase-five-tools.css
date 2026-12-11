@@ -47,34 +47,12 @@
   border-color: var(--ln);
 }
 
-.phase-five-tools__middle {
-  align-items: stretch;
-}
-
-.phase-five-tools__output {
-  min-height: 150px;
-  line-height: 1.6;
-}
-
-.phase-five-tools__output {
-  max-height: 340px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .phase-five-tools__tabs a:focus-visible,
 .phase-five-tools button:focus-visible,
 .phase-five-tools input:focus-visible,
 .phase-five-tools textarea:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
-}
-
-@media (max-width: 720px) {
-  .phase-five-tools__middle {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 520px) {

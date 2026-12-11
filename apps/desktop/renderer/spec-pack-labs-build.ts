@@ -6,6 +6,7 @@ import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
 import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.js';
+import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
 import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
@@ -334,34 +335,58 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'handoff-notes',
+    format: 'case-file',
+    persona: {
+      name: 'A teammate taking over tomorrow',
+      voice:
+        'Asks "could I start from this without asking you?" and "how do you know that works?"; never writes the note for the learner.',
+    },
+    cases: HANDOFF_CASES,
+    keepFields: HANDOFF_OWN_FIELDS,
     brief: {
-      what: 'A handoff note (PROGRESS.md) lets a fresh session or another person continue without guessing: what is done, what is next, decisions made, known issues and what not to touch.',
-      why: 'Long AI sessions drift and forget. A short, factual note is what lets you start fresh without losing work or repeating mistakes.',
+      what: 'A handoff note (PROGRESS.md) lets a fresh session or a teammate continue without guessing: what is done, what is true now, the decisions and why, the next small steps, known issues and what not to touch.',
+      why: 'Long AI sessions drift: decisions get buried, rejected ideas come back, and “fixed” stops meaning fixed. A short note built from evidence is how you start fresh without losing work or repeating mistakes.',
       good: [
-        'Done and Next are specific to your project, not generic.',
-        'Decisions say why, so a new session does not undo them.',
-        'Known issues and Do not touch protect what already works.',
+        'Completed work and the current state rest on evidence: commits, test runs, what the browser showed.',
+        'Every decision says why, so a new session does not undo it.',
+        'Next steps are small and concrete with a check before the change, and nothing secret is in the note.',
       ],
     },
     turn: {
-      heading: 'Write your handoff',
+      heading: 'Write the note a fresh session starts from',
       instructions:
-        'Fill the five sections for where your project stands now (you can start from your loop log). Be specific: file names, features, what is broken. Save the draft, then ask the Guide whether a fresh session could continue from it without asking you anything.',
+        'Fill the six sections for where your project stands now (Fill from Build Loop drafts Completed work and Next steps). Check the state before you write it: run your tests and look at git status. Then ask the Guide whether a fresh session could continue from your note without asking you anything.',
     },
     rubric: rubric('handoff-notes', [
       [
-        'done-next',
-        'Done and next',
-        'Done lists finished work specifically; Next is a concrete first step.',
-        30,
+        'done-state',
+        'Done and current state',
+        'Completed work names finished features or files; the current state says what works, what does not, and how it was checked.',
+        25,
       ],
-      ['decisions', 'Decisions with reasons', 'Records decisions and why they were made.', 25],
-      ['issues', 'Known issues', 'Names known problems honestly, with where they are.', 20],
+      [
+        'decisions',
+        'Decisions with reasons',
+        'Each decision says why, so a new session keeps it.',
+        20,
+      ],
+      [
+        'next',
+        'Next steps',
+        'Two or three small steps that start with a verb, with a check before the change.',
+        20,
+      ],
+      [
+        'issues',
+        'Known issues',
+        'Problems named honestly, with where they show, and matching the current state.',
+        15,
+      ],
       [
         'protect',
-        'Do not touch',
-        'Names the files or behaviour a new session must leave alone.',
-        25,
+        'Do not touch and safety',
+        'Names the files or behaviour to leave alone; no keys, passwords or personal data anywhere in the note.',
+        20,
       ],
     ]),
   },
@@ -386,7 +411,8 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
     },
     turn: {
       heading: 'Write the checks before the code',
-      instructions: 'Pick one feature of your project that is not built yet. Write its checks stage by stage: the normal case, edge cases, failure cases and what must keep working. Hand them to the AI with the prompt the tool writes, then tick each check you saw pass. Ask the Guide which case you missed.',
+      instructions:
+        'Pick one feature of your project that is not built yet. Write its checks stage by stage: the normal case, edge cases, failure cases and what must keep working. Hand them to the AI with the prompt the tool writes, then tick each check you saw pass. Ask the Guide which case you missed.',
     },
     rubric: rubric('test-writer', [
       [
@@ -395,9 +421,19 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
         'Each check has a starting point, an action and a result the user can see, not code.',
         30,
       ],
-      ['edge', 'Edge cases', 'Includes edges such as empty input, zero, limits, repeats or midnight.', 20],
+      [
+        'edge',
+        'Edge cases',
+        'Includes edges such as empty input, zero, limits, repeats or midnight.',
+        20,
+      ],
       ['failure', 'Failure cases', 'Says what the user sees when something goes wrong.', 20],
-      ['protect', 'Protects what works', 'At least one check guards existing behaviour near the change.', 15],
+      [
+        'protect',
+        'Protects what works',
+        'At least one check guards existing behaviour near the change.',
+        15,
+      ],
       [
         'enough',
         'Enough, and run',

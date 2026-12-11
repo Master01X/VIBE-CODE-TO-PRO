@@ -6,7 +6,7 @@ import { SpecPackTool } from './SpecPackToolFrame.js';
 import { BuildLoopTracker } from './BuildLoopTracker.js';
 import { DiffReviewer } from './DiffReviewer.js';
 import { TestWriter } from './TestWriter.js';
-import { completedSteps as getCompletedSteps, LOOP_STEPS } from './build-loop-own-checks.js';
+import { HandoffNotes } from './HandoffNotes.js';
 
 type ToolData = Record<string, string>;
 
@@ -19,67 +19,11 @@ const TOOL_IDS = {
 
 type ToolAlias = keyof typeof TOOL_IDS;
 
-const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
-
-const handoffFields = [
-  ['done', 'Done'],
-  ['next', 'Next'],
-  ['decisions', 'Decisions'],
-  ['issues', 'Known issues'],
-  ['doNotTouch', 'Do not touch'],
-] as const;
-
-const handoffText = (data: ToolData) =>
-  [
-    'PROGRESS.md',
-    `Done: ${read(data, 'done') || '—'}`,
-    `Next: ${read(data, 'next') || '—'}`,
-    `Decisions: ${read(data, 'decisions') || '—'}`,
-    `Known issues: ${read(data, 'issues') || '—'}`,
-    `Do not touch: ${read(data, 'doNotTouch') || '—'}`,
-  ].join('\n');
-
 export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
   const [activeTab, setActiveTab] = useState('phase-five-loop');
   const sessions = content.toolSessions;
   const data = (alias: ToolAlias): ToolData => sessions[TOOL_IDS[alias]] ?? {};
-  const update = (
-    alias: ToolAlias,
-    field: string,
-    value: string,
-    result: (next: ToolData) => string,
-  ) => {
-    const next = { ...data(alias), [field]: value };
-    const toolId = TOOL_IDS[alias];
-    onChangeToolField(toolId, field, value);
-    onChangeToolField(toolId, 'result', result(next));
-  };
   const loop = data('build-loop');
-  const handoff = data('handoff-notes');
-  const completedLoopSteps = getCompletedSteps(loop);
-  const handoffResult = (next: ToolData) => handoffText(next);
-
-  const generateHandoff = () => {
-    const done = LOOP_STEPS.filter((_, index) => completedLoopSteps.includes(index)).map(
-      (step) => step.label,
-    );
-    const next = LOOP_STEPS.find((_, index) => !completedLoopSteps.includes(index))?.label;
-    const generated = {
-      ...handoff,
-      done: done.length ? done.join(', ') : 'No build-loop steps marked complete yet.',
-      next: next ?? 'All build-loop steps are marked complete.',
-    };
-    const toolId = TOOL_IDS['handoff-notes'];
-    onChangeToolField(toolId, 'done', generated.done);
-    onChangeToolField(toolId, 'next', generated.next);
-    onChangeToolField(toolId, 'result', handoffResult(generated));
-  };
-
-  const saveHandoffDraft = () => {
-    const toolId = TOOL_IDS['handoff-notes'];
-    onChangeToolField(toolId, 'savedLocally', 'true');
-    onChangeToolField(toolId, 'result', handoffText(handoff));
-  };
 
   return (
     <section className="phase-five-tools">
@@ -116,58 +60,26 @@ export function PhaseFiveTools({ content, onChangeToolField }: SpecPackToolScree
         </div>
       </SpecPackTool>
 
-      <div className="g2 phase-five-tools__middle">
-        <SpecPackTool toolId="diff-reviewer">
-          <div id="phase-five-diff">
-            <DiffReviewer
-              projectName={content.projectName}
-              session={data('diff-reviewer')}
-              onChangeField={(field, value) => onChangeToolField('diff-reviewer', field, value)}
-            />
-          </div>
-        </SpecPackTool>
+      <SpecPackTool toolId="diff-reviewer">
+        <div id="phase-five-diff">
+          <DiffReviewer
+            projectName={content.projectName}
+            session={data('diff-reviewer')}
+            onChangeField={(field, value) => onChangeToolField('diff-reviewer', field, value)}
+          />
+        </div>
+      </SpecPackTool>
 
-        <SpecPackTool toolId="handoff-notes">
-          <section className="pn" id="phase-five-handoff">
-            <div className="ph">
-              <span>Handoff Notes Generator</span>
-              <span className="tag">Output: PROGRESS file</span>
-            </div>
-            <div className="pb">
-              {handoffFields.map(([field, label]) => (
-                <label className="c" key={field}>
-                  <span className="lbl">{label}</span>
-                  <textarea
-                    className="in phase-five-tools__area"
-                    aria-label={label}
-                    placeholder={`Add ${label.toLowerCase()}…`}
-                    rows={field === 'done' || field === 'next' ? 2 : 1}
-                    value={read(handoff, field)}
-                    onChange={(event) =>
-                      update('handoff-notes', field, event.currentTarget.value, handoffResult)
-                    }
-                  />
-                </label>
-              ))}
-              <pre className="code phase-five-tools__output">{handoffText(handoff)}</pre>
-              <div className="r wr">
-                <button className="bt" type="button" onClick={generateHandoff}>
-                  Generate from loop log
-                </button>
-                <button className="bt pr" type="button" onClick={saveHandoffDraft}>
-                  Save draft locally
-                </button>
-                {read(handoff, 'savedLocally') === 'true' && (
-                  <span className="tag ok" role="status">
-                    Saved with this Spec Pack
-                  </span>
-                )}
-              </div>
-              <p className="sm mu">Local draft · No workspace file is written by this simulator.</p>
-            </div>
-          </section>
-        </SpecPackTool>
-      </div>
+      <SpecPackTool toolId="handoff-notes">
+        <div id="phase-five-handoff">
+          <HandoffNotes
+            projectName={content.projectName}
+            session={data('handoff-notes')}
+            loop={loop}
+            onChangeField={(field, value) => onChangeToolField('handoff-notes', field, value)}
+          />
+        </div>
+      </SpecPackTool>
 
       <SpecPackTool toolId="test-writer">
         <div id="phase-five-tests">

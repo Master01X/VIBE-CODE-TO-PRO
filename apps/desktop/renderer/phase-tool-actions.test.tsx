@@ -370,7 +370,9 @@ describe('Spec Pack tool actions', () => {
       }),
     );
     fireEvent.click(screen.getByRole('radio', { name: /Fix forward/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate from loop log' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Completed work' }), {
+      target: { value: 'Committed the plant list (a1b2c3d)' },
+    });
     fireEvent.click(
       within(screen.getByRole('list', { name: 'Test stages' })).getByRole('button', {
         name: /Edge cases/,
