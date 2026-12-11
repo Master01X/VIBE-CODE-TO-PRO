@@ -1,0 +1,90 @@
+.spec-pack-review-tool {
+  min-width: 0;
+  overflow: hidden;
+  container: spec-pack-review-tool / inline-size;
+}
+
+.spec-pack-review-tool .own-flow-area {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.spec-pack-review-output-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.spec-pack-review-output {
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.spec-pack-review-output-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+}
+
+.spec-pack-review-output-summary .sp {
+  min-width: 0;
+}
+
+.spec-pack-review-output-editor {
+  padding: 8px;
+  border-top: 1px solid var(--ln);
+}
+
+.spec-pack-review-chain {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.spec-pack-review-chain span {
+  min-width: 0;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 6px;
+  background: var(--p1);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.spec-pack-review-sensitive {
+  margin: 8px 0 0;
+  color: var(--er);
+  font-size: 12px;
+}
+
+.spec-pack-review-finish {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.spec-pack-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@container spec-pack-review-tool (max-width: 820px) {
+  .spec-pack-review-chain {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container spec-pack-review-tool (max-width: 520px) {
+  .spec-pack-review-chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

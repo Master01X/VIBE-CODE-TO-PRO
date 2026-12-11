@@ -1,0 +1,51 @@
+.final-summary-tool {
+  min-width: 0;
+  overflow: hidden;
+  container: final-summary-tool / inline-size;
+}
+
+.final-summary-tool .own-flow-area {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.final-summary-gate {
+  margin: 0 0 12px;
+}
+
+.final-summary-editor {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.final-summary-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.final-summary-sensitive,
+.final-summary-untraced {
+  margin: 0;
+  color: var(--er);
+  font-size: 12px;
+}
+
+.final-summary-sheet-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container final-summary-tool (max-width: 720px) {
+  .final-summary-columns,
+  .final-summary-sheet-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
