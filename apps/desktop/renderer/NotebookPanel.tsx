@@ -4,11 +4,11 @@ import {
   NOTEBOOK_BODY_MAX,
   NOTEBOOK_KINDS,
   NOTEBOOK_TITLE_MAX,
-  scanForSecrets,
   type NotebookEntry,
   type NotebookKind,
   type ToolsData,
 } from './tool-storage.js';
+import { scanForSecrets } from './secret-scan.js';
 
 const kindLabel = (kind: NotebookKind): string =>
   NOTEBOOK_KINDS.find(({ id }) => id === kind)?.label ?? 'General';

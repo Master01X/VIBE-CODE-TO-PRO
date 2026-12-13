@@ -214,11 +214,12 @@ describe('cross-cutting course tools', () => {
   it('runs the Secrets Scanner locally and renders a result', () => {
     renderTools();
     openTab('Secrets Scanner');
-    fireEvent.change(screen.getByLabelText('Code or configuration to scan'), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Text to scan' }), {
       target: { value: 'const greeting = "hello";' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Scan text' }));
-    expect(screen.getByRole('status').textContent).toContain('No likely secrets found');
+    expect(screen.getByRole('status', { name: 'Scan result' }).textContent).toContain(
+      'No secrets found in 1 line.',
+    );
   });
 
   it('writes Notebook notes that are saved and reopen after a restart', async () => {
@@ -284,7 +285,8 @@ describe('cross-cutting course tools', () => {
     openTab('Notebook');
     fireEvent.click(screen.getByRole('button', { name: 'New note' }));
     fireEvent.change(screen.getByLabelText('Note text'), {
-      target: { value: `token ghp_${'a'.repeat(36)}` },
+      // Built from pieces, and not one repeated letter (the scanner sets those aside).
+      target: { value: `token ${['gh', 'p_', 'Q7wR2tY9uP4zL6mN8vB3cK5hJ1gF0dSQ7wR2t'].join('')}` },
     });
     expect(screen.getByRole('alert').textContent).toContain('GitHub token, line 1');
   });

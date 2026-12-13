@@ -4,6 +4,7 @@ import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonW
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { CheckpointPanel } from './CheckpointPanel.js';
 import { NotebookPanel } from './NotebookPanel.js';
+import { SecretsScanner } from './SecretsScanner.js';
 import { TOOLS_DATA_CHANGED_EVENT } from './QuickActions.js';
 import {
   COURSE_TOOL_TABS,
@@ -13,7 +14,6 @@ import {
 import {
   emptyToolsData,
   readToolsData,
-  scanForSecrets,
   TOOL_STORAGE_KEY,
   writeToolsData,
   type Flashcard,
@@ -733,89 +733,6 @@ const BuildGraveyard = ({
             );
           })}
         </div>
-      )}
-    </div>
-  );
-};
-
-const SecretsScanner = () => {
-  const [source, setSource] = useState('');
-  const [result, setResult] = useState<ReturnType<typeof scanForSecrets> | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
-
-  const scan = (): void => setResult(scanForSecrets(source));
-  const copyRedacted = async (): Promise<void> => {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.redactedText);
-      setCopyError(null);
-    } catch {
-      setCopyError('Clipboard access was denied. Select and copy the redacted text manually.');
-    }
-  };
-
-  return (
-    <div className="tools-column">
-      <p className="sm mu">
-        Scan pasted text on this device. The scanner does not upload or save the text. It can miss
-        secrets and can flag examples; review every result.
-      </p>
-      <label>
-        Code or configuration to scan
-        <textarea
-          className="in secrets-input"
-          maxLength={50_000}
-          rows={9}
-          value={source}
-          onChange={(event) => {
-            setSource(event.currentTarget.value);
-            setResult(null);
-          }}
-          placeholder={
-            'Paste a snippet here. Do not paste credentials you cannot safely expose to this local app.'
-          }
-        />
-      </label>
-      <div className="r">
-        <span className="sm mu">No text is stored after leaving this screen.</span>
-        <span className="sp" />
-        <button className="bt sm pr" type="button" disabled={!source.trim()} onClick={scan}>
-          Scan text
-        </button>
-      </div>
-      {result && (
-        <div className="secret-results" role="status">
-          <h3 className="h2">
-            {result.findings.length === 0
-              ? 'No likely secrets found'
-              : `${result.findings.length} possible secret${result.findings.length === 1 ? '' : 's'} found`}
-          </h3>
-          {result.findings.length > 0 && (
-            <ul>
-              {result.findings.map((finding, index) => (
-                <li key={`${finding.line}-${finding.label}-${index}`}>
-                  Line {finding.line}: {finding.label}
-                </li>
-              ))}
-            </ul>
-          )}
-          {result.findings.length > 0 && (
-            <>
-              <label>
-                Redacted copy
-                <textarea className="in" rows={6} readOnly value={result.redactedText} />
-              </label>
-              <button className="bt sm" type="button" onClick={() => void copyRedacted()}>
-                Copy redacted text
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      {copyError && (
-        <p className="sm er" role="alert">
-          {copyError}
-        </p>
       )}
     </div>
   );
