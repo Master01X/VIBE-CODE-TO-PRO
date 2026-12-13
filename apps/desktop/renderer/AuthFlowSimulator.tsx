@@ -28,6 +28,7 @@ import {
   recordRun,
   testRuns,
   tickedChecks,
+  type AccessDecision,
   type AccessSession,
 } from './auth-own-checks.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
@@ -46,6 +47,21 @@ const readObject = (raw: string | undefined): Record<string, string> => {
     return {};
   }
 };
+
+const SESSION_LABELS: Record<AccessSession, string> = {
+  valid: 'Valid session',
+  expired: 'Expired session',
+  none: 'No session',
+};
+
+const OUTCOME_TAGS: Record<AccessOutcome, string> = {
+  allowed: 'ok',
+  'sign-in': 'wa',
+  denied: 'er',
+};
+
+const outcomeLabel = (outcome: AccessOutcome): string =>
+  ACCESS_OUTCOMES.find((choice) => choice.id === outcome)?.label ?? outcome;
 
 export interface AuthPracticeProgress {
   readonly fieldsRight: boolean;
@@ -170,6 +186,12 @@ export const AuthFlowSimulator = ({
       ? 'confirm'
       : AUTH_STAGES[0]!.id;
   });
+  const [testerWho, setTesterWho] = useState('Maya');
+  const [testerSession, setTesterSession] = useState<AccessSession>('valid');
+  const [testerRoles, setTesterRoles] = useState('');
+  const [testerResource, setTesterResource] = useState('');
+  const [testerOwner, setTesterOwner] = useState('');
+  const [testerDecision, setTesterDecision] = useState<AccessDecision | null>(null);
   const item =
     AUTH_CASES.find((caseItem) => caseItem.id === session?.[CASE_FIELDS.current]) ?? AUTH_CASES[0]!;
   const fieldsChoices = readObject(session?.practiceFields);
@@ -186,6 +208,7 @@ export const AuthFlowSimulator = ({
     }
   })();
   const progress = authPracticeProgress(session ?? {}, item);
+  const caseRules = parseAccessRules(item.rules.join('\n'));
   const fieldsChecked = session?.practiceFieldsChecked === 'true';
   const flowChecked = session?.practiceFlowChecked === 'true';
   const accessChecked = session?.practiceAccessChecked === 'true';
@@ -254,11 +277,8 @@ export const AuthFlowSimulator = ({
       practiceAttempts: String(attempts() + 1),
       ...countStepTry(session ?? {}, 'access'),
     });
-  const chooseKind = (index: number) => {
-    const next = { practiceKind: String(index), practiceKindChecked: '' };
-    if (session?.labTwist === item.id) savePractice({ ...next, [CASE_FIELDS.twist]: item.id });
-    else clearTwist(next);
-  };
+  const chooseKind = (index: number) =>
+    clearTwist({ practiceKind: String(index), practiceKindChecked: '' });
   const checkKind = () => {
     const next = {
       ...(session ?? {}),
@@ -337,14 +357,14 @@ export const AuthFlowSimulator = ({
         {progress.closed ? (
           <section className="auth-practice-debrief" aria-label="Case debrief">
             <h3>Case debrief</h3>
-            {item.fields.map((row) => {
+            {item.fields.map((row, index) => {
               const learner = FIELD_VERDICTS.find((choice) => choice.id === fieldsChoices[row.id]);
               const right = FIELD_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article
                   className="auth-debrief-row"
                   key={row.id}
-                  aria-label={`Field debrief ${row.id}`}
+                  aria-label={`Field ${index + 1} debrief`}
                 >
                   <p>
                     <strong>{row.text}</strong>
@@ -356,14 +376,14 @@ export const AuthFlowSimulator = ({
                 </article>
               );
             })}
-            {item.flow.map((row) => {
+            {item.flow.map((row, index) => {
               const learner = FLOW_VERDICTS.find((choice) => choice.id === flowChoices[row.id]);
               const right = FLOW_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article
                   className="auth-debrief-row"
                   key={row.id}
-                  aria-label={`Flow debrief ${row.id}`}
+                  aria-label={`Step ${index + 1} debrief`}
                 >
                   <p>
                     <strong>
@@ -377,14 +397,14 @@ export const AuthFlowSimulator = ({
                 </article>
               );
             })}
-            {item.access.map((row) => {
+            {item.access.map((row, index) => {
               const learner = ACCESS_OUTCOMES.find((choice) => choice.id === accessChoices[row.id]);
               const right = ACCESS_OUTCOMES.find((choice) => choice.id === row.verdict);
               return (
                 <article
                   className="auth-debrief-row"
                   key={row.id}
-                  aria-label={`Request debrief ${row.id}`}
+                  aria-label={`Request ${index + 1} debrief`}
                 >
                   <p>
                     <strong>
@@ -464,8 +484,9 @@ export const AuthFlowSimulator = ({
                         {right ? 'Right' : 'Look again…'}
                       </p>
                     )}
-                    {(right || progress.fieldsRight || fieldsRevealed) && (
+                    {((fieldsChecked && right) || fieldsRevealed) && (
                       <p>
+                        Right verdict:{' '}
                         {FIELD_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
                         {row.why}
                       </p>
@@ -517,8 +538,9 @@ export const AuthFlowSimulator = ({
                           {right ? 'Right' : 'Look again…'}
                         </p>
                       )}
-                      {(right || progress.flowRight || flowRevealed) && (
+                      {((flowChecked && right) || flowRevealed) && (
                         <p>
+                          Right verdict:{' '}
                           {FLOW_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
                           {row.why}
                         </p>
@@ -543,23 +565,14 @@ export const AuthFlowSimulator = ({
                 {item.access.map((row, index) => {
                   const chosen = accessChoices[row.id];
                   const right = chosen === row.verdict;
-                  const showAnswer = right || progress.accessRight || accessRevealed;
+                  const showAnswer = (accessChecked && right) || accessRevealed;
                   const decision = showAnswer
-                    ? decideAccess(
-                        parseAccessRules(item.rules.join('\n')),
-                        accessRequest(item, row),
-                      )
+                    ? decideAccess(caseRules, accessRequest(item, row))
                     : null;
                   return (
                     <article className="auth-row" aria-label={`Request ${index + 1}`} key={row.id}>
                       <p>{row.who ? row.who : 'Nobody signed in'}</p>
-                      <p>
-                        {row.session === 'valid'
-                          ? 'Valid session'
-                          : row.session === 'expired'
-                            ? 'Expired session'
-                            : 'No session'}
-                      </p>
+                      <p>{SESSION_LABELS[row.session]}</p>
                       <p className="auth-mono">{row.resource}</p>
                       {row.owner && <p>Owned by {row.owner}</p>}
                       {hint(row.id)}
@@ -589,8 +602,7 @@ export const AuthFlowSimulator = ({
                       {showAnswer && (
                         <>
                           <p>
-                            {ACCESS_OUTCOMES.find((choice) => choice.id === row.verdict)?.label}.{' '}
-                            {row.why}
+                            Right outcome: {outcomeLabel(row.verdict)}. {row.why}
                           </p>
                           <p>
                             <strong>Decided by:</strong> {decision?.reason}
@@ -686,16 +698,6 @@ export const AuthFlowSimulator = ({
       <LabSide>{practiceSide}</LabSide>
     </div>
   );
-
-  const [testerWho, setTesterWho] = useState('Maya');
-  const [testerSession, setTesterSession] = useState<AccessSession>('valid');
-  const [testerRoles, setTesterRoles] = useState('');
-  const [testerResource, setTesterResource] = useState('');
-  const [testerOwner, setTesterOwner] = useState('');
-  const [testerDecision, setTesterDecision] = useState<{
-    outcome: AccessOutcome;
-    reason: string;
-  } | null>(null);
 
   const saveOwn = (fields: Record<string, string>) => {
     const next = { ...(session ?? {}), ...fields };
@@ -855,8 +857,8 @@ export const AuthFlowSimulator = ({
             </tr>
           </thead>
           <tbody>
-            {parsedRules.map((rule) => (
-              <tr key={rule.line}>
+            {parsedRules.map((rule, index) => (
+              <tr key={`${index}-${rule.line}`}>
                 <td className="auth-mono">{rule.resource}</td>
                 <td>
                   {rule.who}
@@ -889,11 +891,7 @@ export const AuthFlowSimulator = ({
             >
               {ACCESS_SESSIONS.map((sessionName) => (
                 <option value={sessionName} key={sessionName}>
-                  {sessionName === 'valid'
-                    ? 'Valid session'
-                    : sessionName === 'expired'
-                      ? 'Expired session'
-                      : 'No session'}
+                  {SESSION_LABELS[sessionName]}
                 </option>
               ))}
             </select>
@@ -949,19 +947,18 @@ export const AuthFlowSimulator = ({
               Signed out
             </button>
           </div>
-          <button type="button" className="bt pr" onClick={sendTest}>
+          <button
+            type="button"
+            className="bt pr"
+            disabled={!testerResource.trim()}
+            onClick={sendTest}
+          >
             Send
           </button>
           {testerDecision && (
             <div className="auth-tester-response">
-              <span
-                className={`tag ${testerDecision.outcome === 'allowed' ? 'ok' : testerDecision.outcome === 'sign-in' ? 'wa' : 'er'}`}
-              >
-                {testerDecision.outcome === 'allowed'
-                  ? 'ok'
-                  : testerDecision.outcome === 'sign-in'
-                    ? 'wa'
-                    : 'er'}
+              <span className={`tag ${OUTCOME_TAGS[testerDecision.outcome]}`}>
+                {outcomeLabel(testerDecision.outcome)}
               </span>
               <p>{testerDecision.reason}</p>
             </div>
@@ -969,8 +966,8 @@ export const AuthFlowSimulator = ({
           <div className="auth-run-log" aria-label="Run log">
             {[...runs].reverse().map((run, index) => (
               <p className="auth-mono" key={`${run.resource}-${index}`}>
-                {run.user || 'Nobody'} · {run.session} · {run.resource} →{' '}
-                {run.outcome === 'allowed' ? 'ok' : run.outcome === 'sign-in' ? 'wa' : 'er'}
+                {run.user || 'Nobody'} · {SESSION_LABELS[run.session]} · {run.resource} →{' '}
+                {outcomeLabel(run.outcome)}
               </p>
             ))}
           </div>

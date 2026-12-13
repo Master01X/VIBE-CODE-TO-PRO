@@ -25,7 +25,6 @@ import {
   schemaResult,
   seedProblem,
   toggleReview,
-  type ReviewItem,
 } from './schema-own-checks.js';
 import { parseDataModel } from './data-model.js';
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
@@ -351,12 +350,24 @@ export const SchemaMigrationLab = ({
               <p>
                 <strong>{item.queryQuestion}</strong>
               </p>
-              <p>{item.queryWhy}</p>
+              <p>
+                Your answer:{' '}
+                {item.queryOptions[Number.parseInt(session?.practiceQuery ?? '', 10)] ??
+                  'Not chosen'}
+              </p>
+              <p>
+                Right answer: {item.queryOptions[item.queryAnswer]} {item.queryWhy}
+              </p>
             </article>
             <article className="schema-debrief-row">
               <p>
                 <strong>Decision:</strong>{' '}
                 {MIGRATION_DECISIONS.find((choice) => choice.id === item.decision)?.label}
+              </p>
+              <p>
+                Your decision:{' '}
+                {MIGRATION_DECISIONS.find((choice) => choice.id === session?.practiceDecision)
+                  ?.label ?? 'Not chosen'}
               </p>
               <p>{item.decisionWhy}</p>
             </article>
@@ -388,226 +399,214 @@ export const SchemaMigrationLab = ({
                 <pre className="schema-pre">{item.migration.down.join('\n')}</pre>
               </div>
             </section>
-            {mode === 'practice' && (
-              <>
-                <section className="schema-step" aria-label="Read the migration">
-                  <h3>1. Read the migration.</h3>
-                  {hint('impact')}
-                  {item.impact.map((row, index) => {
-                    const chosen = impactChoices[row.id];
-                    const right = chosen === row.verdict;
-                    return (
-                      <article className="schema-row" aria-label={`Line ${index + 1}`} key={row.id}>
-                        <pre className="schema-pre">{row.text}</pre>
-                        {hint(row.id)}
-                        <div
-                          className="schema-verdict-buttons"
-                          role="group"
-                          aria-label={`Impact verdict for line ${index + 1}`}
+            <section className="schema-step" aria-label="Read the migration">
+              <h3>1. Read the migration.</h3>
+              {hint('impact')}
+              {item.impact.map((row, index) => {
+                const chosen = impactChoices[row.id];
+                const right = chosen === row.verdict;
+                return (
+                  <article className="schema-row" aria-label={`Line ${index + 1}`} key={row.id}>
+                    <pre className="schema-pre">{row.text}</pre>
+                    {hint(row.id)}
+                    <div
+                      className="schema-verdict-buttons"
+                      role="group"
+                      aria-label={`Impact verdict for line ${index + 1}`}
+                    >
+                      {IMPACT_VERDICTS.map((choice) => (
+                        <button
+                          type="button"
+                          className={`bt sm${chosen === choice.id ? ' pr' : ''}`}
+                          title={choice.meaning}
+                          aria-pressed={chosen === choice.id}
+                          key={choice.id}
+                          onClick={() => chooseImpact(row.id, choice.id)}
                         >
-                          {IMPACT_VERDICTS.map((choice) => (
-                            <button
-                              type="button"
-                              className={`bt sm${chosen === choice.id ? ' pr' : ''}`}
-                              title={choice.meaning}
-                              aria-pressed={chosen === choice.id}
-                              key={choice.id}
-                              onClick={() => chooseImpact(row.id, choice.id)}
-                            >
-                              {choice.label}
-                            </button>
-                          ))}
-                        </div>
-                        {impactChecked && chosen && (
-                          <p className={`schema-verdict ${right ? 'ok' : 'wrong'}`}>
-                            {right ? 'Right' : 'Look again…'}
-                          </p>
-                        )}
-                        {(progress.impactRight || impactRevealed) && (
-                          <p className="schema-practice-reason">
-                            {IMPACT_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
-                            {row.why}
-                          </p>
-                        )}
-                      </article>
-                    );
-                  })}
-                  {progress.impactRight ? (
-                    <span className="schema-verdict ok">✓ Lines judged</span>
-                  ) : (
-                    <button type="button" className="bt pr" onClick={checkImpact}>
-                      Check lines
-                    </button>
-                  )}
-                </section>
-                {progress.impactRight && (
-                  <section className="schema-step" aria-label="Judge the seed rows">
-                    <h3>2. Judge the seed rows</h3>
-                    {hint('seed')}
-                    {item.seed.map((row, index) => {
-                      const chosen = seedChoices[row.id];
-                      const right = chosen === row.verdict;
-                      return (
-                        <article
-                          className="schema-row"
-                          aria-label={`Seed row ${index + 1}`}
-                          key={row.id}
-                        >
-                          <p className="schema-mono">
-                            {row.table}: {row.values}
-                          </p>
-                          {hint(row.id)}
-                          <div
-                            className="schema-verdict-buttons"
-                            role="group"
-                            aria-label={`Seed verdict for seed row ${index + 1}`}
+                          {choice.label}
+                        </button>
+                      ))}
+                    </div>
+                    {impactChecked && chosen && (
+                      <p className={`schema-verdict ${right ? 'ok' : 'wrong'}`}>
+                        {right ? 'Right' : 'Look again…'}
+                      </p>
+                    )}
+                    {(progress.impactRight || impactRevealed) && (
+                      <p className="schema-practice-reason">
+                        {IMPACT_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                        {row.why}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+              {progress.impactRight ? (
+                <span className="schema-verdict ok">✓ Lines judged</span>
+              ) : (
+                <button type="button" className="bt pr" onClick={checkImpact}>
+                  Check lines
+                </button>
+              )}
+            </section>
+            {progress.impactRight && (
+              <section className="schema-step" aria-label="Judge the seed rows">
+                <h3>2. Judge the seed rows</h3>
+                {hint('seed')}
+                {item.seed.map((row, index) => {
+                  const chosen = seedChoices[row.id];
+                  const right = chosen === row.verdict;
+                  const returned = progress.queryRight && item.queryRows.includes(row.id);
+                  return (
+                    <article
+                      className={`schema-row${returned ? ' schema-query-highlight' : ''}`}
+                      aria-label={`Seed row ${index + 1}`}
+                      key={row.id}
+                    >
+                      <p className="schema-mono">
+                        {row.table}: {row.values}
+                      </p>
+                      {returned && <span className="tag ok">Returned by the query</span>}
+                      {hint(row.id)}
+                      <div
+                        className="schema-verdict-buttons"
+                        role="group"
+                        aria-label={`Seed verdict for seed row ${index + 1}`}
+                      >
+                        {SEED_VERDICTS.map((choice) => (
+                          <button
+                            type="button"
+                            className={`bt sm${chosen === choice.id ? ' pr' : ''}`}
+                            title={choice.meaning}
+                            aria-pressed={chosen === choice.id}
+                            key={choice.id}
+                            onClick={() => chooseSeed(row.id, choice.id)}
                           >
-                            {SEED_VERDICTS.map((choice) => (
-                              <button
-                                type="button"
-                                className={`bt sm${chosen === choice.id ? ' pr' : ''}`}
-                                title={choice.meaning}
-                                aria-pressed={chosen === choice.id}
-                                key={choice.id}
-                                onClick={() => chooseSeed(row.id, choice.id)}
-                              >
-                                {choice.label}
-                              </button>
-                            ))}
-                          </div>
-                          {seedChecked && chosen && (
-                            <p className={`schema-verdict ${right ? 'ok' : 'wrong'}`}>
-                              {right ? 'Right' : 'Look again…'}
-                            </p>
-                          )}
-                          {(progress.seedRight || seedRevealed) && (
-                            <p className="schema-practice-reason">
-                              {SEED_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
-                              {row.why}
-                            </p>
-                          )}
-                        </article>
-                      );
-                    })}
-                    {progress.seedRight ? (
-                      <span className="schema-verdict ok">✓ Seed judged</span>
-                    ) : (
-                      <button type="button" className="bt pr" onClick={checkSeed}>
-                        Check seed
-                      </button>
-                    )}
-                  </section>
-                )}
-                {progress.seedRight && (
-                  <section className="schema-step" aria-label="Predict the query">
-                    <h3>3. Predict the query</h3>
-                    {hint('query')}
-                    <p>{item.queryQuestion}</p>
-                    <fieldset className="schema-radio-options">
-                      {item.queryOptions.map((option, index) => (
-                        <label className="schema-radio" key={option}>
-                          <input
-                            type="radio"
-                            checked={session?.practiceQuery === String(index)}
-                            onChange={() => chooseQuery(index)}
-                          />
-                          <span>{option}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    {progress.queryRight ? (
-                      <span className="schema-verdict ok">✓ Query answered</span>
-                    ) : (
-                      <button type="button" className="bt pr" onClick={checkQuery}>
-                        Check answer
-                      </button>
-                    )}
-                    {(progress.queryRight || queryRevealed) && (
-                      <p className="schema-practice-reason">{item.queryWhy}</p>
-                    )}
-                    {progress.queryRight &&
-                      item.seed.map(
-                        (row, index) =>
-                          item.queryRows.includes(row.id) && (
-                            <article
-                              className="schema-row schema-query-highlight"
-                              aria-label={`Seed row ${index + 1}`}
-                              key={row.id}
-                            >
-                              <p className="schema-mono">
-                                {row.table}: {row.values}
-                              </p>
-                            </article>
-                          ),
-                      )}
-                  </section>
-                )}
-                {progress.queryRight && (
-                  <section className="schema-step" aria-label="Decide">
-                    <h3>4. Decide</h3>
-                    {hint('decision')}
-                    <fieldset className="schema-radio-options">
-                      {MIGRATION_DECISIONS.map((choice) => (
-                        <label className="schema-radio" key={choice.id}>
-                          <input
-                            type="radio"
-                            checked={session?.practiceDecision === choice.id}
-                            onChange={() => chooseDecision(choice.id)}
-                          />
-                          <span title={choice.meaning}>{choice.label}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    {progress.decisionRight ? (
-                      <span className="schema-verdict ok">✓ Decision made</span>
-                    ) : (
-                      <button type="button" className="bt pr" onClick={checkDecision}>
-                        Check decision
-                      </button>
-                    )}
-                    {(progress.decisionRight || decisionRevealed) && (
-                      <p className="schema-practice-reason">{item.decisionWhy}</p>
-                    )}
-                  </section>
-                )}
-                {progress.decisionRight && session?.labTwist === item.id && (
-                  <section className="schema-step" aria-label="Twist">
-                    <h3>5. Twist</h3>
-                    {hint('twist')}
-                    <p>{item.twist}</p>
-                    <fieldset className="schema-radio-options">
-                      {item.twistOptions.map((option, index) => (
-                        <label className="schema-radio" key={option}>
-                          <input
-                            type="radio"
-                            checked={session?.practiceTwist === String(index)}
-                            onChange={() => chooseTwist(index)}
-                          />
-                          <span>{option}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    {progress.twistRight ? (
-                      <div role="status" className="schema-case-status">
-                        Case complete — File my verdict
+                            {choice.label}
+                          </button>
+                        ))}
                       </div>
-                    ) : (
-                      <button type="button" className="bt pr" onClick={checkTwist}>
-                        Check ruling
-                      </button>
-                    )}
-                    {progress.twistRight && (
-                      <p className="schema-practice-reason">{item.twistWhy}</p>
-                    )}
-                    {!progress.twistRight && twistChecked && (
-                      <p className="schema-verdict wrong">Look again…</p>
-                    )}
-                    {!progress.twistRight && twistRevealed && (
-                      <p className="schema-practice-reason">{item.twistWhy}</p>
-                    )}
-                  </section>
+                      {seedChecked && chosen && (
+                        <p className={`schema-verdict ${right ? 'ok' : 'wrong'}`}>
+                          {right ? 'Right' : 'Look again…'}
+                        </p>
+                      )}
+                      {(progress.seedRight || seedRevealed) && (
+                        <p className="schema-practice-reason">
+                          {SEED_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                          {row.why}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+                {progress.seedRight ? (
+                  <span className="schema-verdict ok">✓ Seed judged</span>
+                ) : (
+                  <button type="button" className="bt pr" onClick={checkSeed}>
+                    Check seed
+                  </button>
                 )}
-              </>
+              </section>
+            )}
+            {progress.seedRight && (
+              <section className="schema-step" aria-label="Predict the query">
+                <h3>3. Predict the query</h3>
+                {hint('query')}
+                <p>{item.queryQuestion}</p>
+                <fieldset className="schema-radio-options">
+                  {item.queryOptions.map((option, index) => (
+                    <label className="schema-radio" key={option}>
+                      <input
+                        type="radio"
+                        name={`schema-query-${item.id}`}
+                        checked={session?.practiceQuery === String(index)}
+                        onChange={() => chooseQuery(index)}
+                      />
+                      <span>{option}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                {progress.queryRight ? (
+                  <span className="schema-verdict ok">✓ Query answered</span>
+                ) : (
+                  <button type="button" className="bt pr" onClick={checkQuery}>
+                    Check answer
+                  </button>
+                )}
+                {queryChecked && !progress.queryRight && (
+                  <p className="schema-verdict wrong">Look again…</p>
+                )}
+                {(progress.queryRight || queryRevealed) && (
+                  <p className="schema-practice-reason">{item.queryWhy}</p>
+                )}
+              </section>
+            )}
+            {progress.queryRight && (
+              <section className="schema-step" aria-label="Decide">
+                <h3>4. Decide</h3>
+                {hint('decision')}
+                <fieldset className="schema-radio-options">
+                  {MIGRATION_DECISIONS.map((choice) => (
+                    <label className="schema-radio" key={choice.id}>
+                      <input
+                        type="radio"
+                        name={`schema-decision-${item.id}`}
+                        checked={session?.practiceDecision === choice.id}
+                        onChange={() => chooseDecision(choice.id)}
+                      />
+                      <span title={choice.meaning}>{choice.label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                {progress.decisionRight ? (
+                  <span className="schema-verdict ok">✓ Decision made</span>
+                ) : (
+                  <button type="button" className="bt pr" onClick={checkDecision}>
+                    Check decision
+                  </button>
+                )}
+                {decisionChecked && !progress.decisionRight && (
+                  <p className="schema-verdict wrong">Look again…</p>
+                )}
+                {(progress.decisionRight || decisionRevealed) && (
+                  <p className="schema-practice-reason">{item.decisionWhy}</p>
+                )}
+              </section>
+            )}
+            {progress.decisionRight && session?.labTwist === item.id && (
+              <section className="schema-step" aria-label="Twist">
+                <h3>5. Twist</h3>
+                {hint('twist')}
+                <fieldset className="schema-radio-options">
+                  {item.twistOptions.map((option, index) => (
+                    <label className="schema-radio" key={option}>
+                      <input
+                        type="radio"
+                        name={`schema-twist-${item.id}`}
+                        checked={session?.practiceTwist === String(index)}
+                        onChange={() => chooseTwist(index)}
+                      />
+                      <span>{option}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                {progress.twistRight ? (
+                  <div role="status" className="schema-case-status">
+                    Case complete — File my verdict
+                  </div>
+                ) : (
+                  <button type="button" className="bt pr" onClick={checkTwist}>
+                    Check ruling
+                  </button>
+                )}
+                {!progress.twistRight && twistChecked && (
+                  <p className="schema-verdict wrong">Look again…</p>
+                )}
+                {(progress.twistRight || twistRevealed) && (
+                  <p className="schema-practice-reason">{item.twistWhy}</p>
+                )}
+              </section>
             )}
           </>
         )}
@@ -629,7 +628,7 @@ export const SchemaMigrationLab = ({
   };
 
   const sheet = (
-    <div className="schema-own-sheet">
+    <section className="schema-own-sheet" aria-label="Migration plan">
       <h3>Migration plan</h3>
       {SCHEMA_STAGES.map((stage) => {
         const field = SCHEMA_FIELDS[stage.id];
@@ -655,7 +654,7 @@ export const SchemaMigrationLab = ({
           </button>
         );
       })}
-    </div>
+    </section>
   );
 
   let ownEditor: ReactNode;
@@ -669,8 +668,12 @@ export const SchemaMigrationLab = ({
           value={session?.tables ?? ''}
           onChange={(event) => save('tables', event.target.value)}
         />
-        <strong>Generated SQL</strong>
-        {model.schemaSql && <pre className="schema-pre">{model.schemaSql}</pre>}
+        {model.schemaSql && (
+          <section className="schema-generated" aria-label="Generated SQL">
+            <strong>Generated SQL</strong>
+            <pre className="schema-pre">{model.schemaSql}</pre>
+          </section>
+        )}
       </>
     );
   } else if (active === 'query') {
@@ -745,7 +748,7 @@ export const SchemaMigrationLab = ({
             onChange={(event) => save('impact', event.target.value)}
           />
         </label>
-        <div className="schema-risk-panel">
+        <section className="schema-risk-panel" aria-label="Risk review">
           <strong>Risk review</strong>
           {risks.map((risk, index) => (
             <p key={`${risk.line}-${index}`}>
@@ -763,7 +766,7 @@ export const SchemaMigrationLab = ({
             <p>No risky statements found by the local check.</p>
           )}
           <p className="sm mu">A local read of your SQL: nothing runs against a database.</p>
-        </div>
+        </section>
       </>
     );
   } else if (active === 'seed') {
@@ -783,77 +786,76 @@ export const SchemaMigrationLab = ({
             onChange={(event) => save('seed', event.target.value)}
           />
         </label>
-        <strong>Seed preview</strong>
-        {Object.entries(grouped).map(([table, rows]) => {
-          const keys = [...new Set(rows.flatMap((row) => Object.keys(row.values)))];
-          return (
-            <div className="schema-seed-table" key={table}>
-              <strong>{table}</strong>
-              <table>
-                <thead>
-                  <tr>
-                    {keys.map((key) => (
-                      <th key={key}>{key}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const problem =
-                      row.error ?? seedProblem(model, seedRows, seedRows.indexOf(row));
-                    return (
-                      <Fragment key={row.line}>
-                        <tr>
-                          {keys.map((key) => (
-                            <td className="schema-mono" key={key}>
-                              {row.values[key] ?? ''}
-                            </td>
-                          ))}
-                        </tr>
-                        {problem && (
+        <section className="schema-seed-preview" aria-label="Seed preview">
+          <strong>Seed preview</strong>
+          {Object.entries(grouped).map(([table, rows]) => {
+            const keys = [...new Set(rows.flatMap((row) => Object.keys(row.values)))];
+            return (
+              <div className="schema-seed-table" key={table}>
+                <strong>{table || 'Lines without a table'}</strong>
+                <table>
+                  <thead>
+                    <tr>
+                      {keys.map((key) => (
+                        <th key={key}>{key}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => {
+                      const problem =
+                        row.error ?? seedProblem(model, seedRows, seedRows.indexOf(row));
+                      return (
+                        <Fragment key={row.line}>
                           <tr>
-                            <td className="schema-seed-error" colSpan={keys.length}>
-                              {problem}
-                            </td>
+                            {keys.map((key) => (
+                              <td className="schema-mono" key={key}>
+                                {row.values[key] ?? ''}
+                              </td>
+                            ))}
                           </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          );
-        })}
+                          {problem && (
+                            <tr>
+                              <td className="schema-seed-error" colSpan={Math.max(1, keys.length)}>
+                                {problem}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </section>
       </>
     );
   } else if (active === 'review') {
     ownEditor = (
       <div className="schema-review-items">
-        {REVIEW_ITEMS.map((item) => (
-          <label key={item.id}>
+        {REVIEW_ITEMS.map((review) => (
+          <label key={review.id}>
             <input
               type="checkbox"
-              aria-label={item.label}
-              checked={ticks.includes(item.id)}
+              aria-label={review.label}
+              checked={ticks.includes(review.id)}
               onChange={(event) =>
-                save(
-                  'checks',
-                  toggleReview(session ?? {}, item.id as ReviewItem, event.target.checked),
-                )
+                save('checks', toggleReview(session ?? {}, review.id, event.target.checked))
               }
             />
-            <span>{item.label}</span>
+            <span>{review.label}</span>
           </label>
         ))}
       </div>
     );
-  } else if (active === 'need' || active === 'tables' || active === 'privacy') {
-    const stage = SCHEMA_STAGES.find((item) => item.id === active)!;
+  } else if (active === 'need' || active === 'privacy') {
+    const stage = SCHEMA_STAGES.find((candidate) => candidate.id === active)!;
     const field = SCHEMA_FIELDS[active]!;
     ownEditor = (
       <textarea
-        className={`in own-flow-area${active === 'tables' ? ' schema-mono' : ''}`}
+        className="in own-flow-area"
         aria-label={stage.label}
         placeholder={stage.help}
         value={session?.[field] ?? ''}
