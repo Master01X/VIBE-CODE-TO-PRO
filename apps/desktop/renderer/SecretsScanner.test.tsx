@@ -130,7 +130,8 @@ describe('SecretsScanner', () => {
       new File([`TOKEN=${['gh', 'p_', 'Q7wR2tY9uP4zL6mN8vB3cK5hJ1gF0dSQ7wR2t'].join('')}`], '.env'),
     );
     await waitFor(() => expect(screen.getByText(/^\.env · 1 line/)).toBeTruthy());
-    expect(verdict().textContent).toContain('1 secret found, 1 critical');
+    // The verdict follows the deferred scan, so it can land a render after the file name.
+    await waitFor(() => expect(verdict().textContent).toContain('1 secret found, 1 critical'));
 
     const big = new File(['x'], 'huge.log');
     Object.defineProperty(big, 'size', { value: 2_000_000 });
