@@ -47,10 +47,6 @@
   border-color: var(--ln);
 }
 
-.phase-six-tools__lower {
-  align-items: stretch;
-}
-
 .phase-six-tools__code {
   overflow: auto;
   white-space: pre-wrap;
@@ -79,7 +75,8 @@
   overflow-wrap: anywhere;
 }
 
-.phase-six-tools__lower .pb {
+#phase-six-schema .pb,
+#phase-six-payments .pb {
   gap: 10px;
 }
 
@@ -92,26 +89,8 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 950px) {
-  .phase-six-tools__lower {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .phase-six-tools__lower > :last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 640px) {
   .phase-six-tools__heading h1 {
     font-size: 20px;
-  }
-
-  .phase-six-tools__lower {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .phase-six-tools__lower > :last-child {
-    grid-column: auto;
   }
 }

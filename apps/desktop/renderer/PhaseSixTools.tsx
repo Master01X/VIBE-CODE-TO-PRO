@@ -5,6 +5,7 @@ import './phase-six-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
 import { ApiBuilder } from './ApiBuilder.js';
+import { AuthFlowSimulator } from './AuthFlowSimulator.js';
 
 type ToolData = Record<string, string>;
 
@@ -29,13 +30,6 @@ const parseList = <T,>(serialized: string, fallback: T[]): T[] => {
   }
 };
 
-const authChecks = [
-  ['provider', 'Provider handles passwords'],
-  ['session', 'Session expires'],
-  ['resetExpiry', 'Reset link expires'],
-  ['isolation', 'User A cannot read User B’s data'],
-] as const;
-
 const migrationItems = [
   ['up', 'Up migration written'],
   ['down', 'Down migration written'],
@@ -49,16 +43,6 @@ const schemaResult = (data: ToolData) => {
     'Local migration plan · not executed',
     read(data, 'sql') || 'No migration draft yet.',
     ...migrationItems.map(([id, label]) => `${checks.includes(id) ? '[x]' : '[ ]'} ${label}`),
-  ].join('\n');
-};
-
-const authResult = (data: ToolData) => {
-  const checks = parseList<string>(read(data, 'checks', '[]'), []);
-  const flow = read(data, 'flow', 'Choose a flow');
-  return [
-    `Local auth flow simulation · ${flow}`,
-    ...authChecks.map(([id, label]) => `${checks.includes(id) ? '[x]' : '[ ]'} ${label}`),
-    'No credentials, sessions, or reset links are created.',
   ].join('\n');
 };
 
@@ -78,10 +62,8 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
     onChangeToolField(toolId, 'result', result(next));
   };
   const schema = data('schema-lab');
-  const auth = data('auth-simulator');
   const payment = data('payment-sandbox');
   const migrationChecks = parseList<string>(read(schema, 'checks', '[]'), []);
-  const authSelected = parseList<string>(read(auth, 'checks', '[]'), []);
 
   const paymentResult = (next: ToolData) =>
     [
@@ -133,172 +115,129 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
         />
       </SpecPackTool>
 
-      <div className="g3 phase-six-tools__lower">
-        <SpecPackTool toolId="schema-migration-lab">
-          <section className="pn" id="phase-six-schema">
-            <div className="ph">
-              <span>Schema and Migration Lab</span>
-              <span className="tag">Migration plan</span>
-            </div>
-            <div className="pb">
-              <p className="msg">
-                <span className="tag ac">Practice</span> Review the migration draft; nothing is
-                executed.
-              </p>
-              <label className="c">
-                <span className="lbl">SQL draft</span>
-                <textarea
-                  className="in phase-six-tools__sql"
-                  aria-label="SQL migration draft"
-                  placeholder="ALTER TABLE habits ADD COLUMN reminder_at time;"
-                  value={read(schema, 'sql')}
-                  rows={4}
-                  onChange={(event) =>
-                    update('schema-lab', 'sql', event.currentTarget.value, (next) =>
-                      schemaResult(next),
-                    )
-                  }
-                />
-              </label>
-              {migrationItems.map(([id, label]) => (
-                <label className="r phase-six-tools__check" key={id}>
-                  <input
-                    type="checkbox"
-                    checked={migrationChecks.includes(id)}
-                    onChange={(event) => {
-                      const next = event.currentTarget.checked
-                        ? [...migrationChecks, id]
-                        : migrationChecks.filter((item) => item !== id);
-                      update('schema-lab', 'checks', JSON.stringify(next), schemaResult);
-                    }}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-              {/just change the schema/i.test(read(schema, 'sql')) && (
-                <p className="msg">
-                  <span className="tag er">Unsafe</span> A migration needs a specific, reviewable
-                  change.
-                </p>
-              )}
-            </div>
-          </section>
-        </SpecPackTool>
-
-        <SpecPackTool toolId="auth-flow-simulator">
-          <section className="pn" id="phase-six-auth">
-            <div className="ph">
-              <span>Auth Flow Simulator</span>
-              <span className="tag">Auth checklist</span>
-            </div>
-            <div className="pb">
-              <p className="msg tu">
-                Simulation only · No sign-up, login, reset link, or session is created.
-              </p>
-              <div className="r wr" role="group" aria-label="Choose simulated auth flow">
-                {['Sign up', 'Login', 'Reset'].map((flow) => (
-                  <button
-                    className={`bt sm${read(auth, 'flow') === flow ? ' pr' : ''}`}
-                    type="button"
-                    aria-pressed={read(auth, 'flow') === flow}
-                    key={flow}
-                    onClick={() => update('auth-simulator', 'flow', flow, authResult)}
-                  >
-                    {flow}
-                  </button>
-                ))}
-              </div>
-              {authChecks.map(([id, label]) => (
-                <label className="r phase-six-tools__check" key={id}>
-                  <input
-                    type="checkbox"
-                    checked={authSelected.includes(id)}
-                    onChange={(event) => {
-                      const next = event.currentTarget.checked
-                        ? [...authSelected, id]
-                        : authSelected.filter((item) => item !== id);
-                      update('auth-simulator', 'checks', JSON.stringify(next), authResult);
-                    }}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-              <p className="msg tu">
-                Authentication is who you are. Authorization is what you may do. Which boundary
-                needs a check?
-              </p>
-            </div>
-          </section>
-        </SpecPackTool>
-
-        <SpecPackTool toolId="payment-sandbox">
-          <section className="pn" id="phase-six-payments">
-            <div className="ph">
-              <span>Payment Sandbox</span>
-              <span className="tag">Test mode</span>
-            </div>
-            <div className="pb">
-              <p className="msg">
-                <span className="tag ac">TEST</span> Hosted checkout practice · Never enter card
-                data
-              </p>
-              <label className="c">
-                <span className="lbl">Sample event</span>
-                <select
-                  className="in"
-                  aria-label="Sample payment event"
-                  value={read(payment, 'event', 'checkout.session.completed')}
-                  onChange={(event) =>
-                    update('payment-sandbox', 'event', event.currentTarget.value, paymentResult)
-                  }
-                >
-                  <option value="checkout.session.completed">checkout.session.completed</option>
-                  <option value="payment_intent.payment_failed">
-                    payment_intent.payment_failed
-                  </option>
-                </select>
-              </label>
-              <label className="r phase-six-tools__check">
+      <SpecPackTool toolId="schema-migration-lab">
+        <section className="pn" id="phase-six-schema">
+          <div className="ph">
+            <span>Schema and Migration Lab</span>
+            <span className="tag">Migration plan</span>
+          </div>
+          <div className="pb">
+            <p className="msg">
+              <span className="tag ac">Practice</span> Review the migration draft; nothing is
+              executed.
+            </p>
+            <label className="c">
+              <span className="lbl">SQL draft</span>
+              <textarea
+                className="in phase-six-tools__sql"
+                aria-label="SQL migration draft"
+                placeholder="ALTER TABLE habits ADD COLUMN reminder_at time;"
+                value={read(schema, 'sql')}
+                rows={4}
+                onChange={(event) =>
+                  update('schema-lab', 'sql', event.currentTarget.value, (next) =>
+                    schemaResult(next),
+                  )
+                }
+              />
+            </label>
+            {migrationItems.map(([id, label]) => (
+              <label className="r phase-six-tools__check" key={id}>
                 <input
                   type="checkbox"
-                  checked={read(payment, 'signature') === 'true'}
-                  onChange={(event) =>
-                    update(
-                      'payment-sandbox',
-                      'signature',
-                      String(event.currentTarget.checked),
-                      paymentResult,
-                    )
-                  }
+                  checked={migrationChecks.includes(id)}
+                  onChange={(event) => {
+                    const next = event.currentTarget.checked
+                      ? [...migrationChecks, id]
+                      : migrationChecks.filter((item) => item !== id);
+                    update('schema-lab', 'checks', JSON.stringify(next), schemaResult);
+                  }}
                 />
-                <span>Verify sample webhook signature</span>
+                <span>{label}</span>
               </label>
-              <div className="c">
-                <span
-                  className={`r ${read(payment, 'event', 'checkout.session.completed') === 'checkout.session.completed' ? 'ok' : 'er'}`}
-                >
-                  <span>●</span>
-                  <span>{read(payment, 'event', 'checkout.session.completed')}</span>
-                </span>
-                <span className={`r ${read(payment, 'signature') === 'true' ? 'ok' : 'er'}`}>
-                  <span>●</span>
-                  <span>
-                    {read(payment, 'signature') === 'true'
-                      ? 'Signature check enabled in simulation'
-                      : 'Signature check skipped in simulation'}
-                  </span>
-                </span>
-              </div>
-              <pre className="code phase-six-tools__code">
-                premium = true # set only after a verified event
-              </pre>
-              <p className="sm mu">
-                Local scenario only · No real payment processing, webhook, or network request.
+            ))}
+            {/just change the schema/i.test(read(schema, 'sql')) && (
+              <p className="msg">
+                <span className="tag er">Unsafe</span> A migration needs a specific, reviewable
+                change.
               </p>
+            )}
+          </div>
+        </section>
+      </SpecPackTool>
+
+      <SpecPackTool toolId="auth-flow-simulator">
+        <AuthFlowSimulator
+          projectName={content.projectName}
+          session={sessions['auth-flow-simulator']}
+          onChangeField={(field, value) => onChangeToolField('auth-flow-simulator', field, value)}
+        />
+      </SpecPackTool>
+
+      <SpecPackTool toolId="payment-sandbox">
+        <section className="pn" id="phase-six-payments">
+          <div className="ph">
+            <span>Payment Sandbox</span>
+            <span className="tag">Test mode</span>
+          </div>
+          <div className="pb">
+            <p className="msg">
+              <span className="tag ac">TEST</span> Hosted checkout practice · Never enter card data
+            </p>
+            <label className="c">
+              <span className="lbl">Sample event</span>
+              <select
+                className="in"
+                aria-label="Sample payment event"
+                value={read(payment, 'event', 'checkout.session.completed')}
+                onChange={(event) =>
+                  update('payment-sandbox', 'event', event.currentTarget.value, paymentResult)
+                }
+              >
+                <option value="checkout.session.completed">checkout.session.completed</option>
+                <option value="payment_intent.payment_failed">payment_intent.payment_failed</option>
+              </select>
+            </label>
+            <label className="r phase-six-tools__check">
+              <input
+                type="checkbox"
+                checked={read(payment, 'signature') === 'true'}
+                onChange={(event) =>
+                  update(
+                    'payment-sandbox',
+                    'signature',
+                    String(event.currentTarget.checked),
+                    paymentResult,
+                  )
+                }
+              />
+              <span>Verify sample webhook signature</span>
+            </label>
+            <div className="c">
+              <span
+                className={`r ${read(payment, 'event', 'checkout.session.completed') === 'checkout.session.completed' ? 'ok' : 'er'}`}
+              >
+                <span>●</span>
+                <span>{read(payment, 'event', 'checkout.session.completed')}</span>
+              </span>
+              <span className={`r ${read(payment, 'signature') === 'true' ? 'ok' : 'er'}`}>
+                <span>●</span>
+                <span>
+                  {read(payment, 'signature') === 'true'
+                    ? 'Signature check enabled in simulation'
+                    : 'Signature check skipped in simulation'}
+                </span>
+              </span>
             </div>
-          </section>
-        </SpecPackTool>
-      </div>
+            <pre className="code phase-six-tools__code">
+              premium = true # set only after a verified event
+            </pre>
+            <p className="sm mu">
+              Local scenario only · No real payment processing, webhook, or network request.
+            </p>
+          </div>
+        </section>
+      </SpecPackTool>
       <div className="ft">
         <span>Changes are stored with this Spec Pack.</span>
         <span className="sm">Local simulations only</span>

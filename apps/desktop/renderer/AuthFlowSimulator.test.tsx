@@ -63,7 +63,7 @@ describe('Auth Flow Simulator lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check fields' }));
     expect(within(row).getByText('Look again…')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Check fields' }));
-    expect(within(row).queryByText(item.fields[0]!.why)).toBeTruthy();
+    expect(within(row).queryByText((text) => text.includes(item.fields[0]!.why))).toBeTruthy();
   });
 
   it('opens later steps only after the previous step is right', () => {
