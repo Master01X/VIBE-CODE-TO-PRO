@@ -106,6 +106,33 @@ describe('Stories and Flow Mapper', () => {
     expect(screen.getByText('✓ Map fixed')).toBeTruthy();
   });
 
+  it('shows a fixed-story button only after that fix step is checked', () => {
+    const item = FLOW_CASES[0]!;
+    const gaps = Object.fromEntries(item.stories.map((story) => [story.id, story.gap]));
+    render(
+      <Harness
+        initial={{
+          labMode: 'practice',
+          labCase: item.id,
+          practiceGaps: JSON.stringify(gaps),
+          practiceRulingsChecked: 'true',
+        }}
+      />,
+    );
+
+    const story = item.stories.find((candidate) => candidate.gap !== 'supported')!;
+    const row = within(screen.getByRole('region', { name: 'Fix the map' }))
+      .getByText(story.text)
+      .closest('article')!;
+    fireEvent.click(
+      within(row).getByRole('radio', { name: describeFix(story.fixes![story.fix!]!) }),
+    );
+    expect(within(row).queryByRole('button', { name: 'Walk the fixed story' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check fixes' }));
+    expect(within(row).getByRole('button', { name: 'Walk the fixed story' })).toBeTruthy();
+  });
+
   it('completes supported twists and shows debrief after close', () => {
     const item = FLOW_CASES.find((candidate) => candidate.twistStory.gap === 'supported');
     if (!item) return;

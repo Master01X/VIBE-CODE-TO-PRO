@@ -622,7 +622,7 @@ export const StoriesFlowMapper = ({
                             )}
                           </div>
                         )}
-                        {right && (
+                        {fixesChecked && right && (
                           <button type="button" className="bt sm" onClick={() => walkFixed(story)}>
                             Walk the fixed story
                           </button>
