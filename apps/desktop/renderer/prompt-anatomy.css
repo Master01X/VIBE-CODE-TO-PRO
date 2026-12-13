@@ -1,6 +1,7 @@
 .prompt-anatomy {
   min-width: 0;
   overflow: hidden;
+  container: prompt-anatomy / inline-size;
 }
 
 .prompt-anatomy-mode-toggle {
@@ -217,17 +218,18 @@
 }
 
 .prompt-anatomy-practice-side {
-  padding: 12px;
-  border-left: 1px solid var(--ln);
+  display: grid;
+  align-content: start;
+  gap: 8px;
 }
 
-@media (max-width: 900px) {
+.prompt-anatomy-practice-side .term-card {
+  display: grid;
+  gap: 8px;
+}
+
+@container prompt-anatomy (max-width: 900px) {
   .prompt-anatomy-practice-layout:has(> .prompt-anatomy-practice-side) {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .prompt-anatomy-practice-side {
-    border-left: 0;
-    border-top: 1px solid var(--ln);
   }
 }
