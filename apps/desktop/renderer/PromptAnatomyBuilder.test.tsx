@@ -9,6 +9,7 @@ import {
   promptAnatomyPracticeProgress,
 } from './PromptAnatomyBuilder.js';
 import { ANATOMY_CASES, FRAGMENT_KINDS, PROMPT_PARTS } from './anatomy-cases.js';
+import { LabSlotsProvider } from './lab-side-slot.js';
 
 let saved: Record<string, string> = {};
 const Harness = ({ initial = {} }: { initial?: Record<string, string> }) => {
@@ -91,6 +92,22 @@ describe('Prompt Anatomy Builder', () => {
     expect(
       screen.queryByText(/These checks catch keys, passwords, logins, emails and phone numbers/),
     ).toBeNull();
+  });
+
+  it('renders the practice progress pane through LabSide when the lab has a side slot', () => {
+    const item = ANATOMY_CASES[0]!;
+    const slot = document.createElement('div');
+    document.body.append(slot);
+    render(
+      <LabSlotsProvider value={{ side: slot, float: null }}>
+        <Harness initial={{ labMode: 'practice', labCase: item.id }} />
+      </LabSlotsProvider>,
+    );
+    expect(slot.querySelector('[aria-label="Practice progress"]')).not.toBeNull();
+    expect(
+      document.querySelector('.prompt-anatomy-practice-main [aria-label="Practice progress"]'),
+    ).toBeNull();
+    slot.remove();
   });
 
   it('keeps own mode and builds the seven-part result', () => {
