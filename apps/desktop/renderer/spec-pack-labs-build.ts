@@ -12,6 +12,7 @@ import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
 import { API_CASES, API_OWN_FIELDS } from './api-cases.js';
 import { AUTH_CASES, AUTH_OWN_FIELDS } from './auth-cases.js';
 import { SCHEMA_CASES, SCHEMA_OWN_FIELDS } from './schema-cases.js';
+import { PAYMENT_CASES, PAYMENT_OWN_FIELDS } from './payment-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -705,30 +706,61 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'payment-sandbox',
+    format: 'case-file',
+    persona: {
+      name: 'A payments engineer',
+      voice:
+        'Asks "what proves this order was paid?", "what happens if this event arrives twice?" and "where does the price come from?"; never writes the handler for the learner.',
+    },
+    cases: PAYMENT_CASES,
+    keepFields: PAYMENT_OWN_FIELDS,
     brief: {
-      what: 'A hosted checkout lets the payment provider handle card data. Confirmation arrives as a server-side webhook event, which you verify before granting anything, in test mode first.',
-      why: 'Trusting the browser’s “payment succeeded” page or an unverified event means free orders. A failed payment must never unlock premium.',
+      what:
+        'A hosted checkout takes the card details, so your app never sees them. Payment is confirmed only by a provider event your server verifies, handled once even if it arrives twice, in test mode first.',
+      why:
+        'Trusting the browser’s return page, an unchecked webhook or a price sent by the page means free or double orders, and a logged secret can be stolen. Planning each event and testing the handler is what stops them.',
       good: [
-        'You check both the completed and the failed event.',
-        'You turn on webhook signature verification.',
-        'You can say why premium is set only after a verified event.',
+        'Card data stays with the hosted checkout, the server sets the price, and the browser return is shown as “Payment processing”, not proof.',
+        'Only a verified provider event confirms payment, and a repeated or late event changes nothing.',
+        'A failed or cancelled payment delivers nothing, a refund removes access, and secrets are placeholders kept on the server.',
       ],
     },
     turn: {
-      heading: 'Handle the events',
+      heading: 'Plan payments for your app',
       instructions:
-        'Try both sample events: checkout completed and payment failed. Turn on signature verification and watch what changes. Then tell the Guide when your app should grant premium, and what it must do with a failed payment.',
+        'Write what you sell and where the price comes from, how test and live stay apart, the checkout steps, and your webhook rules. Send test events until you have seen applied, skipped and rejected, including the same event twice and a forged one. Then ask the Guide which event your handler still gets wrong.',
     },
     rubric: rubric('payment-sandbox', [
-      ['signature', 'Signature verified', 'Webhook signature verification is turned on.', 40],
       [
-        'failed',
-        'Failure case',
-        'The learner looked at the payment-failed event, not only success.',
+        'price',
+        'Price and card data',
+        'The server sets the price, and a hosted checkout takes the card details; the app never handles them.',
+        15,
+      ],
+      [
+        'test-mode',
+        'Test mode',
+        'Test mode first, test and live kept apart, and no real accounts, keys or network calls in practice.',
+        10,
+      ],
+      [
+        'proof',
+        'Proof of payment',
+        'Only a verified provider event confirms payment; the browser return is not proof, and an unsigned event is rejected with 400.',
         30,
       ],
-      ['test-mode', 'Test mode only', 'The work stays in test mode with no card data entered.', 15],
-      ['completed', 'Exercise completed', 'The result is saved, so both events were reviewed.', 15],
+      [
+        'repeats',
+        'Repeats and delays',
+        'A repeated event changes nothing, the order is delivered once, and a delayed payment stays pending with a clear message. Tested with the same event twice.',
+        25,
+      ],
+      [
+        'failures',
+        'Failures and secrets',
+        'Failed or cancelled payments deliver nothing, a refund removes access, and secrets are server-side placeholders that are never logged.',
+        20,
+      ],
     ]),
   },
 ];
