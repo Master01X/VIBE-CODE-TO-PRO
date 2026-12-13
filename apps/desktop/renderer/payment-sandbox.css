@@ -1,0 +1,197 @@
+.pay-sandbox-panel {
+  container: pay-sandbox / inline-size;
+  min-width: 0;
+}
+
+.pay-mode-toggle,
+.pay-verdict-buttons,
+.pay-radio-options,
+.pay-quick-fills,
+.pay-own-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pay-mono,
+.pay-pre,
+.pay-rules-table,
+.pay-sandbox-panel pre,
+.pay-sandbox-panel textarea,
+.pay-sandbox-panel input,
+.pay-sandbox-panel select {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.pay-pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+.pay-practice-layout,
+.pay-practice-main,
+.pay-practice-card,
+.pay-step,
+.pay-row,
+.pay-debrief-row,
+.pay-own-editor,
+.pay-tester,
+.pay-tester-response,
+.pay-run-log {
+  min-width: 0;
+}
+
+.pay-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pay-practice-main {
+  display: grid;
+  gap: 12px;
+}
+
+.pay-practice-card,
+.pay-step,
+.pay-row,
+.pay-debrief-row,
+.pay-practice-side .term-card {
+  border: 1px solid var(--line, #d8d8d8);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.pay-row,
+.pay-debrief-row {
+  display: grid;
+  gap: 8px;
+}
+
+.pay-verdict.ok,
+.pay-practice-reason.ok {
+  color: var(--ok, #16784a);
+}
+
+.pay-verdict.wrong,
+.pay-error {
+  color: var(--warn, #b45309);
+}
+
+.pay-practice-hint {
+  margin: 4px 0;
+  color: var(--muted, #667);
+}
+
+.pay-case-status {
+  font-weight: 700;
+}
+
+.pay-radio-options {
+  flex-direction: column;
+}
+
+.pay-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pay-own-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.pay-own-editor label {
+  display: grid;
+  gap: 6px;
+}
+
+.pay-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.pay-rules-table th,
+.pay-rules-table td {
+  border: 1px solid var(--line, #d8d8d8);
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+
+.pay-tester {
+  display: grid;
+  gap: 12px;
+}
+
+.pay-tester label {
+  display: grid;
+  gap: 6px;
+}
+
+.pay-tester input,
+.pay-tester select {
+  min-width: 0;
+}
+
+.pay-tester-response,
+.pay-run-log {
+  display: grid;
+  gap: 8px;
+}
+
+.pay-run-log p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pay-own-sheet {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border-left: 1px solid var(--ln);
+}
+
+.pay-own-sheet h3 {
+  margin: 0 0 4px;
+}
+
+.pay-sandbox-panel .own-flow-sheet-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pay-sandbox-panel .own-flow-sheet-section.on {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 8%, transparent);
+}
+
+.pay-sandbox-panel .own-flow-sheet-empty {
+  color: var(--mu);
+}
+
+@container pay-sandbox (min-width: 720px) {
+  .pay-practice-layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .pay-verdict-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
