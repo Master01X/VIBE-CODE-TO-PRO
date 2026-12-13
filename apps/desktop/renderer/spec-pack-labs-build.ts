@@ -715,10 +715,8 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
     cases: PAYMENT_CASES,
     keepFields: PAYMENT_OWN_FIELDS,
     brief: {
-      what:
-        'A hosted checkout takes the card details, so your app never sees them. Payment is confirmed only by a provider event your server verifies, handled once even if it arrives twice, in test mode first.',
-      why:
-        'Trusting the browser’s return page, an unchecked webhook or a price sent by the page means free or double orders, and a logged secret can be stolen. Planning each event and testing the handler is what stops them.',
+      what: 'A hosted checkout takes the card details, so your app never sees them. Payment is confirmed only by a provider event your server verifies, handled once even if it arrives twice, in test mode first.',
+      why: 'Trusting the browser’s return page, an unchecked webhook or a price sent by the page means free or double orders, and a logged secret can be stolen. Planning each event and testing the handler is what stops them.',
       good: [
         'Card data stays with the hosted checkout, the server sets the price, and the browser return is shown as “Payment processing”, not proof.',
         'Only a verified provider event confirms payment, and a repeated or late event changes nothing.',
