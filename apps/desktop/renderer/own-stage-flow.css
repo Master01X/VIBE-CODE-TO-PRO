@@ -227,8 +227,8 @@
   width: 100%;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
-  padding: 8px 10px;
+  gap: 2px;
+  padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -272,6 +272,30 @@
 .own-flow-sheet-empty {
   color: var(--mu);
   font-style: italic;
+}
+
+/* A sheet of sections in its own labelled wrapper keeps the sheet's own spacing. */
+.own-flow-sheet-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A section is a one-line summary: the stage on the left, its first line on the right, cut
+   with an ellipsis. The whole sheet stays one glance tall; the editor holds the full text. */
+.own-flow-sheet-section {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 10px;
+}
+
+.own-flow-sheet-section .own-flow-sheet-body,
+.own-flow-sheet-section .own-flow-sheet-empty {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Checks: a mission-style list in the brief pane (or the third column). */
@@ -390,4 +414,59 @@
 .pn:has(.own-flow) > .ph > [role='group'] {
   flex: 0 0 auto;
   flex-wrap: nowrap;
+}
+
+/*
+ * In a lab, the step card body decides the flow's layout, so the columns and the card's height
+ * change together. Wide enough for editor and sheet side by side, the flow fills the card like
+ * a lab-fill tool: every wrapper from the workspace down shares the card's height, and the
+ * editor and sheet scroll inside their own columns, so the card never scrolls by a few pixels
+ * when the sheet or Back / Next runs just past its bottom. Narrower, editor and sheet stack and
+ * the card scrolls through them as one page.
+ */
+.lab-shell .lesson-player .lab-body-1:has(.own-flow) {
+  display: flex;
+  flex-direction: column;
+  container: own-lab / inline-size;
+}
+
+@container own-lab (min-width: 860px) {
+  .lab-shell .lesson-player .lab-body-1 .own-flow-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lab-shell .lesson-player .lab-body-1 > .lab-workspace,
+  .lab-shell .lesson-player .lab-body-1 .lab-workspace :has(.own-flow):not(.own-flow, .own-flow *),
+  .lab-shell .lesson-player .lab-body-1 .own-flow,
+  .lab-shell .lesson-player .lab-body-1 .own-flow-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .lab-shell .lesson-player .lab-body-1 .own-flow-body {
+    display: grid;
+  }
+
+  .lab-shell .lesson-player .lab-body-1 .own-flow-editor {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .lab-shell .lesson-player .lab-body-1 .own-flow-sheet {
+    border-top: 0;
+    border-left: 1px solid var(--ln);
+  }
+}
+
+@container own-lab (max-width: 859.98px) {
+  .lab-shell .lesson-player .lab-body-1 .own-flow-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab-shell .lesson-player .lab-body-1 .own-flow-sheet {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
 }

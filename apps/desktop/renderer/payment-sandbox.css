@@ -155,41 +155,6 @@
   overflow-wrap: anywhere;
 }
 
-.pay-own-sheet {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding: 14px;
-  border-left: 1px solid var(--ln);
-}
-
-.pay-own-sheet h3 {
-  margin: 0 0 4px;
-}
-
-.pay-sandbox-panel .own-flow-sheet-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.pay-sandbox-panel .own-flow-sheet-section.on {
-  border-color: var(--tu);
-  background: color-mix(in srgb, var(--tu) 8%, transparent);
-}
-
-.pay-sandbox-panel .own-flow-sheet-empty {
-  color: var(--mu);
-}
-
 @container pay-sandbox (min-width: 720px) {
   .pay-practice-layout {
     grid-template-columns: minmax(0, 1fr) 220px;

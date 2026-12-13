@@ -902,8 +902,10 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
   }
 
   const sheet = (
-    <section className="pay-own-sheet" aria-label="Payment plan">
-      <h3>Payment plan</h3>
+    <section className="own-flow-sheet-list" aria-label="Payment plan">
+      <div className="own-flow-sheet-title">
+        <strong>Payment plan</strong>
+      </div>
       {PAYMENT_STAGES.map((stage) => {
         const field = PAYMENT_FIELDS[stage.id];
         const value = field ? session?.[field]?.trim() : '';
@@ -919,11 +921,11 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
             key={stage.id}
             onClick={() => setActive(stage.id)}
           >
-            <strong>{stage.label}</strong>
+            <span className="own-flow-sheet-h">{stage.label}</span>
             <span
               className={
                 value || stage.id === 'webhook' || stage.id === 'confirm'
-                  ? ''
+                  ? 'own-flow-sheet-body'
                   : 'own-flow-sheet-empty'
               }
             >
