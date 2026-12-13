@@ -19,6 +19,30 @@ export interface ManifestoDoc {
   readonly promise: string;
 }
 
+const str = (value: unknown) => (typeof value === 'string' ? value : '');
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A saved manifesto (the parsed `doc` field), or null when it is not one. */
+export const toManifestoDoc = (value: unknown): ManifestoDoc | null => {
+  if (!isObject(value)) return null;
+  const rules = Array.isArray(value.rules)
+    ? value.rules.filter(isObject).map((r) => ({
+        id: str(r.id) || 'r0',
+        text: str(r.text),
+        check: str(r.check),
+      }))
+    : [];
+  return {
+    role: str(value.role),
+    delegate: str(value.delegate),
+    keep: str(value.keep),
+    rules,
+    wrong: str(value.wrong),
+    promise: str(value.promise),
+  };
+};
+
 export interface SectionInfo {
   readonly id: SectionId;
   readonly title: string;

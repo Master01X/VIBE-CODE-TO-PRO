@@ -2,12 +2,9 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  SpecPackContentSchema,
-  compileSpecPackMarkdown,
-  type SpecPackContent,
-} from '@learn-to-vibe-code/shared';
+import { SpecPackContentSchema, type SpecPackContent } from '@learn-to-vibe-code/shared';
 import { PhaseFourTools } from './PhaseFourTools.js';
+import { buildSpecPackExport } from './spec-pack-export.js';
 
 const empty = (): SpecPackContent =>
   SpecPackContentSchema.parse({
@@ -60,7 +57,7 @@ const stage = (rail: string, name: RegExp) =>
   fireEvent.click(within(screen.getByRole('list', { name: rail })).getByRole('button', { name }));
 
 describe('Prompting tools: Own project work reaches the Spec Pack export', () => {
-  it('exports the structured prompt, the five levels, the rules file and the saved prompts', () => {
+  it('exports the structured prompt, the excellent prompt, the rules file and the saved prompts as ready files', () => {
     render(<Harness />);
 
     openOwn('Anatomy');
@@ -93,21 +90,22 @@ describe('Prompting tools: Own project work reaches the Spec Pack export', () =>
     stage('Library steps', /Save and review/);
     fireEvent.click(screen.getByRole('button', { name: '+ Save prompt' }));
 
-    const markdown = compileSpecPackMarkdown(latest);
-    const section = (title: string) => {
-      const start = markdown.indexOf(`### ${title}`);
-      expect(start, `${title} is in the export`).toBeGreaterThan(-1);
-      const next = markdown.indexOf('\n### ', start + 4);
-      return markdown.slice(start, next === -1 ? undefined : next);
+    const { files } = buildSpecPackExport(latest);
+    const file = (path: string) => {
+      const found = files.find((item) => item.path === path);
+      expect(found, `${path} is in the export`).toBeDefined();
+      return found!.text;
     };
 
-    expect(section('Prompt Anatomy Builder')).toContain('Add a search box to the notes list.');
-    expect(section('Prompt Gauntlet')).toContain('L5 prompt for the notes search.');
-    const rules = section('Rules File Editor');
+    expect(file('prompts/structured-prompt.md')).toContain('Add a search box to the notes list.');
+    expect(file('prompts/excellent-prompt.md')).toContain('L5 prompt for the notes search.');
+    const rules = file('AGENTS.md');
     expect(rules).toContain('- Keep changes small.');
     expect(rules).toContain('- Never commit secrets.');
-    const library = section('Prompt Library');
-    expect(library).toContain('Bug report: notes');
+    const library = file('prompts/bug-report-notes.md');
+    expect(library).toContain('# Bug report: notes');
     expect(library).toContain('Symptom: [what goes wrong]');
+    expect(files[0]!.path).toBe('README.md');
+    expect(file('README.md')).toContain('`AGENTS.md`');
   });
 });

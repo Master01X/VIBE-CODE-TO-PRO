@@ -444,11 +444,41 @@ const SpecPackGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SpecPackSaveRequestSchema = VersionedRequestSchema(
   z.object({ content: SpecPackContentSchema }).strict(),
 );
+export const MAX_SPEC_PACK_EXPORT_FILES = 64;
+export const MAX_SPEC_PACK_EXPORT_FILE_CHARS = 200_000;
+const EXPORT_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*$/;
+const RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
+/** A relative path inside the export folder: at most 3 plain segments, no `..`, no drive. */
+export const isSafeExportPath = (path: string): boolean => {
+  const segments = path.split('/');
+  return (
+    path.length <= 160 &&
+    segments.length <= 3 &&
+    segments.every(
+      (segment) =>
+        segment.length <= 80 && EXPORT_SEGMENT.test(segment) && !RESERVED_NAME.test(segment),
+    ) &&
+    /\.(md|sql)$/.test(path)
+  );
+};
+const SpecPackExportFileSchema = z
+  .object({
+    path: z.string().refine(isSafeExportPath, 'Export paths must be plain relative file paths.'),
+    text: z.string().min(1).max(MAX_SPEC_PACK_EXPORT_FILE_CHARS),
+  })
+  .strict();
 const SpecPackExportRequestSchema = VersionedRequestSchema(
   z
     .object({
-      content: SpecPackContentSchema,
-      format: z.enum(['markdown', 'pdf']).default('markdown'),
+      projectName: z.string().max(200),
+      files: z
+        .array(SpecPackExportFileSchema)
+        .min(1)
+        .max(MAX_SPEC_PACK_EXPORT_FILES)
+        .refine(
+          (files) => new Set(files.map((file) => file.path.toLowerCase())).size === files.length,
+          'Export paths must be unique.',
+        ),
     })
     .strict(),
 );
@@ -459,7 +489,16 @@ const SpecPackSaveResponseSchema = VersionedRequestSchema(
   z.object({ pack: SpecPackRecordSchema }).strict(),
 );
 const SpecPackExportResponseSchema = VersionedRequestSchema(
-  z.object({ status: z.enum(['exported', 'cancelled']) }).strict(),
+  z.discriminatedUnion('status', [
+    z
+      .object({
+        status: z.literal('exported'),
+        folder: z.string().min(1).max(1_000),
+        count: z.number().int().positive(),
+      })
+      .strict(),
+    z.object({ status: z.literal('cancelled') }).strict(),
+  ]),
 );
 const BackupExportResponseSchema = VersionedRequestSchema(
   z.object({ status: z.enum(['exported', 'cancelled', 'failed']) }).strict(),

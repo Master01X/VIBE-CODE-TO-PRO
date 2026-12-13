@@ -631,3 +631,24 @@ export const LIBRARY_OWN_FIELDS: readonly string[] = [
   'title',
   'result',
 ];
+
+/** A prompt the learner saved to their library. */
+export type SavedPrompt = { readonly title: string; readonly body: string };
+
+/** The library's saved prompts (the `saved` field, a JSON list); [] when unreadable. */
+export const readSavedPrompts = (raw: string | undefined): SavedPrompt[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (item): item is SavedPrompt =>
+            typeof item === 'object' &&
+            item !== null &&
+            typeof (item as { title?: unknown }).title === 'string' &&
+            typeof (item as { body?: unknown }).body === 'string',
+        )
+      : [];
+  } catch {
+    return [];
+  }
+};

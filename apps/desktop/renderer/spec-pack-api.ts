@@ -30,15 +30,20 @@ export const saveSpecPack = async (
   return validateIpcResponse('spec-pack:save', request, response).payload.pack;
 };
 
+export type SpecPackExportResult =
+  | { readonly status: 'exported'; readonly folder: string; readonly count: number }
+  | { readonly status: 'cancelled' };
+
+/** Asks where to save, then writes the files into a new folder there. */
 export const exportSpecPack = async (
   api: SpecPackApi,
-  content: SpecPackContent,
-  format: 'markdown' | 'pdf' = 'markdown',
-): Promise<'exported' | 'cancelled'> => {
+  projectName: string,
+  files: readonly { path: string; text: string }[],
+): Promise<SpecPackExportResult> => {
   const request = validateIpcRequest('spec-pack:export', {
     schemaVersion: IPC_SCHEMA_VERSION,
-    payload: { content, format },
+    payload: { projectName, files: [...files] },
   });
   const response = await api.exportSpecPack(request);
-  return validateIpcResponse('spec-pack:export', request, response).payload.status;
+  return validateIpcResponse('spec-pack:export', request, response).payload;
 };

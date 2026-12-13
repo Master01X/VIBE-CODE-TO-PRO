@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInMemoryDatabase } from '@learn-to-vibe-code/db';
 import { IPC_SCHEMA_VERSION, type SpecPackContent } from '@learn-to-vibe-code/shared';
-import { createSpecPackIpcHandlers } from '../main/spec-pack-ipc.js';
+import { createSpecPackIpcHandlers, exportFolderName } from '../main/spec-pack-ipc.js';
 
 const rendererUrl = 'file:///app/index.html';
 const authorizedEvent = { senderFrame: { url: rendererUrl } };
@@ -26,19 +26,20 @@ const initialContent: SpecPackContent = {
   },
 };
 
-const createHarness = (options?: {
-  chooseSavePath?: (
-    suggestedName: string,
-    format: 'markdown' | 'pdf',
-  ) => Promise<string | undefined>;
-  writeText?: (filePath: string, text: string) => Promise<void>;
-  writePdf?: (filePath: string, markdown: string) => Promise<void>;
-}) => {
+const exportFiles = [
+  { path: 'README.md', text: '# Focus Garden: Spec Pack\n' },
+  { path: 'docs/IDEA.md', text: '# Pipeline sheet\n\nA local habit tracker.\n' },
+];
+const exportRequest = {
+  schemaVersion: IPC_SCHEMA_VERSION,
+  payload: { projectName: 'Focus Garden', files: exportFiles },
+};
+
+const createHarness = () => {
   const database = createInMemoryDatabase();
   const files = {
-    chooseSavePath: vi.fn(options?.chooseSavePath ?? (async () => 'C:\\private\\Focus Garden.md')),
-    writeText: vi.fn(options?.writeText ?? (async () => undefined)),
-    writePdf: vi.fn(options?.writePdf ?? (async () => undefined)),
+    chooseFolder: vi.fn(async (): Promise<string | undefined> => 'C:\\Users\\me\\Documents'),
+    writeExport: vi.fn(async (parent: string, folderName: string) => `${parent}\\${folderName}`),
   };
   const handlers = createSpecPackIpcHandlers({
     repositories: database.repositories,
@@ -72,48 +73,70 @@ describe('Spec Pack IPC handlers', () => {
     expect(JSON.stringify(loaded)).not.toContain('local-user');
   });
 
-  it('exports validated Markdown through the user-selected path and reports cancellation', async () => {
+  it('writes the export files into a new folder in the chosen place, and reports cancellation', async () => {
     const harness = createHarness();
     database = harness.database;
-    const requestWithContent = {
-      schemaVersion: IPC_SCHEMA_VERSION,
-      payload: { content: initialContent },
-    };
 
-    const exported = await harness.handlers.export(authorizedEvent, requestWithContent);
-    expect(exported.payload.status).toBe('exported');
-    expect(harness.files.chooseSavePath).toHaveBeenCalledWith('Focus Garden.md', 'markdown');
-    expect(harness.files.writeText).toHaveBeenCalledWith(
-      'C:\\private\\Focus Garden.md',
-      expect.stringContaining('# Spec Pack: Focus Garden'),
+    const exported = await harness.handlers.export(authorizedEvent, exportRequest);
+    expect(exported.payload).toEqual({
+      status: 'exported',
+      folder: 'C:\\Users\\me\\Documents\\Focus Garden Spec Pack',
+      count: 2,
+    });
+    expect(harness.files.writeExport).toHaveBeenCalledWith(
+      'C:\\Users\\me\\Documents',
+      'Focus Garden Spec Pack',
+      exportFiles,
     );
-    expect(JSON.stringify(exported)).not.toContain('C:\\private');
 
-    vi.mocked(harness.files.chooseSavePath).mockResolvedValueOnce(undefined);
-    expect(
-      (await harness.handlers.export(authorizedEvent, requestWithContent)).payload.status,
-    ).toBe('cancelled');
-    expect(harness.files.writeText).toHaveBeenCalledOnce();
+    harness.files.chooseFolder.mockResolvedValueOnce(undefined);
+    expect((await harness.handlers.export(authorizedEvent, exportRequest)).payload).toEqual({
+      status: 'cancelled',
+    });
+    expect(harness.files.writeExport).toHaveBeenCalledOnce();
   });
 
-  it('exports a PDF through the PDF writer and selected path', async () => {
-    const harness = createHarness({
-      chooseSavePath: async () => 'C:\\private\\Focus Garden.pdf',
-    });
+  it('refuses export paths that could leave the folder, before any dialog opens', async () => {
+    const harness = createHarness();
     database = harness.database;
+    for (const path of [
+      '../outside.md',
+      'C:/Windows/evil.md',
+      '/etc/evil.md',
+      'docs\\evil.md',
+      'a/b/c/d.md',
+      'run.exe',
+      'con.md',
+      'docs/.hidden.md',
+    ]) {
+      await expect(
+        harness.handlers.export(authorizedEvent, {
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload: { projectName: 'x', files: [{ path, text: 'x' }] },
+        }),
+        path,
+      ).rejects.toThrow();
+    }
+    await expect(
+      harness.handlers.export(authorizedEvent, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: {
+          projectName: 'x',
+          files: [
+            { path: 'README.md', text: 'a' },
+            { path: 'readme.md', text: 'b' },
+          ],
+        },
+      }),
+    ).rejects.toThrow();
+    expect(harness.files.chooseFolder).not.toHaveBeenCalled();
+  });
 
-    const exported = await harness.handlers.export(authorizedEvent, {
-      schemaVersion: IPC_SCHEMA_VERSION,
-      payload: { content: initialContent, format: 'pdf' },
-    });
-
-    expect(exported.payload.status).toBe('exported');
-    expect(harness.files.chooseSavePath).toHaveBeenCalledWith('Focus Garden.pdf', 'pdf');
-    expect(harness.files.writePdf).toHaveBeenCalledWith(
-      'C:\\private\\Focus Garden.pdf',
-      expect.stringContaining('# Spec Pack: Focus Garden'),
-    );
-    expect(harness.files.writeText).not.toHaveBeenCalled();
+  it('names the folder after the project, safely', () => {
+    expect(exportFolderName('Focus Garden')).toBe('Focus Garden Spec Pack');
+    expect(exportFolderName('  a/b:c*?  ')).toBe('a-b-c-- Spec Pack');
+    expect(exportFolderName('')).toBe('My project Spec Pack');
+    expect(exportFolderName('trailing dots...')).toBe('trailing dots Spec Pack');
   });
 
   it('rejects untrusted renderers before saving or opening an export dialog', async () => {
@@ -128,12 +151,9 @@ describe('Spec Pack IPC handlers', () => {
         payload: { content: initialContent },
       }),
     ).toThrow('Unauthorized IPC sender.');
-    await expect(
-      harness.handlers.export(untrusted, {
-        schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { content: initialContent },
-      }),
-    ).rejects.toThrow('Unauthorized IPC sender.');
-    expect(harness.files.chooseSavePath).not.toHaveBeenCalled();
+    await expect(harness.handlers.export(untrusted, exportRequest)).rejects.toThrow(
+      'Unauthorized IPC sender.',
+    );
+    expect(harness.files.chooseFolder).not.toHaveBeenCalled();
   });
 });

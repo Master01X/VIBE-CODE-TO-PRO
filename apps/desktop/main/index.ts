@@ -8,7 +8,7 @@ import {
   shell,
   utilityProcess,
 } from 'electron';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUserDatabase, type DatabaseServices } from '@learn-to-vibe-code/db';
@@ -40,6 +40,7 @@ import { createLessonRecords } from './lesson-records.js';
 import { createLessonScoreIpcHandlers } from './lesson-score-ipc.js';
 import { createLessonStateIpcHandlers } from './lesson-state-ipc.js';
 import { loadLessonCatalog } from './lesson-content.js';
+import { writeSpecPackExport } from './spec-pack-export-writer.js';
 import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
 import { createUpdateCheckIpcHandlers } from './update-check.js';
 import { createLessonAudioIpcHandlers } from './lesson-audio-ipc.js';
@@ -194,50 +195,16 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       repositories: database.repositories,
       expectedRendererUrl,
       files: {
-        chooseSavePath: async (suggestedName, format) => {
+        chooseFolder: async () => {
           if (!mainWindow) throw new Error('Spec Pack export dialog is unavailable.');
-          const extension = format === 'pdf' ? 'pdf' : 'md';
-          const result = await dialog.showSaveDialog(mainWindow, {
+          const result = await dialog.showOpenDialog(mainWindow, {
             title: 'Export Spec Pack',
-            defaultPath: suggestedName,
-            filters: [{ name: format === 'pdf' ? 'PDF' : 'Markdown', extensions: [extension] }],
+            buttonLabel: 'Export here',
+            properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
           });
-          return result.canceled ? undefined : result.filePath;
+          return result.canceled ? undefined : result.filePaths[0];
         },
-        writeText: async (filePath, text) => writeFile(filePath, text, 'utf8'),
-        writePdf: async (filePath, markdown) => {
-          const escapeHtml = (value: string): string =>
-            value.replace(/[&<>"']/g, (character) => {
-              const entities: Record<string, string> = {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;',
-              };
-              return entities[character] ?? character;
-            });
-          const pdfWindow = new BrowserWindow({
-            show: false,
-            webPreferences: {
-              contextIsolation: true,
-              nodeIntegration: false,
-              sandbox: true,
-            },
-          });
-          try {
-            const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-              @page { size: A4; margin: 18mm; }
-              body { color: #172033; font: 10pt/1.5 Arial, sans-serif; }
-              pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-            </style></head><body><pre>${escapeHtml(markdown)}</pre></body></html>`;
-            await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-            const pdf = await pdfWindow.webContents.printToPDF({ printBackground: true });
-            await writeFile(filePath, pdf);
-          } finally {
-            if (!pdfWindow.isDestroyed()) pdfWindow.destroy();
-          }
-        },
+        writeExport: writeSpecPackExport,
       },
     });
     ipcMain.handle('spec-pack:get', (event, request: unknown) =>

@@ -51,6 +51,7 @@ import {
   type LabLessonPractice,
 } from './spec-pack-labs.js';
 import { exportSpecPack, loadSpecPack, saveSpecPack } from './spec-pack-api.js';
+import { buildSpecPackExport } from './spec-pack-export.js';
 import { updateUiMemory, useUiMemory } from './ui-memory.js';
 import {
   CLIENT_INTERVIEW_RUBRIC,
@@ -403,14 +404,25 @@ export const SpecPackScreen = ({
     [updateContent],
   );
 
-  const handleExport = async (format: 'markdown' | 'pdf' = 'markdown'): Promise<void> => {
+  const handleExport = async (): Promise<void> => {
     setExportMessage(null);
     setExportError(null);
+    const { files, secretWarnings } = buildSpecPackExport(content);
+    if (!files.length) {
+      setExportError(
+        'Nothing to export yet. Write your manifesto, a prompt or a planning document first.',
+      );
+      return;
+    }
     try {
-      const result = await exportSpecPack(api, content, format);
+      const result = await exportSpecPack(api, content.projectName, files);
       setExportMessage(
-        result === 'exported'
-          ? `Spec Pack exported as ${format === 'pdf' ? 'PDF' : 'Markdown'}.`
+        result.status === 'exported'
+          ? `Exported ${result.count} files to ${result.folder}.${
+              secretWarnings.length
+                ? ` Check ${secretWarnings.join(', ')} before sharing: ${secretWarnings.length > 1 ? 'they' : 'it'} may hold a key, password or token.`
+                : ''
+            }`
           : 'Export cancelled.',
       );
     } catch (error) {
@@ -830,15 +842,13 @@ export const SpecPackScreen = ({
                     <span className="mu">
                       {SPEC_PACK_TOOLS.filter((tool) => tool.phase === activePhase).length} tools
                     </span>
-                    <button className="bt sm" type="button" onClick={() => void handleExport()}>
-                      Export Markdown
-                    </button>
                     <button
                       className="bt sm"
                       type="button"
-                      onClick={() => void handleExport('pdf')}
+                      title="Your manifesto, rules file, prompts, planning documents and build plans, as ready files"
+                      onClick={() => void handleExport()}
                     >
-                      Export PDF
+                      Export files
                     </button>
                   </div>
                 )}

@@ -136,7 +136,7 @@ describe('SpecPackReviewTool', () => {
     expect(passButton().disabled).toBe(false);
     fireEvent.click(passButton());
     expect(onPass).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Export Markdown' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export files' }));
     expect(onExport).toHaveBeenCalledTimes(1);
   });
 

@@ -192,7 +192,7 @@ export const SpecPackReviewTool = ({
       <div className="spec-pack-review-finish">
         <div className="spec-pack-review-actions">
           <button className="bt" type="button" onClick={onExport}>
-            Export Markdown
+            Export files
           </button>
           <button
             className="bt pr"

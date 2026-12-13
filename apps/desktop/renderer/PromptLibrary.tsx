@@ -8,7 +8,9 @@ import {
   LIBRARY_OWN_FIELDS,
   SLOT_VERDICTS,
   TEMPLATE_TYPES,
+  readSavedPrompts,
   type LibraryCase,
+  type SavedPrompt,
   type SlotVerdict,
   type TemplateType,
 } from './library-cases.js';
@@ -16,8 +18,6 @@ import { checkLibrary, checkLibraryPrompt, LIBRARY_TEMPLATES } from './library-o
 import { CASE_FIELDS, caseClosed, countStepTry, readCaseLog, stepRevealed } from './lab-engine.js';
 import { LAB_MODE_FIELD, labModeOf, type LabMode } from './spec-pack-labs.js';
 import './prompt-library.css';
-
-type SavedPrompt = { readonly title: string; readonly body: string };
 
 const readObject = (raw: string | undefined): Record<string, string> => {
   if (!raw) return {};
@@ -45,23 +45,6 @@ const readArray = (raw: string | undefined): string[] => {
 
 export const libraryResult = (items: readonly SavedPrompt[]): string =>
   items.map((item) => `## ${item.title}\n${item.body}`).join('\n\n');
-
-const readSaved = (raw: string | undefined): SavedPrompt[] => {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (item): item is SavedPrompt =>
-            typeof item === 'object' &&
-            item !== null &&
-            typeof (item as { title?: unknown }).title === 'string' &&
-            typeof (item as { body?: unknown }).body === 'string',
-        )
-      : [];
-  } catch {
-    return [];
-  }
-};
 
 export interface LibraryPracticeProgress {
   readonly requestsRight: boolean;
@@ -476,7 +459,7 @@ export const PromptLibrary = ({ projectName, session, onChangeField }: PromptLib
     </div>
   );
 
-  const saved = readSaved(session?.saved);
+  const saved = readSavedPrompts(session?.saved);
   const draft = { title: session?.title ?? '', body: session?.selected ?? '' };
   const draftCheck = checkLibraryPrompt(draft);
   const libraryCheck = checkLibrary(saved);

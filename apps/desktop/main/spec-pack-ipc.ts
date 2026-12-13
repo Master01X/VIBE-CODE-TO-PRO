@@ -2,7 +2,6 @@ import type { JsonValue, Repositories } from '@learn-to-vibe-code/db';
 import {
   IPC_SCHEMA_VERSION,
   SpecPackContentSchema,
-  compileSpecPackMarkdown,
   validateIpcRequest,
   validateIpcResponse,
   type IpcResponse,
@@ -21,12 +20,14 @@ export interface SpecPackIpcDependencies {
   readonly repositories: Pick<Repositories, 'users' | 'courses' | 'specPacks'>;
   readonly expectedRendererUrl: string;
   readonly files: {
-    chooseSavePath: (
-      suggestedName: string,
-      format: 'markdown' | 'pdf',
-    ) => Promise<string | undefined>;
-    writeText: (filePath: string, text: string) => Promise<void>;
-    writePdf: (filePath: string, markdown: string) => Promise<void>;
+    /** Asks where to put the export; undefined when the learner cancels. */
+    chooseFolder: () => Promise<string | undefined>;
+    /** Writes the files into a new folder inside `parent`, and returns that folder's path. */
+    writeExport: (
+      parent: string,
+      folderName: string,
+      files: readonly { path: string; text: string }[],
+    ) => Promise<string>;
   };
 }
 
@@ -42,7 +43,8 @@ const toJsonValue = (content: SpecPackContent): JsonValue => {
   };
 };
 
-const safeFileName = (projectName: string, format: 'markdown' | 'pdf'): string => {
+/** The export folder's name: the project name made safe for every file system. */
+export const exportFolderName = (projectName: string): string => {
   const name = [...projectName.trim()]
     .map((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
@@ -51,8 +53,9 @@ const safeFileName = (projectName: string, format: 'markdown' | 'pdf'): string =
     .join('')
     .replace(/\s+/g, ' ')
     .replace(/[. ]+$/g, '')
-    .slice(0, 80);
-  return `${name || 'Spec Pack'}.${format === 'pdf' ? 'pdf' : 'md'}`;
+    .slice(0, 80)
+    .replace(/[. ]+$/g, '');
+  return `${name || 'My project'} Spec Pack`;
 };
 
 export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies) => {
@@ -117,24 +120,22 @@ export const createSpecPackIpcHandlers = (dependencies: SpecPackIpcDependencies)
     ): Promise<IpcResponse<'spec-pack:export'>> {
       assertAuthorized(event);
       const parsedRequest = validateIpcRequest('spec-pack:export', request);
-      const { content, format } = parsedRequest.payload;
-      const filePath = await dependencies.files.chooseSavePath(
-        safeFileName(content.projectName, format),
-        format,
-      );
-      if (!filePath) {
+      const { projectName, files } = parsedRequest.payload;
+      const parent = await dependencies.files.chooseFolder();
+      if (!parent) {
         return validateIpcResponse('spec-pack:export', parsedRequest, {
           schemaVersion: IPC_SCHEMA_VERSION,
           payload: { status: 'cancelled' },
         });
       }
-
-      const markdown = compileSpecPackMarkdown(content);
-      if (format === 'pdf') await dependencies.files.writePdf(filePath, markdown);
-      else await dependencies.files.writeText(filePath, markdown);
+      const folder = await dependencies.files.writeExport(
+        parent,
+        exportFolderName(projectName),
+        files,
+      );
       return validateIpcResponse('spec-pack:export', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { status: 'exported' },
+        payload: { status: 'exported', folder, count: files.length },
       });
     },
   };

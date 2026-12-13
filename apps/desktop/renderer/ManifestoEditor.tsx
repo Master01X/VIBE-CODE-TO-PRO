@@ -7,6 +7,7 @@ import {
   RULES_HINT,
   RULES_TITLE,
   SECTIONS,
+  toManifestoDoc,
   WEEK_PROMPTS,
   WORD_GUIDE,
   type ManifestoDoc,
@@ -67,30 +68,11 @@ const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const toDoc = (value: unknown): ManifestoDoc | null => {
-  if (!isObject(value)) return null;
-  const rules = Array.isArray(value.rules)
-    ? value.rules.filter(isObject).map((r) => ({
-        id: str(r.id) || 'r0',
-        text: str(r.text),
-        check: str(r.check),
-      }))
-    : [];
-  return {
-    role: str(value.role),
-    delegate: str(value.delegate),
-    keep: str(value.keep),
-    rules,
-    wrong: str(value.wrong),
-    promise: str(value.promise),
-  };
-};
-
 const blankRules = (): Rule[] =>
   Array.from({ length: MIN_RULES }, (_, index) => ({ id: `r${index + 1}`, text: '', check: '' }));
 
 const readDoc = (session: Session): ManifestoDoc =>
-  toDoc(parse(session?.doc)) ?? { ...EMPTY_DOC, rules: blankRules() };
+  toManifestoDoc(parse(session?.doc)) ?? { ...EMPTY_DOC, rules: blankRules() };
 
 const readVersions = (session: Session): Version[] => {
   const saved = parse(session?.versions);
@@ -100,7 +82,7 @@ const readVersions = (session: Session): Version[] => {
         week: typeof v.week === 'number' ? v.week : 1,
         savedAt: str(v.savedAt),
         note: str(v.note),
-        doc: toDoc(v.doc),
+        doc: toManifestoDoc(v.doc),
         text: str(v.text),
       }))
     : [];
