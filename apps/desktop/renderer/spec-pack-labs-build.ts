@@ -10,6 +10,7 @@ import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
 import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
 import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
 import { API_CASES, API_OWN_FIELDS } from './api-cases.js';
+import { SCHEMA_CASES, SCHEMA_OWN_FIELDS } from './schema-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -556,40 +557,54 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'schema-migration-lab',
+    format: 'case-file',
+    persona: {
+      name: 'A database lead',
+      voice:
+        'Asks "what happens to the rows already there?", "how do we undo this?" and "did you try it on sample data first?"; never writes the migration for the learner.',
+    },
+    cases: SCHEMA_CASES,
+    keepFields: SCHEMA_OWN_FIELDS,
     brief: {
-      what: 'A migration is a reviewable, reversible change to the database schema: an up migration that makes the change, a down migration that undoes it, updated seed data, and a backup taken first.',
-      why: 'A careless schema change can delete real users’ data in one step. Every migration needs a way back and a backup.',
+      what: 'A migration is a reviewable change to the database: an up step that makes the change and a down step that undoes it. Before it runs, you check what happens to the rows already there, back up, and try it on invented seed data whose keys line up.',
+      why: 'One careless statement can delete real data or leave existing rows broken, and an AI will happily write it. Reading every line, planning the way back and testing on seed data first is what keeps a schema change safe.',
       good: [
-        'You write a real SQL migration for a change your project needs.',
-        'You write the down migration that undoes it.',
-        'You tick backup, seed data and both migrations only when they are done.',
+        'Every line of the migration is read and its effect on existing rows is named.',
+        'There is a down step, a backup, and nothing changed that the need did not ask for.',
+        'Seed rows are invented, respect every key, and cover the case the query needs.',
       ],
     },
     turn: {
-      heading: 'Draft a migration',
+      heading: 'Plan one schema change',
       instructions:
-        'Write a migration for one schema change your project needs, for example adding a column. Write the up SQL and the down SQL that reverses it in the draft, then tick each checklist item only when it is true. Ask the Guide what could lose data.',
+        'Pick one change your project needs. Write the need, your tables, a query the change supports, the up and down migration with what happens to existing rows, seed rows that respect every key, and tick only the review items that are true. Then ask the Guide what this migration could lose.',
     },
     rubric: rubric('schema-migration-lab', [
       [
-        'up',
-        'Up migration',
-        'The draft contains valid SQL for a sensible schema change for the project.',
+        'need',
+        'Need and tables',
+        'The change serves a named need, and the tables have keys and links.',
+        15,
+      ],
+      [
+        'migration',
+        'Migration',
+        'An up and a down step; nothing destructive without a backup and a plan; NOT NULL columns have a default.',
         30,
       ],
-      ['down', 'Down migration', 'The draft includes SQL that reverses the change.', 30],
       [
-        'safe',
-        'No data loss',
-        'The change avoids destroying data (no DROP of a table with data without a backup and a plan).',
+        'impact',
+        'Existing rows',
+        'Says what happens to the rows already there, and why the change is needed.',
         20,
       ],
       [
-        'checklist',
-        'Honest checklist',
-        'Ticked items match the draft; backup is ticked first.',
+        'seed',
+        'Seed data',
+        'Invented rows with unique keys and links that point at real rows, covering the query’s case.',
         20,
       ],
+      ['review', 'Honest review', 'Ticked review items are true of the plan; privacy boundaries are written.', 15],
     ]),
   },
   {
