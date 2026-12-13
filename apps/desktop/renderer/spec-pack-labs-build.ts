@@ -10,6 +10,7 @@ import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
 import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
 import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
 import { API_CASES, API_OWN_FIELDS } from './api-cases.js';
+import { AUTH_CASES, AUTH_OWN_FIELDS } from './auth-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -551,6 +552,63 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
         'Safe by default',
         'A never-return list, safe logging, and settings as placeholders kept out of source control.',
         15,
+      ],
+    ]),
+  },
+  {
+    toolId: 'auth-flow-simulator',
+    format: 'case-file',
+    persona: {
+      name: 'A security lead',
+      voice:
+        'Asks "does this tell a stranger the account exists?", "is that authentication or authorisation?" and "what happens when the session has expired?"; never designs the sign-in for the learner.',
+    },
+    cases: AUTH_CASES,
+    keepFields: AUTH_OWN_FIELDS,
+    brief: {
+      what: 'Authentication asks who you are: sign-up, login, sessions and password reset, all handled by a proven provider. Authorisation asks what you may open: every request is checked against a rule, and anything no rule covers is denied.',
+      why: 'Home-made password storage, messages that confirm an account exists, sessions that never expire and missing ownership checks are how accounts and data are taken over. Planning each flow and predicting each request is what stops them.',
+      good: [
+        'Only the data the app needs is collected, and a proven provider handles passwords, sessions and recovery.',
+        'Login and reset messages are neutral, sessions and reset links expire, and a reset signs everyone out.',
+        'You can say for any request whether it is allowed, asks to sign in or is denied, and whether authentication or authorisation decided.',
+      ],
+    },
+    turn: {
+      heading: 'Plan sign-in and access for your app',
+      instructions:
+        "Write what your app collects and leaves out, the provider, the sign-up, login and reset steps, what a valid and an expired session do, and your access rules. Test the rules with requests until you have seen allowed, sign in and denied, including another user's item. Then ask the Guide which request your rules still let through.",
+    },
+    rubric: rubric('auth-flow-simulator', [
+      [
+        'data',
+        'Minimal data',
+        'Collects only what the app needs, each with a reason, and names at least two things it will not collect.',
+        15,
+      ],
+      [
+        'provider',
+        'Proven provider',
+        'A provider handles passwords, sessions and recovery; nothing is built by hand and no secret is in front-end code.',
+        20,
+      ],
+      [
+        'flows',
+        'Flows',
+        'Sign-up, login and reset each have clear steps and a success outcome; failure and reset messages are neutral.',
+        20,
+      ],
+      [
+        'session',
+        'Sessions',
+        'A valid session is recognised; an expired one asks to sign in again and shows nothing private; a reset ends every session.',
+        15,
+      ],
+      [
+        'access',
+        'Authorisation',
+        "Access rules deny by default, include an owner or role rule, and were tested with allowed, sign-in and denied requests, including another user's item.",
+        30,
       ],
     ]),
   },
