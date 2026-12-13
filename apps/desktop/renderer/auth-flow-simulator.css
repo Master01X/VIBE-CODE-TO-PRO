@@ -1,0 +1,153 @@
+.auth-sim-panel {
+  container: auth-sim / inline-size;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.auth-mode-toggle,
+.auth-verdict-buttons,
+.auth-kind-options,
+.auth-twist-options,
+.auth-quick-fills,
+.auth-own-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auth-mono,
+.auth-pre,
+.auth-rules-table,
+.auth-sim-panel pre,
+.auth-sim-panel textarea {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.auth-pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+.auth-practice-layout,
+.auth-practice-main,
+.auth-practice-card,
+.auth-step,
+.auth-row,
+.auth-debrief-row,
+.auth-own-editor,
+.auth-tester,
+.auth-tester-response,
+.auth-run-log {
+  min-width: 0;
+}
+
+.auth-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.auth-practice-main {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-practice-card,
+.auth-step,
+.auth-row,
+.auth-debrief-row,
+.auth-practice-side .term-card {
+  border: 1px solid var(--line, #d8d8d8);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.auth-row,
+.auth-debrief-row {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-verdict.ok,
+.auth-practice-reason.ok {
+  color: var(--ok, #16784a);
+}
+
+.auth-verdict.wrong {
+  color: var(--warn, #b45309);
+}
+
+.auth-practice-hint {
+  margin: 4px 0;
+  color: var(--muted, #667);
+}
+
+.auth-case-complete {
+  font-weight: 700;
+}
+
+.auth-own-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-own-editor label {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.auth-rules-table th,
+.auth-rules-table td {
+  border: 1px solid var(--line, #d8d8d8);
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+
+.auth-tester {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-tester label {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-tester input,
+.auth-tester select {
+  min-width: 0;
+}
+
+.auth-tester-response,
+.auth-run-log {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-run-log p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@container auth-sim (min-width: 720px) {
+  .auth-practice-layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .auth-verdict-buttons,
+  .auth-kind-options,
+  .auth-twist-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
