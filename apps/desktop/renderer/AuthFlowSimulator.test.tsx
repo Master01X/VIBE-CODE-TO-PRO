@@ -127,6 +127,8 @@ describe('Auth Flow Simulator lab', () => {
       'ariaPressed',
       'true',
     );
+    expect(within(toggle).getByRole('button', { name: 'Own project' }).className).toBe('bt sm pr');
+    expect(within(toggle).getByRole('button', { name: 'Practice cases' }).className).toBe('bt sm');
     expect(screen.getByText('Output: Auth plan')).toBeTruthy();
     expect(screen.getByText('0 of 8 stages ready')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Auth stages' })).toBeTruthy();

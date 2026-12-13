@@ -92,6 +92,8 @@ describe('API Builder lab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Practice cases' }));
     expect(saved.labMode).toBe('practice');
     expect(screen.queryByRole('list', { name: 'API stages' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Practice cases' }).className).toBe('bt sm pr');
+    expect(screen.getByRole('button', { name: 'Own project' }).className).toBe('bt sm');
   });
 });
 

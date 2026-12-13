@@ -1051,6 +1051,7 @@ export const AuthFlowSimulator = ({
         <div className="auth-mode-toggle" role="group" aria-label="Auth Simulator mode">
           <button
             type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
             aria-pressed={mode === 'own'}
             onClick={() => onChangeField(LAB_MODE_FIELD, 'own')}
           >
@@ -1058,6 +1059,7 @@ export const AuthFlowSimulator = ({
           </button>
           <button
             type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
             aria-pressed={mode === 'practice'}
             onClick={() => onChangeField(LAB_MODE_FIELD, 'practice')}
           >

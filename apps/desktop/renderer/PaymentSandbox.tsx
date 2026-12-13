@@ -947,6 +947,7 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
         <div className="pay-mode-toggle" role="group" aria-label="Payment Sandbox mode">
           <button
             type="button"
+            className={`bt sm${mode === 'own' ? ' pr' : ''}`}
             aria-pressed={mode === 'own'}
             onClick={() => onChangeField(LAB_MODE_FIELD, 'own')}
           >
@@ -954,6 +955,7 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
           </button>
           <button
             type="button"
+            className={`bt sm${mode === 'practice' ? ' pr' : ''}`}
             aria-pressed={mode === 'practice'}
             onClick={() => onChangeField(LAB_MODE_FIELD, 'practice')}
           >

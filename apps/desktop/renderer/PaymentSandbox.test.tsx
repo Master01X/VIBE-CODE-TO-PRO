@@ -124,6 +124,8 @@ describe('Payment Sandbox lab', () => {
       'ariaPressed',
       'true',
     );
+    expect(within(toggle).getByRole('button', { name: 'Own project' }).className).toBe('bt sm pr');
+    expect(within(toggle).getByRole('button', { name: 'Practice cases' }).className).toBe('bt sm');
     expect(screen.getByText('Output: Payment plan')).toBeTruthy();
     expect(screen.getByText('0 of 8 stages ready')).toBeTruthy();
     click(toggle, 'Practice cases');
