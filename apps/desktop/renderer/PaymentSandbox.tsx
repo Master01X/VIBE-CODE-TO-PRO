@@ -87,8 +87,7 @@ export const paymentPracticeProgress = (
   const planCount = item.plan.filter((row) => plan[row.id] === row.verdict).length;
   const eventsCount = item.events.filter((row) => events[row.id] === row.verdict).length;
   const planRight =
-    next.practicePlanChecked === 'true' &&
-    item.plan.every((row) => plan[row.id] === row.verdict);
+    next.practicePlanChecked === 'true' && item.plan.every((row) => plan[row.id] === row.verdict);
   const eventsRight =
     planRight &&
     next.practiceEventsChecked === 'true' &&
@@ -150,15 +149,20 @@ export interface PaymentSandboxProps {
   readonly onChangeField: (field: string, value: string) => void;
 }
 
-export const PaymentSandbox = ({
-  projectName,
-  session,
-  onChangeField,
-}: PaymentSandboxProps) => {
+export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentSandboxProps) => {
   const slots = useLabSlots();
   const mode = labModeOf({ keepFields: PAYMENT_OWN_FIELDS }, session) ?? 'own';
   const [active, setActive] = useState<string>(() => {
-    const planFields = ['product', 'mode', 'checkout', 'rules', 'delays', 'failure', 'keys', 'checks'];
+    const planFields = [
+      'product',
+      'mode',
+      'checkout',
+      'rules',
+      'delays',
+      'failure',
+      'keys',
+      'checks',
+    ];
     const oldOnly =
       !planFields.some((field) => session?.[field]?.trim()) &&
       Boolean(session?.event || session?.signature);
@@ -195,17 +199,14 @@ export const PaymentSandbox = ({
     for (const [field, value] of Object.entries(fields)) onChangeField(field, value);
     onChangeField('practiceResult', paymentPracticeProgress(next, item).summary);
   };
-  const attempts = () =>
-    Math.max(0, Number.parseInt(session?.practiceAttempts ?? '', 10) || 0);
+  const attempts = () => Math.max(0, Number.parseInt(session?.practiceAttempts ?? '', 10) || 0);
   const revealHint = (key: string) => {
-    if (!hints.includes(key))
-      savePractice({ practiceHints: JSON.stringify([...hints, key]) });
+    if (!hints.includes(key)) savePractice({ practiceHints: JSON.stringify([...hints, key]) });
   };
   const hint = (key: string) => {
     const text = item.hints?.[key];
     if (!text || item.tier === 3) return null;
-    if (item.tier === 1)
-      return <p className="pay-practice-hint">Hint: {text}</p>;
+    if (item.tier === 1) return <p className="pay-practice-hint">Hint: {text}</p>;
     return hints.includes(key) ? (
       <p className="pay-practice-hint">Hint: {text}</p>
     ) : (
@@ -257,8 +258,7 @@ export const PaymentSandbox = ({
       practiceChoiceChecked: 'true',
       practiceChoice: session?.practiceChoice ?? '',
     };
-    if (paymentPracticeProgress(next, item).choiceRight)
-      fields[CASE_FIELDS.twist] = item.id;
+    if (paymentPracticeProgress(next, item).choiceRight) fields[CASE_FIELDS.twist] = item.id;
     savePractice(fields);
   };
   const chooseTwist = (index: number) =>
@@ -320,23 +320,35 @@ export const PaymentSandbox = ({
         {progress.closed ? (
           <section className="pay-practice-debrief" aria-label="Case debrief">
             <h3>Case debrief</h3>
-            {item.plan.map((row) => (
-              <article className="pay-debrief-row" key={row.id}>
-                <p><strong>{row.text}</strong></p>
+            {item.plan.map((row, index) => (
+              <article
+                className="pay-debrief-row"
+                key={row.id}
+                aria-label={`Plan line ${index + 1} debrief`}
+              >
+                <p>
+                  <strong>{row.text}</strong>
+                </p>
                 <p>
                   Your verdict:{' '}
                   {PLAN_VERDICTS.find((choice) => choice.id === planChoices[row.id])?.label ??
                     'Not chosen'}
                 </p>
                 <p>
-                  Right verdict:{' '}
-                  {PLAN_VERDICTS.find((choice) => choice.id === row.verdict)?.label}. {row.why}
+                  Right verdict: {PLAN_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                  {row.why}
                 </p>
               </article>
             ))}
             {item.events.map((row, index) => (
-              <article className="pay-debrief-row" key={row.id}>
-                <p><strong>{eventLine(row)}</strong></p>
+              <article
+                className="pay-debrief-row"
+                key={row.id}
+                aria-label={`Event ${index + 1} debrief`}
+              >
+                <p>
+                  <strong>{eventLine(row)}</strong>
+                </p>
                 <p>
                   Your outcome:{' '}
                   {PAYMENT_OUTCOMES.find((choice) => choice.id === eventChoices[row.id])?.label ??
@@ -349,8 +361,10 @@ export const PaymentSandbox = ({
                 <p>Decided by: {simulation.steps[index]?.reason}</p>
               </article>
             ))}
-            <article className="pay-debrief-row">
-              <p><strong>{item.choiceQuestion}</strong></p>
+            <article className="pay-debrief-row" aria-label="Question debrief">
+              <p>
+                <strong>{item.choiceQuestion}</strong>
+              </p>
               <p>
                 Your answer:{' '}
                 {item.choiceOptions[Number.parseInt(session?.practiceChoice ?? '', 10)] ??
@@ -360,26 +374,35 @@ export const PaymentSandbox = ({
                 Right answer: {item.choiceOptions[item.choiceAnswer]}. {item.choiceWhy}
               </p>
             </article>
-            <article className="pay-debrief-row">
-              <p><strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}</p>
+            <article className="pay-debrief-row" aria-label="Twist debrief">
+              <p>
+                <strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}
+              </p>
               <p>{item.twistWhy}</p>
             </article>
           </section>
         ) : (
           <>
             <section className="pay-practice-card" aria-label="Case card">
-              <p><strong>App: {item.app}</strong></p>
-              <p><strong>What is sold: {item.product}</strong></p>
-              <p><strong>The AI’s webhook handler</strong></p>
+              <p>
+                <strong>App: {item.app}</strong>
+              </p>
+              <p>
+                <strong>What is sold: {item.product}</strong>
+              </p>
+              <p>
+                <strong>The AI’s webhook handler</strong>
+              </p>
               <pre className="pay-pre">{item.handler.rules.join('\n')}</pre>
               <p>Signature checks: {item.handler.verify ? 'on' : 'off'}</p>
+              <p>Repeated event IDs: {item.handler.dedupe ? 'skipped' : 'not checked'}</p>
               <p>
-                Repeated event IDs:{' '}
-                {item.handler.dedupe ? 'skipped' : 'not checked'}
+                <strong>Orders</strong>
               </p>
-              <p><strong>Orders</strong></p>
               {item.orders.map((order) => (
-                <p className="pay-mono" key={order}>{order}: pending</p>
+                <p className="pay-mono" key={order}>
+                  {order}: pending
+                </p>
               ))}
             </section>
 
@@ -445,7 +468,9 @@ export const PaymentSandbox = ({
                   const step = simulation.steps[index];
                   return (
                     <article className="pay-row" aria-label={`Event ${index + 1}`} key={row.id}>
-                      <span className="tag">{row.source === 'browser' ? 'Browser' : 'Provider'}</span>
+                      <span className="tag">
+                        {row.source === 'browser' ? 'Browser' : 'Provider'}
+                      </span>
                       <pre className="pay-pre">{eventLine(row)}</pre>
                       {hint(row.id)}
                       <div
@@ -494,8 +519,8 @@ export const PaymentSandbox = ({
                     <span className="pay-verdict ok">✓ Events predicted</span>
                     {simulation.orders.map((order) => (
                       <p className="pay-mono" key={order.id}>
-                        {order.id}: {order.status}, access {order.access ? 'yes' : 'no'},
-                        {' '}delivered {order.fulfilled}×
+                        {order.id}: {order.status}, access {order.access ? 'yes' : 'no'}, delivered{' '}
+                        {order.fulfilled}×
                       </p>
                     ))}
                   </>
@@ -599,11 +624,7 @@ export const PaymentSandbox = ({
   };
   const sendProvider = () => {
     if (!eventId.trim()) return;
-    const step = sendTestEvent(
-      sessionHandler(session ?? {}),
-      runs,
-      providerEvent,
-    );
+    const step = sendTestEvent(sessionHandler(session ?? {}), runs, providerEvent);
     setTesterResponse(step);
     const run: PaymentRun = { ...providerEvent, outcome: step.outcome };
     saveOwn({ paymentRuns: recordRun(session?.paymentRuns, run) });
@@ -639,8 +660,14 @@ export const PaymentSandbox = ({
   const replayOrder = replay.orders[0];
 
   let editor;
-  if (active === 'product' || active === 'mode' || active === 'checkout' ||
-      active === 'delays' || active === 'failure' || active === 'keys') {
+  if (
+    active === 'product' ||
+    active === 'mode' ||
+    active === 'checkout' ||
+    active === 'delays' ||
+    active === 'failure' ||
+    active === 'keys'
+  ) {
     const stage = PAYMENT_STAGES.find((itemStage) => itemStage.id === active)!;
     editor = (
       <div className="pay-own-editor">
@@ -678,10 +705,15 @@ export const PaymentSandbox = ({
         </label>
         {parsedRules.length > 0 && (
           <table className="pay-rules-table">
-            <thead><tr><th>Event type</th><th>Actions</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Event type</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
             <tbody>
-              {parsedRules.map((rule) => (
-                <tr key={rule.line}>
+              {parsedRules.map((rule, index) => (
+                <tr key={`${index}-${rule.line}`}>
                   <td>{rule.type}</td>
                   <td>{rule.actions.join(', ')}</td>
                 </tr>
@@ -741,7 +773,12 @@ export const PaymentSandbox = ({
             <span>Signature matches</span>
           </label>
           <div className="pay-quick-fills">
-            <button type="button" className="bt sm" disabled={!eventId.trim()} onClick={sendProvider}>
+            <button
+              type="button"
+              className="bt sm"
+              disabled={!eventId.trim()}
+              onClick={sendProvider}
+            >
               Send event
             </button>
             <button type="button" className="bt sm" onClick={sendBrowser}>
@@ -779,10 +816,8 @@ export const PaymentSandbox = ({
           </div>
           {testerResponse && (
             <div className="pay-tester-response" role="status">
-              <span
-                className={`tag ${outcomeTag(testerResponse.outcome)}`}
-              >
-                {outcomeTag(testerResponse.outcome)} {outcomeLabel(testerResponse.outcome)}
+              <span className={`tag ${outcomeTag(testerResponse.outcome)}`}>
+                {outcomeLabel(testerResponse.outcome)}
               </span>
               <p>{testerResponse.response}</p>
               <p>{testerResponse.reason}</p>
@@ -790,8 +825,8 @@ export const PaymentSandbox = ({
           )}
           {replayOrder && (
             <p className="pay-mono">
-              {replayOrder.id}: {replayOrder.status}, access {replayOrder.access ? 'yes' : 'no'},
-              {' '}delivered {replayOrder.fulfilled}×
+              {replayOrder.id}: {replayOrder.status}, access {replayOrder.access ? 'yes' : 'no'},{' '}
+              delivered {replayOrder.fulfilled}×
             </p>
           )}
           <div className="pay-run-log" aria-label="Test run log">
@@ -805,12 +840,16 @@ export const PaymentSandbox = ({
           <button
             type="button"
             className="bt sm"
-            onClick={() => saveOwn({ paymentRuns: '[]' })}
+            onClick={() => {
+              setTesterResponse(null);
+              saveOwn({ paymentRuns: '[]' });
+            }}
           >
             Clear test runs
           </button>
           <p className="sm mu">
-            A local simulation of your handler: no payment, provider, webhook or network request is used.
+            A local simulation of your handler: no payment, provider, webhook or network request is
+            used.
           </p>
         </section>
       </div>
@@ -832,9 +871,9 @@ export const PaymentSandbox = ({
                 save(
                   'checks',
                   JSON.stringify(
-                    PAYMENT_CHECK_ITEMS
-                      .map(([checkId]) => checkId)
-                      .filter((checkId) => next.includes(checkId)),
+                    PAYMENT_CHECK_ITEMS.map(([checkId]) => checkId).filter((checkId) =>
+                      next.includes(checkId),
+                    ),
                   ),
                 );
               }}
@@ -857,8 +896,7 @@ export const PaymentSandbox = ({
         let text = value ? value.split('\n')[0]! : 'Not written yet';
         if (stage.id === 'webhook')
           text = `${parseHandlerRules(rulesOf(session)).length} rules · ${testRuns(session?.paymentRuns).length} test runs`;
-        if (stage.id === 'confirm')
-          text = `${tickedChecks(session ?? {}).length} of 6 ticked`;
+        if (stage.id === 'confirm') text = `${tickedChecks(session ?? {}).length} of 6 ticked`;
         return (
           <button
             type="button"
@@ -868,9 +906,15 @@ export const PaymentSandbox = ({
             onClick={() => setActive(stage.id)}
           >
             <strong>{stage.label}</strong>
-            <span className={value || stage.id === 'webhook' || stage.id === 'confirm'
-              ? ''
-              : 'own-flow-sheet-empty'}>{text}</span>
+            <span
+              className={
+                value || stage.id === 'webhook' || stage.id === 'confirm'
+                  ? ''
+                  : 'own-flow-sheet-empty'
+              }
+            >
+              {text}
+            </span>
           </button>
         );
       })}
