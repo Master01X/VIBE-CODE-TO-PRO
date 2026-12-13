@@ -230,6 +230,7 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
           toolId === 'diff-reviewer' ||
           toolId === 'test-writer' ||
           toolId === 'component-playground' ||
+          toolId === 'api-builder' ||
           toolId === 'handoff-notes'
           ? 6
           : 8,
