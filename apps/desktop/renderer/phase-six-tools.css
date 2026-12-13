@@ -53,12 +53,6 @@
   overflow-wrap: anywhere;
 }
 
-.phase-six-tools__sql {
-  min-height: 100px;
-  resize: vertical;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-}
-
 .phase-six-tools__check {
   align-items: flex-start;
   cursor: pointer;
@@ -75,7 +69,6 @@
   overflow-wrap: anywhere;
 }
 
-#phase-six-schema .pb,
 #phase-six-payments .pb {
   gap: 10px;
 }

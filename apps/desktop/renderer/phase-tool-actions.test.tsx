@@ -396,7 +396,9 @@ describe('Spec Pack tool actions', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Loading' }));
     fireEvent.change(screen.getByLabelText('Path'), { target: { value: '/api/check-ins' } });
-    fireEvent.click(screen.getByLabelText('Up migration written'));
+    fireEvent.change(screen.getByLabelText('Product need'), {
+      target: { value: 'Members can browse tools by category.' },
+    });
     fireEvent.change(screen.getByLabelText('App and purpose'), { target: { value: 'StoryShelf' } });
     fireEvent.change(screen.getByLabelText('Sample payment event'), {
       target: { value: 'invoice.paid' },

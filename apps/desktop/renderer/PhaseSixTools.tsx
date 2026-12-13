@@ -6,6 +6,7 @@ import { SpecPackTool } from './SpecPackToolFrame.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
 import { ApiBuilder } from './ApiBuilder.js';
 import { AuthFlowSimulator } from './AuthFlowSimulator.js';
+import { SchemaMigrationLab } from './SchemaMigrationLab.js';
 
 type ToolData = Record<string, string>;
 
@@ -20,31 +21,6 @@ const TOOL_IDS = {
 type ToolAlias = keyof typeof TOOL_IDS;
 
 const read = (data: ToolData, field: string, fallback = ''): string => data[field] ?? fallback;
-
-const parseList = <T,>(serialized: string, fallback: T[]): T[] => {
-  try {
-    const parsed: unknown = JSON.parse(serialized);
-    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const migrationItems = [
-  ['up', 'Up migration written'],
-  ['down', 'Down migration written'],
-  ['seed', 'Seed data updated'],
-  ['backup', 'Backup taken first'],
-] as const;
-
-const schemaResult = (data: ToolData) => {
-  const checks = parseList<string>(read(data, 'checks', '[]'), []);
-  return [
-    'Local migration plan · not executed',
-    read(data, 'sql') || 'No migration draft yet.',
-    ...migrationItems.map(([id, label]) => `${checks.includes(id) ? '[x]' : '[ ]'} ${label}`),
-  ].join('\n');
-};
 
 export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
   const [activeTab, setActiveTab] = useState('phase-six-components');
@@ -61,9 +37,7 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
     onChangeToolField(toolId, field, value);
     onChangeToolField(toolId, 'result', result(next));
   };
-  const schema = data('schema-lab');
   const payment = data('payment-sandbox');
-  const migrationChecks = parseList<string>(read(schema, 'checks', '[]'), []);
 
   const paymentResult = (next: ToolData) =>
     [
@@ -116,54 +90,11 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
       </SpecPackTool>
 
       <SpecPackTool toolId="schema-migration-lab">
-        <section className="pn" id="phase-six-schema">
-          <div className="ph">
-            <span>Schema and Migration Lab</span>
-            <span className="tag">Migration plan</span>
-          </div>
-          <div className="pb">
-            <p className="msg">
-              <span className="tag ac">Practice</span> Review the migration draft; nothing is
-              executed.
-            </p>
-            <label className="c">
-              <span className="lbl">SQL draft</span>
-              <textarea
-                className="in phase-six-tools__sql"
-                aria-label="SQL migration draft"
-                placeholder="ALTER TABLE habits ADD COLUMN reminder_at time;"
-                value={read(schema, 'sql')}
-                rows={4}
-                onChange={(event) =>
-                  update('schema-lab', 'sql', event.currentTarget.value, (next) =>
-                    schemaResult(next),
-                  )
-                }
-              />
-            </label>
-            {migrationItems.map(([id, label]) => (
-              <label className="r phase-six-tools__check" key={id}>
-                <input
-                  type="checkbox"
-                  checked={migrationChecks.includes(id)}
-                  onChange={(event) => {
-                    const next = event.currentTarget.checked
-                      ? [...migrationChecks, id]
-                      : migrationChecks.filter((item) => item !== id);
-                    update('schema-lab', 'checks', JSON.stringify(next), schemaResult);
-                  }}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-            {/just change the schema/i.test(read(schema, 'sql')) && (
-              <p className="msg">
-                <span className="tag er">Unsafe</span> A migration needs a specific, reviewable
-                change.
-              </p>
-            )}
-          </div>
-        </section>
+        <SchemaMigrationLab
+          projectName={content.projectName}
+          session={sessions['schema-migration-lab']}
+          onChangeField={(field, value) => onChangeToolField('schema-migration-lab', field, value)}
+        />
       </SpecPackTool>
 
       <SpecPackTool toolId="auth-flow-simulator">
