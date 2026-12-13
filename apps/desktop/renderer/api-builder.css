@@ -1,0 +1,167 @@
+.api-builder-panel {
+  container: api-builder / inline-size;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.api-mode-toggle,
+.api-verdict-buttons,
+.api-endpoint-options,
+.api-twist-options,
+.api-quick-fills,
+.api-tester-request,
+.api-own-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.api-mono,
+.api-pre,
+.api-rules-table,
+.api-builder-panel pre,
+.api-builder-panel textarea {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.api-pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+.api-practice-layout,
+.api-practice-main,
+.api-practice-card,
+.api-step,
+.api-row,
+.api-debrief-row,
+.api-own-editor,
+.api-tester,
+.api-tester-request,
+.api-tester-response,
+.api-run-log {
+  min-width: 0;
+}
+
+.api-practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.api-practice-layout.has-side-slot {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.api-practice-main {
+  display: grid;
+  gap: 12px;
+}
+
+.api-practice-card,
+.api-step,
+.api-row,
+.api-debrief-row,
+.api-practice-side .term-card {
+  border: 1px solid var(--line, #d8d8d8);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.api-row,
+.api-debrief-row {
+  display: grid;
+  gap: 8px;
+}
+
+.api-verdict.ok,
+.api-practice-reason.ok {
+  color: var(--ok, #16784a);
+}
+
+.api-verdict.wrong {
+  color: var(--warn, #b45309);
+}
+
+.api-practice-hint {
+  margin: 4px 0;
+  color: var(--muted, #667);
+}
+
+.api-case-complete {
+  font-weight: 700;
+}
+
+.api-own-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.api-own-editor label {
+  display: grid;
+  gap: 6px;
+}
+
+.api-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.api-rules-table th,
+.api-rules-table td {
+  border: 1px solid var(--line, #d8d8d8);
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+
+.api-tester {
+  display: grid;
+  gap: 12px;
+}
+
+.api-tester-request select,
+.api-tester-request input {
+  min-width: 0;
+}
+
+.api-tester-request input {
+  flex: 1 1 180px;
+}
+
+.api-tester label {
+  display: grid;
+  gap: 6px;
+}
+
+.api-tester-response {
+  display: grid;
+  gap: 8px;
+}
+
+.api-run-log {
+  display: grid;
+  gap: 4px;
+}
+
+.api-run-log p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@container api-builder (min-width: 720px) {
+  .api-practice-layout {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .api-verdict-buttons,
+  .api-endpoint-options,
+  .api-twist-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

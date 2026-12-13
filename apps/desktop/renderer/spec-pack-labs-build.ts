@@ -9,6 +9,7 @@ import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.j
 import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
 import { TEST_WRITER_CASES, TEST_WRITER_OWN_FIELDS } from './test-writer-cases.js';
 import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
+import { API_CASES, API_OWN_FIELDS } from './api-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
 
@@ -503,40 +504,34 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
   },
   {
     toolId: 'api-builder',
+    format: 'case-file',
+    persona: {
+      name: 'A backend lead',
+      voice:
+        'Asks "what stops a bad request at the door?", "what status does this get, and why?" and "what would an attacker learn from this error?"; never writes the endpoint for the learner.',
+    },
+    cases: API_CASES,
+    keepFields: API_OWN_FIELDS,
     brief: {
-      what: 'A backend route receives a request, validates the input at the boundary, does the work and returns a status code: 201 when something is created, 400 for bad input, 404 for an unknown route.',
-      why: 'Anything can call your route, not just your own screen. Validating every request and returning clear status codes is what keeps the data clean and the errors understandable.',
+      what: 'An endpoint is a method and a path. It receives a request, validates every field at the boundary, does the work and answers with a status and a clear body: 201 when something is created, 400 for bad input, 404 for an unknown route, 405 for the wrong method.',
+      why: 'Anything can call your endpoint, not just your own screen. Rules with real limits, checked on the server, keep bad data out; clear errors that never leak internals tell the caller what to fix and tell an attacker nothing.',
       good: [
-        'You send a valid request that creates a record (201).',
-        'You send invalid input and get a clear 400 error.',
-        'You can say why each status code came back.',
+        'The method carries the verb, and every field has a rule with a limit, checked at the boundary.',
+        'You can predict the status of each request, and your error body says which field failed and why.',
+        'You tested valid, missing, broken and wrong-route requests, and nothing sensitive is returned, logged or committed.',
       ],
     },
     turn: {
-      heading: 'Test the routes',
+      heading: 'Plan and test one endpoint',
       instructions:
-        'Test the routes like an attacker and a user would: send a valid POST to /habits or /checkins that returns 201, then a request with a missing field or broken JSON that returns 400, and an unknown route. Tell the Guide what each status code means for your app.',
+        'Pick one endpoint your project needs. Write its method, path and purpose, a rule for every field, the steps a request goes through, a success and an error response, then send test requests to the local tester until you have seen 201, 400 and 404. Finish with what you never return or log and the settings it needs. Then ask the Guide what a bad request could still get past.',
     },
     rubric: rubric('api-builder', [
-      [
-        'success',
-        'Valid request',
-        'A valid request with correct JSON and the required fields was sent (a 201 or 200 status).',
-        30,
-      ],
-      [
-        'invalid',
-        'Invalid input tried',
-        'The learner tested bad input (missing field or invalid JSON) and saw a 400.',
-        30,
-      ],
-      [
-        'body',
-        'Well-formed body',
-        'The final request body is valid JSON with sensible fields for the route.',
-        25,
-      ],
-      ['method', 'Right method', 'The method fits the action (POST to create, GET to read).', 15],
+      ['endpoint', 'Endpoint', 'Method and path fit the purpose; the method carries the verb.', 15],
+      ['rules', 'Field rules', 'Every field has a type, required or optional, and a limit, checked at the boundary; identity comes from the session, not the body.', 25],
+      ['responses', 'Responses', 'A success body and an error body with code, message and per-field details; no internals or secrets.', 20],
+      ['tests', 'Tested', 'Valid, missing-field, broken-JSON and wrong-route requests were sent, and the statuses are explained.', 25],
+      ['safety', 'Safe by default', 'A never-return list, safe logging, and settings as placeholders kept out of source control.', 15],
     ]),
   },
   {
