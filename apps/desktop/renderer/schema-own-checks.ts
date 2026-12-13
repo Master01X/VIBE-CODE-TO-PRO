@@ -395,6 +395,12 @@ export const migrationRisks = (
   model: Pick<DataModelResult, 'entities'>,
 ): MigrationRisk[] => [...analyse(upSql, model).risks];
 
+/** The tables as the up migration leaves them: the schema seed rows must fit. */
+export const tablesAfterMigration = (
+  upSql: string,
+  model: Pick<DataModelResult, 'entities'>,
+): Pick<DataModelResult, 'entities'> => ({ entities: [...analyse(upSql, model).after] });
+
 // ---------------------------------------------------------------- Seed rows
 
 export interface SeedRow {

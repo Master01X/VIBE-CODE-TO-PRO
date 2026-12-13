@@ -20,8 +20,7 @@
 .api-mono,
 .api-pre,
 .api-rules-table,
-.api-builder-panel pre,
-.api-builder-panel textarea {
+.api-builder-panel pre {
   font-family: 'JetBrains Mono', monospace;
 }
 

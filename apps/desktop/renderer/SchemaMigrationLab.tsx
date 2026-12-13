@@ -24,6 +24,7 @@ import {
   schemaFlow,
   schemaResult,
   seedProblem,
+  tablesAfterMigration,
   toggleReview,
 } from './schema-own-checks.js';
 import { parseDataModel } from './data-model.js';
@@ -620,6 +621,7 @@ export const SchemaMigrationLab = ({
   const seedRows = parseSeed(session?.seed ?? '');
   const ticks = reviewTicks(session ?? {});
   const risks = migrationRisks(session?.sql ?? '', model);
+  const afterModel = tablesAfterMigration(session?.sql ?? '', model);
 
   const save = (field: string, value: string) => {
     const next = { ...(session ?? {}), [field]: value };
@@ -628,8 +630,10 @@ export const SchemaMigrationLab = ({
   };
 
   const sheet = (
-    <section className="schema-own-sheet" aria-label="Migration plan">
-      <h3>Migration plan</h3>
+    <section className="own-flow-sheet-list" aria-label="Migration plan">
+      <div className="own-flow-sheet-title">
+        <strong>Migration plan</strong>
+      </div>
       {SCHEMA_STAGES.map((stage) => {
         const field = SCHEMA_FIELDS[stage.id];
         const value = field ? session?.[field]?.trim() : '';
@@ -647,8 +651,12 @@ export const SchemaMigrationLab = ({
             key={stage.id}
             onClick={() => setActive(stage.id)}
           >
-            <strong>{stage.label}</strong>
-            <span className={value || stage.id === 'review' ? '' : 'own-flow-sheet-empty'}>
+            <span className="own-flow-sheet-h">{stage.label}</span>
+            <span
+              className={
+                value || stage.id === 'review' ? 'own-flow-sheet-body' : 'own-flow-sheet-empty'
+              }
+            >
               {text}
             </span>
           </button>
@@ -804,7 +812,7 @@ export const SchemaMigrationLab = ({
                   <tbody>
                     {rows.map((row) => {
                       const problem =
-                        row.error ?? seedProblem(model, seedRows, seedRows.indexOf(row));
+                        row.error ?? seedProblem(afterModel, seedRows, seedRows.indexOf(row));
                       return (
                         <Fragment key={row.line}>
                           <tr>

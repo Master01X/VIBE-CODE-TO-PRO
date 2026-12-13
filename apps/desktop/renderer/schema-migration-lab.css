@@ -2,7 +2,6 @@
   min-width: 0;
   overflow: hidden;
   container: schema-lab / inline-size;
-  font-family: 'JetBrains Mono', monospace;
 }
 .schema-lab .ph h2 {
   margin: 0;
@@ -138,14 +137,6 @@
 }
 .schema-query-highlight {
   border-color: var(--ok);
-}
-.schema-own-sheet {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.schema-own-sheet h3 {
-  margin: 0;
 }
 .schema-risk-panel,
 .schema-seed-table,

@@ -656,6 +656,29 @@ describe('Auth Flow Simulator own project', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(2);
   });
 
+  it('a quick fill makes a whole request from blank fields', () => {
+    render(<Harness initial={{ rules: 'GET /books: anyone\nGET /lists/:listId: owner only' }} />);
+    stage('Access');
+    const send = screen.getByRole('button', { name: 'Send' });
+    fireEvent.click(screen.getByRole('button', { name: 'Signed out' }));
+    expect(screen.getByRole('textbox', { name: 'Who' })).toHaveProperty('value', '');
+    expect(screen.getByRole('textbox', { name: 'Resource' })).toHaveProperty(
+      'value',
+      'GET /lists/42',
+    );
+    expect(send).toHaveProperty('disabled', false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Own item' }));
+    expect(screen.getByRole('textbox', { name: 'Who' })).toHaveProperty('value', 'Maya');
+    expect(screen.getByRole('combobox', { name: 'Session' })).toHaveProperty('value', 'valid');
+    expect(screen.getByRole('textbox', { name: 'Owner' })).toHaveProperty('value', 'Maya');
+    fireEvent.click(send);
+    expect(testRuns(saved.accessRuns).at(-1)).toMatchObject({
+      resource: 'GET /lists/42',
+      outcome: 'allowed',
+    });
+  });
+
   it('the tester decides, saves each run and result, and logs newest first', () => {
     render(<Harness initial={{ rules: 'GET /lists/:listId: owner only\nGET /books: anyone' }} />);
     stage('Access');
@@ -796,7 +819,9 @@ describe('Auth Flow Simulator own project', () => {
       />,
     );
     const sheet = screen.getByLabelText('Auth plan sheet');
-    expect(within(sheet).getByRole('heading', { name: 'Auth plan' })).toBeTruthy();
+    expect(
+      within(sheet).getByText('Auth plan', { selector: '.own-flow-sheet-title strong' }),
+    ).toBeTruthy();
     const section = (label: string) =>
       within(sheet).getByRole('button', { name: new RegExp(`^${label}`) });
     expect(within(sheet).getAllByRole('button')).toHaveLength(8);

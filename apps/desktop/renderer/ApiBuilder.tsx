@@ -707,6 +707,8 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
     if (kind === 'missing') body = firstRequiredBody(rules);
     let raw = JSON.stringify(body);
     if (kind === 'broken' && raw.endsWith('}')) raw = raw.slice(0, -1);
+    // A body example targets the endpoint itself, so it also undoes an earlier Wrong path.
+    setTesterPath(endpointRoute);
     setTesterBody(raw);
   };
   const sendTest = () => {
@@ -730,8 +732,10 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
   };
 
   const sheet = (
-    <div className="own-flow-sheet-document" aria-label="API plan sheet">
-      <h3>API plan</h3>
+    <div className="own-flow-sheet-list" aria-label="API plan sheet">
+      <div className="own-flow-sheet-title">
+        <strong>API plan</strong>
+      </div>
       {API_STAGES.map((stage) => {
         let text: string;
         if (stage.id === 'endpoint')
@@ -739,7 +743,8 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         else if (stage.id === 'test') text = session?.body?.split('\n')[0] || 'Not written yet';
         else if (stage.id === 'responses')
           text = session?.successBody?.split('\n')[0] || 'Not written yet';
-        else if (stage.id === 'confirm') text = 'Not written yet';
+        else if (stage.id === 'confirm')
+          text = `${flow.checks.filter((check) => check.state === 'ok').length} of ${flow.checks.length} checks met`;
         else {
           const main = API_FIELDS[stage.id];
           text = main ? session?.[main]?.split('\n')[0] || 'Not written yet' : 'Not written yet';
@@ -752,8 +757,12 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
             aria-current={active === stage.id ? 'true' : undefined}
             onClick={() => setActive(stage.id)}
           >
-            <strong>{stage.label}</strong>
-            <span className={!text || text === 'Not written yet' ? 'own-flow-sheet-empty' : ''}>
+            <span className="own-flow-sheet-h">{stage.label}</span>
+            <span
+              className={
+                !text || text === 'Not written yet' ? 'own-flow-sheet-empty' : 'own-flow-sheet-body'
+              }
+            >
               {text}
             </span>
           </button>
@@ -797,6 +806,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Purpose</span>
           <textarea
+            className="in own-flow-area"
             aria-label="Purpose"
             value={session?.purpose ?? ''}
             onChange={(event) => saveOwn({ purpose: event.target.value })}
@@ -854,7 +864,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Success response</span>
           <textarea
-            className="api-mono"
+            className="in own-flow-area api-mono"
             aria-label="Success response"
             value={session?.successBody ?? ''}
             onChange={(event) => saveOwn({ successBody: event.target.value })}
@@ -863,7 +873,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Error response</span>
           <textarea
-            className="api-mono"
+            className="in own-flow-area api-mono"
             aria-label="Error response"
             value={session?.errorBody ?? ''}
             onChange={(event) => saveOwn({ errorBody: event.target.value })}
@@ -902,7 +912,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Body</span>
           <textarea
-            className="api-mono"
+            className="in api-mono"
             aria-label="Body"
             value={testerBody}
             onChange={(event) => setTesterBody(event.target.value)}
@@ -958,6 +968,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Never return</span>
           <textarea
+            className="in own-flow-area"
             aria-label="Never return"
             value={session?.neverInclude ?? ''}
             onChange={(event) => saveOwn({ neverInclude: event.target.value })}
@@ -966,6 +977,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Logging</span>
           <textarea
+            className="in own-flow-area"
             aria-label="Logging"
             value={session?.logging ?? ''}
             onChange={(event) => saveOwn({ logging: event.target.value })}
@@ -979,7 +991,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Settings (.env.example)</span>
           <textarea
-            className="api-mono"
+            className="in own-flow-area api-mono"
             aria-label="Settings (.env.example)"
             placeholder="HABIT_BOARD_API_KEY=YOUR_KEY_HERE"
             value={session?.envVars ?? ''}
@@ -989,6 +1001,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Stack notes</span>
           <textarea
+            className="in own-flow-area"
             aria-label="Stack notes"
             value={session?.adapt ?? ''}
             onChange={(event) => saveOwn({ adapt: event.target.value })}

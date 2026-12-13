@@ -711,6 +711,25 @@ export const AuthFlowSimulator = ({
   const badRule = firstBadRule(rulesText);
   const runs = testRuns(session?.accessRuns);
 
+  /**
+   * A quick fill is a whole request: a signed-in user and a resource are filled in when blank (the
+   * resource from the first owner-only rule, :id parts as 42), then the case's owner and session.
+   */
+  const quickFill = (kind: 'own' | 'other' | 'expired' | 'signed-out') => {
+    if (!testerResource.trim()) {
+      const rule = parsedRules.find((item) => item.who === 'owner') ?? parsedRules[0];
+      if (rule) setTesterResource(rule.resource.replace(/\/:[^/]+/g, '/42'));
+    }
+    if (kind === 'signed-out') {
+      setTesterWho('');
+      setTesterSession('none');
+      return;
+    }
+    const who = testerWho.trim() || 'Maya';
+    setTesterWho(who);
+    setTesterSession(kind === 'expired' ? 'expired' : 'valid');
+    setTesterOwner(kind === 'other' ? (who === 'Sam' ? 'Maya' : 'Sam') : who);
+  };
   const sendTest = () => {
     const roles = testerRoles
       .split(',')
@@ -737,8 +756,10 @@ export const AuthFlowSimulator = ({
   };
 
   const sheet = (
-    <div className="own-flow-sheet-document" aria-label="Auth plan sheet">
-      <h3>Auth plan</h3>
+    <div className="own-flow-sheet-list" aria-label="Auth plan sheet">
+      <div className="own-flow-sheet-title">
+        <strong>Auth plan</strong>
+      </div>
       {AUTH_STAGES.map((stage) => {
         let text: string;
         if (stage.id === 'access') text = `${parsedRules.length} rules · ${runs.length} test runs`;
@@ -755,8 +776,12 @@ export const AuthFlowSimulator = ({
             aria-current={active === stage.id ? 'true' : undefined}
             onClick={() => setActive(stage.id)}
           >
-            <strong>{stage.label}</strong>
-            <span className={!text || text === 'Not written yet' ? 'own-flow-sheet-empty' : ''}>
+            <span className="own-flow-sheet-h">{stage.label}</span>
+            <span
+              className={
+                !text || text === 'Not written yet' ? 'own-flow-sheet-empty' : 'own-flow-sheet-body'
+              }
+            >
               {text}
             </span>
           </button>
@@ -927,27 +952,16 @@ export const AuthFlowSimulator = ({
             />
           </label>
           <div className="auth-quick-fills" role="group" aria-label="Quick fill requests">
-            <button type="button" className="bt sm" onClick={() => setTesterOwner(testerWho)}>
+            <button type="button" className="bt sm" onClick={() => quickFill('own')}>
               Own item
             </button>
-            <button
-              type="button"
-              className="bt sm"
-              onClick={() => setTesterOwner(testerWho === 'Sam' ? 'Maya' : 'Sam')}
-            >
+            <button type="button" className="bt sm" onClick={() => quickFill('other')}>
               Someone else&apos;s item
             </button>
-            <button type="button" className="bt sm" onClick={() => setTesterSession('expired')}>
+            <button type="button" className="bt sm" onClick={() => quickFill('expired')}>
               Expired session
             </button>
-            <button
-              type="button"
-              className="bt sm"
-              onClick={() => {
-                setTesterWho('');
-                setTesterSession('none');
-              }}
-            >
+            <button type="button" className="bt sm" onClick={() => quickFill('signed-out')}>
               Signed out
             </button>
           </div>

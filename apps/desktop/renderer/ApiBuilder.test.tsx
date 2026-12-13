@@ -298,6 +298,25 @@ describe('API Builder own project', () => {
     expect(saved.status).toBe('404');
   });
 
+  it('a body quick fill after Wrong path aims at the endpoint again', () => {
+    render(
+      <Harness
+        initial={{
+          method: 'POST',
+          route: '/api/check-ins',
+          fields: 'habitName: string, required, 1-60 chars',
+        }}
+      />,
+    );
+    stage(/Test/);
+    fireEvent.click(screen.getByRole('button', { name: 'Wrong path' }));
+    expect(screen.getByLabelText('Tester path')).toHaveProperty('value', '/api/check-ins-typo');
+    fireEvent.click(screen.getByRole('button', { name: 'Missing field' }));
+    expect(screen.getByLabelText('Tester path')).toHaveProperty('value', '/api/check-ins');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(saved.status).toBe('400');
+  });
+
   it('lists run history newest first and switches sheet stages', () => {
     render(
       <Harness
@@ -317,6 +336,9 @@ describe('API Builder own project', () => {
     const lines = within(log).getAllByText(/→/);
     expect(lines[0]!.textContent).toMatch(/400$/);
     const sheet = screen.getByLabelText('API plan sheet');
+    expect(within(sheet).getByRole('button', { name: /^Check/ }).textContent).toMatch(
+      /\d+ of \d+ checks met$/,
+    );
     fireEvent.click(within(sheet).getByRole('button', { name: /Fields/ }));
     expect(screen.getByLabelText('Fields')).toBeTruthy();
   });

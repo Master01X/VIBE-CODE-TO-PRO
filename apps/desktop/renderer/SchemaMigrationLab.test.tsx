@@ -620,6 +620,31 @@ describe('Schema Migration Lab own project', () => {
     expect(preview.getAllByRole('cell', { name: 'Ladder' })).toHaveLength(1);
   });
 
+  it('the seed preview reads rows against the tables after the up migration', () => {
+    render(
+      <Harness
+        initial={{
+          labMode: 'own',
+          tables,
+          sql: "ALTER TABLE tools ADD COLUMN category TEXT NOT NULL DEFAULT 'Uncategorized';",
+        }}
+      />,
+    );
+    goTo('Seed data');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Seed rows' }), {
+      target: {
+        value: [
+          'members: member_id=1, display_name=Alex Example',
+          'tools: tool_id=1, owner_member_id=1, tool_name=Drill, status=ok, category=Garden',
+          'tools: tool_id=2, owner_member_id=1, tool_name=Saw, status=ok, colour=red',
+        ].join('\n'),
+      },
+    });
+    const preview = region('Seed preview');
+    expect(preview.queryByText(/has no column “category”/)).toBeNull();
+    expect(preview.getByText(/has no column “colour”/)).toBeTruthy();
+  });
+
   it('saves review ticks through toggleReview', () => {
     render(<Harness initial={{ labMode: 'own', need: 'Members browse tools by category.' }} />);
     goTo('Safety review');
