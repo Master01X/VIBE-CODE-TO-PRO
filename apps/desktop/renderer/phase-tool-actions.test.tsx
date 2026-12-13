@@ -400,8 +400,8 @@ describe('Spec Pack tool actions', () => {
       target: { value: 'Members can browse tools by category.' },
     });
     fireEvent.change(screen.getByLabelText('App and purpose'), { target: { value: 'StoryShelf' } });
-    fireEvent.change(screen.getByLabelText('Sample payment event'), {
-      target: { value: 'invoice.paid' },
+    fireEvent.change(screen.getByLabelText('What you sell'), {
+      target: { value: 'A study pass, 5 GBP, priced on the server' },
     });
 
     assertToolSaved(props, [
