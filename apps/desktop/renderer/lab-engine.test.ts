@@ -22,6 +22,7 @@ import { COMPONENT_CASES } from './component-cases.js';
 import { HANDOFF_CASES } from './handoff-cases.js';
 import { TEST_WRITER_CASES } from './test-writer-cases.js';
 import { API_CASES } from './api-cases.js';
+import { PAYMENT_CASES } from './payment-cases.js';
 import { SCHEMA_CASES } from './schema-cases.js';
 import { AUTH_CASES } from './auth-cases.js';
 
@@ -162,6 +163,14 @@ describe('placeAnswer', () => {
       [
         'schema twist',
         SCHEMA_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
+      ],
+      [
+        'payment choice',
+        PAYMENT_CASES.map((c) => ({ options: c.choiceOptions, answer: c.choiceAnswer })),
+      ],
+      [
+        'payment twist',
+        PAYMENT_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
       ],
     ];
     for (const [name, cases] of sets) {
