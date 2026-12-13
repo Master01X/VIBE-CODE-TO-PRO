@@ -21,6 +21,7 @@ import {
 import { COMPONENT_CASES } from './component-cases.js';
 import { HANDOFF_CASES } from './handoff-cases.js';
 import { TEST_WRITER_CASES } from './test-writer-cases.js';
+import { API_CASES } from './api-cases.js';
 
 const make = (id: string, tier: 1 | 2 | 3): LabCase => ({
   id,
@@ -151,6 +152,8 @@ describe('placeAnswer', () => {
         'writer twist',
         TEST_WRITER_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
       ],
+      ['endpoints', API_CASES.map((c) => ({ options: c.endpoints, answer: c.endpointAnswer }))],
+      ['api twist', API_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer }))],
     ];
     for (const [name, cases] of sets) {
       const positions = new Set(cases.map((c) => c.answer));
