@@ -498,7 +498,8 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                 {item.requests.map((row, index) => {
                   const chosen = requestChoices[row.id];
                   const right = chosen === row.verdict;
-                  const showAnswer = right || progress.requestsRight || requestsRevealed;
+                  const showAnswer =
+                    (requestsChecked && right) || progress.requestsRight || requestsRevealed;
                   const response = showAnswer
                     ? simulateRequest(item.endpoint, item.rules.join('\n'), {
                         method: row.method,

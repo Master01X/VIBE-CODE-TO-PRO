@@ -124,13 +124,15 @@ describe('API Builder practice', () => {
     expect(screen.getByText('✓ Rules judged')).toBeTruthy();
   });
 
-  it('shows a request response only once that row is right or revealed', () => {
+  it('shows a request response only after that row is right and the step is checked', () => {
     render(<Harness initial={solvedUpTo(item, 'requests')} />);
     const row = item.requests[0]!;
     const article = screen.getByRole('article', { name: `Request 1: ${row.method} ${row.path}` });
     expect(within(article).queryByLabelText('Response')).toBeNull();
     const right = REQUEST_VERDICTS.find((choice) => choice.id === row.verdict)!;
     fireEvent.click(within(article).getByRole('button', { name: right.label }));
+    expect(within(article).queryByLabelText('Response')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Check statuses' }));
     expect(within(article).queryByLabelText('Response')).not.toBeNull();
   });
 
