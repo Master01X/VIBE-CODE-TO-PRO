@@ -8,10 +8,9 @@ import {
   API_OWN_FIELDS,
   VALIDATION_VERDICTS,
   REQUEST_VERDICTS,
-  RESPONSE_VERDICTS,
   type ApiCase,
 } from './api-cases.js';
-import { API_STAGES, apiResult, testRuns } from './api-own-checks.js';
+import { apiResult } from './api-own-checks.js';
 import { CASE_FIELDS } from './lab-engine.js';
 import { keepsField, labFor } from './spec-pack-labs.js';
 
@@ -128,7 +127,7 @@ describe('API Builder practice', () => {
   it('shows a request response only once that row is right or revealed', () => {
     render(<Harness initial={solvedUpTo(item, 'requests')} />);
     const row = item.requests[0]!;
-    const article = screen.getByRole('article', { name: `${row.method} ${row.path}` });
+    const article = screen.getByRole('article', { name: `Request 1: ${row.method} ${row.path}` });
     expect(within(article).queryByLabelText('Response')).toBeNull();
     const right = REQUEST_VERDICTS.find((choice) => choice.id === row.verdict)!;
     fireEvent.click(within(article).getByRole('button', { name: right.label }));
@@ -136,7 +135,7 @@ describe('API Builder practice', () => {
   });
 
   it('sets, keeps and clears the twist marker correctly', () => {
-    render(<Harness initial={solvedUpTo(item, 'responses')} />);
+    render(<Harness initial={solvedUpTo(item, 'twist')} />);
     expect(screen.getByRole('region', { name: 'Twist' })).toBeTruthy();
     const twist = within(screen.getByRole('region', { name: 'Twist' }));
     const wrong = (item.twistAnswer + 1) % item.twistOptions.length;
@@ -145,8 +144,6 @@ describe('API Builder practice', () => {
     fireEvent.click(twist.getByRole('button', { name: 'Check ruling' }));
     expect(twist.getByText('Look again…')).toBeTruthy();
 
-    const endpointRow = screen.getByRole('article', { name: item.validation[0]!.text });
-    void endpointRow;
     const firstValidation = item.validation[0]!;
     const article = screen.getByRole('article', { name: firstValidation.text });
     const other = VALIDATION_VERDICTS.find((choice) => choice.id !== firstValidation.verdict)!;
@@ -155,14 +152,74 @@ describe('API Builder practice', () => {
   });
 
   it('uses tiered hints and Start over clears only practice fields', () => {
-    render(<Harness initial={{ labMode: 'practice', labCase: item.id, screen: 'Kept own work', practiceAttempts: 'x', practiceHints: 'nope' }} />);
-    expect(screen.getByText(`Hint: ${item.hints!.endpoint!}`)).toBeTruthy();
+    const tierOne = API_CASES.find((c) => c.tier === 1 && c.hints?.validation)!;
+    const tierTwo = API_CASES.find((c) => c.tier === 2 && c.hints?.validation)!;
+    const tierThree = API_CASES.find((c) => c.tier === 3 && c.hints?.v2)!;
+    const { unmount } = render(<Harness initial={solvedUpTo(tierTwo, 'validation')} />);
+    const step = () => within(screen.getByRole('region', { name: 'Judge the validation rules' }));
+    expect(step().queryByText(`Hint: ${tierTwo.hints!.validation!}`)).toBeNull();
+    fireEvent.click(step().getAllByRole('button', { name: 'Hint' })[0]!);
+    expect(step().getByText(`Hint: ${tierTwo.hints!.validation!}`)).toBeTruthy();
+    expect(saved.practiceHints).toBe(JSON.stringify(['validation']));
+    unmount();
+    const three = render(<Harness initial={solvedUpTo(tierThree, 'validation')} />);
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    expect(screen.queryByText(/^Hint:/)).toBeNull();
+    three.unmount();
+    render(
+      <Harness
+        initial={{
+          ...solvedUpTo(tierOne, 'validation'),
+          screen: 'Kept own work',
+          practiceAttempts: 'x',
+          practiceHints: 'nope',
+          practiceStepTries: JSON.stringify({ endpoint: 2 }),
+        }}
+      />,
+    );
+    expect(screen.getByText(`Hint: ${tierOne.hints!.validation!}`)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(saved.screen).toBe('Kept own work');
     expect(saved.practiceEndpoint).toBe('');
     expect(saved.practiceHints).toBe('');
+    expect(saved.practiceStepTries).toBe('');
     expect(saved[CASE_FIELDS.twist]).toBe('');
+  });
+
+  it('reveals statuses only after that step is checked three times, not after other steps', () => {
+    const base = solvedUpTo(item, 'requests');
+    const row = item.requests[0]!;
+    const wrong = REQUEST_VERDICTS.find((choice) => choice.id !== row.verdict)!.id;
+    const wrongAll = JSON.stringify(Object.fromEntries(item.requests.map((r) => [r.id, wrong])));
+    const checked = { ...base, practiceRequests: wrongAll, practiceRequestsChecked: 'true' };
+    const article = () =>
+      screen.getByRole('article', { name: `Request 1: ${row.method} ${row.path}` });
+    const { unmount } = render(
+      <Harness
+        initial={{
+          ...checked,
+          practiceStepTries: JSON.stringify({ endpoint: 3, validation: 3, requests: 2 }),
+        }}
+      />,
+    );
+    expect(within(article()).queryByLabelText('Response')).toBeNull();
+    expect(within(article()).queryByText((text) => text.includes(row.why))).toBeNull();
+    unmount();
+    render(
+      <Harness initial={{ ...checked, practiceStepTries: JSON.stringify({ requests: 3 }) }} />,
+    );
+    expect(within(article()).queryByLabelText('Response')).not.toBeNull();
+    expect(within(article()).getByText((text) => text.includes(row.why))).toBeTruthy();
+  });
+
+  it('shows the twist only when the lab has set it for this case', () => {
+    const solved = solvedUpTo(item, 'twist');
+    const { unmount } = render(<Harness initial={{ ...solved, [CASE_FIELDS.twist]: '' }} />);
+    expect(screen.queryByRole('region', { name: 'Twist' })).toBeNull();
+    unmount();
+    render(<Harness initial={{ ...solved, [CASE_FIELDS.twist]: 'another-case' }} />);
+    expect(screen.queryByRole('region', { name: 'Twist' })).toBeNull();
   });
 
   it('debriefs a closed case and exports the practice summary', () => {
@@ -182,20 +239,45 @@ describe('API Builder practice', () => {
   });
 
   it('bad saved JSON is safe', () => {
-    expect(apiPracticeProgress({ practiceValidation: '{bad', practiceRequests: 'null' }, item).validationCount).toBe(0);
+    expect(
+      apiPracticeProgress({ practiceValidation: '{bad', practiceRequests: 'null' }, item)
+        .validationCount,
+    ).toBe(0);
   });
 });
 
 describe('API Builder own project', () => {
   it('renders eight stages and keeps old saves usable', () => {
-    render(<Harness initial={{ method: 'POST', route: '/habits', body: '{}', status: '201', message: 'Created' }} />);
-    expect(screen.getAllByRole('button', { name: /Endpoint|Fields|Trace|Responses|Test|Never include|Settings|Check/ }).length).toBeGreaterThanOrEqual(8);
+    render(
+      <Harness
+        initial={{
+          method: 'POST',
+          route: '/habits',
+          body: '{}',
+          status: '201',
+          message: 'Created',
+        }}
+      />,
+    );
+    expect(
+      screen.getAllByRole('button', {
+        name: /Endpoint|Fields|Trace|Responses|Test|Never include|Settings|Check/,
+      }).length,
+    ).toBeGreaterThanOrEqual(8);
     stage(/Test/);
     expect(screen.getByLabelText('Body')).toHaveProperty('value', '{}');
   });
 
   it('tests valid, broken JSON and wrong path', () => {
-    render(<Harness initial={{ method: 'POST', route: '/api/check-ins', fields: 'habitName: string, required, 1-60 chars\nminutes: integer, required, 1-1440' }} />);
+    render(
+      <Harness
+        initial={{
+          method: 'POST',
+          route: '/api/check-ins',
+          fields: 'habitName: string, required, 1-60 chars\nminutes: integer, required, 1-1440',
+        }}
+      />,
+    );
     stage(/Test/);
     fireEvent.click(screen.getByRole('button', { name: 'Valid example' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -213,7 +295,15 @@ describe('API Builder own project', () => {
   });
 
   it('lists run history newest first and switches sheet stages', () => {
-    render(<Harness initial={{ method: 'POST', route: '/api/check-ins', fields: 'habitName: string, required, 1-60 chars' }} />);
+    render(
+      <Harness
+        initial={{
+          method: 'POST',
+          route: '/api/check-ins',
+          fields: 'habitName: string, required, 1-60 chars',
+        }}
+      />,
+    );
     stage(/Test/);
     fireEvent.click(screen.getByRole('button', { name: 'Valid example' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));

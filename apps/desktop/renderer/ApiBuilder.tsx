@@ -67,7 +67,9 @@ export const apiPracticeProgress = (
   const validation = readObject(next.practiceValidation);
   const requests = readObject(next.practiceRequests);
   const responses = readObject(next.practiceResponses);
-  const validationCount = item.validation.filter((row) => validation[row.id] === row.verdict).length;
+  const validationCount = item.validation.filter(
+    (row) => validation[row.id] === row.verdict,
+  ).length;
   const requestsCount = item.requests.filter((row) => requests[row.id] === row.verdict).length;
   const responsesCount = item.responses.filter((row) => responses[row.id] === row.verdict).length;
   const endpointIndex = Number.parseInt(next.practiceEndpoint ?? '', 10);
@@ -315,22 +317,32 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
           <section className="api-practice-debrief" aria-label="Case debrief">
             <h3>Case debrief</h3>
             <article className="api-debrief-row">
-              <p><strong>Endpoint:</strong> {item.endpoints[item.endpointAnswer]}</p>
+              <p>
+                <strong>Endpoint:</strong> {item.endpoints[item.endpointAnswer]}
+              </p>
               <p>{item.endpointWhy}</p>
             </article>
             {item.validation.map((row) => {
-              const learner = VALIDATION_VERDICTS.find((choice) => choice.id === validationChoices[row.id]);
+              const learner = VALIDATION_VERDICTS.find(
+                (choice) => choice.id === validationChoices[row.id],
+              );
               const right = VALIDATION_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article className="api-debrief-row" key={row.id}>
-                  <p><strong>{row.text}</strong></p>
+                  <p>
+                    <strong>{row.text}</strong>
+                  </p>
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
             {item.requests.map((row) => {
-              const learner = REQUEST_VERDICTS.find((choice) => choice.id === requestChoices[row.id]);
+              const learner = REQUEST_VERDICTS.find(
+                (choice) => choice.id === requestChoices[row.id],
+              );
               const right = REQUEST_VERDICTS.find((choice) => choice.id === row.verdict);
               const response = simulateRequest(item.endpoint, item.rules.join('\n'), {
                 method: row.method,
@@ -339,35 +351,54 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
               });
               return (
                 <article className="api-debrief-row" key={row.id}>
-                  <p><strong>{row.method} {row.path}</strong>{row.body ? ` with ${row.body}` : ' (no body)'}</p>
+                  <p>
+                    <strong>
+                      {row.method} {row.path}
+                    </strong>
+                    {row.body ? ` with ${row.body}` : ' (no body)'}
+                  </p>
                   <p>Your status: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right status: {right?.label}. {row.why}</p>
+                  <p>
+                    Right status: {right?.label}. {row.why}
+                  </p>
                   <pre className="api-pre">{response.body}</pre>
                 </article>
               );
             })}
             {item.responses.map((row) => {
-              const learner = RESPONSE_VERDICTS.find((choice) => choice.id === responseChoices[row.id]);
+              const learner = RESPONSE_VERDICTS.find(
+                (choice) => choice.id === responseChoices[row.id],
+              );
               const right = RESPONSE_VERDICTS.find((choice) => choice.id === row.verdict);
               return (
                 <article className="api-debrief-row" key={row.id}>
-                  <p><strong>{row.label}</strong></p>
+                  <p>
+                    <strong>{row.label}</strong>
+                  </p>
                   <pre className="api-pre">{row.text}</pre>
                   <p>Your verdict: {learner?.label ?? 'Not chosen'}</p>
-                  <p>Right verdict: {right?.label}. {row.why}</p>
+                  <p>
+                    Right verdict: {right?.label}. {row.why}
+                  </p>
                 </article>
               );
             })}
             <article className="api-debrief-row">
-              <p><strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}</p>
+              <p>
+                <strong>Twist ruling:</strong> {item.twistOptions[item.twistAnswer]}
+              </p>
               <p>{item.twistWhy}</p>
             </article>
           </section>
         ) : (
           <>
             <section className="api-practice-card" aria-label="Case card">
-              <p><strong>Project: {item.project}</strong></p>
-              <p><strong>Feature: {item.feature}</strong></p>
+              <p>
+                <strong>Project: {item.project}</strong>
+              </p>
+              <p>
+                <strong>Feature: {item.feature}</strong>
+              </p>
               <div>
                 <strong>Field rules</strong>
                 <pre className="api-pre">{item.rules.join('\n')}</pre>
@@ -401,7 +432,9 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
               {progress.endpointRight ? (
                 <span className="api-verdict ok">✓ Endpoint chosen</span>
               ) : (
-                <button type="button" className="bt pr" onClick={checkEndpoint}>Check endpoint</button>
+                <button type="button" className="bt pr" onClick={checkEndpoint}>
+                  Check endpoint
+                </button>
               )}
             </section>
 
@@ -416,7 +449,11 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                     <article className="api-row" aria-label={row.text} key={row.id}>
                       <p>{row.text}</p>
                       {hint(row.id)}
-                      <div className="api-verdict-buttons" role="group" aria-label={`Validation verdict for ${row.text}`}>
+                      <div
+                        className="api-verdict-buttons"
+                        role="group"
+                        aria-label={`Validation verdict for ${row.text}`}
+                      >
                         {VALIDATION_VERDICTS.map((choice) => (
                           <button
                             type="button"
@@ -431,11 +468,14 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                         ))}
                       </div>
                       {validationChecked && chosen && (
-                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>{right ? 'Right' : 'Look again…'}</p>
+                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>
+                          {right ? 'Right' : 'Look again…'}
+                        </p>
                       )}
                       {(progress.validationRight || validationRevealed) && (
                         <p className="api-practice-reason">
-                          {VALIDATION_VERDICTS.find((choice) => choice.id === row.verdict)?.label}. {row.why}
+                          {VALIDATION_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                          {row.why}
                         </p>
                       )}
                     </article>
@@ -444,7 +484,9 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                 {progress.validationRight ? (
                   <span className="api-verdict ok">✓ Rules judged</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkValidation}>Check rules</button>
+                  <button type="button" className="bt pr" onClick={checkValidation}>
+                    Check rules
+                  </button>
                 )}
               </section>
             )}
@@ -453,7 +495,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
               <section className="api-step" aria-label="Predict each status">
                 <h3>3. Predict each status</h3>
                 {hint('requests')}
-                {item.requests.map((row) => {
+                {item.requests.map((row, index) => {
                   const chosen = requestChoices[row.id];
                   const right = chosen === row.verdict;
                   const showAnswer = right || progress.requestsRight || requestsRevealed;
@@ -465,11 +507,21 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                       })
                     : null;
                   return (
-                    <article className="api-row" aria-label={`${row.method} ${row.path}`} key={row.id}>
-                      <p className="api-mono">{row.method} {row.path}</p>
+                    <article
+                      className="api-row"
+                      aria-label={`Request ${index + 1}: ${row.method} ${row.path}`}
+                      key={row.id}
+                    >
+                      <p className="api-mono">
+                        {row.method} {row.path}
+                      </p>
                       <pre className="api-pre">{row.body || '(no body)'}</pre>
                       {hint(row.id)}
-                      <div className="api-verdict-buttons" role="group" aria-label={`Status verdict for ${row.method} ${row.path}`}>
+                      <div
+                        className="api-verdict-buttons"
+                        role="group"
+                        aria-label={`Status verdict for request ${index + 1}`}
+                      >
                         {REQUEST_VERDICTS.map((choice) => (
                           <button
                             type="button"
@@ -484,15 +536,20 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                         ))}
                       </div>
                       {requestsChecked && chosen && (
-                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>{right ? 'Right' : 'Look again…'}</p>
+                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>
+                          {right ? 'Right' : 'Look again…'}
+                        </p>
                       )}
                       {showAnswer && (
                         <>
                           <p className="api-practice-reason">
-                            {REQUEST_VERDICTS.find((choice) => choice.id === row.verdict)?.label}. {row.why}
+                            {REQUEST_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                            {row.why}
                           </p>
                           <strong>Response</strong>
-                          <pre className="api-pre" aria-label="Response">{response?.body}</pre>
+                          <pre className="api-pre" aria-label="Response">
+                            {response?.body}
+                          </pre>
                         </>
                       )}
                     </article>
@@ -501,7 +558,9 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                 {progress.requestsRight ? (
                   <span className="api-verdict ok">✓ Statuses predicted</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkRequests}>Check statuses</button>
+                  <button type="button" className="bt pr" onClick={checkRequests}>
+                    Check statuses
+                  </button>
                 )}
               </section>
             )}
@@ -518,7 +577,11 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                       <span className="tag">{row.label}</span>
                       <pre className="api-pre">{row.text}</pre>
                       {hint(row.id)}
-                      <div className="api-verdict-buttons" role="group" aria-label={`Response verdict for ${row.label}`}>
+                      <div
+                        className="api-verdict-buttons"
+                        role="group"
+                        aria-label={`Response verdict for ${row.label}`}
+                      >
                         {RESPONSE_VERDICTS.map((choice) => (
                           <button
                             type="button"
@@ -533,11 +596,14 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                         ))}
                       </div>
                       {responsesChecked && chosen && (
-                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>{right ? 'Right' : 'Look again…'}</p>
+                        <p className={`api-verdict ${right ? 'ok' : 'wrong'}`}>
+                          {right ? 'Right' : 'Look again…'}
+                        </p>
                       )}
                       {(progress.responsesRight || responsesRevealed) && (
                         <p className="api-practice-reason">
-                          {RESPONSE_VERDICTS.find((choice) => choice.id === row.verdict)?.label}. {row.why}
+                          {RESPONSE_VERDICTS.find((choice) => choice.id === row.verdict)?.label}.{' '}
+                          {row.why}
                         </p>
                       )}
                     </article>
@@ -546,7 +612,9 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                 {progress.responsesRight ? (
                   <span className="api-verdict ok">✓ Responses judged</span>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkResponses}>Check responses</button>
+                  <button type="button" className="bt pr" onClick={checkResponses}>
+                    Check responses
+                  </button>
                 )}
               </section>
             )}
@@ -576,9 +644,13 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
                 )}
                 {(progress.twistRight || twistRevealed) && <p>{item.twistWhy}</p>}
                 {progress.twistRight ? (
-                  <p role="status" className="api-case-complete">Case complete — File my verdict</p>
+                  <p role="status" className="api-case-complete">
+                    Case complete — File my verdict
+                  </p>
                 ) : (
-                  <button type="button" className="bt pr" onClick={checkTwist}>Check ruling</button>
+                  <button type="button" className="bt pr" onClick={checkTwist}>
+                    Check ruling
+                  </button>
                 )}
               </section>
             )}
@@ -596,12 +668,10 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
   };
   const flow = apiFlow(session ?? {});
   const fieldsText = session?.fields ?? '';
-  const endpointMethod = session?.method?.trim().toUpper() || 'POST';
+  const endpointMethod = session?.method?.trim().toUpperCase() || 'POST';
   const endpointRoute = session?.route?.trim() || '';
 
-  const [testerMethod, setTesterMethod] = useState(
-    session?.method?.trim().toUpperCase() || 'POST',
-  );
+  const [testerMethod, setTesterMethod] = useState(session?.method?.trim().toUpperCase() || 'POST');
   const [testerPath, setTesterPath] = useState(session?.route?.trim() || '');
   const [testerBody, setTesterBody] = useState(session?.body ?? '{}');
 
@@ -614,7 +684,8 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
       if (rule.type === 'integer' || rule.type === 'number') {
         value = rule.min ?? 1;
       }
-      if (rule.type === 'string' && rule.max !== undefined) value = 'x'.repeat(Math.min(rule.max, 8));
+      if (rule.type === 'string' && rule.max !== undefined)
+        value = 'x'.repeat(Math.min(rule.max, 8));
       body[rule.name] = value;
     }
     return body;
@@ -638,11 +709,11 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
     setTesterBody(raw);
   };
   const sendTest = () => {
-    const response = simulateRequest(
-      { method: endpointMethod, route: endpointRoute },
-      fieldsText,
-      { method: testerMethod, path: testerPath, body: testerBody },
-    );
+    const response = simulateRequest({ method: endpointMethod, route: endpointRoute }, fieldsText, {
+      method: testerMethod,
+      path: testerPath,
+      body: testerBody,
+    });
     const run = {
       method: testerMethod,
       path: testerPath,
@@ -661,10 +732,12 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
     <div className="own-flow-sheet-document" aria-label="API plan sheet">
       <h3>API plan</h3>
       {API_STAGES.map((stage) => {
-        let text = '';
-        if (stage.id === 'endpoint') text = `${session?.method?.trim().toUpperCase() || 'POST'} ${session?.route?.trim() || 'Route not written'}`;
+        let text: string;
+        if (stage.id === 'endpoint')
+          text = `${session?.method?.trim().toUpperCase() || 'POST'} ${session?.route?.trim() || 'Route not written'}`;
         else if (stage.id === 'test') text = session?.body?.split('\n')[0] || 'Not written yet';
-        else if (stage.id === 'responses') text = session?.successBody?.split('\n')[0] || 'Not written yet';
+        else if (stage.id === 'responses')
+          text = session?.successBody?.split('\n')[0] || 'Not written yet';
         else if (stage.id === 'confirm') text = 'Not written yet';
         else {
           const main = API_FIELDS[stage.id];
@@ -685,29 +758,47 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
           </button>
         );
       })}
-      <p className="sm mu">These checks read your text. They cannot see your project: open it, and ask the Guide.</p>
+      <p className="sm mu">
+        These checks read your text. They cannot see your project: open it, and ask the Guide.
+      </p>
     </div>
   );
 
-  let editor: ReactNode = null;
+  let editor: ReactNode;
   if (active === 'endpoint') {
     editor = (
       <div className="api-own-editor">
         <label>
           <span>Method</span>
-          <select aria-label="Method" value={session?.method?.trim().toUpperCase() || 'POST'} onChange={(event) => saveOwn({ method: event.target.value })}>
+          <select
+            aria-label="Method"
+            value={session?.method?.trim().toUpperCase() || 'POST'}
+            onChange={(event) => saveOwn({ method: event.target.value })}
+          >
             {(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const).map((method) => (
-              <option value={method} key={method}>{method}</option>
+              <option value={method} key={method}>
+                {method}
+              </option>
             ))}
           </select>
         </label>
         <label>
           <span>Path</span>
-          <input className="api-mono" aria-label="Path" placeholder="/api/check-ins" value={session?.route ?? ''} onChange={(event) => saveOwn({ route: event.target.value })} />
+          <input
+            className="api-mono"
+            aria-label="Path"
+            placeholder="/api/check-ins"
+            value={session?.route ?? ''}
+            onChange={(event) => saveOwn({ route: event.target.value })}
+          />
         </label>
         <label>
           <span>Purpose</span>
-          <textarea aria-label="Purpose" value={session?.purpose ?? ''} onChange={(event) => saveOwn({ purpose: event.target.value })} />
+          <textarea
+            aria-label="Purpose"
+            value={session?.purpose ?? ''}
+            onChange={(event) => saveOwn({ purpose: event.target.value })}
+          />
         </label>
       </div>
     );
@@ -725,14 +816,29 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         />
         {active === 'fields' && (
           <table className="api-rules-table" aria-label="Parsed field rules">
-            <thead><tr><th>Name</th><th>Type</th><th>Required</th><th>Limit</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Required</th>
+                <th>Limit</th>
+              </tr>
+            </thead>
             <tbody>
               {parseFieldRules(fieldsText).map((rule) => (
                 <tr key={rule.name}>
                   <td className="api-mono">{rule.name}</td>
                   <td>{rule.type}</td>
                   <td>{rule.required ? 'required' : 'optional'}</td>
-                  <td>{rule.min !== undefined && rule.max !== undefined ? `${rule.min}-${rule.max}` : rule.min !== undefined ? `min ${rule.min}` : rule.max !== undefined ? `max ${rule.max}` : 'none'}</td>
+                  <td>
+                    {rule.min !== undefined && rule.max !== undefined
+                      ? `${rule.min}-${rule.max}`
+                      : rule.min !== undefined
+                        ? `min ${rule.min}`
+                        : rule.max !== undefined
+                          ? `max ${rule.max}`
+                          : 'none'}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -743,8 +849,24 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
   } else if (active === 'responses') {
     editor = (
       <div className="api-own-editor">
-        <label><span>Success response</span><textarea className="api-mono" aria-label="Success response" value={session?.successBody ?? ''} onChange={(event) => saveOwn({ successBody: event.target.value })} /></label>
-        <label><span>Error response</span><textarea className="api-mono" aria-label="Error response" value={session?.errorBody ?? ''} onChange={(event) => saveOwn({ errorBody: event.target.value })} /></label>
+        <label>
+          <span>Success response</span>
+          <textarea
+            className="api-mono"
+            aria-label="Success response"
+            value={session?.successBody ?? ''}
+            onChange={(event) => saveOwn({ successBody: event.target.value })}
+          />
+        </label>
+        <label>
+          <span>Error response</span>
+          <textarea
+            className="api-mono"
+            aria-label="Error response"
+            value={session?.errorBody ?? ''}
+            onChange={(event) => saveOwn({ errorBody: event.target.value })}
+          />
+        </label>
       </div>
     );
   } else if (active === 'test') {
@@ -753,37 +875,75 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
     editor = (
       <div className="api-tester">
         <div className="api-tester-request">
-          <select aria-label="Tester method" value={testerMethod} onChange={(event) => setTesterMethod(event.target.value)}>
-            {(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const).map((method) => <option value={method} key={method}>{method}</option>)}
+          <select
+            aria-label="Tester method"
+            value={testerMethod}
+            onChange={(event) => setTesterMethod(event.target.value)}
+          >
+            {(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const).map((method) => (
+              <option value={method} key={method}>
+                {method}
+              </option>
+            ))}
           </select>
-          <input className="api-mono" aria-label="Tester path" value={testerPath} onChange={(event) => setTesterPath(event.target.value)} />
-          <button type="button" className="bt pr" onClick={sendTest}>Send</button>
+          <input
+            className="api-mono"
+            aria-label="Tester path"
+            value={testerPath}
+            onChange={(event) => setTesterPath(event.target.value)}
+          />
+          <button type="button" className="bt pr" onClick={sendTest}>
+            Send
+          </button>
         </div>
         <label>
           <span>Body</span>
-          <textarea className="api-mono" aria-label="Body" value={testerBody} onChange={(event) => setTesterBody(event.target.value)} />
+          <textarea
+            className="api-mono"
+            aria-label="Body"
+            value={testerBody}
+            onChange={(event) => setTesterBody(event.target.value)}
+          />
         </label>
         <div className="api-quick-fills" role="group" aria-label="Quick fill requests">
-          <button type="button" className="bt sm" onClick={() => setQuickFill('valid')}>Valid example</button>
-          <button type="button" className="bt sm" onClick={() => setQuickFill('missing')}>Missing field</button>
-          <button type="button" className="bt sm" onClick={() => setQuickFill('broken')}>Broken JSON</button>
-          <button type="button" className="bt sm" onClick={() => setQuickFill('wrong')}>Wrong path</button>
+          <button type="button" className="bt sm" onClick={() => setQuickFill('valid')}>
+            Valid example
+          </button>
+          <button type="button" className="bt sm" onClick={() => setQuickFill('missing')}>
+            Missing field
+          </button>
+          <button type="button" className="bt sm" onClick={() => setQuickFill('broken')}>
+            Broken JSON
+          </button>
+          <button type="button" className="bt sm" onClick={() => setQuickFill('wrong')}>
+            Wrong path
+          </button>
         </div>
         {session?.status && (
           <div className="api-tester-response">
-            <span className={`tag ${status !== null && status >= 200 && status < 300 ? 'ok' : 'er'}`}>{session.status}</span>
+            <span
+              className={`tag ${status !== null && status >= 200 && status < 300 ? 'ok' : 'er'}`}
+            >
+              {session.status}
+            </span>
             <p>{session.message}</p>
             <strong>Response body</strong>
-            <pre className="api-pre">{simulateRequest(
-              { method: endpointMethod, route: endpointRoute },
-              fieldsText,
-              { method: testerMethod, path: testerPath, body: testerBody },
-            ).body}</pre>
+            <pre className="api-pre">
+              {
+                simulateRequest({ method: endpointMethod, route: endpointRoute }, fieldsText, {
+                  method: testerMethod,
+                  path: testerPath,
+                  body: testerBody,
+                }).body
+              }
+            </pre>
           </div>
         )}
         <div className="api-run-log" aria-label="Run log">
           {[...runs].reverse().map((run, index) => (
-            <p className="api-mono" key={`${run.method}-${run.path}-${index}`}>{run.method} {run.path} → {run.status}</p>
+            <p className="api-mono" key={`${run.method}-${run.path}-${index}`}>
+              {run.method} {run.path} → {run.status}
+            </p>
           ))}
         </div>
         <p className="sm mu">A local simulation of your rules: nothing is sent over the network.</p>
@@ -792,21 +952,54 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
   } else if (active === 'safety') {
     editor = (
       <div className="api-own-editor">
-        <label><span>Never return</span><textarea aria-label="Never return" value={session?.neverInclude ?? ''} onChange={(event) => saveOwn({ neverInclude: event.target.value })} /></label>
-        <label><span>Logging</span><textarea aria-label="Logging" value={session?.logging ?? ''} onChange={(event) => saveOwn({ logging: event.target.value })} /></label>
+        <label>
+          <span>Never return</span>
+          <textarea
+            aria-label="Never return"
+            value={session?.neverInclude ?? ''}
+            onChange={(event) => saveOwn({ neverInclude: event.target.value })}
+          />
+        </label>
+        <label>
+          <span>Logging</span>
+          <textarea
+            aria-label="Logging"
+            value={session?.logging ?? ''}
+            onChange={(event) => saveOwn({ logging: event.target.value })}
+          />
+        </label>
       </div>
     );
   } else if (active === 'config') {
     editor = (
       <div className="api-own-editor">
-        <label><span>Settings (.env.example)</span><textarea className="api-mono" aria-label="Settings (.env.example)" placeholder="HABIT_BOARD_API_KEY=YOUR_KEY_HERE" value={session?.envVars ?? ''} onChange={(event) => saveOwn({ envVars: event.target.value })} /></label>
-        <label><span>Stack notes</span><textarea aria-label="Stack notes" value={session?.adapt ?? ''} onChange={(event) => saveOwn({ adapt: event.target.value })} /></label>
+        <label>
+          <span>Settings (.env.example)</span>
+          <textarea
+            className="api-mono"
+            aria-label="Settings (.env.example)"
+            placeholder="HABIT_BOARD_API_KEY=YOUR_KEY_HERE"
+            value={session?.envVars ?? ''}
+            onChange={(event) => saveOwn({ envVars: event.target.value })}
+          />
+        </label>
+        <label>
+          <span>Stack notes</span>
+          <textarea
+            aria-label="Stack notes"
+            value={session?.adapt ?? ''}
+            onChange={(event) => saveOwn({ adapt: event.target.value })}
+          />
+        </label>
       </div>
     );
   } else {
     editor = (
       <div className="api-own-editor">
-        <p className="sm">Review the endpoint, field rules, trace, responses, test runs and safe settings before sharing the plan.</p>
+        <p className="sm">
+          Review the endpoint, field rules, trace, responses, test runs and safe settings before
+          sharing the plan.
+        </p>
       </div>
     );
   }
@@ -824,12 +1017,28 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
   );
 
   return (
-    <section className="pn api-builder-panel" id="phase-six-api" aria-label={`${projectName || 'My project'} API Builder`}>
+    <section
+      className="pn api-builder-panel"
+      id="phase-six-api"
+      aria-label={`${projectName || 'My project'} API Builder`}
+    >
       <header className="ph">
         <h2>API Builder and Tester</h2>
         <div className="api-mode-toggle" role="group" aria-label="API Builder mode">
-          <button type="button" aria-pressed={mode === 'own'} onClick={() => onChangeField(LAB_MODE_FIELD, 'own')}>Own project</button>
-          <button type="button" aria-pressed={mode === 'practice'} onClick={() => onChangeField(LAB_MODE_FIELD, 'practice')}>Practice cases</button>
+          <button
+            type="button"
+            aria-pressed={mode === 'own'}
+            onClick={() => onChangeField(LAB_MODE_FIELD, 'own')}
+          >
+            Own project
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'practice'}
+            onClick={() => onChangeField(LAB_MODE_FIELD, 'practice')}
+          >
+            Practice cases
+          </button>
         </div>
         {mode === 'own' ? (
           <div className="api-own-tags">

@@ -528,10 +528,30 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
     },
     rubric: rubric('api-builder', [
       ['endpoint', 'Endpoint', 'Method and path fit the purpose; the method carries the verb.', 15],
-      ['rules', 'Field rules', 'Every field has a type, required or optional, and a limit, checked at the boundary; identity comes from the session, not the body.', 25],
-      ['responses', 'Responses', 'A success body and an error body with code, message and per-field details; no internals or secrets.', 20],
-      ['tests', 'Tested', 'Valid, missing-field, broken-JSON and wrong-route requests were sent, and the statuses are explained.', 25],
-      ['safety', 'Safe by default', 'A never-return list, safe logging, and settings as placeholders kept out of source control.', 15],
+      [
+        'rules',
+        'Field rules',
+        'Every field has a type, required or optional, and a limit, checked at the boundary; identity comes from the session, not the body.',
+        25,
+      ],
+      [
+        'responses',
+        'Responses',
+        'A success body and an error body with code, message and per-field details; no internals or secrets.',
+        20,
+      ],
+      [
+        'tests',
+        'Tested',
+        'Valid, missing-field, broken-JSON and wrong-route requests were sent, and the statuses are explained.',
+        25,
+      ],
+      [
+        'safety',
+        'Safe by default',
+        'A never-return list, safe logging, and settings as placeholders kept out of source control.',
+        15,
+      ],
     ]),
   },
   {

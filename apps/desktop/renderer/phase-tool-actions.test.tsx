@@ -395,7 +395,7 @@ describe('Spec Pack tool actions', () => {
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Loading' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Test locally' }));
+    fireEvent.change(screen.getByLabelText('Path'), { target: { value: '/api/check-ins' } });
     fireEvent.click(screen.getByLabelText('Up migration written'));
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     fireEvent.change(screen.getByLabelText('Sample payment event'), {
