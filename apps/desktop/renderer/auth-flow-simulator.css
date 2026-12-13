@@ -51,6 +51,11 @@
   gap: 12px;
 }
 
+/* The progress pane is portaled to the lab side pane: no empty column here. */
+.auth-practice-layout.has-side-slot {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .auth-practice-main {
   display: grid;
   gap: 12px;
@@ -144,7 +149,6 @@
     grid-template-columns: minmax(0, 1fr) 220px;
   }
 
-  .auth-verdict-buttons,
   .auth-kind-options,
   .auth-twist-options {
     display: grid;
@@ -160,4 +164,11 @@
 
 .auth-tester-response .tag {
   justify-self: start;
+}
+
+.auth-verdict-buttons .bt {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  white-space: normal;
 }

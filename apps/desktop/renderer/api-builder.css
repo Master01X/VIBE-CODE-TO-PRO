@@ -158,7 +158,6 @@
     grid-template-columns: minmax(0, 1fr) 220px;
   }
 
-  .api-verdict-buttons,
   .api-endpoint-options,
   .api-twist-options {
     display: grid;
@@ -174,4 +173,11 @@
 
 .api-tester-response .tag {
   justify-self: start;
+}
+
+.api-verdict-buttons .bt {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  white-space: normal;
 }

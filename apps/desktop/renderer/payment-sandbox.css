@@ -51,6 +51,11 @@
   gap: 12px;
 }
 
+/* The progress pane is portaled to the lab side pane: no empty column here. */
+.pay-practice-layout.has-side-slot {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pay-practice-main {
   display: grid;
   gap: 12px;
@@ -189,11 +194,6 @@
   .pay-practice-layout {
     grid-template-columns: minmax(0, 1fr) 220px;
   }
-
-  .pay-verdict-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .pay-own-editor label:has(> input[type='checkbox']) {
@@ -204,4 +204,11 @@
 
 .pay-tester-response .tag {
   justify-self: start;
+}
+
+.pay-verdict-buttons .bt {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  white-space: normal;
 }
