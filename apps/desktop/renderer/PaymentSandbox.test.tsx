@@ -558,6 +558,7 @@ describe('Payment Sandbox own project', () => {
     expect(saved.rules).toContain('fulfil once');
     expect(saved.result).toBe(paymentResult(saved));
     expect(screen.getByRole('cell', { name: 'checkout.session.completed' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: 'mark paid, fulfil once' })).toBeTruthy();
     expect(screen.getByText('Bad rule line: nonsense here')).toBeTruthy();
     fireEvent.click(
       screen.getByRole('checkbox', {

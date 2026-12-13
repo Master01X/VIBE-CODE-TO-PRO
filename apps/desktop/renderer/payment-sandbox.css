@@ -61,7 +61,7 @@
 .pay-row,
 .pay-debrief-row,
 .pay-practice-side .term-card {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   padding: 12px;
 }
@@ -119,7 +119,7 @@
 
 .pay-rules-table th,
 .pay-rules-table td {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   padding: 6px;
   overflow-wrap: anywhere;
 }
@@ -194,4 +194,14 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.pay-own-editor label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pay-tester-response .tag {
+  justify-self: start;
 }

@@ -67,7 +67,7 @@
 .api-row,
 .api-debrief-row,
 .api-practice-side .term-card {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   padding: 12px;
 }
@@ -114,7 +114,7 @@
 
 .api-rules-table th,
 .api-rules-table td {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   padding: 6px;
   overflow-wrap: anywhere;
 }
@@ -164,4 +164,14 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.api-own-editor label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.api-tester-response .tag {
+  justify-self: start;
 }

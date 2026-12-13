@@ -61,7 +61,7 @@
 .auth-row,
 .auth-debrief-row,
 .auth-practice-side .term-card {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   padding: 12px;
 }
@@ -108,7 +108,7 @@
 
 .auth-rules-table th,
 .auth-rules-table td {
-  border: 1px solid var(--line, #d8d8d8);
+  border: 1px solid var(--ln);
   padding: 6px;
   overflow-wrap: anywhere;
 }
@@ -150,4 +150,14 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.auth-own-editor label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-tester-response .tag {
+  justify-self: start;
 }

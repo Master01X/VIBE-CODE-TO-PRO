@@ -30,6 +30,7 @@ import {
   simulatePayments,
   testRuns,
   tickedChecks,
+  type HandlerAction,
   type PaymentOutcome,
   type PaymentRun,
   type PaymentStep,
@@ -131,6 +132,18 @@ export const paymentPracticeProgress = (
     closed,
     summary,
   };
+};
+
+/** How a parsed action reads back to the learner, in the rule grammar's own words. */
+const ACTION_LABELS: Readonly<Record<HandlerAction, string>> = {
+  paid: 'mark paid',
+  failed: 'mark failed',
+  cancelled: 'mark cancelled',
+  refunded: 'mark refunded',
+  fulfil: 'fulfil',
+  'fulfil-once': 'fulfil once',
+  revoke: 'remove access',
+  email: 'email customer',
 };
 
 const outcomeLabel = (outcome: PaymentOutcome): string =>
@@ -715,7 +728,7 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
               {parsedRules.map((rule, index) => (
                 <tr key={`${index}-${rule.line}`}>
                   <td>{rule.type}</td>
-                  <td>{rule.actions.join(', ')}</td>
+                  <td>{rule.actions.map((action) => ACTION_LABELS[action]).join(', ')}</td>
                 </tr>
               ))}
             </tbody>
@@ -746,6 +759,7 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
           <label>
             <span>Event type</span>
             <select
+              className="in"
               value={session?.event ?? 'checkout.session.completed'}
               onChange={(event) => save('event', event.target.value)}
             >
@@ -759,7 +773,7 @@ export const PaymentSandbox = ({ projectName, session, onChangeField }: PaymentS
           <label>
             <span>Event ID</span>
             <input
-              className="pay-mono"
+              className="in pay-mono"
               value={eventId}
               onChange={(event) => setEventId(event.target.value)}
             />

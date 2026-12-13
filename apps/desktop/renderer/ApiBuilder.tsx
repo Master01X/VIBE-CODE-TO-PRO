@@ -772,6 +772,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Method</span>
           <select
+            className="in"
             aria-label="Method"
             value={session?.method?.trim().toUpperCase() || 'POST'}
             onChange={(event) => saveOwn({ method: event.target.value })}
@@ -786,7 +787,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
         <label>
           <span>Path</span>
           <input
-            className="api-mono"
+            className="in api-mono"
             aria-label="Path"
             placeholder="/api/check-ins"
             value={session?.route ?? ''}
@@ -877,6 +878,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
       <div className="api-tester">
         <div className="api-tester-request">
           <select
+            className="in"
             aria-label="Tester method"
             value={testerMethod}
             onChange={(event) => setTesterMethod(event.target.value)}
@@ -888,7 +890,7 @@ export const ApiBuilder = ({ projectName, session, onChangeField }: ApiBuilderPr
             ))}
           </select>
           <input
-            className="api-mono"
+            className="in api-mono"
             aria-label="Tester path"
             value={testerPath}
             onChange={(event) => setTesterPath(event.target.value)}

@@ -877,6 +877,7 @@ export const AuthFlowSimulator = ({
           <label>
             <span>Who</span>
             <input
+              className="in"
               aria-label="Who"
               value={testerWho}
               onChange={(event) => setTesterWho(event.target.value)}
@@ -885,6 +886,7 @@ export const AuthFlowSimulator = ({
           <label>
             <span>Session</span>
             <select
+              className="in"
               aria-label="Session"
               value={testerSession}
               onChange={(event) => setTesterSession(event.target.value as AccessSession)}
@@ -899,6 +901,7 @@ export const AuthFlowSimulator = ({
           <label>
             <span>Roles</span>
             <input
+              className="in"
               aria-label="Roles"
               value={testerRoles}
               onChange={(event) => setTesterRoles(event.target.value)}
@@ -907,7 +910,7 @@ export const AuthFlowSimulator = ({
           <label>
             <span>Resource</span>
             <input
-              className="auth-mono"
+              className="in auth-mono"
               aria-label="Resource"
               placeholder="GET /lists/7"
               value={testerResource}
@@ -917,6 +920,7 @@ export const AuthFlowSimulator = ({
           <label>
             <span>Owner</span>
             <input
+              className="in"
               aria-label="Owner"
               value={testerOwner}
               onChange={(event) => setTesterOwner(event.target.value)}
