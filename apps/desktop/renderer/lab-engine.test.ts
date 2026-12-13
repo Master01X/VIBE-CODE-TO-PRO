@@ -22,6 +22,8 @@ import { COMPONENT_CASES } from './component-cases.js';
 import { HANDOFF_CASES } from './handoff-cases.js';
 import { TEST_WRITER_CASES } from './test-writer-cases.js';
 import { API_CASES } from './api-cases.js';
+import { SCHEMA_CASES } from './schema-cases.js';
+import { AUTH_CASES } from './auth-cases.js';
 
 const make = (id: string, tier: 1 | 2 | 3): LabCase => ({
   id,
@@ -154,6 +156,13 @@ describe('placeAnswer', () => {
       ],
       ['endpoints', API_CASES.map((c) => ({ options: c.endpoints, answer: c.endpointAnswer }))],
       ['api twist', API_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer }))],
+      ['auth kind', AUTH_CASES.map((c) => ({ options: c.kindOptions, answer: c.kindAnswer }))],
+      ['auth twist', AUTH_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer }))],
+      ['queries', SCHEMA_CASES.map((c) => ({ options: c.queryOptions, answer: c.queryAnswer }))],
+      [
+        'schema twist',
+        SCHEMA_CASES.map((c) => ({ options: c.twistOptions, answer: c.twistAnswer })),
+      ],
     ];
     for (const [name, cases] of sets) {
       const positions = new Set(cases.map((c) => c.answer));
