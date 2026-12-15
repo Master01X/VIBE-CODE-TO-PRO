@@ -79,16 +79,16 @@ export const StartPage = ({
     </div>
     <button
       type="button"
-      className="np-example"
+      className="tk-example"
       aria-label="See a finished example"
       onClick={onExample}
     >
-      <span className="np-example-path" aria-hidden="true">
+      <span className="tk-example-path" aria-hidden="true">
         <span className="tag ac">Version 1 · Partly worked</span>
         <i />
         <span className="tag ok">Version 2 · Worked</span>
       </span>
-      <span className="np-example-text">
+      <span className="tk-example-text">
         <strong>See a finished example</strong>
         <span>The first prompt missed a check. The second one fixed it.</span>
       </span>

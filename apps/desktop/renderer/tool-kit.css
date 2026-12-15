@@ -58,7 +58,7 @@
   outline-offset: 2px;
 }
 
-.tk :is(h2, .tk-body):focus {
+.tk :is(h2, h3, .tk-body):focus {
   outline: none;
 }
 
@@ -93,7 +93,7 @@
   text-decoration-color: currentcolor;
 }
 
-/* Saved prompts */
+/* Saved items */
 
 .tk-rail {
   display: flex;
@@ -188,7 +188,11 @@
   font-size: 12px;
 }
 
-/* Start page */
+/* Start page: in the middle of the window */
+
+.tk:has(> .tk-start) {
+  display: flex;
+}
 
 .tk-start {
   display: flex;
@@ -284,7 +288,91 @@
   color: var(--mu);
 }
 
-/* An open prompt */
+.tk .tk-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 16px 20px;
+  border: 1px dashed var(--ln);
+  border-radius: 14px;
+  background: none;
+  gap: 12px 20px;
+  text-align: left;
+}
+
+.tk .tk-example:hover {
+  border-color: var(--mu);
+}
+
+.tk-example-path {
+  display: flex;
+  align-items: center;
+}
+
+.tk-example-path i {
+  width: 18px;
+  height: 1px;
+  background: var(--mu);
+}
+
+.tk-example-text {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+}
+
+.tk-example-text > span {
+  color: var(--mu);
+}
+
+/* One question with one button, and the points under it. */
+
+.tk-ask {
+  display: flex;
+  width: 100%;
+  max-width: 680px;
+  flex-wrap: wrap;
+  align-self: center;
+  gap: 10px;
+}
+
+.tk .tk-ask .in {
+  height: 48px;
+  min-width: 0;
+  flex: 1 1 260px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.tk .tk-ask .tk-big {
+  height: 48px;
+  padding: 0 26px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.tk .tk-points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 28px;
+}
+
+.tk-points li {
+  flex: 1 1 180px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ln);
+  color: var(--mu);
+}
+
+.tk-points strong {
+  display: block;
+  color: var(--tx);
+  font-size: 15px;
+}
+
+/* An open item */
 
 .tk-main {
   display: flex;

@@ -1,342 +1,270 @@
-/* Build Graveyard: the features beside the open plan. The layout follows the tool's own width. */
+/* Build Graveyard: what the tool kit does not have. */
 
-.grave {
-  min-width: 0;
-  container: graveyard / inline-size;
-}
-
-.grave-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  min-width: 0;
-}
-
-.grave-sidebar,
-.grave-editor,
-.grave-card,
-.grave-file,
-.grave-verdict,
-.grave-warning,
-.grave-alert {
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.grave-sidebar {
+.bg-copy {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-}
-
-.grave-add {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.grave-add .in,
-.grave-name,
-.grave-card .in,
-.grave-card pre {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.grave-list {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grave-item {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.grave-item.on {
-  border-color: var(--ac);
-  background: color-mix(in srgb, var(--ac) 8%, var(--p1));
-}
-
-.grave-item-meta,
-.grave-heading,
-.grave-stage-nav,
-.grave-delete-confirm,
-.grave-card .r {
-  display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 8px 14px;
 }
 
-.grave-item-meta {
-  justify-content: space-between;
-  width: 100%;
+.tk .bg-command {
+  min-height: 0;
+  flex: none;
+  color: var(--tx);
 }
 
-.grave-editor {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+.tk .bg-panel {
+  overflow-y: auto;
 }
 
-.grave-heading {
-  justify-content: flex-start;
+.bg-panel > * {
+  flex: none;
 }
 
-.grave-name {
-  flex: 1 1 220px;
-  max-width: 100%;
-  font-size: 17px;
-  font-weight: 700;
+.bg-panel > .tk-preview:not(.bg-command),
+.bg-panel > .tk-paste {
+  flex: 1 1 auto;
 }
 
-.grave-delete-confirm {
-  margin-left: auto;
-}
-
-.grave-stage-nav {
-  align-items: stretch;
-}
-
-.grave-stage {
-  display: grid;
-  flex: 1 1 120px;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
-  color: inherit;
-  text-align: left;
+.bg-names summary {
+  color: var(--mu);
   cursor: pointer;
+  font-size: 13px;
 }
 
-.grave-stage > span:first-child {
-  grid-row: 1 / 3;
-  align-self: center;
-  font-family: 'JetBrains Mono', monospace;
+.bg-names .in {
+  width: 100%;
+  margin: 10px 0 6px;
+  resize: vertical;
+}
+
+.tk .bg-count,
+.tk .bg-verdict {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.tk .bg-count:focus {
+  outline: none;
+}
+
+.bg-verdict {
   color: var(--mu);
 }
 
-.grave-stage.on {
-  border-color: var(--ac);
-}
-
-.grave-next {
-  align-self: flex-start;
-}
-
-.grave-card,
-.grave-todo {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-
-.grave-card > .bt {
-  align-self: flex-start;
-}
-
-.grave-card h3,
-.grave-card h4,
-.grave-card p,
-.grave-area h4,
-.grave-area p {
-  margin: 0;
-}
-
-.grave-card label,
-.grave-decisions label,
-.grave-check,
-.grave-kept {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.grave .grave-text {
-  width: 100%;
-  min-height: 120px;
-  max-width: 100%;
-  resize: vertical;
-  box-sizing: border-box;
-  font-family: 'JetBrains Mono', monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.grave .grave-text.small {
-  min-height: 72px;
-  font-family: inherit;
-}
-
-.grave-card pre,
-.grave-lines {
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--ln);
-  border-radius: 6px;
-  background: var(--bg2);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.grave-note {
-  margin: 0;
+.bg-verdict.worked {
   color: var(--ok);
 }
 
-.grave-count {
-  margin: 0;
-  font-weight: 700;
-}
-
-.grave-area {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.grave-area h4 {
-  color: var(--mu);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.grave-warning,
-.grave-alert {
-  padding: 9px 10px;
+.bg-verdict.failed {
   color: var(--er);
-  background: color-mix(in srgb, var(--er) 7%, var(--p2));
-  border-left-width: 4px;
 }
 
-.grave-file {
+/* What the search found */
+
+.bg-files {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.bg-files h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.bg-files .risky :is(h4, .tk-hint) {
+  color: var(--er);
+}
+
+.bg-file {
+  display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-  background: var(--p1);
+  padding: 8px 0;
+  gap: 6px 14px;
 }
 
-.grave-file details {
-  flex: 1 1 260px;
-  min-width: 0;
+.bg-file + .bg-file {
+  border-top: 1px solid var(--ln);
 }
 
-.grave-file summary {
+.bg-file details {
+  min-width: 0;
+  flex: 1;
+}
+
+.bg-file summary {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.grave-lines {
-  margin-top: 8px;
+.bg-file code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.bg-file summary span {
+  margin-left: 6px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.bg-file pre {
+  padding: 8px 0 4px 18px;
+  color: var(--mu);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.grave-decisions {
+.bg-file label {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
+  flex: none;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 7px;
+}
+
+.tk :is(.bg-file, .bg-check) input {
+  width: 18px;
+  height: 18px;
+  flex: none;
   margin: 0;
+  accent-color: var(--ok);
+}
+
+.bg-check {
+  display: flex;
+  align-items: center;
+  padding: 14px 4px;
+  border-top: 1px solid var(--ln);
+  cursor: pointer;
+  font-size: 15px;
+  gap: 14px;
+}
+
+.bg-check:first-child {
+  border-top: 0;
+}
+
+.bg-check:has(:checked) {
+  color: var(--ok);
+}
+
+/* Decide */
+
+.bg-choices {
+  display: grid;
+  min-width: 0;
   padding: 0;
   border: 0;
-}
-
-.grave-decisions legend {
-  margin-bottom: 6px;
-  font-weight: 700;
-}
-
-.grave-decisions label {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  align-items: start;
-  padding: 8px;
-  border: 1px solid var(--ln);
-  border-radius: 6px;
-  background: var(--p1);
-}
-
-.grave-decisions label > span {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.grave-checks {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.grave-verdict {
-  padding: 10px 12px;
-  border-left-width: 4px;
-  border-left-color: var(--ok);
-}
-
-.grave-verdict.left {
-  border-left-color: var(--er);
-}
-
-.grave-todo ul {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   margin: 0;
-  padding-left: 20px;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.grave-record {
-  border-left: 4px solid var(--ok);
+.bg-legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 650;
 }
 
-@container graveyard (min-width: 900px) {
-  .grave-layout {
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+.bg-choices label {
+  display: flex;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border: 2px solid var(--ln);
+  border-radius: 14px;
+  background: var(--p1);
+  cursor: pointer;
+  gap: 12px;
+}
+
+.bg-choices label:hover {
+  border-color: var(--mu);
+}
+
+.bg-choices label:has(:checked) {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 9%, var(--p1));
+}
+
+.bg-choices input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--ac);
+}
+
+.bg-choices label > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.bg-choices label strong {
+  font-size: 16px;
+}
+
+.bg-choices label span span {
+  color: var(--mu);
+}
+
+.bg-fields {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bg-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bg-field .in {
+  width: 100%;
+}
+
+.tk .bg-field textarea {
+  padding: 12px 14px;
+  border-radius: 10px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.tk .bg-field input {
+  height: 40px;
+  border-radius: 8px;
+}
+
+.tk .tk-stack .bg-record {
+  max-height: none;
+}
+
+.tk .bg-todo {
+  flex: 1 1 0;
+  text-align: right;
+}
+
+@container tk (min-width: 640px) {
+  .bg-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container tk (min-width: 900px) {
+  .bg-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

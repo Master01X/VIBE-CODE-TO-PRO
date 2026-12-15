@@ -1,290 +1,184 @@
-.ckpt {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 14px;
-  container: ckpt / inline-size;
+/* Checkpoint history: what the tool kit does not have. */
+
+.tk .cp-open {
+  height: 48px;
+  align-self: center;
+  padding: 0 30px;
+  font-size: 15px;
 }
 
-.ckpt p {
-  margin: 0;
+.tk .cp-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.ckpt-empty {
-  display: flex;
+.cp-message {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tk .cp-message:focus {
+  outline: none;
+}
+
+.tk-hero ~ .cp-message {
+  text-align: center;
+}
+
+/* The save points, joined by one line */
+
+.tk .cp-timeline .tk-item::after {
+  position: absolute;
+  top: 28px;
+  bottom: -12px;
+  left: 14.5px;
+  width: 1px;
+  background: var(--ln);
+  content: '';
+}
+
+.tk .cp-timeline .tk-item:last-child::after {
+  display: none;
+}
+
+.cp-banner {
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
-.ckpt-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.ckpt-bar-text {
-  display: flex;
+.cp-banner > p {
   flex: 1 1 260px;
-  min-width: 0;
-  flex-direction: column;
-  gap: 3px;
+  font-size: 18px;
+  font-weight: 650;
 }
 
-.ckpt-create {
-  display: flex;
-  flex: 0 1 300px;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 8px;
+.cp-banner .tk-ask {
+  width: auto;
+  flex: 1 1 380px;
 }
 
-.ckpt-create label {
-  display: flex;
-  min-width: 180px;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.ckpt-create .in {
-  width: 100%;
-  min-width: 0;
-}
-
-.ckpt-status {
-  padding: 10px 14px;
-  border: 1px solid var(--ln);
-  border-left: 4px solid var(--ac);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.ckpt-status.saved {
-  border-left-color: var(--ok);
-}
-
-.ckpt-layout {
+.tk .cp-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  min-width: 0;
-}
-
-.ckpt-list,
-.ckpt-compare,
-.ckpt-card,
-.ckpt-confirm,
-.ckpt-text-diff,
-.ckpt-text-item {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ckpt-list h3,
-.ckpt-compare h3,
-.ckpt-text-diff h3 {
   margin: 0;
+  gap: 18px 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.ckpt-card {
-  padding: 12px 14px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
+.cp-facts dt {
+  color: var(--mu);
+  font-size: 13px;
 }
 
-.ckpt-card-head {
+.cp-facts dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* What changed */
+
+.cp-compare {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ckpt-card-title {
-  display: flex;
-  min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ln);
+  gap: 16px;
 }
 
-.ckpt-card-head .r {
+.cp-pick,
+.cp-pick label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 8px 10px;
 }
 
-.ckpt-rename {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
+.tk .cp-pick .in {
+  width: auto;
+  max-width: 320px;
+  height: 36px;
 }
 
-.ckpt-rename label {
-  display: flex;
-  min-width: 180px;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.ckpt-facts {
+.cp-changes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
-  margin: 0;
-}
-
-.ckpt-facts div {
-  min-width: 0;
-}
-
-.ckpt-facts dt {
-  color: var(--mu);
-  font-size: 11px;
-}
-
-.ckpt-facts dd {
-  margin: 0;
-  overflow: hidden;
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ckpt-restore {
-  align-self: flex-start;
-}
-
-.ckpt-confirm {
-  padding: 8px 10px;
-  border: 1px solid var(--ac);
-  border-radius: 6px;
-  background: var(--p1);
-}
-
-.ckpt-confirm-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-left: 20px;
-  font-size: 13px;
-}
-
-.ckpt-confirm .bt {
-  align-self: flex-start;
-}
-
-.ckpt-compare {
-  padding: 12px 14px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.ckpt-selects {
-  display: grid;
+  align-items: start;
+  gap: 28px 40px;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
 }
 
-.ckpt-selects label {
+.cp-changes li {
   display: flex;
-  min-width: 0;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  padding: 8px 0;
+  font-size: 15px;
 }
 
-.ckpt-selects .in {
-  width: 100%;
-  min-width: 0;
-}
-
-.ckpt-diff {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+.cp-changes li > :first-child {
+  color: var(--mu);
   font-size: 13px;
 }
 
-.ckpt-diff th,
-.ckpt-diff td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--ln);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
+.cp-changes section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.ckpt-diff thead th {
-  color: var(--mu);
-  font-size: 11px;
-  font-weight: 600;
+.cp-changes header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.ckpt-diff tbody th {
-  font-weight: 600;
+.cp-changes h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
 }
 
-.ckpt-legend {
+.tk .cp-legend {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+}
+
+.tk .cp-diff {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.cp-confirm > div {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.cp-confirm ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  margin-top: 4px;
   color: var(--mu);
-  font-size: 12px;
+  gap: 2px 18px;
 }
 
-.ckpt-legend ins,
-.ckpt-text-box ins {
-  color: var(--ok);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-}
-
-.ckpt-legend del,
-.ckpt-text-box del {
-  color: var(--er);
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-}
-
-.ckpt-text-box {
-  max-height: 320px;
-  overflow: auto;
-  padding: 10px;
-  border: 1px solid var(--ln);
-  border-radius: 6px;
-  background: var(--bg2);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12.5px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-@container ckpt (min-width: 900px) {
-  .ckpt-layout {
-    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+@container tk (min-width: 1000px) {
+  .tk-start .cp-facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
 
-  .ckpt-selects {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container tk (min-width: 1400px) {
+  .tk .cp-facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container tk (min-width: 900px) {
+  .cp-changes:has(section) {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2.4fr);
   }
 }

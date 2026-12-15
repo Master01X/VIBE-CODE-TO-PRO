@@ -10,6 +10,8 @@ import {
   gradeCard,
   gradeGap,
   NEW_CARDS_PER_SESSION,
+  nextReviewLine,
+  nextReviewText,
   studyQueue,
 } from './flashcards.js';
 import { emptyToolsData, parseToolsData, type Flashcard } from './tool-storage.js';
@@ -232,5 +234,38 @@ describe('words on a card', () => {
       'trained',
       'predict',
     ]);
+  });
+});
+
+describe('what the screen says about a card', () => {
+  it('names the day a card comes back, by the calendar', () => {
+    const text = (due: Date) => nextReviewText(seen('x', due), NOW);
+    expect(text(day(-2))).toBe('today');
+    expect(text(day(0, 23))).toBe('today');
+    expect(text(day(1))).toBe('tomorrow');
+    expect(text(day(40))).toBe('in 40 days');
+  });
+
+  it('names the first review still to come, however far away', () => {
+    expect(nextReviewLine([card()], NOW)).toBeNull();
+    expect(
+      nextReviewLine([seen('b', day(30), 5), seen('a', day(14), 4), seen('due', day(-1))], NOW),
+    ).toBe('The next review is in 14 days.');
+  });
+
+  it('filters by how well a card is known, together with the search', () => {
+    const cards = [
+      card({ id: 'new' }),
+      seen('learning', day(1), 2),
+      { ...seen('solid', day(9), 3), lapses: 1 },
+    ];
+    const ids = (...args: [string, Parameters<typeof filterCards>[2]?]) =>
+      filterCards(cards, ...args).map(({ id }) => id);
+    expect(ids('')).toEqual(['new', 'learning', 'solid']);
+    expect(ids('', 'new')).toEqual(['new']);
+    expect(ids('', 'learning')).toEqual(['learning']);
+    expect(ids('', 'solid')).toEqual(['solid']);
+    expect(ids('', 'forgotten')).toEqual(['solid']);
+    expect(ids('nothing', 'solid')).toEqual([]);
   });
 });

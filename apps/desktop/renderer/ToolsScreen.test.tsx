@@ -155,28 +155,22 @@ describe('cross-cutting course tools', () => {
       />,
     );
 
-    // It opens on what changed since the newest checkpoint; the learner can pick any two.
-    const pick = (label: string, value: string) =>
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    expect(screen.getByRole('table').textContent).toContain('Steps done1 of 10 of 1');
-    pick('Earlier comparison', 'c1');
-    pick('Later comparison', 'c2');
-    const table = screen.getByRole('table');
-    expect(table.textContent).toContain('Steps done0 of 11 of 1');
-    expect(table.textContent).toContain('Lesson notesEmpty2 words');
+    // Nothing is done yet, like in checkpoint 1, so that is where the work is saved.
+    expect(screen.getByRole('status', { name: 'Unsaved changes' }).textContent).toBe(
+      'Your work is saved in checkpoint 1.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Checkpoint 2/ }));
+    const figures = screen.getByRole('list', { name: 'Figures that changed' }).textContent;
+    expect(figures).toContain('Steps done1 of 1 → 0 of 1');
+    expect(figures).toContain('Lesson notes2 words → Empty');
 
-    const first = screen.getAllByRole('article')[1]!;
-    fireEvent.click(within(first).getByRole('button', { name: 'Restore this checkpoint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go back to this checkpoint' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(restoreCheckpoint).not.toHaveBeenCalled();
-    fireEvent.click(within(first).getByRole('button', { name: 'Restore this checkpoint' }));
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Confirm restore' })).getByRole('button', {
-        name: 'Restore',
-      }),
-    );
-    expect(restoreCheckpoint).toHaveBeenCalledExactlyOnceWith('c1');
-    expect(await screen.findByText('The lesson is back to checkpoint 1.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Go back to this checkpoint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(restoreCheckpoint).toHaveBeenCalledExactlyOnceWith('c2');
+    expect(await screen.findByText('The lesson is back to checkpoint 2.')).toBeTruthy();
   });
 
   it('saves a Prompt Notepad entry locally', async () => {
@@ -200,8 +194,8 @@ describe('cross-cutting course tools', () => {
     fireEvent.change(screen.getByLabelText('Feature to retire'), {
       target: { value: 'Old reminder flow' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add feature' }));
-    fireEvent.click(screen.getByRole('button', { name: /Decide/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decide: not ready' }));
     fireEvent.click(screen.getByRole('radio', { name: /Delete/ }));
     await waitFor(() =>
       expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('"decision":"delete"'),
@@ -306,8 +300,8 @@ describe('cross-cutting course tools', () => {
     renderTools();
     expect(screen.queryByText('Saved tool data is invalid and was not loaded.')).toBeNull();
     openTab('Flashcards');
-    fireEvent.click(screen.getByRole('button', { name: 'All cards (1)' }));
-    expect(screen.getByText('Old card')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All cards' }));
+    expect(screen.getByRole('heading', { name: 'Old card' })).toBeTruthy();
   });
 
   it('links from the Notebook to the current lesson notes', () => {
@@ -331,6 +325,7 @@ describe('cross-cutting course tools', () => {
   it('creates and studies a Flashcards entry locally', async () => {
     renderTools();
     openTab('Flashcards');
+    fireEvent.click(screen.getByRole('button', { name: /Write your own card/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Question' }), {
       target: { value: 'What is a component?' },
     });
@@ -338,6 +333,7 @@ describe('cross-cutting course tools', () => {
       target: { value: 'A reusable UI building block.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start review' }));
     expect(screen.getByText('What is a component?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));

@@ -1,42 +1,5 @@
 /* What only the Prompt Notepad needs; the shared look is in tool-kit.css. */
 
-.tk .np-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 16px 20px;
-  border: 1px dashed var(--ln);
-  border-radius: 14px;
-  background: none;
-  gap: 12px 20px;
-  text-align: left;
-}
-
-.tk .np-example:hover {
-  border-color: var(--mu);
-}
-
-.np-example-path {
-  display: flex;
-  align-items: center;
-}
-
-.np-example-path i {
-  width: 18px;
-  height: 1px;
-  background: var(--mu);
-}
-
-.np-example-text {
-  display: flex;
-  flex: 1 1 260px;
-  flex-direction: column;
-}
-
-.np-example-text > span {
-  color: var(--mu);
-}
-
 .tk-foot .np-checkpoint {
   width: auto;
   max-width: 260px;

@@ -48,6 +48,11 @@ export const gradeGap = (card: Flashcard, grade: CardGrade): string => {
 
 export const isNewCard = (card: Flashcard): boolean => !card.lastReviewedAt;
 
+export type CardStage = 'new' | 'learning' | 'solid';
+
+export const cardStage = (card: Flashcard): CardStage =>
+  isNewCard(card) ? 'new' : boxOf(card) >= SOLID_BOX ? 'solid' : 'learning';
+
 export const gradeCard = (card: Flashcard, grade: CardGrade, now: Date): Flashcard => {
   const box = nextBox(card, grade);
   return {
@@ -81,6 +86,25 @@ export const studyQueue = (cards: readonly Flashcard[], now: Date): string[] => 
 export const advanceQueue = (queue: readonly string[], grade: CardGrade): string[] =>
   grade === 'again' ? [...queue.slice(1), ...queue.slice(0, 1)] : queue.slice(1);
 
+/** When a reviewed card comes back: "today", "tomorrow" or "in 3 days". */
+export const nextReviewText = (card: Flashcard, now: Date): string => {
+  const due = new Date(dueTime(card));
+  const days = Math.round(
+    (Date.UTC(due.getFullYear(), due.getMonth(), due.getDate()) -
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+      86_400_000,
+  );
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+};
+
+/** When the first card that is not waiting yet comes back, or null when none is planned. */
+export const nextReviewLine = (cards: readonly Flashcard[], now: Date): string | null => {
+  const next = cards
+    .filter((card) => !isNewCard(card) && dueTime(card) > now.getTime())
+    .sort((left, right) => dueTime(left) - dueTime(right))[0];
+  return next ? `The next review is ${nextReviewText(next, now)}.` : null;
+};
+
 export interface DeckStats {
   readonly total: number;
   readonly due: number;
@@ -93,7 +117,7 @@ export interface DeckStats {
 
 export const deckStats = (cards: readonly Flashcard[], now: Date): DeckStats => {
   const seen = cards.filter((card) => !isNewCard(card));
-  const solid = seen.filter((card) => boxOf(card) >= SOLID_BOX).length;
+  const solid = seen.filter((card) => cardStage(card) === 'solid').length;
   return {
     total: cards.length,
     due: seen.filter((card) => dueTime(card) <= now.getTime()).length,
@@ -250,9 +274,23 @@ export const createCard = (id: string, card: NewCard): Flashcard => ({
   ...(card.source ? { source: card.source } : {}),
 });
 
-export const filterCards = (cards: readonly Flashcard[], query: string): Flashcard[] => {
+export type CardFilter = 'all' | CardStage | 'forgotten';
+
+const passes = (card: Flashcard, filter: CardFilter): boolean =>
+  filter === 'all' ||
+  (filter === 'forgotten' ? (card.lapses ?? 0) > 0 : cardStage(card) === filter);
+
+export const filterCards = (
+  cards: readonly Flashcard[],
+  query: string,
+  filter: CardFilter = 'all',
+): Flashcard[] => {
   const needle = query.trim().toLowerCase();
-  return cards.filter((card) =>
-    [card.front, card.back, card.source ?? ''].some((text) => text.toLowerCase().includes(needle)),
+  return cards.filter(
+    (card) =>
+      passes(card, filter) &&
+      [card.front, card.back, card.source ?? ''].some((text) =>
+        text.toLowerCase().includes(needle),
+      ),
   );
 };
