@@ -148,10 +148,17 @@
   font-size: 16px;
 }
 
+.vc-choices {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+  gap: 14px;
+}
+
 .vc .vc-choice {
   display: grid;
-  width: min(460px, 100%);
-  margin: 22px auto 0;
+  flex: 0 1 460px;
+  align-content: start;
   padding: 16px 20px;
   border: 1px solid color-mix(in srgb, var(--ac) 50%, var(--ln));
   border-radius: 14px;
@@ -186,7 +193,7 @@
   border-left: 3px solid var(--ok);
 }
 
-.vc-review dl > .vc-review-missed {
+.vc-review dl > .vc-review-gap {
   border-color: var(--ac);
 }
 
@@ -204,6 +211,52 @@
   color: var(--tx);
   font-size: 18px;
   line-height: 1.5;
+}
+
+.vc-facts {
+  margin-top: 20px;
+  color: var(--mu);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vc-facts summary {
+  color: var(--tx);
+  cursor: pointer;
+}
+
+.vc-facts ul {
+  display: grid;
+  margin: 12px 0 0;
+  padding-left: 20px;
+  gap: 10px;
+}
+
+.vc-facts span {
+  color: var(--tu);
+}
+
+.vc-client {
+  display: grid;
+  justify-items: start;
+  padding: 14px 18px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--p1);
+  font-size: 15px;
+  gap: 6px;
+  line-height: 1.5;
+}
+
+.vc-client b {
+  margin-right: 6px;
+  font-size: 17px;
+}
+
+.vc-client span,
+.vc .vc-client-help {
+  color: var(--mu);
+  font-size: 13px;
 }
 
 .vc .vc-review-actions {

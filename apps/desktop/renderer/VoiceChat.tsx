@@ -6,7 +6,6 @@ import {
   type LessonAudioStatus,
   type MarkdownLessonContent,
   type PreloadApi,
-  type TutorMessage,
 } from '@learn-to-vibe-code/shared';
 import { lessonVoiceErrorMessage } from './LessonVoiceSettings.js';
 import {
@@ -18,19 +17,20 @@ import {
   type ReplyPlayer,
   type VoiceAudio,
 } from './voice-audio.js';
-import { TutorMessageContent } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 import { createHandsFree, isEcho, readInterruption } from './hands-free.js';
 import { readVoiceMode, saveVoiceMode, type VoiceMode } from './voice-mode.js';
 import { useBarPlace } from './useBarPlace.js';
+import { explainPractice } from './explain-back.js';
+import { saysFinished, type VoiceActivity } from './spoken-practice.js';
 import {
-  parseReview,
-  reviewNote,
-  saysFinished,
-  type ReviewPart,
-  type VoiceActivity,
-} from './explain-back.js';
-import { isFinishTurn, useSpokenTutor, type SpokenReply } from './useSpokenTutor.js';
+  clientPractice,
+  hasClientInterview,
+  VOICE_CLIENTS,
+  type VoiceClient,
+} from './voice-clients.js';
+import { VoiceConversation } from './VoiceConversation.js';
+import { isFinishTurn, useSpokenTutor } from './useSpokenTutor.js';
 import './voice-chat.css';
 
 export type VoiceChatApi = Pick<
@@ -95,116 +95,6 @@ const microphoneError = (error: unknown): string =>
 /** `full` covers the workspace; `bar` floats over the lesson, which stays usable. */
 export type VoiceSize = 'full' | 'bar';
 
-const ReviewCard = ({
-  parts,
-  complete,
-  onCopy,
-  onAgain,
-}: {
-  readonly parts: readonly ReviewPart[];
-  readonly complete: boolean;
-  readonly onCopy: ((note: string) => void) | undefined;
-  readonly onAgain: () => void;
-}) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <section className="vc-review" aria-label="How you explained it">
-      <dl>
-        {parts.map(({ id, label, text }) => (
-          <div key={id} className={`vc-review-${id}`}>
-            <dt>{label}</dt>
-            <dd>{text}</dd>
-          </div>
-        ))}
-      </dl>
-      {complete && (
-        <p className="vc-review-actions">
-          {onCopy && (
-            <button
-              type="button"
-              className="bt pr"
-              disabled={copied}
-              onClick={() => {
-                onCopy(reviewNote(parts, new Date()));
-                setCopied(true);
-              }}
-            >
-              {copied ? 'Copied to Notes' : 'Copy to Notes'}
-            </button>
-          )}
-          <button type="button" className="bt" onClick={onAgain}>
-            Explain it again
-          </button>
-        </p>
-      )}
-    </section>
-  );
-};
-
-const Conversation = ({
-  messages,
-  reply,
-  onExplain,
-  onCopy,
-}: {
-  readonly messages: readonly TutorMessage[];
-  readonly reply: SpokenReply | null;
-  /** Starts Explain it back, also when it is already going on. */
-  readonly onExplain: () => void;
-  readonly onCopy: ((note: string) => void) | undefined;
-}) => {
-  const log = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, reply]);
-  const arriving = reply && !reply.ended && reply.text ? reply : null;
-  const turns = [
-    ...messages,
-    ...(arriving ? [{ id: arriving.id, role: 'assistant' as const, content: arriving.text }] : []),
-  ];
-  return (
-    <div className="vc-log" ref={log} role="log" aria-label="Spoken conversation" tabIndex={0}>
-      {turns.length === 0 && (
-        <div className="vc-start">
-          <h2>What is on your mind?</h2>
-          <p>Just start talking to ask anything about this lesson. Or turn it around:</p>
-          <button type="button" className="vc-choice" onClick={onExplain}>
-            <b>Explain it back</b>
-            <span>
-              Teach me the lesson in your own words. I listen, ask about the gaps, and tell you what
-              you know and what you missed.
-            </span>
-          </button>
-        </div>
-      )}
-      {turns.map((turn, index) => {
-        const asked = messages[index - 1];
-        const review = asked && isFinishTurn(asked) ? parseReview(turn.content) : [];
-        if (messages[index] && isFinishTurn(messages[index])) return null;
-        if (review.length > 0)
-          return (
-            <ReviewCard
-              key={turn.id}
-              parts={review}
-              complete={turn !== turns.at(-1) || !arriving}
-              onCopy={onCopy}
-              onAgain={onExplain}
-            />
-          );
-        return (
-          <article
-            key={turn.id}
-            className={`vc-turn ${turn.role === 'user' ? 'me' : 'tu'}${index >= turns.length - 2 ? ' now' : ''}`}
-            aria-label={turn.role === 'user' ? 'You said' : 'The Tutor said'}
-          >
-            <TutorMessageContent content={turn.content} />
-          </article>
-        );
-      })}
-    </div>
-  );
-};
-
 /** The voice screen. Closed, it keeps the conversation but has no microphone and no voice. */
 export const VoiceScreen = ({
   open,
@@ -224,10 +114,23 @@ export const VoiceScreen = ({
   readonly audio?: VoiceAudio;
 }) => {
   const [activity, setActivity] = useState<VoiceActivity>('ask');
-  // Two conversations, so explaining the lesson does not mix with the learner's own questions.
+  // Apart, so a practice does not mix with the learner's own questions.
   const asking = useSpokenTutor(tutorApi, lesson);
-  const explaining = useSpokenTutor(tutorApi, lesson, 'explain');
-  const tutor = activity === 'ask' ? asking : explaining;
+  const explaining = useSpokenTutor(tutorApi, lesson);
+  const interviewing = useSpokenTutor(tutorApi, lesson);
+  const tutor = { ask: asking, explain: explaining, client: interviewing }[activity];
+  const [clientIndex, setClientIndex] = useState(0);
+  const start = (next: Exclude<VoiceActivity, 'ask'>): void => {
+    const again = activity === next;
+    setActivity(next);
+    const { messages, begin } = next === 'explain' ? explaining : interviewing;
+    // A practice that was left in the middle goes on; a reviewed one starts again.
+    if (!again && messages.length > 0 && !messages.some(isFinishTurn)) return;
+    if (next === 'explain') return begin(explainPractice(lesson));
+    const index = messages.length === 0 ? clientIndex : (clientIndex + 1) % VOICE_CLIENTS.length;
+    setClientIndex(index);
+    begin(clientPractice(VOICE_CLIENTS[index]!));
+  };
   const { interrupt } = tutor;
   useEffect(() => {
     if (!open) return;
@@ -239,13 +142,8 @@ export const VoiceScreen = ({
       lesson={lesson}
       tutor={tutor}
       activity={activity}
-      onExplain={() => {
-        setActivity('explain');
-        const { messages } = explaining;
-        // An explanation that was left in the middle goes on; a reviewed one starts again.
-        if (activity === 'explain' || messages.length === 0 || messages.some(isFinishTurn))
-          explaining.begin();
-      }}
+      client={activity === 'client' ? VOICE_CLIENTS[clientIndex]! : null}
+      onStart={start}
       onAsk={() => setActivity('ask')}
       {...call}
     />
@@ -260,13 +158,15 @@ const VoiceCall = ({
   size,
   onResize,
   activity,
-  onExplain,
+  client,
+  onStart,
   onAsk,
   onCopyToNotes,
   audio = browserVoiceAudio,
 }: {
   readonly activity: VoiceActivity;
-  readonly onExplain: () => void;
+  readonly client: VoiceClient | null;
+  readonly onStart: (activity: Exclude<VoiceActivity, 'ask'>) => void;
   readonly onAsk: () => void;
   readonly api: VoiceChatApi;
   readonly lesson: MarkdownLessonContent;
@@ -380,18 +280,21 @@ const VoiceCall = ({
   }, [askForReview, go, onResize, stopTutor]);
   // There is something new to review. After a failed review, Finish can be pressed again.
   const lastSaid = tutor.messages.filter(({ role }) => role === 'user').at(-1);
-  const explained =
-    activity === 'explain' &&
+  const finished = tutor.messages.some(isFinishTurn);
+  const canFinish =
+    activity !== 'ask' &&
     lastSaid !== undefined &&
-    (!isFinishTurn(lastSaid) || tutor.error !== null);
+    (isFinishTurn(lastSaid) ? tutor.error !== null : activity === 'explain' || !finished);
+  // After the interview the client has left, and the Tutor gives the review.
+  const speaker = tutor.practice && !finished ? tutor.practice.speaker : 'The Tutor';
   const { ask: askTutor } = tutor;
   const ask = useCallback(
     (text: string): void => {
-      if (explained && saysFinished(text)) return finish();
+      if (canFinish && saysFinished(text)) return finish();
       go('thinking');
       askTutor(text);
     },
-    [askTutor, explained, finish, go],
+    [askTutor, canFinish, finish, go],
   );
   useEffect(() => {
     const giveWay = (): void => {
@@ -700,7 +603,7 @@ const VoiceCall = ({
         ? 'Stop and send'
         : 'Hold to talk'
       : busy
-        ? 'Stop the Tutor'
+        ? `Stop ${speaker === 'The Tutor' ? 'the Tutor' : speaker}`
         : off
           ? 'Turn the microphone on'
           : 'Turn the microphone off';
@@ -740,8 +643,7 @@ const VoiceCall = ({
       )}
       <header className="vc-head">
         <p className="vc-lesson">
-          {activity === 'explain' ? 'Explain it back' : `Week ${lesson.week} · Day ${lesson.day}`}{' '}
-          <b>{lesson.title}</b>
+          {tutor.practice?.title ?? `Week ${lesson.week} · Day ${lesson.day}`} <b>{lesson.title}</b>
         </p>
         {(canTalk || phase === 'transcribing') && (
           <span className="vc-mic">
@@ -749,7 +651,7 @@ const VoiceCall = ({
             {mode === 'hold' ? (phase === 'recording' ? 'on' : 'ready') : off ? 'off' : 'on'}
           </span>
         )}
-        {activity === 'explain' ? (
+        {activity !== 'ask' ? (
           <>
             <button type="button" className="bt sm vc-ask" onClick={() => change(onAsk)}>
               Ask instead
@@ -757,7 +659,7 @@ const VoiceCall = ({
             <button
               type="button"
               className="bt sm pr"
-              disabled={!explained || !['ready', 'thinking', 'speaking'].includes(phase)}
+              disabled={!canFinish || !['ready', 'thinking', 'speaking'].includes(phase)}
               onClick={finish}
             >
               Finish
@@ -765,9 +667,24 @@ const VoiceCall = ({
           </>
         ) : (
           tutor.messages.length > 0 && (
-            <button type="button" className="bt sm vc-ask" onClick={() => change(onExplain)}>
-              Explain it back
-            </button>
+            <>
+              <button
+                type="button"
+                className="bt sm vc-ask"
+                onClick={() => change(() => onStart('explain'))}
+              >
+                Explain it back
+              </button>
+              {hasClientInterview(lesson) && (
+                <button
+                  type="button"
+                  className="bt sm vc-ask"
+                  onClick={() => change(() => onStart('client'))}
+                >
+                  Client interview
+                </button>
+              )}
+            </>
           )
         )}
         {prepared && (
@@ -797,10 +714,13 @@ const VoiceCall = ({
       </header>
 
       {size === 'full' && (
-        <Conversation
+        <VoiceConversation
           messages={tutor.messages}
           reply={reply}
-          onExplain={() => change(onExplain)}
+          practice={tutor.practice}
+          client={client}
+          hasClients={hasClientInterview(lesson)}
+          onStart={(next) => change(() => onStart(next))}
           onCopy={onCopyToNotes}
         />
       )}
@@ -868,7 +788,7 @@ const VoiceCall = ({
           </button>
         )}
         <p id="vc-status" className="vc-status" role="status">
-          {status}
+          {status.replace('The Tutor', speaker)}
         </p>
         {size === 'bar' && caption && <p className="vc-caption">{caption}</p>}
         {hint && notice === null && tutor.error === null && <p className="vc-hint">{hint}</p>}

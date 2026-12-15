@@ -46,6 +46,7 @@ const setup = (options?: {
   readonly samples?: Float32Array<ArrayBuffer>;
   readonly microphone?: Error;
   readonly mode?: VoiceMode;
+  readonly lesson?: MarkdownLessonContent;
 }) => {
   window.localStorage.setItem('vibely.voice-chat.mode', options?.mode ?? 'hold');
   const modelStatus: LessonAudioStatus = {
@@ -144,7 +145,7 @@ const setup = (options?: {
       onCopyToNotes={onCopyToNotes}
       api={voiceApi}
       tutorApi={api}
-      lesson={lesson}
+      lesson={options?.lesson ?? lesson}
       audio={voiceAudio}
       onClose={onClose}
     />
@@ -509,7 +510,7 @@ describe('voice chat with the Tutor', () => {
     await test.talkAloud('What is a goal?');
     reply(0, 'Good question, it is a result.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Explain it back' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Explain it back/ }));
     expect(test.players[1]!.said[0]).toBe('Okay, you are the teacher now.');
     expect(test.api.sendTutorMessage).toHaveBeenCalledOnce();
     expect(screen.queryByText('What is a goal?')).toBeNull();
@@ -528,7 +529,7 @@ describe('voice chat with the Tutor', () => {
     expect(test.onResize).toHaveBeenLastCalledWith('full');
     expect(test.api.sendTutorMessage.mock.calls[2]![0].payload.mode).toBe('explain-back-review');
     reply(2, 'Explained well: Goals.\nMissed or unclear: The how.\nTry next: Write one.');
-    const review = screen.getByRole('region', { name: 'How you explained it' });
+    const review = screen.getByRole('region', { name: 'Your review' });
     expect(review.textContent).toContain('The how.');
     expect(finish().disabled).toBe(true);
     expect(screen.queryByText(/I have finished explaining/)).toBeNull();
@@ -542,9 +543,71 @@ describe('voice chat with the Tutor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask instead' }));
     expect(screen.getByText('What is a goal?')).toBeTruthy();
     expect(test.players).toHaveLength(spokenSoFar);
-    fireEvent.click(screen.getByRole('button', { name: 'Explain it back' }));
-    expect(screen.queryByRole('region', { name: 'How you explained it' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Explain it back/ }));
+    expect(screen.queryByRole('region', { name: 'Your review' })).toBeNull();
     expect(test.players).toHaveLength(spokenSoFar + 1);
+  });
+
+  it('lets the learner interview a client, then hear what they never asked', async () => {
+    const test = setup({ mode: 'free', lesson: { ...lesson, week: 4 } });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    const reply = (index: number, content: string) => {
+      const requestId = test.sentId(index);
+      const id = { id: requestId, createdAt: '2026-12-16T00:00:00.000Z' };
+      test.emit({
+        type: 'done',
+        requestId,
+        message: { ...id, role: 'assistant', mode: 'client-interview', content },
+      });
+      act(() => test.players.at(-1)!.options.onDone());
+    };
+    const payload = (index: number) => test.api.sendTutorMessage.mock.calls[index]![0].payload;
+
+    fireEvent.click(screen.getByRole('button', { name: /^Client interview/ }));
+    const card = () => screen.getByRole('region', { name: 'Your client' }).textContent;
+    expect(card()).toContain('Dan');
+    expect(status()).toBe('Dan is speaking');
+    fireEvent.click(screen.getByRole('button', { name: 'Another client' }));
+    expect(card()).toContain('Marcus');
+    act(() => test.players.at(-1)!.options.onDone());
+
+    for (const index of [0, 1, 2, 3]) {
+      await test.talkAloud('How does it work today?');
+      expect(payload(index)).toMatchObject({ mode: 'client-interview', spoken: true });
+      expect(payload(index).workInProgress!.includes('RIGHT NOW')).toBe(index === 3);
+      reply(index, 'Well, it is all in a chat.');
+    }
+    expect(screen.queryByRole('button', { name: 'Another client' })).toBeNull();
+    expect(screen.getAllByLabelText('Marcus said')).toHaveLength(5);
+    expect(screen.queryByText('Everything Marcus knew')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(payload(4).mode).toBe('client-interview-review');
+    expect(status()).toBe('The Tutor is thinking…');
+    reply(
+      4,
+      'You found out: The chat.\nYou never asked: Who.\nBest question: Today.\nAsk differently: Why?',
+    );
+    expect(screen.getByRole('region', { name: 'Your review' }).textContent).toContain('Who.');
+    expect(screen.getByText('Everything Marcus knew')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
+    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('Client interview: Marcus, ');
+
+    await test.talkAloud('What else could I ask?');
+    expect(payload(5).mode).toBe('coach');
+    reply(5, 'Ask about time.');
+    expect(screen.getByLabelText('The Tutor said').textContent).toContain('Ask about time.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try another client' }));
+    expect(card()).toContain('Dan');
+    expect(screen.queryByLabelText('You said')).toBeNull();
+  });
+
+  it('does not offer a client in other lessons', async () => {
+    setup();
+    await openChat();
+    expect(screen.queryByRole('button', { name: /^Client interview/ })).toBeNull();
   });
 
   it('gives way when a lesson starts reading aloud', async () => {

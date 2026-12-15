@@ -24,6 +24,8 @@ export const TutorModeSchema = z.enum([
   'literal-model',
   'explain-back',
   'explain-back-review',
+  'client-interview',
+  'client-interview-review',
 ]);
 
 export const SafeAiErrorCodeSchema = z.enum([

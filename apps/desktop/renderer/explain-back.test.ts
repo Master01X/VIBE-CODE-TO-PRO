@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarkdownLessonContent } from '@learn-to-vibe-code/shared';
-import { lessonReference, parseReview, reviewNote, saysFinished } from './explain-back.js';
+import { explainPractice, lessonReference } from './explain-back.js';
+import { parseReview, reviewNote, saysFinished } from './spoken-practice.js';
 
 describe('explain it back', () => {
   it('checks against the lesson only, never the practice or the quiz answers', () => {
@@ -23,14 +24,15 @@ describe('explain it back', () => {
   it('reads the review while it arrives, whatever the line breaks and bold text', () => {
     const review =
       '**Explained well:** Tokens are chunks.\n\nMissed or unclear: The limit. Try next: Say why cost grows.';
-    expect(parseReview(review)).toEqual([
-      { id: 'well', label: 'Explained well', text: 'Tokens are chunks.' },
-      { id: 'missed', label: 'Missed or unclear', text: 'The limit.' },
-      { id: 'next', label: 'Try next', text: 'Say why cost grows.' },
+    const labels = explainPractice({ title: 'Tokens' } as MarkdownLessonContent).reviewLabels;
+    expect(parseReview(review, labels)).toEqual([
+      { tone: 'good', label: 'Explained well', text: 'Tokens are chunks.' },
+      { tone: 'gap', label: 'Missed or unclear', text: 'The limit.' },
+      { tone: 'next', label: 'Try next', text: 'Say why cost grows.' },
     ]);
-    expect(parseReview('Explained well: Tok')).toHaveLength(1);
-    expect(parseReview('You did fine.')).toEqual([]);
-    expect(reviewNote(parseReview(review), new Date(2026, 11, 16))).toBe(
+    expect(parseReview('Explained well: Tok', labels)).toHaveLength(1);
+    expect(parseReview('You did fine.', labels)).toEqual([]);
+    expect(reviewNote('Explain it back', parseReview(review, labels), new Date(2026, 11, 16))).toBe(
       'Explain it back, 16 December 2026\n- Explained well: Tokens are chunks.\n- Missed or unclear: The limit.\n- Try next: Say why cost grows.',
     );
   });

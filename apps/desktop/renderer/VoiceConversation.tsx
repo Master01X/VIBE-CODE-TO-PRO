@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from 'react';
+import type { TutorMessage } from '@learn-to-vibe-code/shared';
+import {
+  parseReview,
+  reviewNote,
+  type ReviewPart,
+  type SpokenPractice,
+  type VoiceActivity,
+} from './spoken-practice.js';
+import { TutorMessageContent } from './TutorPanel.js';
+import { isFinishTurn, type SpokenReply } from './useSpokenTutor.js';
+import type { VoiceClient } from './voice-clients.js';
+
+const ReviewCard = ({
+  title,
+  parts,
+  complete,
+  client,
+  onCopy,
+  onAgain,
+}: {
+  readonly title: string;
+  readonly parts: readonly ReviewPart[];
+  readonly complete: boolean;
+  readonly client: VoiceClient | null;
+  readonly onCopy: ((note: string) => void) | undefined;
+  readonly onAgain: () => void;
+}) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <section className="vc-review" aria-label="Your review">
+      <dl>
+        {parts.map(({ tone, label, text }) => (
+          <div key={label} className={`vc-review-${tone}`}>
+            <dt>{label}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+      {complete && client && (
+        <details className="vc-facts">
+          <summary>Everything {client.name} knew</summary>
+          <ul>
+            {client.facts.map(({ id, text, question }) => (
+              <li key={id}>
+                {text} <span>Ask: “{question}”</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {complete && (
+        <p className="vc-review-actions">
+          {onCopy && (
+            <button
+              type="button"
+              className="bt pr"
+              disabled={copied}
+              onClick={() => {
+                onCopy(reviewNote(title, parts, new Date()));
+                setCopied(true);
+              }}
+            >
+              {copied ? 'Copied to Notes' : 'Copy to Notes'}
+            </button>
+          )}
+          <button type="button" className="bt" onClick={onAgain}>
+            {client ? 'Try another client' : 'Explain it again'}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+};
+
+export const VoiceConversation = ({
+  messages,
+  reply,
+  practice,
+  client,
+  hasClients,
+  onStart,
+  onCopy,
+}: {
+  readonly messages: readonly TutorMessage[];
+  readonly reply: SpokenReply | null;
+  /** Null while the learner asks their own questions. */
+  readonly practice: SpokenPractice | null;
+  readonly client: VoiceClient | null;
+  readonly hasClients: boolean;
+  /** Starts a practice. The one that is going on starts again, with the next client. */
+  readonly onStart: (activity: Exclude<VoiceActivity, 'ask'>) => void;
+  readonly onCopy: ((note: string) => void) | undefined;
+}) => {
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, reply]);
+  const arriving = reply && !reply.ended && reply.text ? reply : null;
+  const turns = [
+    ...messages,
+    ...(arriving ? [{ id: arriving.id, role: 'assistant' as const, content: arriving.text }] : []),
+  ];
+  const finishedAt = messages.findIndex(isFinishTurn);
+  return (
+    <div className="vc-log" ref={log} role="log" aria-label="Spoken conversation" tabIndex={0}>
+      {turns.length === 0 && (
+        <div className="vc-start">
+          <h2>What is on your mind?</h2>
+          <p>Just start talking to ask anything about this lesson. Or practise:</p>
+          <div className="vc-choices">
+            <button type="button" className="vc-choice" onClick={() => onStart('explain')}>
+              <b>Explain it back</b>
+              <span>
+                Teach me the lesson in your own words. I listen, ask about the gaps, and tell you
+                what you know and what you missed.
+              </span>
+            </button>
+            {hasClients && (
+              <button type="button" className="vc-choice" onClick={() => onStart('client')}>
+                <b>Client interview</b>
+                <span>
+                  Talk with a client who knows more than he says. Find out what he really needs,
+                  then hear what you missed.
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {client && turns.length > 0 && (
+        <section className="vc-client" aria-label="Your client">
+          <p>
+            <b>{client.name}</b> <span>{client.level}</span>
+          </p>
+          <p>{client.card}</p>
+          <p className="vc-client-help">
+            Find out what he really needs. He answers only what you ask. Press Finish when you know
+            enough to start.
+          </p>
+          {!messages.some(({ role }) => role === 'user') && (
+            <button type="button" className="bt sm" onClick={() => onStart('client')}>
+              Another client
+            </button>
+          )}
+        </section>
+      )}
+      {turns.map((turn, index) => {
+        const asked = messages[index - 1];
+        const review =
+          practice && asked && isFinishTurn(asked)
+            ? parseReview(turn.content, practice.reviewLabels)
+            : [];
+        if (messages[index] && isFinishTurn(messages[index])) return null;
+        if (practice && review.length > 0)
+          return (
+            <ReviewCard
+              key={turn.id}
+              title={practice.title}
+              parts={review}
+              complete={turn !== turns.at(-1) || !arriving}
+              client={client}
+              onCopy={onCopy}
+              onAgain={() => onStart(client ? 'client' : 'explain')}
+            />
+          );
+        const speaker =
+          practice && (finishedAt < 0 || index < finishedAt) ? practice.speaker : 'The Tutor';
+        return (
+          <article
+            key={turn.id}
+            className={`vc-turn ${turn.role === 'user' ? 'me' : 'tu'}${index >= turns.length - 2 ? ' now' : ''}`}
+            aria-label={turn.role === 'user' ? 'You said' : `${speaker} said`}
+          >
+            <TutorMessageContent content={turn.content} />
+          </article>
+        );
+      })}
+    </div>
+  );
+};

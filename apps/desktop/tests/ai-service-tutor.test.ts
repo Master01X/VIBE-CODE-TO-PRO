@@ -121,7 +121,7 @@ describe('Tutor streaming service', () => {
   it('asks for a short, plain reply only when the learner is talking', async () => {
     const systemFor = async (extra: {
       readonly spoken?: true;
-      readonly mode?: 'explain-back-review';
+      readonly mode?: 'explain-back-review' | 'client-interview';
     }): Promise<string> => {
       const harness = await createHarness({ tutorKey: TUTOR_KEY, responses: [successSse()] });
       await harness.service.streamTutor(
@@ -139,6 +139,9 @@ describe('Tutor streaming service', () => {
     const review = await systemFor({ spoken: true, mode: 'explain-back-review' });
     expect(review).toContain('your reply is read aloud');
     expect(review).not.toContain('then ask one question');
+    const client = await systemFor({ spoken: true, mode: 'client-interview' });
+    expect(client).toContain('Start with a short phrase');
+    expect(client).not.toContain('then ask one question');
     expect(await systemFor({})).not.toContain('your reply is read aloud');
   });
 
@@ -172,6 +175,8 @@ describe('Tutor streaming service', () => {
     ['literal-model', 'follows the learner prompt exactly and literally'],
     ['explain-back', 'ask them to think about that part again, without giving the answer'],
     ['explain-back-review', 'Reply with exactly three lines'],
+    ['client-interview', 'never hint that you are keeping something back'],
+    ['client-interview-review', 'Reply with exactly four lines'],
   ] as const)('applies the %s practice-lab role', async (mode, instruction) => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,

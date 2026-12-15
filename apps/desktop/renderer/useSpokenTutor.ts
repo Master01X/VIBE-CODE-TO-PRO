@@ -4,12 +4,7 @@ import {
   type MarkdownLessonContent,
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
-import {
-  explainOpening,
-  FINISH_MESSAGE,
-  lessonReference,
-  type VoiceActivity,
-} from './explain-back.js';
+import type { SpokenPractice } from './spoken-practice.js';
 import {
   createTutorCancelRequest,
   createTutorLessonContext,
@@ -41,17 +36,15 @@ const message = (id: string, role: 'user' | 'assistant', content: string): Tutor
  * The spoken conversation about one lesson. It is separate from the message chat in the Tutor
  * pane: it has its own turns, and they are kept only while the lesson is open.
  */
-export const useSpokenTutor = (
-  api: TutorTestApi,
-  lesson: MarkdownLessonContent,
-  activity: VoiceActivity = 'ask',
-) => {
+export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent) => {
   const [messages, setMessages] = useState<readonly TutorMessage[]>([]);
   const [reply, setReply] = useState<SpokenReply | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The stream can be faster than React, so the turns it continues are read from here.
   const turns = useRef<readonly TutorMessage[]>([]);
   const active = useRef<{ readonly id: string; text: string } | null>(null);
+  /** Set by `begin`. Without one the learner asks their own questions. */
+  const [practice, setPractice] = useState<SpokenPractice | null>(null);
 
   const add = useCallback((turn: TutorMessage): void => {
     turns.current = [...turns.current, turn];
@@ -123,21 +116,28 @@ export const useSpokenTutor = (
         createTutorLessonContext(lesson),
         true,
       );
-      const reference = activity === 'explain' ? lessonReference(lesson) : '';
+      const reviewed = turns.current.some(isFinishTurn);
+      const asked =
+        turns.current.filter((turn) => turn.role === 'user' && !isFinishTurn(turn)).length +
+        (finishing ? 0 : 1);
       add(message(`${id}${finishing ? FINISH_ID : ':user'}`, 'user', text));
       active.current = { id, text: '' };
       setError(null);
       setReply({ id, text: '', ended: false });
       api
         .sendTutorMessage(
-          activity === 'ask'
+          practice === null
             ? request
             : {
                 ...request,
                 payload: {
                   ...request.payload,
-                  mode: finishing ? 'explain-back-review' : 'explain-back',
-                  ...(reference ? { workInProgress: reference } : {}),
+                  mode: finishing
+                    ? practice.reviewMode
+                    : reviewed
+                      ? practice.modeAfterReview
+                      : practice.mode,
+                  workInProgress: practice.reference(asked, finishing || reviewed),
                 },
               },
         )
@@ -145,7 +145,7 @@ export const useSpokenTutor = (
           if (active.current?.id === id) end('', TUTOR_TRANSPORT_ERROR);
         });
     },
-    [activity, add, api, end, lesson],
+    [add, api, end, lesson, practice],
   );
 
   const ask = useCallback(
@@ -162,26 +162,30 @@ export const useSpokenTutor = (
     [interrupt, send],
   );
 
-  /** Explain it back: asks for the closing review. */
+  /** Asks for the closing review of a practice. */
   const finish = useCallback((): void => {
+    if (!practice) return;
     interrupt();
     unanswered.current = false;
     const last = turns.current.at(-1);
     if (last && isFinishTurn(last)) turns.current = turns.current.slice(0, -1);
-    send(FINISH_MESSAGE, true);
-  }, [interrupt, send]);
+    send(practice.finishMessage, true);
+  }, [interrupt, practice, send]);
 
-  /** Explain it back: starts again, with the Tutor asking to be taught. */
-  const begin = useCallback((): void => {
-    interrupt();
-    unanswered.current = false;
-    turns.current = [];
-    const id = crypto.randomUUID();
-    const text = explainOpening(lesson.title);
-    add(message(id, 'assistant', text));
-    setError(null);
-    setReply({ id, text, ended: true });
-  }, [add, interrupt, lesson.title]);
+  /** Starts a practice from the beginning, with the other side speaking first. */
+  const begin = useCallback(
+    (next: SpokenPractice): void => {
+      interrupt();
+      unanswered.current = false;
+      turns.current = [];
+      const id = crypto.randomUUID();
+      add(message(id, 'assistant', next.opening));
+      setPractice(next);
+      setError(null);
+      setReply({ id, text: next.opening, ended: true });
+    },
+    [add, interrupt],
+  );
 
-  return { messages, reply, error, ask, interrupt, finish, begin };
+  return { messages, reply, error, practice, ask, interrupt, finish, begin };
 };
