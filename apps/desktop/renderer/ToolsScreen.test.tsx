@@ -296,12 +296,16 @@ describe('cross-cutting course tools', () => {
   it('writes Notebook notes that are saved and reopen after a restart', async () => {
     const first = renderTools();
     openTab('Notebook');
-    expect(screen.getByText('No notes yet. Press New note to start one.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+    expect(screen.getByText('What do you want to write down?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Research log' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Note title'));
+    expect((screen.getByLabelText('Kind of note') as HTMLSelectElement).value).toBe('research');
+    expect((screen.getByLabelText('Note text') as HTMLTextAreaElement).value).toContain(
+      'Question:',
+    );
     fireEvent.change(screen.getByLabelText('Note title'), {
       target: { value: 'Rate limit research' },
     });
-    fireEvent.change(screen.getByLabelText('Kind of note'), { target: { value: 'research' } });
     fireEvent.change(screen.getByLabelText('Note text'), {
       target: { value: 'The free tier allows 60 requests a minute.' },
     });
@@ -325,24 +329,28 @@ describe('cross-cutting course tools', () => {
       ['Week 2 review', 'review'],
       ['API notes', 'research'],
     ] as const) {
-      fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+      const another = screen.queryByRole('button', { name: '+ New note' });
+      if (another) fireEvent.click(another);
+      fireEvent.click(screen.getByRole('button', { name: 'Blank note' }));
       fireEvent.change(screen.getByLabelText('Note title'), { target: { value: title } });
       fireEvent.change(screen.getByLabelText('Kind of note'), { target: { value: kind } });
     }
     const list = (): string[] =>
       screen
         .queryAllByRole('listitem')
-        .map((item) => item.querySelector('.notebook-item-title')?.textContent ?? '');
+        .map((item) => item.querySelector('strong')?.textContent ?? '');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Review exercise' }));
+    const kinds = screen.getByLabelText('Show notes of kind');
+    fireEvent.change(kinds, { target: { value: 'review' } });
     expect(list()).toEqual(['Week 2 review']);
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.change(kinds, { target: { value: 'all' } });
     fireEvent.change(screen.getByLabelText('Search notes'), { target: { value: 'api' } });
     expect(list()).toEqual(['API notes']);
 
     fireEvent.click(screen.getByRole('button', { name: /API notes/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete note' }));
     expect(list()).toEqual(['API notes']);
     fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -353,7 +361,7 @@ describe('cross-cutting course tools', () => {
   it('warns when a Notebook note looks like it holds a key', () => {
     renderTools();
     openTab('Notebook');
-    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Blank note' }));
     fireEvent.change(screen.getByLabelText('Note text'), {
       // Built from pieces, and not one repeated letter (the scanner sets those aside).
       target: { value: `token ${['gh', 'p_', 'Q7wR2tY9uP4zL6mN8vB3cK5hJ1gF0dSQ7wR2t'].join('')}` },

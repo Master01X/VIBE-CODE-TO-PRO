@@ -42,63 +42,25 @@
   padding: 12px 20px 14px;
 }
 
-.tools-fit .notebook .tools-intro {
-  max-width: none;
-}
-
-/* The Notebook fits the window: the note list and the editor scroll inside it, not the page. */
+/* An open tool fits the window: its panes scroll, not the page. */
 .view.tools-fit {
   overflow: hidden;
 }
 
 .tools-fit .tools-screen-body,
 .tools-fit .tools-panel.full,
-.tools-fit .tools-panel.full > .tools-panel-body,
-.tools-fit .notebook,
-.tools-fit .notebook-layout,
-.tools-fit .notebook-sidebar,
-.tools-fit .notebook-editor {
+.tools-fit .tools-panel.full > .tools-panel-body {
   min-height: 0;
 }
 
 .tools-fit .tools-screen-body,
 .tools-fit .tools-panel.full,
-.tools-fit .tools-panel.full > .tools-panel-body,
-.tools-fit .notebook,
-.tools-fit .notebook-layout {
+.tools-fit .tools-panel.full > .tools-panel-body {
   flex: 1 1 0;
-}
-
-.tools-fit .notebook-list {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: none;
-}
-
-.tools-fit .notebook-body {
-  flex: 1 1 0;
-  min-height: 0;
-  resize: none;
 }
 
 .tools-panel > .tools-panel-body {
   padding: 16px 20px 20px;
-}
-
-.tools-intro {
-  max-width: 760px;
-  margin: 0;
-  color: var(--mu);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.tools-intro-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
 }
 
 .tools-locked {
@@ -128,8 +90,7 @@
   flex: none;
 }
 
-.tools-panel-body,
-.tools-column {
+.tools-panel-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -143,169 +104,8 @@
   gap: 10px;
 }
 
-.tools-column .in {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* Notebook: entry list on the left, the open note on the right. */
-.notebook-layout {
-  display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 12px;
-  min-height: 480px;
-}
-
-.notebook-sidebar,
-.notebook-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.notebook-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.notebook-filter {
-  padding: 3px 9px;
-  border: 1px solid var(--ln);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--mu);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.notebook-filter.on {
-  border-color: var(--ac);
-  color: var(--tx);
-  background: color-mix(in srgb, var(--ac) 12%, transparent);
-}
-
-.notebook-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 520px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.notebook-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: var(--p1);
-  color: var(--tx);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.notebook-item:hover {
-  border-color: var(--ln);
-}
-
-.notebook-item.on {
-  border-color: var(--ac);
-  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
-}
-
-.notebook-item:focus-visible,
-.notebook-filter:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-
-.notebook-item-title {
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notebook-item-preview {
-  overflow: hidden;
-  color: var(--mu);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.notebook-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mu);
-  font-size: 11px;
-}
-
-.notebook-empty {
-  margin: 0;
-}
-
-.notebook-editor-head {
-  display: flex;
-  gap: 8px;
-}
-
-.notebook-editor-head .notebook-title {
-  flex: 1 1 auto;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.notebook-editor-head .notebook-kind {
-  flex: 0 0 170px;
-  width: 170px;
-}
-
-.notebook-body {
-  flex: 1 1 auto;
-  min-height: 360px;
-  resize: vertical;
-  line-height: 1.55;
-}
-
-.notebook-editor-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.notebook-editor-foot p,
-.notebook-editor .er {
-  margin: 0;
-}
-
 @media (max-width: 720px) {
   .tools-screen-body {
     padding: 0 16px 16px;
-  }
-
-  .tools-tab {
-    min-height: 44px;
-  }
-
-  .notebook-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

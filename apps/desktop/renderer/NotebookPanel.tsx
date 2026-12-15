@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { scanForSecrets } from './secret-scan.js';
+import { count, focusOnMount } from './tool-kit.js';
 import {
   filterNotebook,
   NOTEBOOK_BODY_MAX,
@@ -8,7 +10,46 @@ import {
   type NotebookKind,
   type ToolsData,
 } from './tool-storage.js';
-import { scanForSecrets } from './secret-scan.js';
+import './tool-kit.css';
+import './notebook.css';
+
+/** A new note of each kind starts with its usual parts; a general note starts empty. */
+const STARTERS: readonly {
+  kind: NotebookKind;
+  label: string;
+  text: string;
+  body: string;
+  icon: ReactNode;
+}[] = [
+  {
+    kind: 'research',
+    label: 'Research log',
+    text: 'A question, what you found, and where.',
+    body: 'Question:\n\nWhat I found:\n\nSource:\n\nNext:\n',
+    icon: <path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5" />,
+  },
+  {
+    kind: 'experiment',
+    label: 'Experiment',
+    text: 'What you tried, and what happened.',
+    body: 'I think:\n\nI tried:\n\nWhat happened:\n\nSo next time:\n',
+    icon: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8" />,
+  },
+  {
+    kind: 'review',
+    label: 'Review exercise',
+    text: 'Look back and explain it yourself.',
+    body: 'In my own words:\n\nWhat was hard:\n\nWhat I will practise:\n',
+    icon: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M9 12l2 2 4-4" />,
+  },
+  {
+    kind: 'general',
+    label: 'Blank note',
+    text: 'An empty page for anything else.',
+    body: '',
+    icon: <path d="M6 3h8l4 4v14H6zM14 3v4h4" />,
+  },
+];
 
 const kindLabel = (kind: NotebookKind): string =>
   NOTEBOOK_KINDS.find(({ id }) => id === kind)?.label ?? 'General';
@@ -51,11 +92,13 @@ export const NotebookPanel = ({
 }) => {
   const [kindFilter, setKindFilter] = useState<NotebookKind | 'all'>('all');
   const [query, setQuery] = useState('');
+  // null is the start page, where a new note begins.
   const [selectedId, setSelectedId] = useState<string | null>(
     () => filterNotebook(data.notebook, 'all', '')[0]?.id ?? null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const titleInput = useRef<HTMLInputElement>(null);
+  // What gets focus when the button that was pressed is gone afterwards.
+  const [focus, setFocus] = useState<'start' | 'title' | 'delete' | null>(null);
 
   const visible = useMemo(
     () => filterNotebook(data.notebook, kindFilter, query),
@@ -76,26 +119,28 @@ export const NotebookPanel = ({
   );
   const locked = Boolean(storageError);
 
-  const select = (id: string): void => {
+  const open = (id: string | null, target: typeof focus): void => {
     setSelectedId(id);
     setConfirmDelete(false);
+    setFocus(target);
   };
 
-  const addNote = (): void => {
+  const addNote = (kind: NotebookKind, body: string): void => {
     if (locked) return;
     const now = new Date().toISOString();
     const note: NotebookEntry = {
       id: makeId(),
-      kind: kindFilter === 'all' ? 'general' : kindFilter,
+      kind,
       title: '',
-      body: '',
+      body,
       createdAt: now,
       updatedAt: now,
     };
     setData((current) => ({ ...current, notebook: [note, ...current.notebook] }));
+    // A filter must not hide the note that was just made.
     setQuery('');
-    select(note.id);
-    requestAnimationFrame(() => titleInput.current?.focus());
+    setKindFilter('all');
+    open(note.id, 'title');
   };
 
   const updateNote = (
@@ -115,163 +160,189 @@ export const NotebookPanel = ({
       ...current,
       notebook: current.notebook.filter((note) => note.id !== id),
     }));
-    setSelectedId(next);
-    setConfirmDelete(false);
+    open(next, next ? 'title' : 'start');
   };
 
-  return (
-    <div className="tools-column notebook">
-      <div className="tools-intro-row">
-        <p className="tools-intro">
-          {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'} · Research logs,
-          review exercises, experiments or anything else. Notes stay on this PC; lesson notes stay
-          with each lesson.
-        </p>
-        {lessonTitle && (
-          <button className="bt sm" type="button" onClick={onOpenLessonNotes}>
-            Open notes for {lessonTitle}
+  const start = (
+    <div className="tk-start">
+      <div className="tk-hero">
+        <h2 ref={focus === 'start' ? focusOnMount : undefined} tabIndex={-1}>
+          What do you want to write down?
+        </h2>
+        <p>Your own notes, outside the lessons. They stay on this PC.</p>
+      </div>
+      <div className="tk-cards nb-cards">
+        {STARTERS.map(({ kind, label, text, body, icon }) => (
+          <button
+            key={kind}
+            type="button"
+            className={`tk-card ${body ? '' : 'plain'}`}
+            aria-label={label}
+            disabled={locked}
+            onClick={() => addNote(kind, body)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {icon}
+            </svg>
+            <strong>{label}</strong>
+            <span>{text}</span>
+          </button>
+        ))}
+      </div>
+      {lessonTitle && (
+        <button className="tk-link nb-lesson" type="button" onClick={onOpenLessonNotes}>
+          Open notes for {lessonTitle}
+        </button>
+      )}
+    </div>
+  );
+
+  const page = (note: NotebookEntry) => (
+    <div className="tk-main">
+      <section className="nb-page" aria-label="Note">
+        <div className="nb-head">
+          <input
+            key={note.id}
+            ref={focus === 'title' ? focusOnMount : undefined}
+            className="tk-title"
+            aria-label="Note title"
+            placeholder="Untitled note"
+            maxLength={NOTEBOOK_TITLE_MAX}
+            value={note.title}
+            disabled={locked}
+            onChange={(event) => updateNote(note.id, { title: event.currentTarget.value })}
+          />
+          <select
+            className="in"
+            aria-label="Kind of note"
+            value={note.kind}
+            disabled={locked}
+            onChange={(event) =>
+              updateNote(note.id, { kind: event.currentTarget.value as NotebookKind })
+            }
+          >
+            {NOTEBOOK_KINDS.map((kind) => (
+              <option key={kind.id} value={kind.id}>
+                {kind.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {secretFindings.length > 0 && (
+          <p className="tk-alert" role="alert">
+            This note looks like it holds a key or password ({secretFindings.join('; ')}). Notes are
+            not encrypted, so keep real keys out of them.
+          </p>
+        )}
+        <textarea
+          key={`${note.id}-body`}
+          className="in nb-body"
+          aria-label="Note text"
+          placeholder="Write what you tried, what you found, and what to do next."
+          maxLength={NOTEBOOK_BODY_MAX}
+          value={note.body}
+          disabled={locked}
+          onChange={(event) => updateNote(note.id, { body: event.currentTarget.value })}
+        />
+      </section>
+      <div className="tk-foot">
+        {confirmDelete ? (
+          <div className="tk-confirm" role="group" aria-label="Confirm delete">
+            <span>Delete this note?</span>
+            <button className="bt er" type="button" onClick={() => deleteNote(note.id)}>
+              Delete
+            </button>
+            <button
+              className="bt"
+              type="button"
+              autoFocus
+              onClick={() => {
+                setConfirmDelete(false);
+                setFocus('delete');
+              }}
+            >
+              Keep
+            </button>
+          </div>
+        ) : (
+          <button
+            ref={focus === 'delete' ? focusOnMount : undefined}
+            className="tk-link"
+            type="button"
+            disabled={locked}
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete note
           </button>
         )}
+        <span className="tk-hint nb-foot">
+          {count(countWords(note.body), 'word')} · Edited {formatWhen(note.updatedAt)}
+        </span>
       </div>
-      <div className="notebook-layout">
-        <aside className="notebook-sidebar" aria-label="Notebook entries">
-          <button className="bt sm pr" type="button" onClick={addNote} disabled={locked}>
-            New note
-          </button>
-          <input
-            className="in"
-            type="search"
-            placeholder="Search notes"
-            aria-label="Search notes"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-          <div className="notebook-filters" role="group" aria-label="Show notes of kind">
-            {[{ id: 'all' as const, label: 'All' }, ...NOTEBOOK_KINDS].map((kind) => (
-              <button
-                key={kind.id}
-                type="button"
-                className={`notebook-filter${kindFilter === kind.id ? ' on' : ''}`}
-                aria-pressed={kindFilter === kind.id}
-                onClick={() => setKindFilter(kind.id)}
-              >
-                {kind.label}
-              </button>
-            ))}
-          </div>
-          {visible.length === 0 ? (
-            <p className="mu sm notebook-empty">
-              {data.notebook.length === 0
-                ? 'No notes yet. Press New note to start one.'
-                : 'No notes match.'}
-            </p>
-          ) : (
-            <ul className="notebook-list">
-              {visible.map((note) => (
-                <li key={note.id}>
-                  <button
-                    type="button"
-                    className={`notebook-item${note.id === selectedId ? ' on' : ''}`}
-                    aria-current={note.id === selectedId}
-                    onClick={() => select(note.id)}
-                  >
-                    <span className="notebook-item-title">
-                      {note.title.trim() || 'Untitled note'}
-                    </span>
-                    <span className="notebook-item-preview">{preview(note)}</span>
-                    <span className="notebook-item-meta">
-                      <span className="tag">{kindLabel(note.kind)}</span>
-                      <span>{formatWhen(note.updatedAt)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </aside>
-        <section className="notebook-editor" aria-label="Note">
-          {!selected ? (
-            <p className="mu notebook-empty">Choose a note on the left, or start a new one.</p>
-          ) : (
-            <>
-              <div className="notebook-editor-head">
-                <input
-                  ref={titleInput}
-                  className="in notebook-title"
-                  aria-label="Note title"
-                  placeholder="Untitled note"
-                  maxLength={NOTEBOOK_TITLE_MAX}
-                  value={selected.title}
-                  disabled={locked}
-                  onChange={(event) =>
-                    updateNote(selected.id, { title: event.currentTarget.value })
-                  }
-                />
-                <select
-                  className="in notebook-kind"
-                  aria-label="Kind of note"
-                  value={selected.kind}
-                  disabled={locked}
-                  onChange={(event) =>
-                    updateNote(selected.id, { kind: event.currentTarget.value as NotebookKind })
-                  }
-                >
-                  {NOTEBOOK_KINDS.map((kind) => (
-                    <option key={kind.id} value={kind.id}>
-                      {kind.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <textarea
-                className="in notebook-body"
-                aria-label="Note text"
-                placeholder="Write what you tried, what you found, and what to do next."
-                maxLength={NOTEBOOK_BODY_MAX}
-                value={selected.body}
-                disabled={locked}
-                onChange={(event) => updateNote(selected.id, { body: event.currentTarget.value })}
+    </div>
+  );
+
+  return (
+    <div className="tk">
+      <div className={`tk-grid ${data.notebook.length > 0 ? 'with-rail' : ''}`}>
+        {data.notebook.length > 0 && (
+          <aside className="tk-rail" aria-label="Your notes">
+            <button type="button" className="bt tk-new" onClick={() => open(null, 'start')}>
+              + New note
+            </button>
+            <div className="tk-find">
+              <input
+                className="in"
+                type="search"
+                placeholder="Search notes"
+                aria-label="Search notes"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
               />
-              {secretFindings.length > 0 && (
-                <p className="sm er" role="alert">
-                  This note looks like it holds a key or password ({secretFindings.join('; ')}).
-                  Notes are not encrypted, so keep real keys out of them.
-                </p>
-              )}
-              <div className="notebook-editor-foot">
-                <span className="mu sm">
-                  {countWords(selected.body)} words · Created {formatWhen(selected.createdAt)} ·
-                  Edited {formatWhen(selected.updatedAt)}
-                </span>
-                <span className="sp" />
-                {confirmDelete ? (
-                  <>
-                    <span className="sm">Delete this note?</span>
+              <select
+                className="in"
+                aria-label="Show notes of kind"
+                value={kindFilter}
+                onChange={(event) =>
+                  setKindFilter(event.currentTarget.value as NotebookKind | 'all')
+                }
+              >
+                <option value="all">All</option>
+                {NOTEBOOK_KINDS.map((kind) => (
+                  <option key={kind.id} value={kind.id}>
+                    {kind.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {visible.length === 0 ? (
+              <p className="tk-hint">No notes match.</p>
+            ) : (
+              <ul className="tk-list">
+                {visible.map((note) => (
+                  <li key={note.id}>
                     <button
-                      className="bt sm er"
                       type="button"
-                      onClick={() => deleteNote(selected.id)}
+                      className="tk-item"
+                      aria-current={note.id === selectedId ? 'true' : undefined}
+                      onClick={() => open(note.id, null)}
                     >
-                      Delete
+                      <strong>{note.title.trim() || 'Untitled note'}</strong>
+                      <span className="nb-item-text">{preview(note)}</span>
+                      <span>{kindLabel(note.kind)}</span>
                     </button>
-                    <button className="bt sm" type="button" onClick={() => setConfirmDelete(false)}>
-                      Keep
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    className="bt sm"
-                    type="button"
-                    disabled={locked}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    Delete note
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {lessonTitle && selected && (
+              <button className="tk-link" type="button" onClick={onOpenLessonNotes}>
+                Open notes for {lessonTitle}
+              </button>
+            )}
+          </aside>
+        )}
+        {selected ? page(selected) : start}
       </div>
     </div>
   );

@@ -1,0 +1,85 @@
+/* Notebook: what the tool kit does not have. The open note is one quiet page to write on. */
+
+.nb-page {
+  display: flex;
+  width: 100%;
+  min-height: 420px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: var(--p1);
+  gap: 12px;
+}
+
+.nb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.tk .nb-head .tk-title {
+  width: auto;
+  flex: 1 1 260px;
+  font-size: 26px;
+}
+
+.tk .nb-head select {
+  width: 170px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.tk .nb-body {
+  width: 100%;
+  min-height: 200px;
+  flex: 1 1 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 2px solid var(--ln);
+  border-radius: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 1.75;
+  outline: none;
+  resize: none;
+}
+
+.tk .nb-body:is(:focus, :focus-visible) {
+  border-top-color: var(--ac);
+  outline: none;
+}
+
+.nb-foot {
+  flex: 1 1 0;
+  text-align: right;
+}
+
+.nb-lesson {
+  align-self: center;
+}
+
+.tk .nb-item-text {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container tk (min-width: 900px) {
+  .tk-cards.nb-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nb-page {
+    min-height: 0;
+  }
+}
+
+@container tk (min-width: 1200px) {
+  .nb-page {
+    padding: 32px 48px;
+  }
+}
