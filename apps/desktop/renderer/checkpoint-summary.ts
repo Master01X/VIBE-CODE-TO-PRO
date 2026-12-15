@@ -1,4 +1,5 @@
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
+import { diffWords, type DiffPart } from './manifesto-lint.js';
 
 /** The parts of a lesson that a checkpoint can hold, in plain words. */
 export interface CheckpointFact {
@@ -92,3 +93,56 @@ export const compareCheckpoints = (
     ];
   });
 };
+
+export const CHECKPOINT_NAME_MAX = 80;
+
+export interface CheckpointText {
+  readonly key: string;
+  readonly label: string;
+  readonly parts: readonly DiffPart[];
+}
+
+/** The written work that differs, word by word: practice answers, notes and each quiz answer. */
+export const compareCheckpointText = (
+  earlier: LessonPlayerState,
+  later: LessonPlayerState,
+  lesson: Pick<MarkdownLessonContent, 'quizQuestions'>,
+): CheckpointText[] => {
+  const answer = (state: LessonPlayerState, id: string) =>
+    state.quizAnswers?.find((item) => item.questionId === id)?.answer ?? '';
+  const quiz = (lesson.quizQuestions ?? []).map((question, index) => ({
+    key: `quiz-${question.id}`,
+    label: `Quiz answer ${index + 1}`,
+    before: answer(earlier, question.id),
+    after: answer(later, question.id),
+  }));
+  return [
+    {
+      key: 'practice',
+      label: 'Practice answers',
+      before: earlier.practiceDraft ?? '',
+      after: later.practiceDraft ?? '',
+    },
+    { key: 'notes', label: 'Lesson notes', before: earlier.notes ?? '', after: later.notes ?? '' },
+    ...quiz,
+  ]
+    .filter(({ before, after }) => before !== after)
+    .map(({ key, label, before, after }) => ({ key, label, parts: diffWords(before, after) }));
+};
+
+/** The learner's work in a state, without which tab or step happens to be open. */
+const workOf = (state: LessonPlayerState): string =>
+  JSON.stringify([
+    state.practiceDraft ?? '',
+    state.notes ?? '',
+    [...state.completedSectionIds].sort(),
+    [...(state.doneWhenCompletedIds ?? [])].sort(),
+    (state.quizAnswers ?? [])
+      .filter((item) => item.answer || item.modelAnswerRevealed)
+      .map((item) => [item.questionId, item.answer, item.modelAnswerRevealed, item.selfAssessment])
+      .sort(([left], [right]) => (String(left) < String(right) ? -1 : 1)),
+  ]);
+
+/** Whether two states hold the same work, so going from one to the other loses nothing. */
+export const isSameWork = (left: LessonPlayerState, right: LessonPlayerState): boolean =>
+  workOf(left) === workOf(right);

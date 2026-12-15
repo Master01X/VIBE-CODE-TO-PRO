@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonPlayerState } from '@learn-to-vibe-code/shared';
-import { compareCheckpoints, describeCheckpoint } from './checkpoint-summary.js';
+import {
+  compareCheckpointText,
+  compareCheckpoints,
+  describeCheckpoint,
+  isSameWork,
+} from './checkpoint-summary.js';
 
 const lesson = {
   sections: [
@@ -62,5 +67,57 @@ describe('compareCheckpoints', () => {
 
   it('reports no changes for identical checkpoints', () => {
     expect(compareCheckpoints(state({}), state({}), lesson)).toEqual([]);
+  });
+});
+
+describe('compareCheckpointText', () => {
+  const quiz = {
+    quizQuestions: [
+      { id: 'q1', prompt: 'One?', modelAnswer: 'a' },
+      { id: 'q2', prompt: 'Two?', modelAnswer: 'b' },
+    ],
+  };
+  const reply = (questionId: string, answer: string) => ({
+    questionId,
+    answer,
+    modelAnswerRevealed: false,
+    selfAssessment: null,
+  });
+
+  it('shows the words that changed in each written part, and only those parts', () => {
+    const changes = compareCheckpointText(
+      state({
+        practiceDraft: 'keep this old line',
+        notes: 'same',
+        quizAnswers: [reply('q2', 'yes')],
+      }),
+      state({
+        practiceDraft: 'keep this new line',
+        notes: 'same',
+        quizAnswers: [reply('q2', 'no')],
+      }),
+      quiz,
+    );
+    expect(changes.map(({ label }) => label)).toEqual(['Practice answers', 'Quiz answer 2']);
+    expect(changes[0]!.parts.filter(({ kind }) => kind !== 'same')).toEqual([
+      { kind: 'removed', text: 'old' },
+      { kind: 'added', text: 'new' },
+    ]);
+    expect(compareCheckpointText(state({}), state({ notes: '' }), quiz)).toEqual([]);
+  });
+
+  it('knows when two states hold the same work', () => {
+    const work = state({ notes: 'a', completedSectionIds: ['x', 'y'] });
+    expect(
+      isSameWork(work, {
+        ...work,
+        activeTab: 'notes',
+        completedSectionIds: ['y', 'x'],
+        quizAnswers: [reply('q1', '')],
+      }),
+    ).toBe(true);
+    expect(isSameWork(work, { ...work, notes: 'b' })).toBe(false);
+    expect(isSameWork(work, { ...work, quizAnswers: [reply('q1', 'x')] })).toBe(false);
+    expect(isSameWork(work, { ...work, completedSectionIds: ['x'] })).toBe(false);
   });
 });

@@ -24,6 +24,21 @@ export interface GraveyardFeature {
   decision: RetirementChoice;
   archivePath: string;
   checks: string[];
+  /** Why it is being retired (or kept). */
+  reason?: string;
+  /** What must still work once it is gone. */
+  mustKeep?: string;
+  /** Names to search for; empty or missing means the names made from `name`. */
+  terms?: string[];
+  /** Pasted search output from before the removal, and whether that search was run. */
+  scan?: string;
+  scanDone?: boolean;
+  /** The commit or tag that brings the feature back. */
+  restorePoint?: string;
+  /** The same search after the removal, and the files that keep a mention on purpose. */
+  finalScan?: string;
+  finalScanDone?: boolean;
+  keptFiles?: string[];
 }
 
 export interface Flashcard {
@@ -31,6 +46,13 @@ export interface Flashcard {
   front: string;
   back: string;
   reviewCount: number;
+  /** Position in the review schedule (0 is new or forgotten); older cards have none. */
+  box?: number;
+  dueAt?: string;
+  lastReviewedAt?: string;
+  lapses?: number;
+  /** Where the card came from, such as "Week 1 · Day 2 · Key terms". */
+  source?: string;
 }
 
 export const NOTEBOOK_KINDS = [
@@ -60,6 +82,8 @@ export interface ToolsData {
   graveyard: GraveyardFeature[];
   flashcards: Flashcard[];
   notebook: NotebookEntry[];
+  /** Names the learner gave to lesson checkpoints, by checkpoint id. */
+  checkpointNames?: Record<string, string>;
 }
 
 export const TOOL_STORAGE_KEY = 'learn-to-vibe-code:tools:v1';
@@ -74,6 +98,15 @@ export const emptyToolsData = (): ToolsData => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+const isOptional = (value: unknown, type: 'string' | 'boolean'): boolean =>
+  value === undefined || typeof value === type;
+
+const isOptionalCount = (value: unknown): boolean =>
+  value === undefined || (Number.isSafeInteger(value) && Number(value) >= 0);
+
+const isOptionalTexts = (value: unknown): boolean =>
+  value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'));
+
 const isPromptNote = (value: unknown): value is PromptNote =>
   isRecord(value) &&
   typeof value.id === 'string' &&
@@ -86,7 +119,7 @@ const isPromptNote = (value: unknown): value is PromptNote =>
     value.result === 'failed') &&
   (typeof value.checkpointId === 'string' || value.checkpointId === null) &&
   typeof value.output === 'string' &&
-  (value.title === undefined || typeof value.title === 'string') &&
+  isOptional(value.title, 'string') &&
   (value.marks === undefined ||
     (isRecord(value.marks) &&
       Object.values(value.marks).every((mark) => mark === 'met' || mark === 'missed'))) &&
@@ -99,7 +132,14 @@ const isGraveyardFeature = (value: unknown): value is GraveyardFeature =>
   (value.decision === 'keep' || value.decision === 'archive' || value.decision === 'delete') &&
   typeof value.archivePath === 'string' &&
   Array.isArray(value.checks) &&
-  value.checks.every((check) => typeof check === 'string');
+  value.checks.every((check) => typeof check === 'string') &&
+  [value.reason, value.mustKeep, value.scan, value.restorePoint, value.finalScan].every((text) =>
+    isOptional(text, 'string'),
+  ) &&
+  isOptional(value.scanDone, 'boolean') &&
+  isOptional(value.finalScanDone, 'boolean') &&
+  isOptionalTexts(value.terms) &&
+  isOptionalTexts(value.keptFiles);
 
 const isFlashcard = (value: unknown): value is Flashcard =>
   isRecord(value) &&
@@ -107,7 +147,12 @@ const isFlashcard = (value: unknown): value is Flashcard =>
   typeof value.front === 'string' &&
   typeof value.back === 'string' &&
   Number.isSafeInteger(value.reviewCount) &&
-  Number(value.reviewCount) >= 0;
+  Number(value.reviewCount) >= 0 &&
+  isOptionalCount(value.box) &&
+  isOptionalCount(value.lapses) &&
+  isOptional(value.dueAt, 'string') &&
+  isOptional(value.lastReviewedAt, 'string') &&
+  isOptional(value.source, 'string');
 
 const isNotebookEntry = (value: unknown): value is NotebookEntry =>
   isRecord(value) &&
@@ -129,7 +174,10 @@ export const isToolsData = (value: unknown): value is ToolsData =>
   Array.isArray(value.flashcards) &&
   value.flashcards.every(isFlashcard) &&
   Array.isArray(value.notebook) &&
-  value.notebook.every(isNotebookEntry);
+  value.notebook.every(isNotebookEntry) &&
+  (value.checkpointNames === undefined ||
+    (isRecord(value.checkpointNames) &&
+      Object.values(value.checkpointNames).every((name) => typeof name === 'string')));
 
 /** Tool data saved before the notebook existed has no `notebook` list; it gets an empty one. */
 export const parseToolsData = (value: unknown): ToolsData | null => {
