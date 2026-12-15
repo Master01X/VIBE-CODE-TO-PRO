@@ -8,6 +8,7 @@ import { OrientationCard } from './OrientationCard.js';
 import { BonusHtmlCssCourse, bonusDoneCount } from './BonusHtmlCssCourse.js';
 import { bonusCourseLessons, bonusCourseUnits } from './bonus-course-plan.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
+import { isWholeCourseOpen } from './course-open.js';
 import { HTML_CSS_REFERENCE_UNLOCK, isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import { FieldTipsPanel, orderedFieldTips } from './FieldTipsPanel.js';
 import { fieldTips } from './field-tips.js';
@@ -555,11 +556,12 @@ const CurriculumScheduledWeek = ({
     catalog.map((lesson) => lesson.id),
     week,
   ).filter((lessonId) => getScheduledLessonPosition(lessonId)?.optional !== true);
+  const courseOpen = isWholeCourseOpen();
   const previousPassed =
-    week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
+    courseOpen || week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
   const lessonsComplete =
     reviewLessonIds.length > 0 &&
-    reviewLessonIds.every((lessonId) => progress.get(lessonId)?.passed);
+    (courseOpen || reviewLessonIds.every((lessonId) => progress.get(lessonId)?.passed));
 
   return (
     <div className="curriculum-scheduled-week">
