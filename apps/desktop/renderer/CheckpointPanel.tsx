@@ -19,9 +19,11 @@ const formatWhen = (date: string): string => {
       );
 };
 
+const NOW = 'now';
+
 /**
- * Save points for the open lesson: create one, see what each holds, compare two, and put
- * the lesson back to one of them.
+ * Save points for the open lesson: name one, see word by word what changed since, and put
+ * the lesson back without losing the work of the moment.
  */
 export const CheckpointPanel = ({
   workspace,
@@ -44,7 +46,8 @@ export const CheckpointPanel = ({
   const [renameText, setRenameText] = useState('');
   const [earlierChoice, setEarlierChoice] = useState('');
   const [laterChoice, setLaterChoice] = useState('');
-  const pendingName = useRef<{ beforeIds: string[]; name: string } | null>(null);
+  // A new checkpoint's id is only known once the list is refreshed, so its name waits here.
+  const pendingName = useRef<{ lessonId: string; knownIds: string[]; name: string } | null>(null);
   const lesson = workspace.lesson;
   const hasCurrentLesson = lesson !== null && workspace.playerState?.activeLessonId === lesson.id;
   const checkpoints = workspace.checkpoints;
@@ -55,26 +58,23 @@ export const CheckpointPanel = ({
   const locked = Boolean(storageError);
 
   useEffect(() => {
-    const pendingValue = pendingName.current;
-    if (!pendingValue) return;
-    const newCheckpoint = checkpoints.find(
-      (checkpoint) => !pendingValue.beforeIds.includes(checkpoint.id),
-    );
-    if (!newCheckpoint) return;
-    if (!locked && typeof setData === 'function') {
-      const name = pendingValue.name.trim();
-      setData((current) => {
-        const names = { ...(current.checkpointNames ?? {}) };
-        if (name) names[newCheckpoint.id] = name;
-        else delete names[newCheckpoint.id];
-        return { ...current, checkpointNames: names };
-      });
+    const waiting = pendingName.current;
+    if (!waiting) return;
+    if (waiting.lessonId !== lesson?.id) {
+      pendingName.current = null;
+      return;
     }
+    const created = newestFirst.find((checkpoint) => !waiting.knownIds.includes(checkpoint.id));
+    if (!created) return;
     pendingName.current = null;
-    setCreateName('');
-  }, [checkpoints, locked, setData]);
+    setData((current) => ({
+      ...current,
+      checkpointNames: { ...current.checkpointNames, [created.id]: waiting.name },
+    }));
+  }, [lesson?.id, newestFirst, setData]);
 
-  if (!hasCurrentLesson || lesson === null || workspace.playerState === null) {
+  const now = workspace.playerState;
+  if (!hasCurrentLesson || lesson === null || now === null) {
     return (
       <div className="ckpt-empty">
         <p className="mu">
@@ -88,21 +88,31 @@ export const CheckpointPanel = ({
     );
   }
 
+  const newest = newestFirst[0];
+  const savedInNewest = newest !== undefined && isSameWork(now, newest.state);
+  const savedSomewhere = checkpoints.some((checkpoint) => isSameWork(now, checkpoint.state));
+
+  const saveCheckpoint = async (name: string): Promise<boolean> => {
+    pendingName.current =
+      name.trim() && !locked
+        ? { lessonId: lesson.id, knownIds: checkpoints.map(({ id }) => id), name: name.trim() }
+        : null;
+    const saved = await workspace.createCheckpoint();
+    if (!saved) pendingName.current = null;
+    return saved;
+  };
+
   const createCheckpoint = async (): Promise<void> => {
     setPending(true);
     setMessage(null);
-    pendingName.current = {
-      beforeIds: checkpoints.map((checkpoint) => checkpoint.id),
-      name: createName,
-    };
     try {
-      const saved = await workspace.createCheckpoint();
-      if (saved) {
-        setMessage({ text: 'Checkpoint saved.', ok: true });
-      } else {
-        pendingName.current = null;
-        setMessage({ text: 'The checkpoint could not be saved.', ok: false });
-      }
+      const saved = await saveCheckpoint(createName);
+      if (saved) setCreateName('');
+      setMessage(
+        saved
+          ? { text: 'Checkpoint saved.', ok: true }
+          : { text: 'The checkpoint could not be saved.', ok: false },
+      );
     } finally {
       setPending(false);
     }
@@ -113,31 +123,24 @@ export const CheckpointPanel = ({
     setPending(true);
     setMessage(null);
     try {
-      if (!checkpoints.some((item) => isSameWork(workspace.playerState!, item.state))) {
-        pendingName.current = {
-          beforeIds: checkpoints.map((item) => item.id),
-          name: `Before going back to checkpoint ${checkpoint.sequence}`,
-        };
-        const saved = await workspace.createCheckpoint();
-        if (!saved) {
-          pendingName.current = null;
-          setMessage({
-            text: 'Your current work could not be saved first, so nothing was changed.',
-            ok: false,
-          });
-          return;
-        }
+      if (
+        !savedSomewhere &&
+        !(await saveCheckpoint(`Before going back to checkpoint ${checkpoint.sequence}`))
+      ) {
+        setMessage({
+          text: 'Your current work could not be saved first, so nothing was changed.',
+          ok: false,
+        });
+        return;
       }
       const restored = await workspace.restoreCheckpoint(checkpoint.id);
-      const protectedWork = !checkpoints.some((item) =>
-        isSameWork(workspace.playerState!, item.state),
-      );
+      const back = `The lesson is back to checkpoint ${checkpoint.sequence}.`;
       setMessage(
         restored
           ? {
-              text: protectedWork
-                ? `The lesson is back to checkpoint ${checkpoint.sequence}. Your work from just before is saved as a new checkpoint.`
-                : `The lesson is back to checkpoint ${checkpoint.sequence}.`,
+              text: savedSomewhere
+                ? back
+                : `${back} Your work from just before is saved as a new checkpoint.`,
               ok: true,
             }
           : { text: 'The checkpoint could not be restored.', ok: false },
@@ -147,45 +150,30 @@ export const CheckpointPanel = ({
     }
   };
 
-  const sequenceSorted = [...checkpoints].sort((left, right) => right.sequence - left.sequence);
-  const newest = sequenceSorted[0];
-  const secondNewest = sequenceSorted[1];
-  const currentIsNewest =
-    newest && isSameWork(workspace.playerState, newest.state);
-  const defaultEarlier = newest?.id ?? '';
-  const defaultLater =
-    newest && !currentIsNewest
-      ? 'now'
-      : secondNewest?.id ?? (newest ? 'now' : '');
-  const choices = new Set(['now', ...checkpoints.map((checkpoint) => checkpoint.id)]);
-  const earlierId =
-    earlierChoice && choices.has(earlierChoice) ? earlierChoice : defaultEarlier;
-  const laterId = laterChoice && choices.has(laterChoice) ? laterChoice : defaultLater;
-  const earlier =
-    earlierId === 'now'
-      ? { id: 'now', state: workspace.playerState, sequence: 0 }
-      : checkpoints.find((checkpoint) => checkpoint.id === earlierId);
-  const later =
-    laterId === 'now'
-      ? { id: 'now', state: workspace.playerState, sequence: 0 }
-      : checkpoints.find((checkpoint) => checkpoint.id === laterId);
-  const changes =
-    earlier && later && earlier.id !== later.id
-      ? compareCheckpoints(earlier.state, later.state, lesson)
-      : [];
-  const textChanges =
-    earlier && later && earlier.id !== later.id
-      ? compareCheckpointText(earlier.state, later.state, lesson)
-      : [];
-  const checkpointNames = data?.checkpointNames ?? {};
+  // By default: what changed since the newest checkpoint, or between the last two.
+  const secondNewest = newestFirst[1];
+  const compareLastTwo = savedInNewest && secondNewest !== undefined;
+  const sideOf = (choice: string, fallback: string) => {
+    const id = choice === NOW || checkpoints.some((item) => item.id === choice) ? choice : fallback;
+    const checkpoint = checkpoints.find((item) => item.id === id);
+    return checkpoint
+      ? { id, state: checkpoint.state, label: `Checkpoint ${checkpoint.sequence}` }
+      : { id: NOW, state: now, label: 'Now' };
+  };
+  const earlier = sideOf(earlierChoice, (compareLastTwo ? secondNewest : newest)?.id ?? NOW);
+  const later = sideOf(laterChoice, compareLastTwo ? newest.id : NOW);
+  const comparable = earlier.id !== later.id;
+  const changes = comparable ? compareCheckpoints(earlier.state, later.state, lesson) : [];
+  const textChanges = comparable ? compareCheckpointText(earlier.state, later.state, lesson) : [];
+  const checkpointNames = data.checkpointNames ?? {};
 
   const checkpointLabel = (checkpoint: LessonCheckpointSummary): string => {
-    const name = checkpointNames[checkpoint.id]?.trim();
+    const name = checkpointNames[checkpoint.id];
     return `Checkpoint ${checkpoint.sequence}${name ? ` · ${name}` : ''} · ${formatWhen(checkpoint.createdAt)}`;
   };
 
   const saveRename = (checkpoint: LessonCheckpointSummary): void => {
-    if (locked || typeof setData !== 'function') return;
+    if (locked) return;
     const name = renameText.trim();
     setData((current) => {
       const names = { ...(current.checkpointNames ?? {}) };
@@ -225,7 +213,7 @@ export const CheckpointPanel = ({
           <button
             className="bt sm pr"
             type="button"
-            disabled={pending || Boolean(workspace.checkpointError)}
+            disabled={pending}
             onClick={() => void createCheckpoint()}
           >
             {pending ? 'Working…' : 'Create checkpoint'}
@@ -243,18 +231,15 @@ export const CheckpointPanel = ({
         </p>
       )}
       {newest && (
-        <div className="ckpt-status" role="status" aria-label="Unsaved changes">
-          <strong>
-            {isSameWork(workspace.playerState, newest.state)
-              ? `Your work is saved in checkpoint ${newest.sequence}.`
-              : `You have changed your work since checkpoint ${newest.sequence}.`}
-          </strong>
-          {isSameWork(workspace.playerState, newest.state) && (
-            <span className="sm mu">
-              Nothing has changed since checkpoint {newest.sequence}.
-            </span>
-          )}
-        </div>
+        <p
+          className={`ckpt-status${savedInNewest ? ' saved' : ''}`}
+          role="status"
+          aria-label="Unsaved changes"
+        >
+          {savedInNewest
+            ? `Your work is saved in checkpoint ${newest.sequence}.`
+            : `You have changed your work since checkpoint ${newest.sequence}.`}
+        </p>
       )}
 
       {checkpoints.length === 0 ? (
@@ -271,7 +256,7 @@ export const CheckpointPanel = ({
                 <header className="ckpt-card-head">
                   <div className="ckpt-card-title">
                     <strong>Checkpoint {checkpoint.sequence}</strong>
-                    {checkpointNames[checkpoint.id]?.trim() && (
+                    {checkpointNames[checkpoint.id] && (
                       <span className="sm">{checkpointNames[checkpoint.id]}</span>
                     )}
                   </div>
@@ -281,6 +266,7 @@ export const CheckpointPanel = ({
                       <button
                         className="bt sm"
                         type="button"
+                        aria-label={`Rename checkpoint ${checkpoint.sequence}`}
                         disabled={locked}
                         onClick={() => {
                           setRenameId(checkpoint.id);
@@ -293,33 +279,32 @@ export const CheckpointPanel = ({
                   </div>
                 </header>
                 {renameId === checkpoint.id && (
-                  <div className="ckpt-rename">
+                  <form
+                    className="ckpt-rename"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      saveRename(checkpoint);
+                    }}
+                  >
                     <label>
                       <span>Name (optional)</span>
                       <input
                         className="in"
                         type="text"
-                        aria-label={`Rename checkpoint ${checkpoint.sequence}`}
+                        aria-label={`Name of checkpoint ${checkpoint.sequence}`}
+                        autoFocus
                         maxLength={CHECKPOINT_NAME_MAX}
                         value={renameText}
                         onChange={(event) => setRenameText(event.currentTarget.value)}
                       />
                     </label>
-                    <button
-                      className="bt sm pr"
-                      type="button"
-                      onClick={() => saveRename(checkpoint)}
-                    >
+                    <button className="bt sm pr" type="submit" disabled={locked}>
                       Save
                     </button>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() => setRenameId(null)}
-                    >
+                    <button className="bt sm" type="button" onClick={() => setRenameId(null)}>
                       Cancel
                     </button>
-                  </div>
+                  </form>
                 )}
                 <dl className="ckpt-facts">
                   {describeCheckpoint(checkpoint.state, lesson).map((fact) => (
@@ -335,24 +320,20 @@ export const CheckpointPanel = ({
                       Your current work in this lesson is replaced by checkpoint{' '}
                       {checkpoint.sequence}.
                     </span>
-                    {!checkpoints.some((item) =>
-                      isSameWork(workspace.playerState, item.state),
-                    ) && (
+                    {!savedSomewhere && (
                       <span className="sm">
                         Your current work is saved as a new checkpoint first.
                       </span>
                     )}
-                    {isSameWork(workspace.playerState, checkpoint.state) ? (
+                    {isSameWork(now, checkpoint.state) ? (
                       <span className="sm">It holds the same work you have now.</span>
                     ) : (
                       <ul className="ckpt-confirm-facts">
-                        {compareCheckpoints(workspace.playerState, checkpoint.state, lesson).map(
-                          (change) => (
-                            <li key={change.label}>
-                              {change.label}: {change.earlier} → {change.later}
-                            </li>
-                          ),
-                        )}
+                        {compareCheckpoints(now, checkpoint.state, lesson).map((change) => (
+                          <li key={change.label}>
+                            {change.label}: {change.earlier} → {change.later}
+                          </li>
+                        ))}
                       </ul>
                     )}
                     <button
@@ -363,7 +344,12 @@ export const CheckpointPanel = ({
                     >
                       Restore
                     </button>
-                    <button className="bt sm" type="button" onClick={() => setConfirmId(null)}>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      autoFocus
+                      onClick={() => setConfirmId(null)}
+                    >
                       Cancel
                     </button>
                   </div>
@@ -389,15 +375,15 @@ export const CheckpointPanel = ({
                 <select
                   className="in"
                   aria-label="Earlier comparison"
-                  value={earlierId}
+                  value={earlier.id}
                   onChange={(event) => setEarlierChoice(event.currentTarget.value)}
                 >
-                  {checkpoints.map((checkpoint) => (
+                  {newestFirst.map((checkpoint) => (
                     <option key={checkpoint.id} value={checkpoint.id}>
                       {checkpointLabel(checkpoint)}
                     </option>
                   ))}
-                  <option value="now">Now (your current work)</option>
+                  <option value={NOW}>Now (your current work)</option>
                 </select>
               </label>
               <label>
@@ -405,37 +391,31 @@ export const CheckpointPanel = ({
                 <select
                   className="in"
                   aria-label="Later comparison"
-                  value={laterId}
+                  value={later.id}
                   onChange={(event) => setLaterChoice(event.currentTarget.value)}
                 >
-                  {checkpoints.map((checkpoint) => (
+                  {newestFirst.map((checkpoint) => (
                     <option key={checkpoint.id} value={checkpoint.id}>
                       {checkpointLabel(checkpoint)}
                     </option>
                   ))}
-                  <option value="now">Now (your current work)</option>
+                  <option value={NOW}>Now (your current work)</option>
                 </select>
               </label>
             </div>
-            {earlier?.id === later?.id ? (
-              <p className="sm mu">Choose two different choices.</p>
+            {!comparable ? (
+              <p className="sm mu">Choose two different sides to compare.</p>
             ) : (
               <>
                 {changes.length === 0 ? (
-                  <p className="sm ok">Nothing changed between these two choices.</p>
+                  <p className="sm ok">Nothing changed between these two.</p>
                 ) : (
                   <table className="ckpt-diff">
                     <thead>
                       <tr>
                         <th scope="col">What changed</th>
-                        <th scope="col">
-                          {earlierId === 'now'
-                            ? 'Now'
-                            : `Checkpoint ${earlier?.sequence}`}
-                        </th>
-                        <th scope="col">
-                          {laterId === 'now' ? 'Now' : `Checkpoint ${later?.sequence}`}
-                        </th>
+                        <th scope="col">{earlier.label}</th>
+                        <th scope="col">{later.label}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -452,14 +432,23 @@ export const CheckpointPanel = ({
                 {textChanges.length > 0 && (
                   <section className="ckpt-text-diff" aria-label="Written work comparison">
                     <h3 className="h2">What you wrote</h3>
-                    <div className="ckpt-legend" aria-label="Diff legend">
-                      <span><del>Removed</del></span>
-                      <span><ins>Added</ins></span>
+                    <div className="ckpt-legend">
+                      <span>
+                        <del>Removed</del>
+                      </span>
+                      <span>
+                        <ins>Added</ins>
+                      </span>
                     </div>
                     {textChanges.map((change) => (
                       <div className="ckpt-text-item" key={change.key}>
                         <strong>{change.label}</strong>
-                        <div className="ckpt-text-box">
+                        <div
+                          className="ckpt-text-box"
+                          role="group"
+                          aria-label={`${change.label}, word by word`}
+                          tabIndex={0}
+                        >
                           {change.parts.map((part, index) =>
                             part.kind === 'added' ? (
                               <ins key={index}>{part.text}</ins>

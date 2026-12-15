@@ -199,7 +199,13 @@ export const ToolsScreen = ({
               ) : (
                 <>
                   {activeTab === 'checkpoints' && (
-                    <CheckpointPanel workspace={workspace} onOpenWorkspace={onOpenWorkspace} />
+                    <CheckpointPanel
+                      workspace={workspace}
+                      onOpenWorkspace={onOpenWorkspace}
+                      data={data}
+                      setData={setData}
+                      storageError={storageError}
+                    />
                   )}
                   {activeTab === 'notepad' && (
                     <PromptNotepad

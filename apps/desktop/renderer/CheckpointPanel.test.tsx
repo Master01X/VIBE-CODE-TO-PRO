@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import { CheckpointPanel } from './CheckpointPanel.js';
@@ -38,9 +38,7 @@ const checkpoint = (
   state,
 });
 
-const workspaceWith = (
-  overrides: Partial<LessonWorkspaceModel> = {},
-): LessonWorkspaceModel =>
+const workspaceWith = (overrides: Partial<LessonWorkspaceModel> = {}): LessonWorkspaceModel =>
   ({
     catalog: [],
     catalogStatus: 'ready',
@@ -69,45 +67,44 @@ const workspaceWith = (
     ...overrides,
   }) as LessonWorkspaceModel;
 
+/** A workspace that saves and restores like the real one. */
 const Harness = ({
-  initialWorkspace,
-  storageError = null,
-  expose,
+  initial,
+  checkpoints: initialCheckpoints,
+  saves = () => true,
+  expose = () => undefined,
 }: {
-  initialWorkspace: LessonWorkspaceModel;
-  storageError?: string | null;
-  expose?: (data: ToolsData, setData: Dispatch<SetStateAction<ToolsData>>) => void;
+  initial: LessonPlayerState;
+  checkpoints: LessonCheckpointSummary[];
+  saves?: () => boolean;
+  expose?: (data: ToolsData, state: LessonPlayerState) => void;
 }) => {
   const [data, setData] = useState(emptyToolsData);
-  const [workspace, setWorkspace] = useState(initialWorkspace);
-  useEffect(() => expose?.(data, setData), [data, expose, setData]);
-
-  const workspaceWithUpdates: LessonWorkspaceModel = {
-    ...workspace,
-    createCheckpoint: vi.fn(async () => {
-      const saved = await initialWorkspace.createCheckpoint();
-      if (!saved) return false;
-      setWorkspace((current) => ({
-        ...current,
-        checkpoints: [
-          ...current.checkpoints,
-          checkpoint(`c${current.checkpoints.length + 1}`, current.checkpoints.length + 1, {
-            ...baseState(),
-            notes: 'Before going back',
-          }),
-        ].filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index),
-      }));
-      return true;
-    }),
-  };
-
+  const [playerState, setPlayerState] = useState(initial);
+  const [checkpoints, setCheckpoints] = useState(initialCheckpoints);
+  useEffect(() => expose(data, playerState), [data, expose, playerState]);
   return (
     <CheckpointPanel
-      workspace={workspaceWithUpdates}
+      workspace={workspaceWith({
+        playerState,
+        checkpoints,
+        createCheckpoint: async () => {
+          if (!saves()) return false;
+          setCheckpoints((all) => [
+            ...all,
+            checkpoint(`c${all.length + 1}`, all.length + 1, playerState),
+          ]);
+          return true;
+        },
+        restoreCheckpoint: async (id) => {
+          setPlayerState(checkpoints.find((item) => item.id === id)!.state);
+          return true;
+        },
+      })}
       onOpenWorkspace={vi.fn()}
       data={data}
       setData={setData}
-      storageError={storageError}
+      storageError={null}
     />
   );
 };
@@ -144,10 +141,9 @@ describe('CheckpointPanel', () => {
         storageError={null}
       />,
     );
-    expect(
-      screen.getByRole('status', { name: 'Unsaved changes' }).textContent,
-    ).toContain('Your work is saved in checkpoint 1.');
-    expect(screen.getByText('Nothing has changed since checkpoint 1.')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Unsaved changes' }).textContent).toContain(
+      'Your work is saved in checkpoint 1.',
+    );
     expect(screen.getByRole('button', { name: 'Create checkpoint' }).hasAttribute('disabled')).toBe(
       false,
     );
@@ -165,22 +161,18 @@ describe('CheckpointPanel', () => {
         storageError={null}
       />,
     );
-    expect(
-      screen.getByRole('status', { name: 'Unsaved changes' }).textContent,
-    ).toContain('You have changed your work since checkpoint 1.');
+    expect(screen.getByRole('status', { name: 'Unsaved changes' }).textContent).toContain(
+      'You have changed your work since checkpoint 1.',
+    );
   });
 
   it('saves an optional name and renames or removes a name', async () => {
     let latest: ToolsData = emptyToolsData();
     const state = baseState();
-    const create = vi.fn(async () => true);
     render(
       <Harness
-        initialWorkspace={workspaceWith({
-          playerState: state,
-          checkpoints: [checkpoint('c1', 1, state)],
-          createCheckpoint: create,
-        })}
+        initial={state}
+        checkpoints={[checkpoint('c1', 1, state)]}
         expose={(data) => {
           latest = data;
         }}
@@ -190,13 +182,12 @@ describe('CheckpointPanel', () => {
       target: { value: 'Before rewrite' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
-    await waitFor(() => expect(create).toHaveBeenCalledOnce());
 
     await waitFor(() => expect(screen.getByText('Before rewrite')).toBeTruthy());
     expect(latest.checkpointNames?.c2).toBe('Before rewrite');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
-    fireEvent.change(screen.getByLabelText('Rename checkpoint 2'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Rename checkpoint 2' }));
+    fireEvent.change(screen.getByLabelText('Name of checkpoint 2'), {
       target: { value: '' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -248,7 +239,7 @@ describe('CheckpointPanel', () => {
     fireEvent.change(screen.getByLabelText('Later comparison'), {
       target: { value: 'c2' },
     });
-    expect(screen.getByText('Choose two different choices.')).toBeTruthy();
+    expect(screen.getByText('Choose two different sides to compare.')).toBeTruthy();
   });
 
   it('confirms a safe restore directly when current work is already checkpointed', () => {
@@ -363,9 +354,177 @@ describe('CheckpointPanel', () => {
       />,
     );
     expect((screen.getByLabelText('Name (optional)') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Rename' }).hasAttribute('disabled')).toBe(true);
+    expect(
+      screen.getByRole('button', { name: 'Rename checkpoint 1' }).hasAttribute('disabled'),
+    ).toBe(true);
     expect(screen.getByRole('button', { name: 'Create checkpoint' }).hasAttribute('disabled')).toBe(
       false,
     );
+  });
+
+  const renderPanel = (workspace: Partial<LessonWorkspaceModel>) =>
+    render(
+      <CheckpointPanel
+        workspace={workspaceWith(workspace)}
+        onOpenWorkspace={vi.fn()}
+        data={emptyToolsData()}
+        setData={vi.fn()}
+        storageError={null}
+      />,
+    );
+  const sides = () =>
+    ['Earlier comparison', 'Later comparison'].map(
+      (label) => (screen.getByLabelText(label) as HTMLSelectElement).value,
+    );
+
+  it('goes back and keeps the work of the moment as a named checkpoint', async () => {
+    let names: ToolsData['checkpointNames'];
+    let notes: string | undefined;
+    const state = baseState();
+    render(
+      <Harness
+        initial={{ ...state, notes: 'Unsaved notes' }}
+        checkpoints={[checkpoint('c1', 1, state)]}
+        expose={(data, current) => {
+          names = data.checkpointNames;
+          notes = current.notes;
+        }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: 'typed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore this checkpoint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(notes).toBe('A small note.'));
+    expect(names).toEqual({ c2: 'Before going back to checkpoint 1' });
+    expect((screen.getByLabelText('Name (optional)') as HTMLInputElement).value).toBe('typed');
+
+    // Going forward again loses nothing, because that work is already in checkpoint 2.
+    const second = screen.getAllByRole('article')[0]!;
+    fireEvent.click(within(second).getByRole('button', { name: 'Restore this checkpoint' }));
+    expect(screen.queryByText('Your current work is saved as a new checkpoint first.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(notes).toBe('Unsaved notes'));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('never gives a waiting name to a checkpoint of another lesson', async () => {
+    const setData = vi.fn();
+    const state = baseState();
+    const panel = (workspace: Partial<LessonWorkspaceModel>) => (
+      <CheckpointPanel
+        workspace={workspaceWith(workspace)}
+        onOpenWorkspace={vi.fn()}
+        data={emptyToolsData()}
+        setData={setData}
+        storageError={null}
+      />
+    );
+    const { rerender } = render(panel({}));
+    fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: 'mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
+    await screen.findByText('Checkpoint saved.');
+    rerender(
+      panel({
+        lesson: { ...lesson, id: 'other' },
+        playerState: { ...state, activeLessonId: 'other' },
+        checkpoints: [checkpoint('x1', 1, { ...state, activeLessonId: 'other' })],
+      }),
+    );
+    expect(setData).not.toHaveBeenCalled();
+  });
+
+  it('compares the last two, older first, when the work is saved', () => {
+    const state = baseState();
+    const second = { ...state, notes: 'A longer note.' };
+    renderPanel({
+      playerState: second,
+      checkpoints: [checkpoint('c1', 1, state), checkpoint('c2', 2, second)],
+    });
+    expect(sides()).toEqual(['c1', 'c2']);
+    const box = screen.getByRole('group', { name: 'Lesson notes, word by word' });
+    expect(box.querySelector('del')?.textContent).toContain('small');
+    expect(box.querySelector('ins')?.textContent).toContain('longer');
+  });
+
+  it('compares the only checkpoint with now', () => {
+    renderPanel({ checkpoints: [checkpoint('c1', 1, baseState())] });
+    expect(sides()).toEqual(['c1', 'now']);
+    expect(screen.getByText('Nothing changed between these two.')).toBeTruthy();
+    expect(screen.queryByText('What you wrote')).toBeNull();
+  });
+
+  it('says what a restore changes before it is done', () => {
+    renderPanel({
+      playerState: { ...baseState(), notes: '' },
+      checkpoints: [checkpoint('c1', 1, baseState())],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore this checkpoint' }));
+    expect(screen.getByRole('group', { name: 'Confirm restore' }).textContent).toContain(
+      'Lesson notes: Empty → 3 words',
+    );
+  });
+
+  it('can try again after a save failed', () => {
+    renderPanel({ checkpointError: 'The disk was busy.' });
+    expect(screen.getByRole('alert').textContent).toBe('The disk was busy.');
+    expect(screen.getByRole('button', { name: 'Create checkpoint' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+  });
+
+  it('keeps the typed name after a failed save, and gives it only to the save that works', async () => {
+    let names: ToolsData['checkpointNames'];
+    let works = false;
+    render(
+      <Harness
+        initial={baseState()}
+        checkpoints={[]}
+        saves={() => works}
+        expose={(data) => {
+          names = data.checkpointNames;
+        }}
+      />,
+    );
+    const name = screen.getByLabelText('Name (optional)') as HTMLInputElement;
+    const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
+    fireEvent.change(name, { target: { value: 'first try' } });
+    create();
+    await screen.findByText('The checkpoint could not be saved.');
+    expect(name.value).toBe('first try');
+    works = true;
+    create();
+    await screen.findByText('Checkpoint saved.');
+    expect(names).toEqual({ c1: 'first try' });
+    expect(name.value).toBe('');
+  });
+
+  it('forgets the name of a failed save when a checkpoint appears later', async () => {
+    const setData = vi.fn();
+    const panel = (
+      workspace: Partial<LessonWorkspaceModel>,
+      storageError: string | null = null,
+    ) => (
+      <CheckpointPanel
+        workspace={workspaceWith(workspace)}
+        onOpenWorkspace={vi.fn()}
+        data={emptyToolsData()}
+        setData={setData}
+        storageError={storageError}
+      />
+    );
+    const { rerender } = render(panel({ createCheckpoint: async () => false }));
+    fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: 'mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
+    await screen.findByText('The checkpoint could not be saved.');
+    rerender(panel({ checkpoints: [checkpoint('c1', 1, baseState())] }));
+    expect(setData).not.toHaveBeenCalled();
+
+    // Names cannot be saved while storage fails, so none is written then either.
+    rerender(panel({ checkpoints: [] }, 'No space'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
+    await screen.findByText('Checkpoint saved.');
+    rerender(panel({ checkpoints: [checkpoint('c1', 1, baseState())] }, 'No space'));
+    expect(setData).not.toHaveBeenCalled();
   });
 });

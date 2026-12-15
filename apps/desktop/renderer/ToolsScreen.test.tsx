@@ -155,6 +155,12 @@ describe('cross-cutting course tools', () => {
       />,
     );
 
+    // It opens on what changed since the newest checkpoint; the learner can pick any two.
+    const pick = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(screen.getByRole('table').textContent).toContain('Steps done1 of 10 of 1');
+    pick('Earlier comparison', 'c1');
+    pick('Later comparison', 'c2');
     const table = screen.getByRole('table');
     expect(table.textContent).toContain('Steps done0 of 11 of 1');
     expect(table.textContent).toContain('Lesson notesEmpty2 words');
