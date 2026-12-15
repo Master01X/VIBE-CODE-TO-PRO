@@ -1,0 +1,321 @@
+.grave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  container: graveyard / inline-size;
+}
+
+.grave-sidebar,
+.grave-editor,
+.grave-card,
+.grave-file,
+.grave-verdict,
+.grave-warning,
+.grave-alert {
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.grave-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.grave-add {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grave-add .in,
+.grave-name,
+.grave-card .in,
+.grave-card pre {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.grave-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grave-item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.grave-item.on {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 8%, var(--p1));
+}
+
+.grave-item-meta,
+.grave-heading,
+.grave-stage-nav,
+.grave-delete-confirm,
+.grave-card .r {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grave-item-meta {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.grave-editor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.grave-heading {
+  justify-content: flex-start;
+}
+
+.grave-name {
+  flex: 1 1 220px;
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.grave-delete-confirm {
+  margin-left: auto;
+}
+
+.grave-stage-nav {
+  align-items: stretch;
+}
+
+.grave-stage {
+  display: grid;
+  flex: 1 1 120px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.grave-stage > span:first-child {
+  grid-row: 1 / 3;
+  align-self: center;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--mu);
+}
+
+.grave-stage.on {
+  border-color: var(--tu);
+}
+
+.grave-next {
+  align-self: flex-start;
+}
+
+.grave-card,
+.grave-todo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.grave-card h3,
+.grave-card h4,
+.grave-card p,
+.grave-area h4,
+.grave-area p {
+  margin: 0;
+}
+
+.grave-card label,
+.grave-decisions label,
+.grave-check,
+.grave-kept {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grave-text {
+  width: 100%;
+  min-height: 120px;
+  max-width: 100%;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: 'JetBrains Mono', monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.grave-text.small {
+  min-height: 72px;
+  font-family: inherit;
+}
+
+.grave-card pre,
+.grave-lines {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--bg2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.grave-note {
+  margin: 0;
+  color: var(--ok);
+}
+
+.grave-count {
+  margin: 0;
+  font-weight: 700;
+}
+
+.grave-area {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.grave-area h4 {
+  color: var(--mu);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.grave-warning,
+.grave-alert {
+  padding: 9px 10px;
+  color: var(--er);
+  background: color-mix(in srgb, var(--er) 7%, var(--p2));
+  border-left-width: 4px;
+}
+
+.grave-file {
+  min-width: 0;
+  padding: 8px;
+  background: var(--p1);
+}
+
+.grave-file summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.grave-lines {
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+
+.grave-kept {
+  margin-top: 8px;
+}
+
+.grave-decisions {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grave-decisions legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.grave-decisions label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.grave-decisions label > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grave-checks {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grave-verdict {
+  padding: 10px 12px;
+  border-left-width: 4px;
+  border-left-color: var(--ok);
+}
+
+.grave-todo ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.grave-record {
+  border-left: 4px solid var(--ok);
+}
+
+@container graveyard (min-width: 900px) {
+  .grave {
+    grid-template-columns: minmax(220px, 0.32fr) minmax(0, 1fr);
+  }
+}
