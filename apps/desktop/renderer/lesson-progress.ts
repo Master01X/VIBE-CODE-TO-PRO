@@ -17,19 +17,30 @@ export interface LessonProgressEntry {
   readonly note: string;
 }
 
-const dayLabel = (lesson: MarkdownLessonCatalogEntry): string =>
-  `Week ${lesson.week} Day ${lesson.day}`;
+/**
+ * Where the learner finds a lesson: its week and day on the course map. The `week` and `day` of a
+ * lesson itself are older numbers that only name its file; never show them.
+ */
+export const lessonPlace = (
+  lesson: Pick<MarkdownLessonCatalogEntry, 'id' | 'week' | 'day'>,
+): { readonly week: number; readonly day: number } =>
+  getScheduledLessonPosition(lesson.id) ?? lesson;
+
+const dayLabel = (lesson: MarkdownLessonCatalogEntry): string => {
+  const { week, day } = lessonPlace(lesson);
+  return `Week ${week} Day ${day}`;
+};
 
 export const isOptionalLesson = (lesson: Pick<MarkdownLessonCatalogEntry, 'id'>): boolean =>
   lesson.id.endsWith('-optional');
 
-/** "Week 3 · Day 2" for course lessons, "Week 3 · Optional" for optional lessons. */
+/** "Week 5 · Day 2" for course lessons, "Week 16 · Optional" for optional lessons. */
 export const lessonPositionLabel = (
   lesson: Pick<MarkdownLessonCatalogEntry, 'id' | 'week' | 'day'>,
-): string =>
-  isOptionalLesson(lesson)
-    ? `Week ${lesson.week} · Optional`
-    : `Week ${lesson.week} · Day ${lesson.day}`;
+): string => {
+  const { week, day } = lessonPlace(lesson);
+  return isOptionalLesson(lesson) ? `Week ${week} · Optional` : `Week ${week} · Day ${day}`;
+};
 
 /** Lesson order across the whole course, not per phase. */
 export const lessonFlow = (

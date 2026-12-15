@@ -93,7 +93,7 @@ That is the lesson of the week in one paragraph.
 
 **Step 3 (15 min): Rewrite.** Combine your "what I should have told it" column into one improved prompt (like the example above). Run it in a fresh chat.
 
-**Step 4 (5 min): Compare results.** Put the new app beside the baseline. Count how many assumptions are now gone. **Save both.** You'll do this comparison again in Week 12.
+**Step 4 (5 min): Compare results.** Put the new app beside the baseline. Count how many assumptions are now gone. **Save both.** You'll do this comparison again in Week 22.
 
 ---
 

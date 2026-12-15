@@ -328,7 +328,7 @@ You are done when you can show:
 
 ```text
 Date: 2026-11-12 (or your date)
-Lesson: Week 4 Day 8 — Wireframing
+Lesson: Week 8 Day 1 — Wireframing
 
 User goal / flow:
 -
@@ -386,4 +386,4 @@ Something I'm still unsure about:
 -
 ```
 
-**Tomorrow:** Week 5 Day 1 — Interview the AI: have the AI ask focused questions to clarify your idea and surface gaps before proposing solutions.
+**Tomorrow:** Week 9 Day 1 — Interview the AI: have the AI ask focused questions to clarify your idea and surface gaps before proposing solutions.

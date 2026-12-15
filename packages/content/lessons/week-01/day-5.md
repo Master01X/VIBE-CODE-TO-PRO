@@ -59,7 +59,7 @@ Use this routine on every meaningful change. It takes minutes once practiced.
 
 **Step 1: Run it.** Does it work? Test the normal case *and* one weird case (empty input, very long text, double-click).
 
-**Step 2: Read what changed.** Don't just look at the screen. Look at the code that was added or modified. In Week 3 you'll learn Git "diffs" for this. For now, scroll through the changes.
+**Step 2: Read what changed.** Don't just look at the screen. Look at the code that was added or modified. In Week 5 you'll learn Git "diffs" for this. For now, scroll through the changes.
 
 **Step 3: Ask "explain it back."**
 > "Walk me through what you changed and why, in plain English."
@@ -97,7 +97,7 @@ Give relevant files and rules; leave out noise. *Example:* start a fresh chat wi
 Start by trusting that the AI is usually reasonable, then run, test and read. *Example:* it says "fixed!" You reproduce the original bug and confirm it's gone.
 
 **7. Security is not optional.**
-Build safe habits from the first day. *Example:* never paste a password or secret key into a chat. (Week 9 covers this fully.)
+Build safe habits from the first day. *Example:* never paste a password or secret key into a chat. (Week 15 covers this fully.)
 
 ---
 

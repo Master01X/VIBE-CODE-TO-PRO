@@ -8,7 +8,7 @@
 - What a useful project handoff needs to say
 - How to keep an architecture map and decision log current without creating paperwork
 - How to define a small, verifiable next task
-- How to complete the Week 10 rescue-mission milestone
+- How to complete the rescue-mission milestone
 
 ---
 
@@ -69,9 +69,9 @@ Avoid updating every document for every small edit. Change the notes that help s
 
 ---
 
-## 4. Week 10 milestone: Rescue mission
+## 4. Milestone: Rescue mission
 
-The Week 10 milestone is a completed rescue mission and a personal **anti-tangle checklist** added to your project rules or notes.
+The milestone is a completed rescue mission and a personal **anti-tangle checklist** added to your project rules or notes.
 
 Your milestone packet should include:
 
@@ -84,11 +84,11 @@ Your milestone packet should include:
 7. A blameless post-mortem and one prevention improvement.
 8. A handoff naming the next smallest task.
 
-If you did not run a real rescue, complete the fictional StudySprint mission from Day 6 and label it as a simulation. Do not invent test results or claim a production fix was verified.
+If you did not run a real rescue, complete the fictional StudySprint mission from Week 17 Day 6 and label it as a simulation. Do not invent test results or claim a production fix was verified.
 
 ---
 
-## 5. Prepare for Week 11
+## 5. Prepare for Week 19
 
 The next phase moves from building locally to hosting and shipping. Keep your project map, known-good checkpoint, and open-risk notes handy. Deployment decisions should build on the same habits: clear scope, safe configuration, focused checks, and an intentional rollback plan.
 
@@ -150,7 +150,7 @@ List which note should change after the fictional rescue: architecture map, proj
 - [ ] I recorded exact checks or marked them not run
 - [ ] I wrote a factual handoff and a small next step
 - [ ] I labeled fictional work as a simulation
-- [ ] My Week 10 milestone is honest about unresolved risks
+- [ ] My milestone is honest about unresolved risks
 
 ---
 
@@ -188,8 +188,8 @@ The pause signal I will take seriously:
 -
 The handoff detail I most often forget:
 -
-One open risk to carry into Week 11:
+One open risk to carry into Week 19:
 -
 ```
 
-**Week 10 complete:** You can now recognize a tangle, pause safely, diagnose from evidence, and leave the project easier to continue.
+**Topic complete:** You can now recognize a tangle, pause safely, diagnose from evidence, and leave the project easier to continue.

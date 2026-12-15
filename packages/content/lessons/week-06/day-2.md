@@ -5,7 +5,7 @@
 ## What you'll learn today
 
 - What a **commit** is in beginner-safe terms: a saved snapshot of your project with a message, so a working state becomes a **save point** you can understand and return to
-- Why committing **early and often** supports the Week 6 **build loop** by turning each small, verified slice into a checkpoint
+- Why committing **early and often** supports the Week 11 **build loop** by turning each small, verified slice into a checkpoint
 - What a **branch** is: a separate line of work for a **risky experiment**, so you can review or abandon the experiment without losing stable work
 - How to inspect **status** and **diff** before committing, keep commits **focused and understandable**, and avoid using destructive **reset** or **force** operations as casual undo
 - Why a branch is **not** a substitute for backups or review, and how to protect privacy and project scope while practicing
@@ -16,7 +16,7 @@
 
 In Git, a **commit** is a saved snapshot of the changes you chose to include, paired with a short message that explains what that snapshot does. You do not need deep Git theory to use commits well. For now, think: **"I reached a working state I trust—save it as a checkpoint."**
 
-This connects directly to the Week 6 build loop:
+This connects directly to the Week 11 build loop:
 
 ```text
 Pick slice → Plan → Approve/adjust → Implement slice → Run/use → Review diff → Feedback or accept → Commit checkpoint → Repeat
@@ -123,16 +123,16 @@ The learner has completed a bounded slice from Day 1 and committed a working che
 
 Now the learner wants to try: **"Add a quick filter so I can type and narrow the snack list."** This feels risky because it touches user input and list rendering together, and the learner is not sure the first attempt will be clean.
 
-### Week 4 spec and Week 5 prompt keep it bounded
+### Week 7 spec and Week 9 prompt keep it bounded
 
-The learner writes a small spec note (Week 4 habit):
+The learner writes a small spec note (Week 7 habit):
 
 - **Goal:** let someone type a short word to see matching snack names
 - **Acceptance check:** typing "app" in a safe example list containing "Apple slices" and "Pretzels" shows "Apple slices" and hides "Pretzels"; clearing the filter shows both again
 - **Out of scope for this experiment:** saving filters, adding categories, changing styling, connecting to any service, or refactoring unrelated code
 - **Privacy/scope:** use only fictional snack names; no personal data, no secrets
 
-They draft a prompt (Week 5 habit) asking for a **plan first**, listing constraints, and stating they will run/use the app and inspect status/diff before any commit.
+They draft a prompt (Week 9 habit) asking for a **plan first**, listing constraints, and stating they will run/use the app and inspect status/diff before any commit.
 
 ### Using the build loop with a branch mindset
 
@@ -189,7 +189,7 @@ Tomorrow continues building safe workflow habits by focusing on how to prepare y
 **Project:** Snack Shelf (fictional beginner project, safe example data only)
 **Stable checkpoint:** empty-state behavior works, verified by run/use + inspected diff, then committed
 **Risky experiment:** add basic snack-name filter on an experiment branch/line
-**Boundaries from Week 4/5:** clear goal, acceptance check, out-of-scope items, plan-first prompt, and verification steps
+**Boundaries from Weeks 7 and 9:** clear goal, acceptance check, out-of-scope items, plan-first prompt, and verification steps
 **Before commit:** inspect status and diff; keep the commit focused and understandable
 **Safety reminders:** branch is not backup or review; do not use destructive reset/force as casual undo; keep secrets and private data out of commits and messages
 
@@ -276,7 +276,7 @@ Evaluate two simulated outcomes. For each, write **Keep**, **Fix forward (new sm
 
 ## Quiz (answers at the bottom)
 
-1. In beginner-safe terms, what is a commit, and why is it useful in the Week 6 build loop?
+1. In beginner-safe terms, what is a commit, and why is it useful in the Week 11 build loop?
 2. What does "commit early and often" mean in this lesson, and what does it *not* mean?
 3. Why should you inspect status and diff before committing?
 4. Give two qualities of a good beginner commit described in this lesson.

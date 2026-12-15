@@ -8,7 +8,7 @@
 - How to collect useful feedback without over-collecting personal data
 - How to turn reports into reproducible, prioritized work
 - How to schedule lightweight maintenance for a shipped app
-- How to assemble a Week 11 shipping packet without claiming work you have not done
+- How to assemble a shipping packet without claiming work you have not done
 
 ---
 
@@ -78,7 +78,7 @@ A production app needs a small, realistic maintenance rhythm. For each task, nam
 
 Set the cadence according to the product's risk and usage. A small project can start with a monthly review and an additional check after a risky release. Do not promise that backups are usable solely because a provider says they exist; restore readiness requires a verified process.
 
-## 5. Week 11 shipping milestone
+## 5. Shipping milestone
 
 Assemble a short shipping packet for your learning project. Use actual evidence where available and label simulations clearly.
 
@@ -160,4 +160,4 @@ Choose one owner and one next step to resolve the highest-impact readiness gap. 
 
 ## Next
 
-Week 12 shifts to advanced workflows and the capstone: applying the course practices to a complete product while staying honest about scope, evidence, and limits.
+Week 21 shifts to advanced workflows and the capstone: applying the course practices to a complete product while staying honest about scope, evidence, and limits.

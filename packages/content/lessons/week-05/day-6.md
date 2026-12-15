@@ -13,7 +13,7 @@
 
 ## 1. Why run a prompt gauntlet?
 
-By Week 5, you know that AI can help you move faster — and that it can also guess, skip requirements, or produce code that does not match your project. The **Prompt Gauntlet** is a practice drill: you take **one coherent feature** and prompt it **five ways**, from vague/lazy to excellent, then compare the results.
+By Week 9, you know that AI can help you move faster — and that it can also guess, skip requirements, or produce code that does not match your project. The **Prompt Gauntlet** is a practice drill: you take **one coherent feature** and prompt it **five ways**, from vague/lazy to excellent, then compare the results.
 
 The goal is not to find a "perfect prompt." The goal is to build judgment:
 
@@ -25,11 +25,11 @@ The goal is not to find a "perfect prompt." The goal is to build judgment:
 
 ---
 
-## 2. One feature, one context (traceable to the Week 4 Spec Pack)
+## 2. One feature, one context (traceable to the Spec Pack)
 
 To compare prompts fairly, the **feature and project context stay the same**. Only the prompt quality changes.
 
-**Fictional project:** *Focus Garden*, a small habit-tracker mini project from your Week 4 Spec Pack practice.
+**Fictional project:** *Focus Garden*, a small habit-tracker mini project from your Spec Pack practice.
 
 **Existing context (from the Spec Pack and codebase):**
 - Stack: plain HTML, CSS, and JavaScript (no framework, no build step)
@@ -81,7 +81,7 @@ Below is the gauntlet: five prompts for the same feature. Read them as a progres
 **Likely effect on output:** much more targeted and testable. Still not guaranteed: the model may misread existing code structure, mishandle date boundaries, or make maintainability tradeoffs you need to review.
 
 ### Prompt 5 — Excellent, review-oriented (not magic)
-> "You are helping with Focus Garden, a Week 4 Spec Pack habit tracker (plain HTML/CSS/JS only; files: `index.html`, `styles.css`, `app.js`; state stored in `localStorage` as `focusGardenState`). Add a daily streak badge to each habit `.card`.
+> "You are helping with Focus Garden, a Spec Pack habit tracker (plain HTML/CSS/JS only; files: `index.html`, `styles.css`, `app.js`; state stored in `localStorage` as `focusGardenState`). Add a daily streak badge to each habit `.card`.
 >
 > **Requirements (from spec):**
 > - Streak = number of consecutive calendar days ending today that the habit was marked complete. If the habit is not completed today, display `Start your streak`.
@@ -150,7 +150,7 @@ Avoid notes like "looks good" without pointing to a rule, file, behavior, or acc
 ## 6. Safeguards: stay in control
 
 - **Protect sensitive data:** do not paste secrets, passwords, API keys, tokens, personal data, or private source into prompts. Use placeholders and the minimum necessary context.
-- **Check against the spec and actual project:** compare output to your Week 4 Spec Pack requirements and to the real files/behavior in your codebase (names, storage, UI, edge cases).
+- **Check against the spec and actual project:** compare output to your Spec Pack requirements and to the real files/behavior in your codebase (names, storage, UI, edge cases).
 - **Retain learner review/control:** you decide what to accept, edit, or reject. Run your own checks, read diffs, and test. An excellent prompt improves guidance; it does not transfer responsibility.
 
 ---
@@ -176,7 +176,7 @@ Avoid notes like "looks good" without pointing to a rule, file, behavior, or acc
 
 ### Materials
 - This lesson (feature context, five prompts, sample outputs, and rubric)
-- Your notes (and, if available, your Week 4 Spec Pack for Focus Garden to cross-check requirements)
+- Your notes (and, if available, your Spec Pack for Focus Garden to cross-check requirements)
 - Optional: a blank copy of the comparison template below
 
 ### Step 1: Anchor the feature and spec (5 min)
@@ -240,7 +240,7 @@ Avoid notes like "looks good" without pointing to a rule, file, behavior, or acc
 
 ```text
 Feature (same for all prompts):
-Project/context (Week 4 Spec Pack trace):
+Project/context (Spec Pack trace):
 Safeguards I will follow:
 
 Prompt progression notes (what each level adds):
@@ -272,6 +272,6 @@ One safe prompt revision I would make:
 
 ---
 
-## Tomorrow (Day 5 preview)
+## Tomorrow (preview)
 
-**Tomorrow:** Week 5 Day 7 — Prompting Mastery milestone: build a personal prompt library and a project rules/instructions file that reflect your stack, conventions, and review habits while keeping you in control.
+**Tomorrow:** Week 10 Day 1 — Prompting Mastery milestone: build a personal prompt library and a project rules/instructions file that reflect your stack, conventions, and review habits while keeping you in control.

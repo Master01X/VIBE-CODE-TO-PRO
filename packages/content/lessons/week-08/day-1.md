@@ -16,7 +16,7 @@
 
 A **database** is an organized place to store information so a program can save it, find it, update it, and use it again later. If your app only remembers things while the page is open, the information disappears when you refresh or close it. A database gives the product durable memory.
 
-In Week 2 you learned that the **database** layer stores and retrieves data while the frontend shows it and the backend decides how requests are handled. Today we focus on the planning question: **what data belongs in the database, and how should it be shaped so the product works reliably?**
+In Week 3 you learned that the **database** layer stores and retrieves data while the frontend shows it and the backend decides how requests are handled. Today we focus on the planning question: **what data belongs in the database, and how should it be shaped so the product works reliably?**
 
 You do **not** need to install database software, connect to a real database, or write production code today. The goal is planning-level understanding: you should be able to look at a product need and reason clearly about tables, relationships, queries, migrations, and safe sample data.
 

@@ -12,9 +12,9 @@
 
 ---
 
-## 1. Building on Week 2: the manifest and the installed folder
+## 1. Building on Week 3: the manifest and the installed folder
 
-In Week 2 Day 5 you learned that `package.json` is a project's manifest/configuration file and that `node_modules/` is a generated folder containing installed third-party packages. Today's lesson adds the missing pieces: **how packages are found, how installs are recorded, and why dependency choices matter**.
+In Week 3 Day 5 you learned that `package.json` is a project's manifest/configuration file and that `node_modules/` is a generated folder containing installed third-party packages. Today's lesson adds the missing pieces: **how packages are found, how installs are recorded, and why dependency choices matter**.
 
 A quick recap, in plain language:
 - **`package.json`** declares project information and the dependencies your project asks for.
@@ -343,4 +343,4 @@ Something I'm still unsure about:
 - 
 ```
 
-**Tomorrow:** Week 3 wrap-up and milestone project — bring together Git, debugging, data, APIs, and dependency concepts in a small, reviewable project (as outlined in the course plan).
+**Tomorrow:** Week 5 wrap-up and milestone project — bring together Git, debugging, data, APIs, and dependency concepts in a small, reviewable project (as outlined in the course plan).

@@ -121,7 +121,7 @@ This checklist is a starting point, not a certification or guarantee that a prod
 
 ## 5. The Version 0.8 milestone
 
-The Week 9 milestone is **a written security checklist you can reuse and a hardened Version 0.8 of your learning project**. “Hardened” means you have made and checked specific improvements; it does not mean “risk-free.”
+The milestone of this topic is **a written security checklist you can reuse and a hardened Version 0.8 of your learning project**. “Hardened” means you have made and checked specific improvements; it does not mean “risk-free.”
 
 For the milestone, save:
 
@@ -247,4 +247,4 @@ One checklist item marked Unknown and its next step:
 -
 ```
 
-**Tomorrow:** Begin Week 10 by learning how to prevent project tangles with clear structure, conventions, and decisions.
+**Tomorrow:** Begin Week 17 by learning how to prevent project tangles with clear structure, conventions, and decisions.

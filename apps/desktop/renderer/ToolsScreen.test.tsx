@@ -390,7 +390,12 @@ describe('cross-cutting course tools', () => {
       <ToolsScreen
         workspace={{
           ...workspace,
-          lesson: { ...({} as NonNullable<LessonWorkspaceModel['lesson']>), week: 1, day: 3 },
+          lesson: {
+            ...({} as NonNullable<LessonWorkspaceModel['lesson']>),
+            id: 'week-1-day-3',
+            week: 1,
+            day: 3,
+          },
         }}
         onOpenWorkspace={onOpenWorkspace}
         onOpenLessonTab={onOpenLessonTab}

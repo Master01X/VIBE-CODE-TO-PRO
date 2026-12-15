@@ -1,5 +1,6 @@
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import type { Flashcard } from './tool-storage.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 /**
  * Flashcards with spaced review: a card the learner knows comes back after a longer gap each
@@ -226,10 +227,10 @@ const termCells = (line: string): string[] => {
  * learner has already revealed (so adding cards never gives a quiz answer away).
  */
 export const cardsFromLesson = (
-  lesson: Pick<MarkdownLessonContent, 'week' | 'day' | 'sections' | 'quizQuestions'>,
+  lesson: Pick<MarkdownLessonContent, 'id' | 'week' | 'day' | 'sections' | 'quizQuestions'>,
   quizAnswers: LessonPlayerState['quizAnswers'],
 ): NewCard[] => {
-  const place = `Week ${lesson.week} · Day ${lesson.day}`;
+  const place = lessonPositionLabel(lesson);
   const terms = lesson.sections
     .flatMap((section) => keyTermLines(section.title, section.markdown))
     .map(termCells)

@@ -6,7 +6,7 @@ import { deriveHomeDashboardStats } from './home-dashboard.js';
 import type { ToolTabId } from './course-resource-unlocks.js';
 import { CourseProgressRing, LessonScoresChart, WeekProgressChart } from './HomeDashboardCharts.js';
 import './home-screen.css';
-import { lessonPositionLabel } from './lesson-progress.js';
+import { lessonPositionLabel, lessonPlace } from './lesson-progress.js';
 
 interface HomeScreenProps {
   workspace: LessonWorkspaceModel;
@@ -92,7 +92,7 @@ export const HomeScreen = ({
       note: !progressReady
         ? 'Loading course data…'
         : currentLesson
-          ? `Day ${currentLesson.day} in your current lesson`
+          ? `Day ${lessonPlace(currentLesson).day} in your current lesson`
           : 'Choose a lesson to get started.',
     },
     {

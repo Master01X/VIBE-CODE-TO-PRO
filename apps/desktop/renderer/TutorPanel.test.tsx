@@ -642,7 +642,7 @@ describe('Tutor test panel', () => {
 
     expect(markup).toContain('role="log"');
     expect(markup).toContain('aria-label="Tutor conversation"');
-    expect(markup).toContain('Week 5 Day 3:');
+    expect(markup).toContain('Week 9 · Day 3:');
     expect(markup).toContain('The Anatomy of an Excellent Prompt');
     expect(markup).not.toContain('Build a safe file path');
     expect(markup).not.toContain('Ask about this lesson');

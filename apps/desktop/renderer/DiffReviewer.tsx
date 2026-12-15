@@ -739,7 +739,7 @@ export const DiffReviewer = ({ projectName, session, onChangeField }: DiffReview
       )}
       {stage.id === 'notes' && (
         <p className="sm mu">
-          Found a bug? Write the test that would have caught it in the Test Writer (Week 6 Day 3).
+          Found a bug? Write the test that would have caught it in the Test Writer (Week 11 Day 3).
         </p>
       )}
       {stage.id === 'decide' && session?.verdict && (

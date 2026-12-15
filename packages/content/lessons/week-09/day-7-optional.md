@@ -65,4 +65,4 @@ A fictional study helper receives a short question and returns a structured answ
 - Limits and responses:
 - Safe usage measures:
 
-**Tomorrow:** Continue with Week 10 Day 1 and apply the same bounded-planning habit.
+**Tomorrow:** Continue with Week 17 Day 1 and apply the same bounded-planning habit.

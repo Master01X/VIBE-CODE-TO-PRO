@@ -55,7 +55,7 @@ One more habit worth writing down. The same rule applies to logs. Log the reques
 
 The filled template, in order.
 
-- Feature and context: Community Habit Board, create check-in, following the earlier Week 7 work on stored server data.
+- Feature and context: Community Habit Board, create check-in, following the earlier Week 12 work on stored server data.
 - Method and path: POST to the check-ins endpoint under api.
 - Purpose: accept one check-in and return the saved record or a clear rejection.
 - Request headers and body: JSON content type, plus the three fields described earlier, all with demo values.

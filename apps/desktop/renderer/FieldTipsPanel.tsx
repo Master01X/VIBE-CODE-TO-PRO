@@ -3,7 +3,7 @@ import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { fieldTips } from './field-tips.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
-import { isCourseResourceUnlocked, remapLegacyCourseTarget } from './course-resource-unlocks.js';
+import { isCourseResourceUnlocked } from './course-resource-unlocks.js';
 import {
   clearFieldTipProgress,
   emptyFieldTipProgress,
@@ -13,11 +13,9 @@ import {
 import './field-tips.css';
 
 /** Tips in the order they are taught (week, then day of the 22-week schedule). */
-export const orderedFieldTips = [...fieldTips]
-  .map((tip) => ({ ...tip, unlock: remapLegacyCourseTarget(tip.unlock) }))
-  .sort(
-    (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
-  );
+export const orderedFieldTips = [...fieldTips].sort(
+  (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
+);
 export const FieldTipsPanel = ({
   catalog,
   lessonProgress,

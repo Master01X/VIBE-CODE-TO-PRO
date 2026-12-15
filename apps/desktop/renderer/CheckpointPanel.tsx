@@ -13,6 +13,7 @@ import type { ToolsData } from './tool-storage.js';
 import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonWorkspace.js';
 import './tool-kit.css';
 import './checkpoint-panel.css';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const formatWhen = (date: string): string => {
   const parsed = new Date(date);
@@ -152,7 +153,7 @@ export const CheckpointPanel = ({
     });
   };
 
-  const place = `Week ${lesson.week} · Day ${lesson.day}: ${lesson.title}`;
+  const place = `${lessonPositionLabel(lesson)}: ${lesson.title}`;
   const notices = (
     <>
       {workspace.checkpointError && (

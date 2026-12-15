@@ -7,7 +7,7 @@
 - Why each prompt element matters and how it reduces guessing, hidden assumptions, and off-target results
 - How to compare a **vague** prompt with a **well-scoped** prompt in a beginner-friendly way
 - How to use a reusable prompt template you can adapt to real project work
-- How to apply the template to your existing **Week 4 Spec Pack/project** as a paper-and-text exercise (no AI service calls, new accounts, network calls, or dependencies)
+- How to apply the template to your existing **Spec Pack/project** as a paper-and-text exercise (no AI service calls, new accounts, network calls, or dependencies)
 - How to protect privacy by never sharing secrets or sensitive data in prompts
 
 ---
@@ -45,7 +45,7 @@ Role can help ("act as a careful code reviewer"), but it is not the main source 
 
 ## 3. Vague vs. well-scoped: a beginner-friendly comparison
 
-Imagine you are working on your Week 4 Spec Pack/project and want help improving a small part of it.
+Imagine you are working on your Spec Pack/project and want help improving a small part of it.
 
 ### Vague prompt
 
@@ -68,10 +68,10 @@ A vague prompt often leads to generic advice or broad changes because the assist
 
 ```text
 Role and goal:
-You are a careful frontend helper. Help me improve the clarity of one settings section in my existing Week 4 project.
+You are a careful frontend helper. Help me improve the clarity of one settings section in my existing project.
 
 Relevant context:
-- Project: personal habit-tracker practice project from my Week 4 Spec Pack
+- Project: personal habit-tracker practice project from my Spec Pack
 - Stack/patterns: plain HTML, CSS, and JavaScript files (no framework)
 - Existing files: index.html, styles.css, app.js
 - Existing pattern: labels are short sentence case, buttons use the class "primary-btn", and helper text appears under inputs in a <p class="help-text"> element
@@ -216,22 +216,22 @@ Requested output format:
 | **Concrete example** | A real snippet, path, or pattern from the project that shows what you mean |
 | **Acceptance criteria** | Observable conditions used to decide whether the result meets the request |
 | **Output format** | The structure you want the response to use |
-| **Spec Pack** | Your Week 4 planning materials (such as goals, requirements, and decisions) for a project |
+| **Spec Pack** | Your planning materials from Weeks 7 and 8 (such as goals, requirements, and decisions) for a project |
 
 ---
 
-## 8. Practice / Exercise (≈35 min): draft a clear prompt for your Week 4 project
+## 8. Practice / Exercise (≈35 min): draft a clear prompt for your project
 
-**Goal:** Apply the prompt anatomy to your existing Week 4 Spec Pack/project by drafting a well-scoped prompt on paper or in a local text note. This is a writing and thinking exercise: **do not send the prompt to an AI service, do not create accounts, do not make network calls, and do not install dependencies**.
+**Goal:** Apply the prompt anatomy to your existing Spec Pack/project by drafting a well-scoped prompt on paper or in a local text note. This is a writing and thinking exercise: **do not send the prompt to an AI service, do not create accounts, do not make network calls, and do not install dependencies**.
 
 ### Safety rules for this exercise
-- Use your own Week 4 Spec Pack/project notes or a safe practice description.
+- Use your own Spec Pack/project notes or a safe practice description.
 - **Do not include secrets or sensitive data** (API keys, passwords, tokens, private URLs, personal or customer data, or private source you cannot share).
 - Use placeholders or small, safe excerpts if you need to show an example.
 - Keep the task local and text-based (notes app, plain text file, or paper).
 
 ### Step 1: Pick one small, real task (7 min)
-Choose **one specific** task related to your Week 4 Spec Pack/project. Good examples:
+Choose **one specific** task related to your Spec Pack/project. Good examples:
 - clarify one section of your spec (such as user goal, scope, or acceptance criteria)
 - rewrite one confusing requirement into a testable statement
 - plan the copy or structure for one screen/section you already specified
@@ -245,7 +245,7 @@ Write down:
 **Completion check:** you have one clearly bounded task and at least one out-of-scope item.
 
 ### Step 2: Gather relevant, safe context (8 min)
-From your Week 4 Spec Pack/project notes, collect only the context needed for that one task:
+From your Spec Pack/project notes, collect only the context needed for that one task:
 - project name/description
 - stack or intended format (for example, plain web files, notes, or planned structure)
 - relevant files/sections/patterns (if they exist)
@@ -276,7 +276,7 @@ Write a quick "vague version" of the same request in one sentence. Then compare 
 Revise your prompt so at least one constraint and at least two acceptance criteria are explicit.
 
 ### Final checklist (observable completion criteria)
-- [ ] I chose **one specific, scoped task** related to my existing Week 4 Spec Pack/project
+- [ ] I chose **one specific, scoped task** related to my existing Spec Pack/project
 - [ ] I wrote a prompt draft that includes **role and goal, relevant context, one scoped task, constraints, concrete example(s), acceptance criteria, and requested output format**
 - [ ] My **context** names relevant files/stack/patterns/spec details (or states clearly if not applicable)
 - [ ] My **constraints** state what to use/not touch and what to avoid (including no unnecessary libraries/dependencies where relevant)
@@ -336,7 +336,7 @@ Prompt anatomy checklist:
 Vague prompt I want to avoid:
 -
 
-Well-scoped prompt I drafted for my Week 4 Spec Pack/project:
+Well-scoped prompt I drafted for my Spec Pack/project:
 -
 
 Privacy/safety reminders (never share):
@@ -346,4 +346,4 @@ Something I'm still unsure about:
 -
 ```
 
-**Tomorrow:** Week 5 Day 4 — Core Prompt Techniques: practice planning before code, working in small slices, showing evidence, using examples and constraints, comparing options, and asking for critique while staying in control.
+**Tomorrow:** Week 9 Day 4 — Core Prompt Techniques: practice planning before code, working in small slices, showing evidence, using examples and constraints, comparing options, and asking for critique while staying in control.

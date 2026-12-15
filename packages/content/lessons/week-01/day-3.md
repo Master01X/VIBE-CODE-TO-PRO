@@ -86,7 +86,7 @@ Use this when deciding how much to trust a result.
 | Writing tests | Medium | Read the tests, since weak tests give false confidence |
 | Bug fix with full error + code | Low–Medium | Verify the fix, confirm nothing else broke |
 | Implementing your business rule | High | Spell out every rule; test each one yourself |
-| Anything touching passwords, money, personal data | **Very high** | Review carefully; Week 9 covers this |
+| Anything touching passwords, money, personal data | **Very high** | Review carefully; Week 15 covers this |
 | Big structural decisions | **Very high** | You decide; use AI only to list options |
 
 ---

@@ -14,7 +14,7 @@
 
 ## 1. Why stories and flows matter
 
-In Week 4 so far, you have been shaping ideas: the problem, audience, goal, must-haves, out-of-scope items, and success criteria. A PRD helps you decide **what** to build and **why**. User stories and flows help you describe **who needs what** and **how they move through the product** to get it.
+In Week 7 so far, you have been shaping ideas: the problem, audience, goal, must-haves, out-of-scope items, and success criteria. A PRD helps you decide **what** to build and **why**. User stories and flows help you describe **who needs what** and **how they move through the product** to get it.
 
 Without this step, teams often jump straight to screens or implementation details. That can create a product that "works" technically but does not actually help the user finish their goal.
 

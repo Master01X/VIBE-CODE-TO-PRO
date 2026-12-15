@@ -40,6 +40,7 @@ import { TutorPanel } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
 import { useUiMemory } from './ui-memory.js';
 import { getCourseUnlocksForLesson, type ToolTabId } from './course-resource-unlocks.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 export type VersionStatus =
   { status: 'loading' } | { status: 'ready'; version: string } | { status: 'error' };
@@ -1033,7 +1034,7 @@ const AppFrame = ({
       <QuickActions
         contextLabel={
           state.activeNavigation === 'workspace' && lessonWorkspace.lesson
-            ? `Week ${lessonWorkspace.lesson.week} · Day ${lessonWorkspace.lesson.day}: ${lessonWorkspace.lesson.title}`
+            ? `${lessonPositionLabel(lessonWorkspace.lesson)}: ${lessonWorkspace.lesson.title}`
             : (selectedNavigation?.label ?? '')
         }
         lessonOpen={

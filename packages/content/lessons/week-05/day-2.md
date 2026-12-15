@@ -335,7 +335,7 @@ Finding 2: [Accept / Revise / Reject]
 ## Notes template
 
 ```text
-Week 4 Day 10 Notes
+Week 9 Day 2 Notes
 
 Key takeaways:
 -
@@ -354,4 +354,4 @@ Questions to revisit:
 -
 ```
 
-**Tomorrow:** Week 5 Day 3 — The Anatomy of an Excellent Prompt: learn how to communicate role, goal, context, constraints, and acceptance criteria clearly.
+**Tomorrow:** Week 9 Day 3 — The Anatomy of an Excellent Prompt: learn how to communicate role, goal, context, constraints, and acceptance criteria clearly.

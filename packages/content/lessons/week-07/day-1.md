@@ -31,7 +31,7 @@ A **component** is a reusable UI part. It might be a button, a search box, a lis
 
 ## 2. The core ideas (plain language)
 
-These terms come from the Week 7 front-end foundations outline. Learn the idea first; the exact syntax depends on the framework and patterns already used in your project.
+These terms come from the Week 12 front-end foundations outline. Learn the idea first; the exact syntax depends on the framework and patterns already used in your project.
 
 | Term | Plain meaning | User-visible behavior (observable) | Implementation guess (confirm in project) |
 |---|---|---|---|

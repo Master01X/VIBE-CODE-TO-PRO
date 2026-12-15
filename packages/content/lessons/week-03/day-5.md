@@ -270,4 +270,4 @@ One thing I'm still unsure about:
 -
 ```
 
-**Tomorrow:** Week 3 Day 6 — Package managers and dependencies: what they are, why we use them, safe ways to add packages, and how they relate to the projects we're building.
+**Tomorrow:** Week 5 Day 6 — Package managers and dependencies: what they are, why we use them, safe ways to add packages, and how they relate to the projects we're building.

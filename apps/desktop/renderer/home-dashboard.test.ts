@@ -127,7 +127,7 @@ describe('deriveHomeDashboardStats', () => {
         optionalRemaining: 0,
       },
       {
-        week: 2,
+        week: 3,
         requiredPassed: 0,
         requiredRemaining: 1,
         optionalPassed: 0,

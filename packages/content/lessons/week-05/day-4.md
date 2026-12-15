@@ -293,7 +293,7 @@ Review your Part 2 draft and answer in writing:
 Use this in your own notes or local file:
 
 ```text
-Week 5 Day 2 — Core Prompt Techniques
+Week 9 Day 4 — Core Prompt Techniques
 
 Project/context (fictional or learner-owned, no secrets):
 -
@@ -323,4 +323,4 @@ Privacy/scope reminder:
 
 ## Tomorrow
 
-**Tomorrow:** Week 5 Day 5 — Building a Personal Reusable Prompt Library: collect and refine reusable prompt templates for common tasks with clear context, constraints, and acceptance criteria.
+**Tomorrow:** Week 9 Day 5 — Building a Personal Reusable Prompt Library: collect and refine reusable prompt templates for common tasks with clear context, constraints, and acceptance criteria.

@@ -1,5 +1,6 @@
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { findUnlockLesson, type CourseLessonTarget } from './course-resource-unlocks.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 export const CourseResourceLock = ({
   title,
@@ -18,8 +19,7 @@ export const CourseResourceLock = ({
   const lockDetails = lesson ? (
     <>
       <p className="mu" role="status">
-        Pass Week {lesson.week} Day {lesson.day}: <strong>{lesson.title}</strong> to unlock this
-        area.
+        Pass {lessonPositionLabel(lesson)}: <strong>{lesson.title}</strong> to unlock this area.
       </p>
       {onOpenLesson && (
         <button className="bt sm" type="button" onClick={() => onOpenLesson(lesson.id)}>

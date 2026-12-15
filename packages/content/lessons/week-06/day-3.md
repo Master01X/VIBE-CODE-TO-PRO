@@ -15,7 +15,7 @@
 
 ## 1. Continuity is a workflow skill, not a memory test
 
-In Week 6 you have been practicing Vibe Coding Workflow habits on a small fictional beginner project: a **Mini Reading Log** page you run locally in your browser. Earlier this week you and an AI assistant clarified goals, planned small changes, and iterated on features such as adding a book title, marking a book as finished, and showing a simple count of finished books.
+In Week 11 you have been practicing Vibe Coding Workflow habits on a small fictional beginner project: a **Mini Reading Log** page you run locally in your browser. Earlier this week you and an AI assistant clarified goals, planned small changes, and iterated on features such as adding a book title, marking a book as finished, and showing a simple count of finished books.
 
 As work continues across messages and sessions, two problems often appear:
 

@@ -87,7 +87,7 @@ export const SAMPLE_SENTENCES: readonly string[] = [
   'If a result looks too perfect, I’ll test it harder.',
   'Errors are information, not failure.',
   'I’ll read the message, find the line, and ask the AI targeted questions rather than “fix it.”',
-  'By Week 12, I’ll be able to explain every line of what I ship.',
+  'By Week 22, I’ll be able to explain every line of what I ship.',
 ];
 
 /**

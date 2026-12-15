@@ -15,7 +15,7 @@
 
 ## 1. Why data needs structure
 
-In Week 2, you traced how a web app's parts work together: the **frontend** shows information, the **backend** applies rules, and the **database** stores information so it can last. Today we focus on the information itself: **data**.
+In Week 3, you traced how a web app's parts work together: the **frontend** shows information, the **backend** applies rules, and the **database** stores information so it can last. Today we focus on the information itself: **data**.
 
 **Data** is information a program works with, such as a habit name, a date, or whether a habit was completed. When data has a clear structure, people and programs can read it, check it, and change it more safely.
 
@@ -337,7 +337,7 @@ Answer briefly in your notes:
 ## Notes template
 
 ```text
-Week 3 Day 4 — Data Basics
+Week 5 Day 4 — Data Basics
 
 JSON I can identify:
 - Object example:

@@ -139,4 +139,4 @@ Check the draft for credentials, personal information, third-party assets, colla
 
 ## Next
 
-Day 7 brings the course together in the capstone: a scoped product plan, reviewable implementation, evidence-based release decision, and honest reflection.
+Week 22 Day 1 brings the course together in the capstone: a scoped product plan, reviewable implementation, evidence-based release decision, and honest reflection.

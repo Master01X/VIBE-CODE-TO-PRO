@@ -70,7 +70,7 @@ If you find a serious issue, stop expansion and decide whether to fix it, restri
 
 ## 5. Decide whether—and how—to launch
 
-Use the Week 11 readiness packet. Confirm the deployment environment, settings, domain, database, migrations, monitoring, costs, backup and recovery plan, and rollback responsibilities that apply to your project.
+Use the Week 20 readiness packet. Confirm the deployment environment, settings, domain, database, migrations, monitoring, costs, backup and recovery plan, and rollback responsibilities that apply to your project.
 
 Choose one truthful status:
 

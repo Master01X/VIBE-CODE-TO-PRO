@@ -3,7 +3,7 @@
 **Study time:** ~2.85 hrs  |  **Reading:** ~45 min  |  **Worked example:** ~30 min  |  **Milestone practice:** ~80 min  |  **Quiz + review:** ~15 min
 
 ## What you'll learn today
-- How to use the full Week 6 vibe coding loop as one connected workflow: plan, prompt, review, test, commit, and hand off
+- How to use the full Week 11 vibe coding loop as one connected workflow: plan, prompt, review, test, commit, and hand off
 - How to confirm **entry criteria** before starting a bounded feature so the work begins from a known, understandable state
 - How to follow a realistic sequence that includes a **commit after each step** and keeps changes small enough to review
 - How to define **observable acceptance criteria** and run a self-review that separates "committed" from "correct"
@@ -15,7 +15,7 @@
 
 ## 1. Why Day 5 is an integration milestone
 
-Days 1–4 of Week 6 introduced the habits that make AI-assisted building reliable: a repeatable build loop, small commits and branch discipline, clear handoffs and basic test thinking, and choosing the right mode while timeboxing work. Day 5 brings those habits together in one bounded milestone.
+Days 1–4 of Week 11 introduced the habits that make AI-assisted building reliable: a repeatable build loop, small commits and branch discipline, clear handoffs and basic test thinking, and choosing the right mode while timeboxing work. Day 5 brings those habits together in one bounded milestone.
 
 The goal is not to build everything. The goal is to finish one **core slice** well enough that another person (or future-you) can understand what was planned, what changed, what was verified, and what is still left. A successful milestone is **observable and recoverable**: you can point to evidence, and you can return to a known-good checkpoint if a step fails.
 
@@ -47,7 +47,7 @@ A realistic milestone sequence repeats the same loop at each step and creates a 
 1. **Define the slice and acceptance criteria.** Write what "done for Version 0.1" means in observable terms.
 2. **Confirm rules and handoff context.** Capture constraints, assumptions, and how evidence will be recorded.
 3. **Plan Step 1 (smallest valuable change).** State intent, files/artifacts affected, and how you will check it.
-4. **Prompt/request the change.** Give focused context and constraints (connected to the prompt and mode choices from earlier Week 6 practice).
+4. **Prompt/request the change.** Give focused context and constraints (connected to the prompt and mode choices from earlier Week 11 practice).
 5. **Review the result.** Read carefully, compare against rules and acceptance criteria, and look for ambiguity or risk.
 6. **Test/check.** Run the planned check or inspection and record evidence.
 7. **Commit Step 1.** Use a clear message that explains what changed at this checkpoint.
@@ -131,7 +131,7 @@ During Step 4, the learner realizes the verification notes do not actually check
 - **Known-good state preserved:** Step 3 commit is still a clear checkpoint.
 - **Recovery:** revise only the verification notes to add the missing observable check, re-review against criteria, update evidence, then create a new Step 4 checkpoint commit. No claim is made that "committed" means "correct"—the added check provides evidence.
 
-### Templates that connect to prior Week 6 lessons
+### Templates that connect to prior Week 11 lessons
 
 **Project rules file template (`PROJECT_RULES.md`)** — connects to build loop, mode/timebox, and safety habits:
 ```text
@@ -300,7 +300,7 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 ## 11. Notes / review template
 
 ```text
-# Week 6 Day 5 — Integration Milestone Notes
+# Week 11 Day 5 — Integration Milestone Notes
 
 ## Version 0.1 goal (bounded feature)
 -
@@ -337,12 +337,12 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 - Blockers/risks:
 - Next actions:
 
-## Week 7 preview (to prepare)
+## Week 12 preview (to prepare)
 -
 ```
 
 ---
 
-## 12. Concise Week 7 preview (grounded in the canonical full-stack outline)
+## 12. Concise Week 12 preview (grounded in the canonical full-stack outline)
 
-Week 7 moves from workflow discipline into **full-stack implementation foundations** in the canonical course sequence: you will begin turning planned, scoped work into real product-building steps, starting with frontend-facing fundamentals and the habits needed to connect user-visible behavior to the codebase. Bring your Version 0.1 artifacts forward—clear rules, observable criteria, checkpoints, and handoff notes—because the same loop (plan, implement in small steps, review, verify, and document) will guide implementation work in Week 7.
+Week 12 moves from workflow discipline into **full-stack implementation foundations** in the canonical course sequence: you will begin turning planned, scoped work into real product-building steps, starting with frontend-facing fundamentals and the habits needed to connect user-visible behavior to the codebase. Bring your Version 0.1 artifacts forward—clear rules, observable criteria, checkpoints, and handoff notes—because the same loop (plan, implement in small steps, review, verify, and document) will guide implementation work in Week 12.

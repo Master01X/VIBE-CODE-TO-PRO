@@ -4,7 +4,7 @@ import { MISSING_GUESS, OWN_PARTS, checkOwnPrompt } from './anatomy-own-checks.j
 
 /** The lesson's well-scoped example (Week 5 Day 3, section 3), part by part. */
 const LESSON_PROMPT = {
-  role: 'You are a careful frontend helper. Help me improve the clarity of one settings section in my existing Week 4 project.',
+  role: 'You are a careful frontend helper. Help me improve the clarity of one settings section in my existing project.',
   context:
     'Project: personal habit tracker. Plain HTML, CSS and JavaScript files: index.html, styles.css, app.js. Buttons use the class "primary-btn".',
   task: 'Rewrite the copy and markup for the "Daily reminder" settings block only so it is easier for a beginner to understand.',

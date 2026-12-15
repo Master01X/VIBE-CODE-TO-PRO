@@ -11,7 +11,12 @@ import {
   isCourseResourceUnlocked,
   type ToolTabId,
 } from './course-resource-unlocks.js';
-import { isOptionalLesson, lessonFlow, type LessonProgressEntry } from './lesson-progress.js';
+import {
+  isOptionalLesson,
+  lessonFlow,
+  type LessonProgressEntry,
+  lessonPlace,
+} from './lesson-progress.js';
 
 export interface HomeWeekProgress {
   week: number;
@@ -134,10 +139,10 @@ export const deriveHomeDashboardStats = ({
     bestScores.length === 0
       ? null
       : Math.round(bestScores.reduce((total, score) => total + score, 0) / bestScores.length);
-  const weeks = [...new Set(orderedLessons.map((lesson) => lesson.week))]
+  const weeks = [...new Set(orderedLessons.map((lesson) => lessonPlace(lesson).week))]
     .sort((left, right) => left - right)
     .map((week): HomeWeekProgress => {
-      const weekLessons = orderedLessons.filter((lesson) => lesson.week === week);
+      const weekLessons = orderedLessons.filter((lesson) => lessonPlace(lesson).week === week);
       const required = weekLessons.filter((lesson) => !isOptionalLesson(lesson));
       const optional = weekLessons.filter(isOptionalLesson);
       return {
@@ -159,8 +164,8 @@ export const deriveHomeDashboardStats = ({
           {
             lessonId: lesson.id,
             title: lesson.title,
-            week: lesson.week,
-            day: lesson.day,
+            week: lessonPlace(lesson).week,
+            day: lessonPlace(lesson).day,
             score: progress.bestScore,
           },
         ]
@@ -200,7 +205,7 @@ export const deriveHomeDashboardStats = ({
     optionalLessonsTotal: optionalLessons.length,
     averageBestScore,
     bestScoreCount: bestScores.length,
-    currentWeek: currentLesson?.week ?? null,
+    currentWeek: currentLesson ? lessonPlace(currentLesson).week : null,
     weeks,
     scores,
     courseProgressPercent:

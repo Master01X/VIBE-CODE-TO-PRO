@@ -195,7 +195,7 @@ This example uses a small, imaginary local file called `counter-practice.html` s
 
 **2. Isolate to the smallest case**
 - The page has only one paragraph, one button, and one function. The smallest case is already the `addOne` behavior when the button is clicked.
-- Clue from prior knowledge (Day 2/Day 6 skills): the visible output depends on `count` and the line that updates `countText`.
+- Clue from prior knowledge (Day 2, and Week 3 Day 6): the visible output depends on `count` and the line that updates `countText`.
 
 **3. Hypothesize**
 - "I think `count = 1;` resets the count to 1 on every click instead of increasing it. If I change it to add 1 to the current value, then repeated clicks should produce 1, 2, 3..."

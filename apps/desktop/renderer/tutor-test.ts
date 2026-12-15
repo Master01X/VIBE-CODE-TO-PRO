@@ -8,6 +8,7 @@ import {
   type TutorMessage,
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
+import { lessonPlace } from './lesson-progress.js';
 
 export type TutorTestApi = Pick<
   PreloadApi,
@@ -32,8 +33,9 @@ export const createTutorLessonContext = (
   lesson: Pick<MarkdownLessonContent, 'id' | 'week' | 'day' | 'title' | 'learningObjectives'>,
 ): TutorLessonContext => ({
   id: lesson.id,
-  week: lesson.week,
-  day: lesson.day,
+  // The Tutor names lessons as the learner sees them.
+  week: lessonPlace(lesson).week,
+  day: lessonPlace(lesson).day,
   title: lesson.title,
   learningObjectives:
     lesson.learningObjectives.slice(0, 8).length > 0

@@ -14,6 +14,7 @@ import {
 } from './flashcards.js';
 import { count, focusOnMount } from './tool-kit.js';
 import type { Flashcard } from './tool-storage.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const PAGE = 100;
 
@@ -80,7 +81,7 @@ export const StartPage = ({
           !lesson
             ? 'Open a lesson first. Its key terms become cards.'
             : offered > 0
-              ? `${count(offered, 'card')} from Week ${lesson.week} · Day ${lesson.day}`
+              ? `${count(offered, 'card')} from ${lessonPositionLabel(lesson)}`
               : 'The open lesson has no cards to add yet.'
         }
         disabled={locked || offered === 0}
@@ -298,7 +299,7 @@ export const AddCardsView = ({
           </h3>
           <p className="tk-hint">
             {lesson
-              ? `Week ${lesson.week} · Day ${lesson.day}: ${lesson.title}`
+              ? `${lessonPositionLabel(lesson)}: ${lesson.title}`
               : 'Open a lesson to add its key terms.'}
           </p>
         </div>

@@ -6,7 +6,7 @@
 - What an AI coding tool really is under the hood (in plain language)
 - Why it's brilliant at some things and hopeless at others
 - What "context" is, and why it is the most important idea in this course
-- The mental model you'll use for the next 12 weeks
+- The mental model you'll use for the next 22 weeks
 
 ---
 
@@ -84,7 +84,7 @@ When the desk fills up, older material gets dropped or summarized. A rule you se
 | **Chat assistant** | You paste code in, it replies with text. You copy things back. | Claude chat, ChatGPT |
 | **Coding agent** | It can read your files, edit them, run commands, and see the results, in a loop. | Claude Code, Cursor agent mode |
 
-An agent works in a loop: *read files → decide on a change → edit files → run the code → read the output → try again.* It feels magical because it can fix its own errors. But the same loop means it can also **change many files quickly**, including ones you didn't want touched. That's why Git (Week 3) is your safety net.
+An agent works in a loop: *read files → decide on a change → edit files → run the code → read the output → try again.* It feels magical because it can fix its own errors. But the same loop means it can also **change many files quickly**, including ones you didn't want touched. That's why Git (Week 5) is your safety net.
 
 ---
 

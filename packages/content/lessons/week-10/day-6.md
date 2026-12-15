@@ -217,4 +217,4 @@ One prevention action from the post-mortem:
 -
 ```
 
-**Tomorrow:** Finish Week 10 with your reusable anti-tangle checklist and a project handoff that makes the next change easier to reason about.
+**Tomorrow:** Finish this topic with your reusable anti-tangle checklist and a project handoff that makes the next change easier to reason about.

@@ -5,11 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { FieldTipsPanel } from './FieldTipsPanel.js';
 import { fieldTips } from './field-tips.js';
-import { remapLegacyCourseTarget } from './course-resource-unlocks.js';
+
+/** Course map week → the older week in the lesson's id. */
+const idWeek: Record<number, number> = { 7: 4, 9: 5, 11: 6, 13: 8, 15: 9, 17: 10 };
 
 const catalog: MarkdownLessonCatalogEntry[] = fieldTips.map((tip) => ({
-  id: `week-${tip.unlock.week}-day-${tip.unlock.day}`,
-  week: tip.unlock.week,
+  id: `week-${idWeek[tip.unlock.week]}-day-${tip.unlock.day}`,
+  week: idWeek[tip.unlock.week]!,
   day: tip.unlock.day,
   title: `Week ${tip.unlock.week} Day ${tip.unlock.day}`,
   estimatedMinutes: 30,
@@ -44,7 +46,6 @@ describe('FieldTipsPanel', () => {
       (status) => status.textContent,
     );
     const expectedTitles = [...fieldTips]
-      .map((tip) => ({ ...tip, unlock: remapLegacyCourseTarget(tip.unlock) }))
       .sort(
         (left, right) => left.unlock.week - right.unlock.week || left.unlock.day - right.unlock.day,
       )

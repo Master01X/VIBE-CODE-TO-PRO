@@ -7,7 +7,7 @@
 - What the **vibe coding workflow** is and why it works best as a repeatable, learner-controlled **build loop**
 - How to run one loop: pick one small **slice**, ask for a **plan** and approve or adjust it, implement only that slice, run or use the app, review the **diff**, feed back precise issues or accept, commit a **working checkpoint**, then repeat
 - Why a **working app** and an **inspected diff** are stronger evidence than a confident AI answer
-- How a fictional beginner project's **Week 4 spec** and **Week 5 prompts** can guide a bounded, low-risk change
+- How a fictional beginner project's **Week 7 spec** and **Week 9 prompts** can guide a bounded, low-risk change
 - How to handle failure and iteration without blaming yourself, while protecting privacy and keeping changes in scope
 
 ---
@@ -67,9 +67,9 @@ A useful habit: before accepting, ask yourself, *If I had to explain this diff a
 
 **Snack Shelf** is a fictional beginner project: a simple local list of snacks you have at home. The learner wants to make one small improvement without rewriting the app.
 
-### What the Week 4 spec provides
+### What the Week 7 spec provides
 
-In Week 4, the learner wrote a short spec (a plain-language description of what to build and how to know it works). Relevant parts:
+In Week 7, the learner wrote a short spec (a plain-language description of what to build and how to know it works). Relevant parts:
 
 - **Goal:** Help someone quickly see which snacks are available.
 - **Current behavior:** The page shows a list of snack names.
@@ -79,14 +79,14 @@ In Week 4, the learner wrote a short spec (a plain-language description of what 
 
 The spec keeps the slice bounded: one visible outcome, clear acceptance, and explicit non-goals.
 
-### What the Week 5 prompt provides
+### What the Week 9 prompt provides
 
-In Week 5, the learner practiced writing clear prompts. For this slice, they use a prompt shaped by that practice:
+In Week 9, the learner practiced writing clear prompts. For this slice, they use a prompt shaped by that practice:
 
 ```text
 Project: Snack Shelf (fictional local beginner project).
 
-Context: My Week 4 spec says that when there are no snacks, the page should show
+Context: My Week 7 spec says that when there are no snacks, the page should show
 "No snacks on the shelf yet." If at least one snack exists, show the list as usual.
 
 Request: Plan a small change to implement only this empty-state message.
@@ -101,7 +101,7 @@ Verification I will do: I will run/use the app with an empty list and with one
 example snack, then review the diff.
 ```
 
-This prompt carries forward Week 4 decisions (goal, acceptance, out-of-scope) and Week 5 prompting habits (context, request, constraints, verification).
+This prompt carries forward Week 7 decisions (goal, acceptance, out-of-scope) and Week 9 prompting habits (context, request, constraints, verification).
 
 ### Walking one loop with Snack Shelf
 
@@ -116,7 +116,7 @@ This prompt carries forward Week 4 decisions (goal, acceptance, out-of-scope) an
 
 ### How this stays bounded
 
-The Week 4 spec defined *what* success means and what is out of scope. The Week 5 prompt communicated that boundary clearly. The build loop enforced it through plan approval, diff review, and a checkpoint. Each step reduces the chance of accidental scope creep.
+The Week 7 spec defined *what* success means and what is out of scope. The Week 9 prompt communicated that boundary clearly. The build loop enforced it through plan approval, diff review, and a checkpoint. Each step reduces the chance of accidental scope creep.
 
 ---
 
@@ -170,8 +170,8 @@ Today, focus on the core rhythm: one bounded slice, evidence at every step, and 
 
 **Project:** Snack Shelf (fictional beginner project)
 **Slice:** Show "No snacks on the shelf yet." when the list is empty
-**Week 4 spec informs:** goal, acceptance check, and out-of-scope boundaries
-**Week 5 prompt informs:** clear context, request, constraints, and verification
+**Week 7 spec informs:** goal, acceptance check, and out-of-scope boundaries
+**Week 9 prompt informs:** clear context, request, constraints, and verification
 **Evidence used:** app behavior in both states (empty and non-empty) + inspected diff
 **Checkpoint:** commit only after the slice works and the diff matches the plan
 
@@ -183,7 +183,7 @@ Today, focus on the core rhythm: one bounded slice, evidence at every step, and 
 
 ### Scenario
 
-You are improving the fictional **Snack Shelf** app. Your Week 4 spec says: "When the snack list is empty, show 'No snacks on the shelf yet.'" Your Week 5 prompt must ask for a plan before any code. This exercise is planning and review only.
+You are improving the fictional **Snack Shelf** app. Your Week 7 spec says: "When the snack list is empty, show 'No snacks on the shelf yet.'" Your Week 9 prompt must ask for a plan before any code. This exercise is planning and review only.
 
 ### Step 1 — Pick one small slice (5 min)
 
@@ -195,11 +195,11 @@ Write:
 
 **Completion check:** your slice names one visible behavior and includes in-scope, out-of-scope, and acceptance criteria.
 
-### Step 2 — Draft a plan request using Week 4 spec + Week 5 prompting (8 min)
+### Step 2 — Draft a plan request using Week 7 spec + Week 9 prompting (8 min)
 
 Write a short prompt draft that includes:
 - project/context (Snack Shelf, fictional/local)
-- the Week 4 spec outcome and acceptance check
+- the Week 7 spec outcome and acceptance check
 - a request for a **plan first** (files/steps/verification)
 - constraints to implement only this slice
 - a note that you will approve/adjust before implementation
@@ -261,7 +261,7 @@ Write:
 ### Exercise checklist
 
 - [ ] I picked one small slice with in-scope, out-of-scope, and acceptance checks
-- [ ] I drafted a Week 5-style prompt that uses Week 4 spec information and asks for a plan first
+- [ ] I drafted a Week 9-style prompt that uses Week 7 spec information and asks for a plan first
 - [ ] I approved/adjusted a sample plan to keep it learner-controlled and in scope
 - [ ] I evaluated both run/use evidence and an inspected diff before deciding to accept or give feedback
 - [ ] I wrote a working-checkpoint message and a blame-free iteration note
@@ -274,7 +274,7 @@ Write:
 1. What is the first step of the build loop, and why should it be "small"?
 2. Why do you ask for a plan and approve or adjust it before implementation?
 3. Give one reason a working app matters and one reason an inspected diff matters.
-4. How do a Week 4 spec and Week 5 prompt help keep a change bounded in the Snack Shelf example?
+4. How do a Week 7 spec and Week 9 prompt help keep a change bounded in the Snack Shelf example?
 5. If an AI returns a confident answer but you have not run the app or reviewed the diff, what should you treat that answer as?
 6. A change mostly works but the diff includes an unrelated refactor. What is a learner-controlled response?
 7. Name two blame-free actions you can take when a slice does not work on the first try.
@@ -287,7 +287,7 @@ Write:
 1. **Pick one small slice.** A small slice is easier to plan, implement, test, review, and roll back, which makes evidence clear and keeps risk low.
 2. It lets you confirm scope, files, and verification steps before code changes happen. Approving or adjusting keeps the work learner-controlled and aligned with the intended slice.
 3. A **working app** shows the behavior actually works when you run/use it. An **inspected diff** shows exactly what changed so you can verify it matches the plan and stays in scope.
-4. The **Week 4 spec** defines the goal, acceptance check, and out-of-scope items. The **Week 5 prompt** communicates that context, constraints, and verification clearly so the requested plan/change stays bounded.
+4. The **Week 7 spec** defines the goal, acceptance check, and out-of-scope items. The **Week 9 prompt** communicates that context, constraints, and verification clearly so the requested plan/change stays bounded.
 5. Treat it as a **suggestion or hypothesis**, not proof, until you verify with evidence (run/use the app and inspect the diff).
 6. Do not accept it as-is. Give precise feedback to remove the unrelated refactor (or revert it), keep only the approved slice, re-run/use the app, and re-review the diff before committing.
 7. Examples: pause and compare expected vs actual behavior, gather exact evidence, shrink the slice, request one precise correction, or return to the last working checkpoint. (Any two blame-free, evidence-based actions are correct.)

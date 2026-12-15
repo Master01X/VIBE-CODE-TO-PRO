@@ -3,7 +3,7 @@
 **Study time:** ~2 hrs  |  **Reading:** ~45 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
 
 ## What you'll learn today
-- How Week 5 skills fit together: prompt anatomy, core prompting techniques, and reusable templates
+- How Week 9 skills fit together: prompt anatomy, core prompting techniques, and reusable templates
 - How to select and organize prompts into a **personal prompt library** you can adapt instead of blindly pasting
 - How to create a concise **project rules/instructions file** that reflects your actual stack, conventions, goals, constraints, and review/testing expectations
 - How to redact secrets and sensitive data before sharing prompts, examples, logs, or project context
@@ -13,9 +13,9 @@
 
 ---
 
-## 1. The Week 5 milestone: from one-off prompts to reusable systems
+## 1. The Week 9 milestone: from one-off prompts to reusable systems
 
-Across Week 5 you learned how to ask for better help from AI: write clearer prompts, apply reliable techniques, and reuse strong patterns. Today's milestone turns those skills into two durable assets:
+Across Week 9 you learned how to ask for better help from AI: write clearer prompts, apply reliable techniques, and reuse strong patterns. Today's milestone turns those skills into two durable assets:
 
 1. **Personal prompt library** — a small, organized set of prompts/templates you can quickly select, adapt, and improve over time.
 2. **Project rules/instructions file** — a concise guide that tells an AI (and reminds you) how to work in a specific project: what it is, how it is built, what must be followed, and how work should be checked.
@@ -26,7 +26,7 @@ These assets save time, reduce repeated mistakes, and make collaboration more co
 
 ---
 
-## 2. Integrating Week 5 learning
+## 2. Integrating Week 9 learning
 
 ### 2.1 Prompt anatomy (the building blocks)
 
@@ -470,4 +470,4 @@ Something I need to improve or verify next:
 -
 ```
 
-**Tomorrow (Week 6 preview):** The build loop in practice — grounded in the canonical build-loop outline: define a small goal, plan and slice the work, implement one slice, test and review the result, capture feedback/evidence, and iterate with updated context and constraints. You will apply your prompt library and project rules to guide each step while verifying outcomes in the real project.
+**Tomorrow (Week 11 preview):** The build loop in practice — grounded in the canonical build-loop outline: define a small goal, plan and slice the work, implement one slice, test and review the result, capture feedback/evidence, and iterate with updated context and constraints. You will apply your prompt library and project rules to guide each step while verifying outcomes in the real project.

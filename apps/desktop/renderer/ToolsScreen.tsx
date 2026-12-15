@@ -17,6 +17,7 @@ import {
 } from './course-resource-unlocks.js';
 import { emptyToolsData, readToolsData, TOOL_STORAGE_KEY, writeToolsData } from './tool-storage.js';
 import './tools-screen.css';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -163,11 +164,7 @@ export const ToolsScreen = ({
                       setData={setData}
                       storageError={storageError}
                       makeId={makeId}
-                      lessonTitle={
-                        workspace.lesson
-                          ? `Week ${workspace.lesson.week} · Day ${workspace.lesson.day}`
-                          : null
-                      }
+                      lessonTitle={workspace.lesson ? lessonPositionLabel(workspace.lesson) : null}
                       onOpenLessonNotes={() => onOpenLessonTab('notes')}
                     />
                   )}

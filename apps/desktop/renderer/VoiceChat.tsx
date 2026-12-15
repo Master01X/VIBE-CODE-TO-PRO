@@ -40,6 +40,7 @@ import {
 import { VoiceConversation } from './VoiceConversation.js';
 import { isFinishTurn, useSpokenTutor } from './useSpokenTutor.js';
 import './voice-chat.css';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 export type VoiceChatApi = Pick<
   PreloadApi,
@@ -151,7 +152,7 @@ export const VoiceScreen = ({
       tutor={tutor}
       title={
         <>
-          {tutor.practice?.title ?? `Week ${lesson.week} · Day ${lesson.day}`} <b>{lesson.title}</b>
+          {tutor.practice?.title ?? lessonPositionLabel(lesson)} <b>{lesson.title}</b>
         </>
       }
       actions={({ change, finish }) =>

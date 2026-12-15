@@ -11,7 +11,7 @@
 
 ---
 
-## 1. Where this fits in the Week 6 build loop
+## 1. Where this fits in the Week 11 build loop
 
 By now you know the rhythm of building with AI: define a small goal, provide the right context, ask for a focused change, review the result, test or verify it, then decide what to do next. Day 4 is about the **decide what to do next** moment when progress is unclear.
 
@@ -298,4 +298,4 @@ If still stuck after the time-box
 
 ## Tomorrow
 
-**Day 5:** complete the Week 6 build-loop exercise and milestone — bring together small goals, review, checkpoints, and safe recovery habits into one finished practice run. You will focus on demonstrating the full loop clearly rather than adding new scope.
+**Day 5:** complete the Week 11 build-loop exercise and milestone — bring together small goals, review, checkpoints, and safe recovery habits into one finished practice run. You will focus on demonstrating the full loop clearly rather than adding new scope.

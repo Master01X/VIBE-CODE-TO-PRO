@@ -142,6 +142,7 @@ describe('checkRecall', () => {
 
 describe('cards from a lesson', () => {
   const lesson = {
+    id: 'week-1-day-2',
     week: 1,
     day: 2,
     sections: [
@@ -224,8 +225,10 @@ describe('words on a card', () => {
     const markdown = '| Agent | A *coding* tool that does 2 * 3 * 4 |';
     const section = { id: 's', kind: 'lesson' as const, title: 'Key terms', markdown };
     expect(
-      cardsFromLesson({ week: 1, day: 1, sections: [section], quizQuestions: [] }, undefined)[0]!
-        .back,
+      cardsFromLesson(
+        { id: 'week-1-day-1', week: 1, day: 1, sections: [section], quizQuestions: [] },
+        undefined,
+      )[0]!.back,
     ).toBe('A coding tool that does 2 * 3 * 4');
   });
 

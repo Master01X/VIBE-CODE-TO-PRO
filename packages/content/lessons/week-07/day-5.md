@@ -8,7 +8,7 @@
 - How to show the right state at the right time without faking success
 - How to **preserve user input** when a request fails (so people don't have to retype)
 - How to give **specific recovery actions** (retry, edit input, try again later)
-- How to map states to a simple flow for one fictional feature: **RecipeSnap** (a Week 7 project feature)
+- How to map states to a simple flow for one fictional feature: **RecipeSnap** (a Week 12 project feature)
 - A reusable **state-mapping template** you can use in any project
 - Safety basics: privacy/scope, no real network, and observable practice you can do offline
 
@@ -39,9 +39,9 @@ For any asynchronous action (a search, a lookup, a "load more"), think in these 
 
 ---
 
-## 3. Worked state-flow example: RecipeSnap (Week 7 project feature)
+## 3. Worked state-flow example: RecipeSnap (Week 12 project feature)
 
-For this lesson, imagine **RecipeSnap** — a simple, offline-first practice feature in the Week 7 project. A user types an ingredient (e.g., "chicken") into a search box and taps **Search** to find matching recipes.
+For this lesson, imagine **RecipeSnap** — a simple, offline-first practice feature in the Week 12 project. A user types an ingredient (e.g., "chicken") into a search box and taps **Search** to find matching recipes.
 
 Here's how states flow in order:
 
@@ -179,8 +179,8 @@ Test scenarios:
 
 ---
 
-## Week 8 preview
+## Week 13 preview
 
-Next week you'll move from **UI states** to **persisting and protecting data**. Building on today (knowing when something is loading, empty, or failed), Week 8 will cover **databases** (what to store and how to retrieve it), **auth** (who is allowed to do what), **storage** (keeping files/data in the right place), and **payments** (handling sensitive actions carefully). The same rule applies: treat delays and failures as normal, validate inputs, protect secrets, and always give users a clear path forward when something goes wrong.
+Next week you'll move from **UI states** to **persisting and protecting data**. Building on today (knowing when something is loading, empty, or failed), Week 13 will cover **databases** (what to store and how to retrieve it), **auth** (who is allowed to do what), **storage** (keeping files/data in the right place), and **payments** (handling sensitive actions carefully). The same rule applies: treat delays and failures as normal, validate inputs, protect secrets, and always give users a clear path forward when something goes wrong.
 
-**Tomorrow/Next:** Week 8 — Databases, Auth, Storage, and Payments.
+**Tomorrow/Next:** Week 13 — Databases, Auth, Storage, and Payments.

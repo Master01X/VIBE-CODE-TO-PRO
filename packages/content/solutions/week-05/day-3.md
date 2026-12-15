@@ -1,10 +1,10 @@
 # Worked solution: Week 5 · Day 3: The Anatomy of an Excellent Prompt — Clear Communication, Not Clever Tricks
 
-This practice asked you to turn one small task on your Week 4 project into a fully structured prompt, then review it. Here is one good way to do it, using a plain habit-tracker practice project; your own task and wording can differ.
+This practice asked you to turn one small task on your project into a fully structured prompt, then review it. Here is one good way to do it, using a plain habit-tracker practice project; your own task and wording can differ.
 
 ## Step 1: Pick one small, real task
 
-My project is a small habit tracker built from a Week 4 Spec Pack. It has three files, index.html, styles.css and app.js, and a settings area with a few blocks, one of which is called "Daily reminder".
+My project is a small habit tracker built from a Spec Pack. It has three files, index.html, styles.css and app.js, and a settings area with a few blocks, one of which is called "Daily reminder".
 
 The task in one sentence: rewrite the heading, the field labels and the helper text in the "Daily reminder" block so a first-time user understands what the reminder does and when it will appear.
 
@@ -20,7 +20,7 @@ If your task feels large, cut it in half. A task you can describe in one sentenc
 
 I collected five context items, and nothing else.
 
-The project: a personal habit-tracker practice project from my Week 4 Spec Pack. The stack: plain HTML, CSS and JavaScript, no framework, no build step. The files that matter: index.html for the block, styles.css if the helper text needs a style. The existing patterns: labels are short and sentence case, buttons use the class primary-btn, and helper text sits in a paragraph with the class help-text.
+The project: a personal habit-tracker practice project from my Spec Pack. The stack: plain HTML, CSS and JavaScript, no framework, no build step. The files that matter: index.html for the block, styles.css if the helper text needs a style. The existing patterns: labels are short and sentence case, buttons use the class primary-btn, and helper text sits in a paragraph with the class help-text.
 
 The concrete example is the current block, described rather than pasted: a section with the class settings-block, a level-two heading reading "Reminder", a label reading "Time", a time input with the id reminder-time, and a button with the class primary-btn reading "Save".
 

@@ -491,7 +491,7 @@ const LessonSpecPackTools = ({
                 labFor(toolId)
                   ? {
                       lessonId: lesson.id,
-                      lessonTitle: `Week ${lesson.week} · Day ${lesson.day}: ${lesson.title}`,
+                      lessonTitle: `${lessonPositionLabel(lesson)}: ${lesson.title}`,
                       sectionId: workspace.playerState?.activeSectionId ?? null,
                     }
                   : undefined,

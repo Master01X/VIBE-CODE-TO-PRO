@@ -590,7 +590,7 @@ export const BuildLoopTracker = ({
       )}
       {activeStep.id === 'diff' && (
         <p className="sm mu">
-          For a deeper review of this diff, use the Diff Reviewer (Week 6 Day 2).
+          For a deeper review of this diff, use the Diff Reviewer (Week 11 Day 2).
         </p>
       )}
       {activeStep.id === 'run' && (

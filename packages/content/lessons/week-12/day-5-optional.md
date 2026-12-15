@@ -66,4 +66,4 @@ A fictional teammate finishes a small search fix. Their handoff states the goal,
 - Open risks:
 - Next action and owner:
 
-**Tomorrow:** Continue with Week 12 Day 6 and use this handoff format for the next milestone.
+**Tomorrow:** Continue with Week 21 Day 6 and use this handoff format for the next milestone.

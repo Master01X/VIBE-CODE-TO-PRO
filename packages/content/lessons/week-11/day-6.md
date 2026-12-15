@@ -165,4 +165,4 @@ Review your note for credentials, connection strings, personal data, or sensitiv
 
 ## Next
 
-Day 7 puts the hosting, safety, and launch decisions together in a maintenance plan and Week 11 shipping milestone.
+Week 20 Day 1 puts the hosting, safety, and launch decisions together in a maintenance plan and the shipping milestone.

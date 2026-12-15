@@ -34,7 +34,7 @@ const items: Record<OrientationItemId, OrientationItem> = {
     steps: [
       'Add your AI provider key in Settings so the Tutor and Scorer can answer. The key is stored encrypted on this PC.',
       'Create one folder for all course work, for example Documents/vibe-course.',
-      'If you use GitHub, sign in now; Week 6 uses it for commits and branches.',
+      'If you use GitHub, sign in now; Week 11 uses it for commits and branches.',
     ],
     settingsLink: true,
   },
@@ -44,7 +44,7 @@ const items: Record<OrientationItemId, OrientationItem> = {
     steps: [
       'Pick something small and personal: a reading list, habit tracker or recipe box.',
       'Keep it to one kind of user and a handful of screens.',
-      'Write it down in one sentence below. You will turn it into a spec in Week 4.',
+      'Write it down in one sentence below. You will turn it into a spec in Week 7.',
     ],
     fields: [
       {
@@ -57,11 +57,11 @@ const items: Record<OrientationItemId, OrientationItem> = {
   },
   baseline: {
     title: 'Baseline challenge',
-    summary: 'Record how you build with AI today, to compare in Week 12.',
+    summary: 'Record how you build with AI today, to compare in Week 22.',
     steps: [
       'Ask an AI coding tool, in one or two sentences, to build your project idea. Do not plan first; this records your starting point.',
       'Paste the exact prompt below, then note what you got: did it run, what was missing, what surprised you?',
-      'Week 12 Day 7 asks you to repeat this with the same prompt and compare.',
+      'Week 22 Day 1 asks you to repeat this with the same prompt and compare.',
     ],
     fields: [
       {

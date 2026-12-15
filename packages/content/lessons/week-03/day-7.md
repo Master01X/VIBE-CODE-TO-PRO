@@ -3,7 +3,7 @@
 **Study time:** ~2.25 hrs  |  **Review:** ~20 min  |  **Milestone exercise:** ~85 min  |  **Quiz + self-check:** ~20 min  |  **Notes:** ~10 min
 
 ## What you'll do today
-- Review the Week 3 skills without re-learning them at full length: Git history, debugging, structured data, APIs, and dependency decisions
+- Review the Week 5 skills without re-learning them at full length: Git history, debugging, structured data, APIs, and dependency decisions
 - Plan and describe a tiny **local, multi-file site** using safe placeholder content
 - Practice making **small, meaningful commits** and building a history of **at least 10 real steps**
 - Confirm a simple bug fix with evidence (symptom, change, and verification)
@@ -14,7 +14,7 @@
 
 ---
 
-## Part 1: Week 3 in one page (quick review)
+## Part 1: Week 5 in one page (quick review)
 
 Use this as a checklist of ideas you should recognize and apply today:
 
@@ -25,7 +25,7 @@ Use this as a checklist of ideas you should recognize and apply today:
 - **Day 5 — APIs and requests:** An API is an interface for asking a system for data or actions. Requests and responses have parts you can describe, but in this exercise any API use is **illustrative only** (no real calls).
 - **Day 6 — Dependencies and package choices:** A dependency adds code you did not write. Before adding one, check whether built-in tools are enough, what maintenance/risk it brings, and how to verify it — and avoid installing anything you do not truly need.
 
-### The Week 3 habits to keep
+### The Week 5 habits to keep
 1. **Inspect before you record:** read diffs and errors before committing or "fixing."
 2. **Change one thing at a time:** small steps make bugs and history easier to understand.
 3. **Separate real from illustrative:** placeholder data and pretend requests are fine; real keys and live calls are not.
@@ -40,7 +40,7 @@ Use this as a checklist of ideas you should recognize and apply today:
 ### Suggested safe structure (placeholder content only)
 
 ```text
-week3-mini-site/
+week5-mini-site/
 ├─ README.md
 ├─ index.html
 ├─ styles.css
@@ -219,7 +219,7 @@ Test your understanding of the wrap-up ideas.
 ## Part 8: Notes template
 
 ```text
-Week 3 Wrap-Up Notes
+Week 5 Wrap-Up Notes
 
 My tiny site purpose (one sentence):
 -
@@ -270,4 +270,4 @@ Questions / things to revisit:
 
 ## Tomorrow
 
-**Preview:** Week 4 moves from understanding and tracing into **product structuring** — turning ideas into clearer product shape (goals, user flows, and how pieces of a project fit together) so you can plan and build with intention. Bring your Week 3 habits with you: small steps, clear evidence, and careful explanations of what is real versus illustrative.
+**Preview:** Week 7 moves from understanding and tracing into **product structuring** — turning ideas into clearer product shape (goals, user flows, and how pieces of a project fit together) so you can plan and build with intention. Bring your Week 5 habits with you: small steps, clear evidence, and careful explanations of what is real versus illustrative.

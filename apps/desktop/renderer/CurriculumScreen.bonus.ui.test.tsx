@@ -129,7 +129,9 @@ describe('Curriculum bonus cards', () => {
     const view = renderScreen();
     fireEvent.click(within(view.container).getByRole('button', { name: 'Open course' }));
 
-    expect(within(view.container).getByRole('status').textContent).toContain('Pass Week 2 Day 3:');
+    expect(within(view.container).getByRole('status').textContent).toContain(
+      'Pass Week 3 · Day 3:',
+    );
     expect(within(view.container).getByRole('button', { name: 'Open that lesson' })).toBeTruthy();
     expect(view.container.querySelector('.bonus-html-css-course')).toBeNull();
   });

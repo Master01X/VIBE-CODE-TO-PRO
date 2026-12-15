@@ -7,15 +7,15 @@
 - How to inspect **current official documentation** for a service you are authorized to use and locate supported versions, authentication, limits, and error behavior
 - How to **verify model-generated claims** against the source instead of trusting summaries blindly
 - Why credentials must stay **server-side**, out of client code, source control, screenshots, and logs
-- How to assemble a **Version 0.5 full-stack milestone checklist** that integrates Week 8 work: schema/migrations, proven authentication, per-user authorization, and optional integrations handled safely
+- How to assemble a **Version 0.5 full-stack milestone checklist** that integrates Week 13 work: schema/migrations, proven authentication, per-user authorization, and optional integrations handled safely
 - How to distinguish a **required core feature** from optional integrations (uploads/storage, hosted/test-mode payments, transactional email/notifications) without expanding scope blindly
-- How to prepare for Week 9 by recognizing security and privacy questions that appear at integration boundaries
+- How to prepare for Week 15 by recognizing security and privacy questions that appear at integration boundaries
 
 ---
 
 ## 1. Why integrations are different from your own code
 
-So far in Week 8 you have worked on parts you control directly: data models, schema changes and migrations, authentication, authorization, uploads/storage concerns, payments concepts, and notifications. A **third-party integration** is when your application relies on an external service or platform operated by another company or team (for example, an email provider, payment platform, file storage service, or identity provider).
+So far in Week 13 you have worked on parts you control directly: data models, schema changes and migrations, authentication, authorization, uploads/storage concerns, payments concepts, and notifications. A **third-party integration** is when your application relies on an external service or platform operated by another company or team (for example, an email provider, payment platform, file storage service, or identity provider).
 
 Integrations are powerful because they let you use specialized infrastructure instead of building everything yourself. They are also risky because:
 
@@ -34,7 +34,7 @@ A good integration habit is: **read the official source, verify assumptions, cho
 
 **StudySprint** is a fictional web app that helps a learner plan weekly study sessions and track completion.
 
-By the end of Week 8, the team wants a **Version 0.5 full-stack app**: a working milestone that proves the core loop and the essential backend foundations, not a feature-complete product.
+By the end of Week 13, the team wants a **Version 0.5 full-stack app**: a working milestone that proves the core loop and the essential backend foundations, not a feature-complete product.
 
 ### Core user story (required)
 A signed-in learner can create a study session plan, see only their own plans, and mark sessions complete.
@@ -156,13 +156,13 @@ Integration work often involves **credentials** (secrets that prove identity), s
 - Avoid placing personal data in prompts, logs, or issue trackers unless necessary and authorized.
 - Treat uploaded files, payment metadata, and contact information as sensitive by default.
 
-These boundaries connect directly to Week 9's focus on security awareness: every integration adds a trust boundary you must understand.
+These boundaries connect directly to Week 15's focus on security awareness: every integration adds a trust boundary you must understand.
 
 ---
 
 ## 6. Version 0.5 full-stack milestone checklist
 
-Use this checklist to confirm that Week 8's work forms a coherent, safe milestone. Mark each item as **Done**, **Not in scope (documented)**, or **Blocked with reason**. "Not in scope" is acceptable for optional integrations when the core app is solid and the decision is explicit.
+Use this checklist to confirm that Week 13's work forms a coherent, safe milestone. Mark each item as **Done**, **Not in scope (documented)**, or **Blocked with reason**. "Not in scope" is acceptable for optional integrations when the core app is solid and the decision is explicit.
 
 ### A. Required core foundation
 
@@ -195,9 +195,9 @@ Use this checklist to confirm that Week 8's work forms a coherent, safe mileston
 
 ---
 
-## 7. Week 9 preview: security awareness at integration boundaries
+## 7. Week 15 preview: security awareness at integration boundaries
 
-Week 9 deepens **security awareness**. As you move from planning to broader implementation and review, expect to focus on:
+Week 15 deepens **security awareness**. As you move from planning to broader implementation and review, expect to focus on:
 
 - **Trust boundaries:** what data enters/leaves your system and which component must enforce checks
 - **Threat-aware thinking:** how leaked secrets, injection, broken access control, or unsafe dependencies can appear in real apps
@@ -320,7 +320,7 @@ Answer these three prompts in two sentences each:
 4. What does it mean to verify a model-generated claim, and when is verification especially important?
 5. Why can a transactional email or payment integration be marked "not in scope" in a Version 0.5 milestone without failing the milestone?
 6. Give two examples of information that must **not** appear in logs when working with integrations.
-7. How does today's integration review connect to Week 9's security-awareness focus?
+7. How does today's integration review connect to Week 15's security-awareness focus?
 
 <details>
 <summary>Answers</summary>
@@ -331,7 +331,7 @@ Answer these three prompts in two sentences each:
 4. Verifying a claim means checking it against the current official source (correct page/section, version, feature, and details). It is especially important when the claim affects security, authentication, billing, data loss/privacy, limits, or user-visible behavior.
 5. Version 0.5 is a milestone focused on a proven core: schema/migrations, proven authentication, per-user authorization, and the required core feature. Optional integrations (uploads/storage, hosted/test-mode payments, transactional email/notifications) may be deferred if they are not required, as long as the decision is explicit and documented (no blind scope expansion).
 6. Examples: API keys/tokens/secrets, authorization headers or signing secrets, passwords, full session tokens, raw sensitive request/response bodies, and unnecessary personal data. Safe alternatives include redacted metadata, event IDs, and status categories.
-7. Integrations create trust boundaries and security/privacy risks (secret handling, untrusted inputs/responses, access control, data minimization). Today's habits—verify docs, keep secrets server-side/out of logs, and define scope and evidence—prepare for Week 9's deeper focus on security awareness and safe system boundaries.
+7. Integrations create trust boundaries and security/privacy risks (secret handling, untrusted inputs/responses, access control, data minimization). Today's habits—verify docs, keep secrets server-side/out of logs, and define scope and evidence—prepare for Week 15's deeper focus on security awareness and safe system boundaries.
 </details>
 
 ---
@@ -363,10 +363,10 @@ Version 0.5 milestone snapshot:
 - Optional integrations (uploads/storage, payments, email/notifications): in scope or deferred, with reason:
 - Scope decision to avoid blind expansion:
 
-Week 9 security-awareness questions I want to investigate:
+Week 15 security-awareness questions I want to investigate:
 -
 Something I'm still unsure about:
 -
 ```
 
-**Tomorrow (Week 9 preview):** Security awareness — trust boundaries, common risks at integration points, protecting secrets and user data, and building a habit of verifying assumptions before they become vulnerabilities.
+**Tomorrow (Week 15 preview):** Security awareness — trust boundaries, common risks at integration points, protecting secrets and user data, and building a habit of verifying assumptions before they become vulnerabilities.

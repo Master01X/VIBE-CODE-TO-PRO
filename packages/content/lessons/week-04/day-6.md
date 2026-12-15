@@ -408,7 +408,7 @@ Consistency check:
 
 ## 1. Stack vs architecture: related, not the same
 
-In Week 4 you have been thinking about how an app is organized (its parts and how data flows). Two words often get mixed up:
+In Week 7 you have been thinking about how an app is organized (its parts and how data flows). Two words often get mixed up:
 
 | Concept | What it describes | Example questions |
 |---|---|---|

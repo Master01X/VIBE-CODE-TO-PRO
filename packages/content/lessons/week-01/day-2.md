@@ -48,7 +48,7 @@ A real company needed thousands of engineers for this. The AI is fast, but speed
 2. **Happy path only.** It handles "everything goes right." What if the payment fails? The driver cancels? The user loses signal mid-trip?
 3. **Hidden assumptions.** It picked a currency, a country, a database, a login method, without telling you.
 4. **No security thinking.** Nothing stops one user viewing another's trip history.
-5. **Un-extendable.** Because nobody planned the structure, adding the next feature means rewriting the last one. (We'll study this "tangle" in Week 10.)
+5. **Un-extendable.** Because nobody planned the structure, adding the next feature means rewriting the last one. (We'll study this "tangle" in Week 17.)
 
 > **Principle 1: AI doesn't read minds.** Output quality equals input quality. Vague in, generic out.
 

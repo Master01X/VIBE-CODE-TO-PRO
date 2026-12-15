@@ -4,7 +4,7 @@
 
 ---
 
-## Part 1: The week in one page
+## Part 1: Last week in one page
 
 **Day 1: How the internet works.** A browser sends an **HTTP request** to a server; DNS turns a domain name into an IP address; the server replies with an **HTTP response** (status codes like `200 OK`, `404 Not Found`, `500 Internal Server Error`). URLs have parts (scheme, host, path, query, fragment). HTTPS encrypts the exchange.
 
@@ -203,7 +203,7 @@ Trace clicking **Add** with input `"Read"`, then clicking **Done** on that habit
 | Read a project tree and say what belongs where (including private vs generated) | |
 | Read an unfamiliar file: identify purpose, track inputs/state/outputs, follow events/calls, use "remove this line" test | |
 
-### Week 2 Milestone Checklist
+### Week 3 Milestone Checklist
 - [ ] I can explain how the internet delivers a web page (URL, DNS, HTTP, status codes)
 - [ ] I can trace actions across frontend/backend/database
 - [ ] I can identify HTML/CSS/JS responsibilities in a snippet
@@ -212,14 +212,14 @@ Trace clicking **Add** with input `"Read"`, then clicking **Done** on that habit
 - [ ] I can trace a small file’s behavior and explain it in my own words
 - [ ] I completed the tracing exercise and can explain the full flow
 
-If anything is "Not yet", reopen the matching day and practice it before moving to Week 3.
+If anything is "Not yet", reopen the matching day and practice it before moving to Week 5.
 
 ---
 
 ## Notes template
 
 ```text
-Week 2 Review Notes
+Week 3 Review Notes
 
 Key takeaways:
 -

@@ -228,7 +228,7 @@ export const getCourseUnlocksForLesson = (
     }
   }
   for (const tip of fieldTips) {
-    if (findUnlockLesson(catalog, remapLegacyCourseTarget(tip.unlock))?.id === lessonId) {
+    if (findUnlockLesson(catalog, tip.unlock)?.id === lessonId) {
       unlocks.push(`Bonus · ${tip.title}`);
     }
   }

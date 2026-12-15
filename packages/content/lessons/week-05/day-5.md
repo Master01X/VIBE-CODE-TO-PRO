@@ -550,4 +550,4 @@ Privacy check before sharing:
 
 ## Tomorrow
 
-**Tomorrow:** Week 5 Day 6 — The Prompt Gauntlet: test the same feature with prompts of increasing quality, compare likely outputs, and practice evidence-based review.
+**Tomorrow:** Week 9 Day 6 — The Prompt Gauntlet: test the same feature with prompts of increasing quality, compare likely outputs, and practice evidence-based review.

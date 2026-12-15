@@ -14,11 +14,11 @@ This paper exercise asks you to rehearse one learner-controlled build loop for S
 
 This is one visible behavior with two checks. It is small enough to describe and review, and the out-of-scope list prevents the slice from growing while it is being planned. These are intended checks, not results from an app run. Since the exercise is paper-only, write what evidence you would look for rather than claiming that you tested a real page.
 
-## Step 2 — Draft a plan request using Week 4 spec + Week 5 prompting
+## Step 2 — Draft a plan request using Week 7 spec + Week 9 prompting
 
-Here is a paper prompt draft: "Project: fictional local Snack Shelf. The Week 4 spec says an empty snack list should show 'No snacks on the shelf yet.' With one snack, the list should display normally. First propose a short plan with the files or areas to change, steps, and local checks. Change only this empty-state behavior. Do not add categories, editing, persistence, redesign, or deployment. I will approve or adjust the plan before implementation. I will check an empty list and a list containing 'Apple slices', then inspect the diff."
+Here is a paper prompt draft: "Project: fictional local Snack Shelf. The Week 7 spec says an empty snack list should show 'No snacks on the shelf yet.' With one snack, the list should display normally. First propose a short plan with the files or areas to change, steps, and local checks. Change only this empty-state behavior. Do not add categories, editing, persistence, redesign, or deployment. I will approve or adjust the plan before implementation. I will check an empty list and a list containing 'Apple slices', then inspect the diff."
 
-The prompt gives context, one outcome, boundaries and verification. It explicitly asks for a plan before code. The learner will not send this to a service in this exercise; the prompt is a planning artifact that demonstrates how Week 4 scope and Week 5 prompt structure fit together.
+The prompt gives context, one outcome, boundaries and verification. It explicitly asks for a plan before code. The learner will not send this to a service in this exercise; the prompt is a planning artifact that demonstrates how Week 7 scope and Week 9 prompt structure fit together.
 
 ## Step 3 — Approve or adjust a sample plan
 

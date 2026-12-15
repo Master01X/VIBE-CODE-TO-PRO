@@ -73,7 +73,7 @@ Here's a real security concern. If AI tools repeatedly suggest the same non-exis
 4. Look for a linked **GitHub repository** with real activity.
 5. Ask: do I even need a package for this? Often the answer is no.
 
-(We go deeper on dependencies in Week 3 and security in Week 9.)
+(We go deeper on dependencies in Week 5 and security in Week 15.)
 
 ---
 

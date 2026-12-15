@@ -4,7 +4,7 @@
 
 ---
 
-## Part 1: The week in one page
+## Part 1: Last week in one page
 
 **Day 1: How AI works.** The AI predicts likely text from the context it can see. It doesn't know your project unless you put it on the desk, and it forgets between chats. Think: *fast, literal junior developer.*
 
@@ -67,14 +67,14 @@ Answer in writing first, then check below.
 15. Your own answer, so be honest; it tells you where to focus.
 </details>
 
-Score yourself: **13–15** solid. **9–12** reread the days where you missed. **under 9** redo the Day 1–3 lessons before moving on.
+Score yourself: **13–15** solid. **9–12** reread the days where you missed. **under 9** redo the lessons of Week 1, Days 1–3 before moving on.
 
 ---
 
 ## Part 3: Write your manifesto (≈35 min)
 
 ### What it is
-A one-page personal document: **"How I'll Work With AI."** You'll reread it in Week 12 and see how much it has changed.
+A one-page personal document: **"How I'll Work With AI."** You'll reread it in Week 22 and see how much it has changed.
 
 ### Structure to follow
 
@@ -110,7 +110,7 @@ A one-page personal document: **"How I'll Work With AI."** You'll reread it in W
 >
 > **When things go wrong.** Errors are information, not failure. I'll read the message, find the line, and ask the AI targeted questions rather than "fix it."
 >
-> **My promise.** By Week 12, I'll be able to explain every line of what I ship.
+> **My promise.** By Week 22, I'll be able to explain every line of what I ship.
 
 ### Writing tips
 - Use **your own words** and **your own project's** examples.
@@ -137,7 +137,7 @@ A one-page personal document: **"How I'll Work With AI."** You'll reread it in W
 | Decode a basic error message | |
 | Find assumptions in a vague AI-built app | |
 
-Any "Not yet"? Reopen the matching day and reread that section before Week 2.
+Any "Not yet"? Reopen the matching day and reread that section before Week 3.
 
 Revisit **Assumption Hunter** in Tools with one rule from your manifesto; add the hidden assumption and a check to your table. Revisit **Hallucination Spotter** in Tools with one claim from your learning notes; record what source would verify it.
 
@@ -153,4 +153,4 @@ Revisit **Assumption Hunter** in Tools with one rule from your manifesto; add th
 
 ---
 
-**Next week (Week 2): The Web and the Tools.** How the internet works, frontend vs. backend vs. database, HTML/CSS/JavaScript, the terminal, project structure, and reading code.
+**Next week (Week 3): The Web and the Tools.** How the internet works, frontend vs. backend vs. database, HTML/CSS/JavaScript, the terminal, project structure, and reading code.

@@ -29,6 +29,7 @@ import {
 } from './tutor-test.js';
 import { clearTutorHistory, readTutorHistory, writeTutorHistory } from './tutor-history.js';
 import { isNearBottom } from './tutor-scroll.js';
+import { lessonPositionLabel } from './lesson-progress.js';
 
 const isBusy = (status: TutorTestState['status']): boolean =>
   status === 'sending' || status === 'streaming' || status === 'cancelling';
@@ -285,9 +286,7 @@ export const TutorPanel = ({
         </p>
       )}
       <p className="tutor-test-context">
-        {lesson
-          ? `Week ${lesson.week} Day ${lesson.day}: `
-          : 'Select a lesson to start Tutor guidance.'}
+        {lesson ? `${lessonPositionLabel(lesson)}: ` : 'Select a lesson to start Tutor guidance.'}
         {lesson && <strong>{lesson.title}</strong>}
       </p>
       {lesson && (

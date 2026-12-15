@@ -13,7 +13,7 @@
 
 ## 1. Flip the usual prompt: let the AI ask first
 
-Earlier in Week 4, you practiced turning an idea into a spec, PRD, user stories and flows, MVP, data model, architecture, stack choice, and wireframes. A common beginner move is to say, "Build me a full plan for my app," and hope the AI fills in every gap. That can sound impressive, but it often hides missing decisions behind confident guesses.
+In Weeks 7 and 8, you practiced turning an idea into a spec, PRD, user stories and flows, MVP, data model, architecture, stack choice, and wireframes. A common beginner move is to say, "Build me a full plan for my app," and hope the AI fills in every gap. That can sound impressive, but it often hides missing decisions behind confident guesses.
 
 When you ask an AI to **interview** you, you reverse the pattern. Instead of producing a complete answer immediately, the AI gathers context first. Your job is to provide the information you know, say when you do not know, and correct anything the summary gets wrong.
 
@@ -297,4 +297,4 @@ Questions I chose not to answer (and why):
 -
 ```
 
-**Tomorrow:** Week 5 Day 2 — Assembling and Reviewing Your Spec Pack: bring your PRD, stories/flow, data model, architecture, wireframes, and notes together into one coherent, reviewable package.
+**Tomorrow:** Week 9 Day 2 — Assembling and Reviewing Your Spec Pack: bring your PRD, stories/flow, data model, architecture, wireframes, and notes together into one coherent, reviewable package.
