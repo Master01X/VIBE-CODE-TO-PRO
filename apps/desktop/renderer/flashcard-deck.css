@@ -1,0 +1,291 @@
+.deck {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  container: deck / inline-size;
+}
+
+.deck-error {
+  margin: 0;
+  color: var(--er);
+}
+
+.deck-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ln);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.deck-verdict strong {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.deck-verdict.study {
+  border-left-color: var(--ac);
+}
+
+.deck-verdict.good {
+  border-left-color: var(--ok);
+}
+
+.deck-verdict.idle {
+  border-left-color: var(--ln);
+}
+
+.deck-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.deck-week {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-day {
+  display: grid;
+  grid-template-columns: 18px;
+  justify-items: center;
+  gap: 2px;
+  color: var(--mu);
+  font-size: 10px;
+}
+
+.deck-day strong {
+  color: var(--tx);
+  font-size: 10px;
+}
+
+.deck-bar {
+  display: flex;
+  align-items: end;
+  width: 18px;
+  height: 24px;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 3px;
+  background: var(--p1);
+}
+
+.deck-bar span {
+  width: 100%;
+  background: var(--tu);
+}
+
+.deck-views,
+.deck-actions,
+.deck-review-head,
+.deck-card-meta,
+.deck-delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.deck-review-card,
+.deck-finished,
+.deck-card,
+.deck-add-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.deck-review-card h3,
+.deck-card h3,
+.deck-add-column h3,
+.deck-card p,
+.deck-finished strong {
+  margin: 0;
+}
+
+.deck-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.deck .deck-recall,
+.deck .deck-create,
+.deck .deck-edit {
+  width: 100%;
+  max-width: 100%;
+  resize: vertical;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deck .deck-recall {
+  min-height: 100px;
+}
+
+.deck .deck-create {
+  min-height: 84px;
+}
+
+.deck-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-compare > div {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.deck-compare p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deck-recall-check {
+  margin: 0;
+  color: var(--mu);
+}
+
+.deck-grades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-grade {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+
+.deck-grade > span,
+.deck-grade small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.deck-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.deck-add-column fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+}
+
+.deck-offered {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.deck-offered > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.deck-hidden-quiz {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.deck-hidden-quiz p,
+.deck-dupe {
+  margin: 0;
+}
+
+.deck-search {
+  width: 100%;
+  max-width: 420px;
+}
+
+.deck-card-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-card p {
+  color: var(--mu);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deck-card-meta {
+  color: var(--mu);
+}
+
+.deck-delete-confirm {
+  color: var(--er);
+}
+
+@container deck (min-width: 900px) {
+  .deck-compare,
+  .deck-add {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .deck-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
