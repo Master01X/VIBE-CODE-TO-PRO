@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import {
   IPC_SCHEMA_VERSION,
   MAX_VOICE_SECONDS,
@@ -11,6 +18,7 @@ import { lessonVoiceErrorMessage } from './LessonVoiceSettings.js';
 import {
   browserVoiceAudio,
   hasSpeech,
+  splitSpeech,
   LESSON_READING_EVENT,
   VOICE_CHAT_QUIET_EVENT,
   type Microphone,
@@ -18,7 +26,7 @@ import {
   type VoiceAudio,
 } from './voice-audio.js';
 import type { TutorTestApi } from './tutor-test.js';
-import { createHandsFree, isEcho, readInterruption } from './hands-free.js';
+import { createHandsFree, isEcho, LONG_ANSWER_SECONDS, readInterruption } from './hands-free.js';
 import { readVoiceMode, saveVoiceMode, type VoiceMode } from './voice-mode.js';
 import { useBarPlace } from './useBarPlace.js';
 import { explainPractice } from './explain-back.js';
@@ -28,7 +36,6 @@ import {
   firstClientIndex,
   hasClientInterview,
   VOICE_CLIENTS,
-  type VoiceClient,
 } from './voice-clients.js';
 import { VoiceConversation } from './VoiceConversation.js';
 import { isFinishTurn, useSpokenTutor } from './useSpokenTutor.js';
@@ -101,6 +108,7 @@ export const VoiceScreen = ({
   open,
   tutorApi,
   lesson,
+  onCopyToNotes,
   ...call
 }: {
   readonly open: boolean;
@@ -140,43 +148,108 @@ export const VoiceScreen = ({
   if (!open) return null;
   return (
     <VoiceCall
-      lesson={lesson}
       tutor={tutor}
-      activity={activity}
-      client={activity === 'client' ? VOICE_CLIENTS[clientIndex]! : null}
-      onStart={start}
-      onAsk={() => setActivity('ask')}
+      title={
+        <>
+          {tutor.practice?.title ?? `Week ${lesson.week} · Day ${lesson.day}`} <b>{lesson.title}</b>
+        </>
+      }
+      actions={({ change, finish }) =>
+        activity !== 'ask' ? (
+          <>
+            <button
+              type="button"
+              className="bt sm vc-ask"
+              onClick={() => change(() => setActivity('ask'))}
+            >
+              Ask instead
+            </button>
+            <button type="button" className="bt sm pr" disabled={!finish} onClick={finish}>
+              Finish
+            </button>
+          </>
+        ) : (
+          tutor.messages.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="bt sm vc-ask"
+                onClick={() => change(() => start('explain'))}
+              >
+                Explain it back
+              </button>
+              {hasClientInterview(lesson) && (
+                <button
+                  type="button"
+                  className="bt sm vc-ask"
+                  onClick={() => change(() => start('client'))}
+                >
+                  Client interview
+                </button>
+              )}
+            </>
+          )
+        )
+      }
       {...call}
-    />
+    >
+      {({ change }) => (
+        <VoiceConversation
+          messages={tutor.messages}
+          reply={tutor.reply}
+          practice={tutor.practice}
+          client={activity === 'client' ? VOICE_CLIENTS[clientIndex]! : null}
+          hasClients={hasClientInterview(lesson)}
+          onStart={(next) => change(() => start(next))}
+          onCopy={onCopyToNotes}
+        />
+      )}
+    </VoiceCall>
   );
 };
 
-const VoiceCall = ({
+/** What the surroundings of a call can do with it. */
+export interface CallControls {
+  /** The voice is ready. */
+  readonly prepared: boolean;
+  /** Moves to another conversation. What was being said is not said again. */
+  readonly change: (move: () => void) => void;
+  /** Asks for the review, when there is something to review. */
+  readonly finish: (() => void) | undefined;
+  /** Sends a typed answer. */
+  readonly ask: (text: string) => void;
+}
+
+/** One spoken conversation: the microphone, the voice and the turns between them. */
+export const VoiceCall = ({
   api,
-  lesson,
   tutor,
+  title,
+  actions,
+  children,
   onClose,
   size,
   onResize,
-  activity,
-  client,
-  onStart,
-  onAsk,
-  onCopyToNotes,
+  patient = false,
+  paused = false,
+  closeLabel = 'End voice',
   audio = browserVoiceAudio,
 }: {
-  readonly activity: VoiceActivity;
-  readonly client: VoiceClient | null;
-  readonly onStart: (activity: Exclude<VoiceActivity, 'ask'>) => void;
-  readonly onAsk: () => void;
   readonly api: VoiceChatApi;
-  readonly lesson: MarkdownLessonContent;
   readonly tutor: ReturnType<typeof useSpokenTutor>;
+  readonly title: ReactNode;
+  readonly actions: (call: CallControls) => ReactNode;
+  /** The conversation, shown in full size. */
+  readonly children: (call: CallControls) => ReactNode;
   readonly onClose: () => void;
   readonly size: VoiceSize;
-  readonly onResize: (size: VoiceSize) => void;
-  /** Adds to the learner's notes of this lesson. */
-  readonly onCopyToNotes?: (note: string) => void;
+  /** Without it the call stays in its size. */
+  readonly onResize?: (size: VoiceSize) => void;
+  /** Long answers with thinking pauses. */
+  readonly patient?: boolean;
+  /** Nothing the learner says counts now. */
+  readonly paused?: boolean;
+  readonly closeLabel?: string;
   readonly audio?: VoiceAudio;
 }) => {
   const { reply } = tutor;
@@ -249,7 +322,7 @@ const VoiceCall = ({
   }, [phase]);
 
   const prepared = !['checking', 'setup', 'downloading', 'warming', 'failed'].includes(phase);
-  const listening = mode === 'free' && prepared && !muted;
+  const listening = mode === 'free' && prepared && !muted && !paused;
 
   // The ring follows the learner's voice, outside React: it changes every frame.
   useEffect(() => {
@@ -276,16 +349,16 @@ const VoiceCall = ({
   const finish = useCallback((): void => {
     stopTutor();
     go('thinking');
-    onResize('full');
+    onResize?.('full');
     askForReview();
   }, [askForReview, go, onResize, stopTutor]);
   // There is something new to review. After a failed review, Finish can be pressed again.
   const lastSaid = tutor.messages.filter(({ role }) => role === 'user').at(-1);
   const finished = tutor.messages.some(isFinishTurn);
   const canFinish =
-    activity !== 'ask' &&
+    tutor.practice?.review !== undefined &&
     lastSaid !== undefined &&
-    (isFinishTurn(lastSaid) ? tutor.error !== null : activity === 'explain' || !finished);
+    (isFinishTurn(lastSaid) ? tutor.error !== null : tutor.practice.review.again || !finished);
   // After the interview the client has left, and the Tutor gives the review.
   const speaker = tutor.practice && !finished ? tutor.practice.speaker : 'The Tutor';
   const { ask: askTutor } = tutor;
@@ -370,6 +443,7 @@ const VoiceCall = ({
     let stopStream: (() => void) | undefined;
     const send = <Payload,>(payload: Payload) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
     const handsFree = createHandsFree({
+      patient,
       attention: () =>
         phaseRef.current !== 'speaking'
           ? 'open'
@@ -445,7 +519,7 @@ const VoiceCall = ({
       player.current?.resume();
       go(before ?? 'ready');
     };
-  }, [api, go, listening]);
+  }, [api, go, listening, patient]);
 
   /** Moves between asking and explaining. What the Tutor was saying is not said again. */
   const change = (move: () => void): void => {
@@ -488,7 +562,10 @@ const VoiceCall = ({
       return;
     }
     go('recording');
-    limit.current = setTimeout(() => void sendRecording(), (MAX_VOICE_SECONDS - 1) * 1000);
+    limit.current = setTimeout(
+      () => void sendRecording(),
+      (patient ? LONG_ANSWER_SECONDS : MAX_VOICE_SECONDS - 1) * 1000,
+    );
   };
 
   const sendRecording = async (): Promise<void> => {
@@ -499,19 +576,25 @@ const VoiceCall = ({
       const samples = await microphone.current.stop();
       if (!open.current) return;
       if (!hasSpeech(samples)) return go('ready', NOTHING_HEARD);
-      const { payload } = await api.transcribeSpeech({
-        schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { samples },
-      });
-      if (!open.current) return;
-      if (!/[a-z0-9]/i.test(payload.text)) return go('ready', NOTHING_HEARD);
-      ask(payload.text);
+      const texts: string[] = [];
+      for (const part of splitSpeech(samples)) {
+        const { payload } = await api.transcribeSpeech({
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload: { samples: part },
+        });
+        if (!open.current) return;
+        texts.push(payload.text.trim());
+      }
+      const text = texts.filter(Boolean).join(' ');
+      if (!/[a-z0-9]/i.test(text)) return go('ready', NOTHING_HEARD);
+      ask(text);
     } catch {
       go('ready', 'That could not be understood. Try again.');
     }
   };
 
   const press = (): void => {
+    if (paused) return;
     if (mode === 'free') return pressFree();
     if (phaseRef.current === 'recording') {
       void sendRecording();
@@ -583,13 +666,16 @@ const VoiceCall = ({
   const off = mode === 'free' && muted;
   const busy = phase === 'thinking' || phase === 'speaking';
   const status =
-    mode === 'hold'
-      ? PHASE_TEXT[phase]
-      : off && phase === 'ready'
-        ? 'The microphone is off'
-        : (FREE_PHASE_TEXT[phase] ?? PHASE_TEXT[phase]);
-  const hint =
-    mode === 'hold'
+    paused && phase === 'ready'
+      ? ''
+      : mode === 'hold' && !paused
+        ? PHASE_TEXT[phase]
+        : off && phase === 'ready'
+          ? 'The microphone is off'
+          : (FREE_PHASE_TEXT[phase] ?? PHASE_TEXT[phase]);
+  const hint = paused
+    ? false
+    : mode === 'hold'
       ? phase === 'ready' && 'Or tap once to start and once to send.'
       : off
         ? phase === 'ready' && 'Press the button to turn it on.'
@@ -597,18 +683,27 @@ const VoiceCall = ({
           ? interruptible
             ? size === 'full' && 'Talk over it, or press the button, to interrupt.'
             : HEARS_ITSELF
-          : phase === 'ready' && 'Just talk. Pause when you are done.';
+          : phase === 'ready' &&
+            (patient
+              ? 'Take your time. Pausing to think is fine.'
+              : 'Just talk. Pause when you are done.');
   const buttonName =
     mode === 'hold'
       ? phase === 'recording'
         ? 'Stop and send'
         : 'Hold to talk'
       : busy
-        ? `Stop ${speaker === 'The Tutor' ? 'the Tutor' : speaker}`
+        ? `Stop ${speaker.replace('The ', 'the ')}`
         : off
           ? 'Turn the microphone on'
           : 'Turn the microphone off';
 
+  const controls: CallControls = {
+    prepared,
+    change,
+    finish: canFinish && ['ready', 'thinking', 'speaking'].includes(phase) ? finish : undefined,
+    ask,
+  };
   const canTalk = ['ready', 'recording', 'thinking', 'speaking'].includes(phase);
   const percent = download?.totalBytes
     ? Math.floor((download.downloadedBytes / download.totalBytes) * 100)
@@ -617,7 +712,7 @@ const VoiceCall = ({
   return (
     <section
       className={`vc vc-${size} vc-${phase}${off ? ' vc-off' : ''}${listening ? ' vc-live' : ''}`}
-      aria-label="Voice conversation with the Tutor"
+      aria-label={`Voice conversation with ${speaker.replace('The ', 'the ')}`}
       ref={screen}
       style={size === 'bar' ? bar.style : undefined}
       tabIndex={-1}
@@ -643,51 +738,14 @@ const VoiceCall = ({
         </button>
       )}
       <header className="vc-head">
-        <p className="vc-lesson">
-          {tutor.practice?.title ?? `Week ${lesson.week} · Day ${lesson.day}`} <b>{lesson.title}</b>
-        </p>
+        <p className="vc-lesson">{title}</p>
         {(canTalk || phase === 'transcribing') && (
           <span className="vc-mic">
             <i aria-hidden="true" /> Microphone{' '}
             {mode === 'hold' ? (phase === 'recording' ? 'on' : 'ready') : off ? 'off' : 'on'}
           </span>
         )}
-        {activity !== 'ask' ? (
-          <>
-            <button type="button" className="bt sm vc-ask" onClick={() => change(onAsk)}>
-              Ask instead
-            </button>
-            <button
-              type="button"
-              className="bt sm pr"
-              disabled={!canFinish || !['ready', 'thinking', 'speaking'].includes(phase)}
-              onClick={finish}
-            >
-              Finish
-            </button>
-          </>
-        ) : (
-          tutor.messages.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="bt sm vc-ask"
-                onClick={() => change(() => onStart('explain'))}
-              >
-                Explain it back
-              </button>
-              {hasClientInterview(lesson) && (
-                <button
-                  type="button"
-                  className="bt sm vc-ask"
-                  onClick={() => change(() => onStart('client'))}
-                >
-                  Client interview
-                </button>
-              )}
-            </>
-          )
-        )}
+        {actions(controls)}
         {prepared && (
           <div className="vc-mode" role="group" aria-label="How to talk">
             {(['free', 'hold'] as const).map((option) => (
@@ -702,29 +760,21 @@ const VoiceCall = ({
             ))}
           </div>
         )}
-        <button
-          type="button"
-          className="bt sm"
-          onClick={() => onResize(size === 'full' ? 'bar' : 'full')}
-        >
-          {size === 'full' ? 'Keep reading' : 'Full screen'}
-        </button>
-        <button type="button" className="bt sm" aria-label="End voice" onClick={onClose}>
-          {size === 'full' ? 'End voice' : '×'}
+        {onResize && (
+          <button
+            type="button"
+            className="bt sm"
+            onClick={() => onResize(size === 'full' ? 'bar' : 'full')}
+          >
+            {size === 'full' ? 'Keep reading' : 'Full screen'}
+          </button>
+        )}
+        <button type="button" className="bt sm" aria-label={closeLabel} onClick={onClose}>
+          {size === 'full' ? closeLabel : '×'}
         </button>
       </header>
 
-      {size === 'full' && (
-        <VoiceConversation
-          messages={tutor.messages}
-          reply={reply}
-          practice={tutor.practice}
-          client={client}
-          hasClients={hasClientInterview(lesson)}
-          onStart={(next) => change(() => onStart(next))}
-          onCopy={onCopyToNotes}
-        />
-      )}
+      {size === 'full' && children(controls)}
       <div className="vc-stage">
         {phase === 'setup' && download && (
           <div className="vc-setup">
@@ -769,7 +819,7 @@ const VoiceCall = ({
             ref={talk}
             aria-label={buttonName}
             aria-describedby="vc-status"
-            aria-disabled={!canTalk}
+            aria-disabled={!canTalk || paused}
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               event.currentTarget.setPointerCapture?.(event.pointerId);

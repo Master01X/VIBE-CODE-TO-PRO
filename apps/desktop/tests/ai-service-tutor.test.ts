@@ -206,6 +206,7 @@ describe('Tutor streaming service', () => {
     ['explain-back-review', 'Reply with exactly three lines'],
     ['client-interview', 'never hint that you are keeping something back'],
     ['client-interview-review', 'Reply with exactly four lines'],
+    ['final-interview', 'Never hint at what a good answer contains'],
   ] as const)('applies the %s practice-lab role', async (mode, instruction) => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,

@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  SAFE_AI_ERROR_MESSAGES,
-  type MarkdownLessonContent,
-  type TutorMessage,
-} from '@learn-to-vibe-code/shared';
+import { SAFE_AI_ERROR_MESSAGES, type TutorMessage } from '@learn-to-vibe-code/shared';
 import type { SpokenPractice } from './spoken-practice.js';
 import { arrivedTutorReply, removeTutorPromptEnvelopeTags } from './tutor-envelope.js';
 import {
@@ -37,7 +33,10 @@ const message = (id: string, role: 'user' | 'assistant', content: string): Tutor
  * The spoken conversation about one lesson. It is separate from the message chat in the Tutor
  * pane: it has its own turns, and they are kept only while the lesson is open.
  */
-export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent) => {
+export const useSpokenTutor = (
+  api: TutorTestApi,
+  lesson: Parameters<typeof createTutorLessonContext>[0],
+) => {
   const [messages, setMessages] = useState<readonly TutorMessage[]>([]);
   const [reply, setReply] = useState<SpokenReply | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,15 +52,18 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
   }, []);
 
   const end = useCallback(
-    (text: string, problem: string | null = null): void => {
+    (reply: string, failure: string | null = null): void => {
       const current = active.current;
       if (!current) return;
       active.current = null;
+      const stands = failure !== null && !reply.trim() ? practice?.fallback : undefined;
+      const text = stands ?? reply;
+      const problem = stands === undefined ? failure : null;
       if (text.trim()) add(message(current.id, 'assistant', text));
       setReply({ id: current.id, text, ended: true });
       setError(problem);
     },
-    [add],
+    [add, practice],
   );
 
   useEffect(
@@ -123,6 +125,13 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
         turns.current.filter((turn) => turn.role === 'user' && !isFinishTurn(turn)).length +
         (finishing ? 0 : 1);
       add(message(`${id}${finishing ? FINISH_ID : ':user'}`, 'user', text));
+      const written = finishing ? null : (practice?.scripted?.(asked) ?? null);
+      if (written !== null) {
+        add(message(id, 'assistant', written));
+        setError(null);
+        setReply({ id, text: written, ended: true });
+        return;
+      }
       active.current = { id, text: '' };
       setError(null);
       setReply({ id, text: '', ended: false });
@@ -134,11 +143,12 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
                 ...request,
                 payload: {
                   ...request.payload,
-                  mode: finishing
-                    ? practice.reviewMode
-                    : reviewed
-                      ? practice.modeAfterReview
-                      : practice.mode,
+                  mode:
+                    (finishing
+                      ? practice.review?.mode
+                      : reviewed
+                        ? practice.review?.modeAfter
+                        : undefined) ?? practice.mode,
                   workInProgress: practice.reference(asked, finishing || reviewed),
                 },
               },
@@ -166,12 +176,12 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
 
   /** Asks for the closing review of a practice. */
   const finish = useCallback((): void => {
-    if (!practice) return;
+    if (!practice?.review) return;
     interrupt();
     unanswered.current = false;
     const last = turns.current.at(-1);
     if (last && isFinishTurn(last)) turns.current = turns.current.slice(0, -1);
-    send(practice.finishMessage, true);
+    send(practice.review.message, true);
   }, [interrupt, practice, send]);
 
   /** Starts a practice from the beginning, with the other side speaking first. */
@@ -189,5 +199,12 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
     [add, interrupt],
   );
 
-  return { messages, reply, error, practice, ask, interrupt, finish, begin };
+  /** Says the last reply again. */
+  const repeat = useCallback((): void => {
+    interrupt();
+    const last = turns.current.filter(({ role }) => role === 'assistant').at(-1);
+    if (last) setReply({ id: crypto.randomUUID(), text: last.content, ended: true });
+  }, [interrupt]);
+
+  return { messages, reply, error, practice, ask, interrupt, finish, begin, repeat };
 };

@@ -122,11 +122,11 @@ export const scorerPendingMessage = (
 ): string => {
   switch (reason) {
     case 'missing_key':
-      return 'No Scorer key is saved. Add one in Settings, then retry this sample.';
+      return 'No Scorer key is saved. Add one in Settings, then try again.';
     case 'offline':
-      return 'Scoring is paused while offline. This sample is pending and can be retried later.';
+      return 'Scoring is paused while offline. Your work is pending: try again later.';
     case 'rate_limited':
-      return 'The Scorer is rate-limited. Wait a moment, then retry this sample.';
+      return 'The Scorer is rate-limited. Wait a moment, then try again.';
     case 'usage_limit_reached':
       return 'The Scorer usage limit is reached. Review the limit in Settings before retrying.';
   }

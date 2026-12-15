@@ -1,4 +1,4 @@
-import { VOICE_SAMPLE_RATE } from '@learn-to-vibe-code/shared';
+import { MAX_VOICE_SECONDS, VOICE_SAMPLE_RATE } from '@learn-to-vibe-code/shared';
 
 /** Sent when voice chat needs quiet, so a lesson being read aloud stops. */
 export const VOICE_CHAT_QUIET_EVENT = 'vibely:voice-chat-quiet';
@@ -58,6 +58,35 @@ export const hasSpeech = (samples: Float32Array): boolean => {
     if (Math.sqrt(sum / LEVEL_WINDOW) > QUIET_LEVEL) return true;
   }
   return false;
+};
+
+/** Cuts a long recording into parts the listening model can take, each at a quiet moment. */
+export const splitSpeech = (
+  samples: Float32Array<ArrayBuffer>,
+  maxSeconds = MAX_VOICE_SECONDS - 1,
+): readonly Float32Array<ArrayBuffer>[] => {
+  const max = maxSeconds * VOICE_SAMPLE_RATE;
+  const parts: Float32Array<ArrayBuffer>[] = [];
+  let from = 0;
+  while (samples.length - from > max) {
+    let cut = from + max;
+    let quietest = Infinity;
+    const end = from + max;
+    for (
+      let start = from + Math.floor(max * 0.6);
+      start + LEVEL_WINDOW <= end;
+      start += LEVEL_WINDOW
+    ) {
+      let sum = 0;
+      for (let index = start; index < start + LEVEL_WINDOW; index += 1) sum += samples[index]! ** 2;
+      if (sum > quietest) continue;
+      quietest = sum;
+      cut = start + LEVEL_WINDOW / 2;
+    }
+    parts.push(samples.slice(from, cut));
+    from = cut;
+  }
+  return [...parts, samples.slice(from)];
 };
 
 const openMicrophone = async (): Promise<Microphone> => {

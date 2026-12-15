@@ -5,7 +5,7 @@ import { createHandsFree, isEcho, readInterruption, type Attention } from './han
 const sound = (score: number, count: number) => new Float32Array(512 * count).fill(score);
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-const setup = (finished = 0.9, attention: Attention = 'open') => {
+const setup = (finished = 0.9, attention: Attention = 'open', patient = false) => {
   const state = { attention, finished };
   const options = {
     attention: () => state.attention,
@@ -18,6 +18,7 @@ const setup = (finished = 0.9, attention: Attention = 'open') => {
     onSpeech: vi.fn(),
     onTurn: vi.fn(),
     onError: vi.fn(),
+    patient,
   };
   const handsFree = createHandsFree(options);
   const play = async (score: number, count: number) => {
@@ -79,6 +80,42 @@ describe('hands-free turns', () => {
     await test.play(1, 2);
     expect(test.onTurn).toHaveBeenCalled();
     expect(test.transcribe.mock.calls[0]![0].length).toBeLessThanOrEqual(16_000 * 30);
+  });
+
+  it('waits longer in an interview, most of all when the sentence is not finished', async () => {
+    const done = setup(0.9, 'open', true);
+    await done.play(1, 20);
+    await done.play(0, 60);
+    expect(done.onTurn).not.toHaveBeenCalled();
+    await done.play(0, 4);
+    expect(done.onTurn).toHaveBeenCalledOnce();
+
+    const thinking = setup(0.1, 'open', true);
+    await thinking.play(1, 20);
+    await thinking.play(0, 150);
+    expect(thinking.onTurn).not.toHaveBeenCalled();
+    await thinking.play(0, 10);
+    expect(thinking.onTurn).toHaveBeenCalledOnce();
+  });
+
+  it('takes a long interview answer whole, in pieces the listening model can take', async () => {
+    const test = setup(0.9, 'open', true);
+    let piece = 0;
+    test.transcribe.mockImplementation(async () => `piece ${(piece += 1)}`);
+    // 13 seconds, a breath, 60 seconds without one, then the end.
+    test.handsFree.push(sound(1, 410));
+    await settle();
+    await test.play(0, 10);
+    test.handsFree.push(sound(1, 1_875));
+    await settle();
+    await test.play(0, 70);
+    expect(test.onTurn).toHaveBeenCalledOnce();
+    const text = test.onTurn.mock.calls[0]![0] as string;
+    expect(text).toMatch(/^piece 1 piece 2 piece 3/);
+    for (const [samples] of test.transcribe.mock.calls)
+      expect(samples.length).toBeLessThanOrEqual(16_000 * 30);
+    const heard = test.transcribe.mock.calls.reduce((sum, [samples]) => sum + samples.length, 0);
+    expect(heard / 16_000).toBeGreaterThan(72);
   });
 
   it('stops for good when it is closed or the model fails', async () => {

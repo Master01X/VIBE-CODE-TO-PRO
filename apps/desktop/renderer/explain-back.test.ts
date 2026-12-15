@@ -24,7 +24,7 @@ describe('explain it back', () => {
   it('reads the review while it arrives, whatever the line breaks and bold text', () => {
     const review =
       '**Explained well:** Tokens are chunks.\n\nMissed or unclear: The limit. Try next: Say why cost grows.';
-    const labels = explainPractice({ title: 'Tokens' } as MarkdownLessonContent).reviewLabels;
+    const labels = explainPractice({ title: 'Tokens' } as MarkdownLessonContent).review!.labels;
     expect(parseReview(review, labels)).toEqual([
       { tone: 'good', label: 'Explained well', text: 'Tokens are chunks.' },
       { tone: 'gap', label: 'Missed or unclear', text: 'The limit.' },

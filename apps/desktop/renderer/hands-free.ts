@@ -4,6 +4,9 @@ import {
   VOICE_SAMPLE_RATE,
 } from '@learn-to-vibe-code/shared';
 
+/** The longest answer in a patient turn. */
+export const LONG_ANSWER_SECONDS = 180;
+
 /** `interrupting`: the Tutor is speaking, so a short noise must not count as speech. */
 export type Attention = 'open' | 'interrupting' | 'off';
 
@@ -22,6 +25,8 @@ export interface HandsFreeOptions {
   /** The learner finished. The text is empty when there were no words. */
   readonly onTurn: (text: string) => void;
   readonly onError: () => void;
+  /** For long answers: waits through thinking pauses, and has no limit of one recording. */
+  readonly patient?: boolean;
 }
 
 export interface HandsFree {
@@ -48,6 +53,12 @@ const CHECK_FRAMES = frames(200);
 /** After this much quiet the turn is over, whatever the check said. */
 const LONGEST_PAUSE_FRAMES = frames(1_500);
 const MAX_FRAMES = frames((MAX_VOICE_SECONDS - 1) * 1000);
+/** A patient turn: the quiet after a finished sentence, and after one that was not finished. */
+const PATIENT_PAUSE_FRAMES = frames(2_000);
+const PATIENT_LONGEST_PAUSE_FRAMES = frames(5_000);
+/** A patient turn this long is turned into text piece by piece, at the learner's pauses. */
+const PIECE_FRAMES = frames(12_000);
+const MAX_PATIENT_FRAMES = frames(LONG_ANSWER_SECONDS * 1000);
 /** The most sound sent at once when hearing has fallen behind. */
 const MAX_BATCH_FRAMES = 32;
 
@@ -74,6 +85,9 @@ export const createHandsFree = (options: HandsFreeOptions): HandsFree => {
   let stirring = false;
   let quiet = 0;
   let check: { complete: boolean; text: string | null } | null = null;
+  /** The earlier pieces of a patient turn. */
+  let pieces: { text: string | null }[] = [];
+  let spokenFrames = 0;
 
   const reset = (): void => {
     turn = [];
@@ -83,6 +97,8 @@ export const createHandsFree = (options: HandsFreeOptions): HandsFree => {
     stirring = false;
     quiet = 0;
     check = null;
+    pieces = [];
+    spokenFrames = 0;
   };
   const fail = (): void => {
     if (closed) return;
@@ -92,11 +108,14 @@ export const createHandsFree = (options: HandsFreeOptions): HandsFree => {
 
   const endIfOver = (): void => {
     if (closed || !talking || !check) return;
-    const over = check.complete || quiet >= LONGEST_PAUSE_FRAMES || turn.length >= MAX_FRAMES;
-    if (!over || check.text === null) return;
-    const { text } = check;
+    const over = options.patient
+      ? quiet >= (check.complete ? PATIENT_PAUSE_FRAMES : PATIENT_LONGEST_PAUSE_FRAMES) ||
+        spokenFrames >= MAX_PATIENT_FRAMES
+      : check.complete || quiet >= LONGEST_PAUSE_FRAMES || turn.length >= MAX_FRAMES;
+    const texts = [...pieces, check].map(({ text }) => text);
+    if (!over || texts.includes(null)) return;
     reset();
-    options.onTurn(text);
+    options.onTurn(texts.filter(Boolean).join(' '));
   };
   const startCheck = (): void => {
     const current = { complete: false, text: null as string | null };
@@ -148,6 +167,18 @@ export const createHandsFree = (options: HandsFreeOptions): HandsFree => {
     }
     // At the limit the sound stops being kept, and the turn ends as soon as its text is there.
     if (turn.length < MAX_FRAMES) turn.push(frame);
+    spokenFrames += 1;
+    if (options.patient && spokenFrames < MAX_PATIENT_FRAMES) {
+      const goesOn = score >= SPEECH && check !== null && turn.length >= PIECE_FRAMES;
+      if (goesOn || turn.length >= MAX_FRAMES) {
+        if (!check) startCheck();
+        pieces.push(check!);
+        check = null;
+        quiet = 0;
+        turn = turn.slice(-EDGE_FRAMES);
+        return;
+      }
+    }
     if (score >= SPEECH && turn.length < MAX_FRAMES) {
       quiet = 0;
       check = null;

@@ -28,7 +28,9 @@ export const TUTOR_TEST_LESSON = {
   },
 } as const satisfies TutorLessonContext;
 
-export const createTutorLessonContext = (lesson: MarkdownLessonContent): TutorLessonContext => ({
+export const createTutorLessonContext = (
+  lesson: Pick<MarkdownLessonContent, 'id' | 'week' | 'day' | 'title' | 'learningObjectives'>,
+): TutorLessonContext => ({
   id: lesson.id,
   week: lesson.week,
   day: lesson.day,

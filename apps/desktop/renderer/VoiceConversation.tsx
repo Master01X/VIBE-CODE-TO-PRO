@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TutorMessage } from '@learn-to-vibe-code/shared';
 import {
   parseReview,
@@ -78,7 +78,8 @@ export const VoiceConversation = ({
   reply,
   practice,
   client,
-  hasClients,
+  hasClients = false,
+  intro,
   onStart,
   onCopy,
 }: {
@@ -87,15 +88,29 @@ export const VoiceConversation = ({
   /** Null while the learner asks their own questions. */
   readonly practice: SpokenPractice | null;
   readonly client: VoiceClient | null;
-  readonly hasClients: boolean;
+  readonly hasClients?: boolean;
+  /** Stays above the conversation. */
+  readonly intro?: ReactNode;
   /** Starts a practice. The one that is going on starts again, with the next client. */
-  readonly onStart: (activity: Exclude<VoiceActivity, 'ask'>) => void;
-  readonly onCopy: ((note: string) => void) | undefined;
+  readonly onStart?: (activity: Exclude<VoiceActivity, 'ask'>) => void;
+  readonly onCopy?: ((note: string) => void) | undefined;
 }) => {
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, reply]);
+  // The newest turn stays in view when something below takes some of the room.
+  useEffect(() => {
+    const box = log.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    let height = box.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (box.clientHeight < height) box.scrollTop = box.scrollHeight;
+      height = box.clientHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   const arriving = reply && !reply.ended && reply.text ? reply : null;
   const turns = [
     ...messages,
@@ -104,7 +119,8 @@ export const VoiceConversation = ({
   const finishedAt = messages.findIndex(isFinishTurn);
   return (
     <div className="vc-log" ref={log} role="log" aria-label="Spoken conversation" tabIndex={0}>
-      {turns.length === 0 && (
+      {intro}
+      {turns.length === 0 && onStart && (
         <div className="vc-start">
           <h2>What is on your mind?</h2>
           <p>Just start talking to ask anything about this lesson. Or practise:</p>
@@ -139,7 +155,7 @@ export const VoiceConversation = ({
             enough to start.
           </p>
           {!messages.some(({ role }) => role === 'user') && (
-            <button type="button" className="bt sm" onClick={() => onStart('client')}>
+            <button type="button" className="bt sm" onClick={() => onStart?.('client')}>
               Another client
             </button>
           )}
@@ -148,8 +164,8 @@ export const VoiceConversation = ({
       {turns.map((turn, index) => {
         const asked = messages[index - 1];
         const review =
-          practice && asked && isFinishTurn(asked)
-            ? parseReview(turn.content, practice.reviewLabels)
+          practice?.review && asked && isFinishTurn(asked)
+            ? parseReview(turn.content, practice.review.labels)
             : [];
         if (messages[index] && isFinishTurn(messages[index])) return null;
         if (practice && review.length > 0)
@@ -161,7 +177,7 @@ export const VoiceConversation = ({
               complete={turn !== turns.at(-1) || !arriving}
               client={client}
               onCopy={onCopy}
-              onAgain={() => onStart(client ? 'client' : 'explain')}
+              onAgain={() => onStart?.(client ? 'client' : 'explain')}
             />
           );
         const speaker =

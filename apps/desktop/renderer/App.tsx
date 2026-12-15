@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { AiRole, LessonTabId, SpecPackToolId } from '@learn-to-vibe-code/shared';
+import { interviewAccess } from './final-interview.js';
+import { FinalInterviewScreen } from './FinalInterviewScreen.js';
+import { loadWeeklyTestPasses } from './weekly-test-storage.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import { UpdateNotice } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
@@ -65,6 +68,7 @@ const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[
   { item: 'curriculum', label: 'Course', icon: 'curriculum' },
   { item: 'tools', label: 'Tools', icon: 'tools' },
   { item: 'spec-pack', label: 'Spec Pack', icon: 'spec-pack' },
+  { item: 'interview', label: 'Final interview', icon: 'interview' },
   { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -80,6 +84,7 @@ const railNavigation: {
   { label: 'Lesson', icon: 'lesson', item: 'workspace' },
   { label: 'Tools', icon: 'tools', item: 'tools' },
   { label: 'Spec Pack', icon: 'spec', item: 'spec-pack' },
+  { label: 'Interview', icon: 'interview', item: 'interview' },
 ];
 
 /** The side menu mirrors the app: where you learn, the course phases on the 22-week schedule, and the tools. */
@@ -118,6 +123,7 @@ const sideMenuGroups: {
     entries: [
       { label: 'Tools', item: 'tools' },
       { label: 'Spec Pack', item: 'spec-pack' },
+      { label: 'Final interview', item: 'interview' },
     ],
   },
 ];
@@ -135,6 +141,8 @@ const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
     home: 'M3 11l9-8 9 8M5 10v10h14V10',
     lesson: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v16.5M8 7h8M8 11h8',
     spec: 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
+    interview:
+      'M5 7.5h14A1.5 1.5 0 0 1 20.5 9v9.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 5 7.5zM8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3.5 13h17M12 11.8v2.4',
     'spec-pack': 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
   };
   return (
@@ -945,6 +953,19 @@ const AppFrame = ({
               onOpenLesson={openCourseLesson}
               onReturnToLesson={returnToLesson}
               {...(specPackFocus === undefined ? {} : { focusTool: specPackFocus })}
+            />
+          ) : state.activeNavigation === 'interview' && voiceApi ? (
+            <FinalInterviewScreen
+              voiceApi={voiceApi}
+              tutorApi={tutorApi}
+              scorerApi={scorerApi}
+              catalog={lessonWorkspace.catalog}
+              access={interviewAccess(
+                lessonWorkspace.catalog,
+                lessonWorkspace.lessonProgress,
+                loadWeeklyTestPasses(),
+              )}
+              onOpenLesson={openCourseLesson}
             />
           ) : (
             <CurriculumScreen

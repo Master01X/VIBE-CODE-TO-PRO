@@ -6,7 +6,18 @@ export type VoiceActivity = 'ask' | 'explain' | 'client';
 type ReviewTone = 'good' | 'gap' | 'next';
 type TutorMode = TutorSendRequest['mode'];
 
-/** A spoken exercise: somebody opens, the learner talks, and Finish brings the Tutor's review. */
+/** The Tutor's closing review, asked for with Finish. */
+export interface SpokenReview {
+  readonly mode: TutorMode;
+  readonly modeAfter: TutorMode;
+  readonly message: string;
+  /** The labels the review uses, in order. */
+  readonly labels: readonly (readonly [ReviewTone, string])[];
+  /** The learner can go on after the review and ask for another one. */
+  readonly again: boolean;
+}
+
+/** A spoken exercise: somebody opens, then the learner talks. */
 export interface SpokenPractice {
   readonly title: string;
   /** Said at once, without asking the AI provider. */
@@ -14,13 +25,13 @@ export interface SpokenPractice {
   /** Who the learner is talking with until the review. */
   readonly speaker: string;
   readonly mode: TutorMode;
-  readonly reviewMode: TutorMode;
-  readonly modeAfterReview: TutorMode;
-  readonly finishMessage: string;
-  /** The labels the review uses, in order. */
-  readonly reviewLabels: readonly (readonly [ReviewTone, string])[];
+  readonly review?: SpokenReview;
   /** What the Tutor needs to know, given how often the learner has spoken. */
   readonly reference: (asked: number, finishing: boolean) => string;
+  /** The written reply to what the learner says now, if there is one. The AI is not asked. */
+  readonly scripted?: (asked: number) => string | null;
+  /** Said when the AI gives no reply, so the practice goes on. */
+  readonly fallback?: string;
 }
 
 /** "I'm done", said aloud, is the same as pressing Finish. */
@@ -42,7 +53,7 @@ export interface ReviewPart {
 /** The labelled points of the closing review, as far as they have arrived. */
 export const parseReview = (
   reply: string,
-  labels: SpokenPractice['reviewLabels'],
+  labels: SpokenReview['labels'],
 ): readonly ReviewPart[] => {
   const text = reply.replace(/\*\*|__/g, '');
   const found = labels

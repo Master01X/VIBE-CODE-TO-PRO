@@ -373,16 +373,19 @@ export const clientPractice = (client: VoiceClient): SpokenPractice => ({
   opening: client.opening,
   speaker: client.name,
   mode: 'client-interview',
-  reviewMode: 'client-interview-review',
-  // The client has left, so any further questions are for the Tutor.
-  modeAfterReview: 'coach',
-  finishMessage:
-    'The interview is over. What did I find out, what did I never ask, and how were my questions?',
-  reviewLabels: [
-    ['good', 'You found out'],
-    ['gap', 'You never asked'],
-    ['next', 'Best question'],
-    ['gap', 'Ask differently'],
-  ],
+  review: {
+    mode: 'client-interview-review',
+    // The client has left, so any further questions are for the Tutor.
+    modeAfter: 'coach',
+    message:
+      'The interview is over. What did I find out, what did I never ask, and how were my questions?',
+    labels: [
+      ['good', 'You found out'],
+      ['gap', 'You never asked'],
+      ['next', 'Best question'],
+      ['gap', 'Ask differently'],
+    ],
+    again: false,
+  },
   reference: (asked, finishing) => clientReference(client, asked, finishing),
 });

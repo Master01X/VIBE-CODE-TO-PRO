@@ -1,0 +1,237 @@
+.fi {
+  position: relative;
+  overflow-y: auto;
+}
+
+.fi-page {
+  display: grid;
+  width: min(880px, 100% - 48px);
+  justify-items: start;
+  margin: 0 auto;
+  padding: 24px 0 48px;
+  gap: 18px;
+}
+
+.fi-page p,
+.fi-page h1,
+.fi-page h2,
+.fi-before p,
+.fi-before h2 {
+  margin: 0;
+}
+
+.fi-badge {
+  display: grid;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--p1);
+  gap: 8px;
+}
+
+.fi-badge h1 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.fi-badge.ready {
+  border-color: var(--ok);
+}
+
+.fi-badge.ready h1 {
+  color: var(--ok);
+}
+
+.fi-rounds,
+.fi-answers,
+.fi-skills {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 12px;
+  list-style: none;
+}
+
+.fi-round {
+  padding: 16px 18px;
+}
+
+.fi-round-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fi-round-head > div {
+  flex: 1;
+}
+
+.fi-round h2 {
+  font-size: 17px;
+}
+
+.fi-number {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--ln);
+  border-radius: 50%;
+  color: var(--mu);
+}
+
+.fi-skills {
+  margin-top: 16px;
+}
+
+.fi-skills li {
+  display: grid;
+  padding-left: 14px;
+  border-left: 3px solid var(--er);
+  gap: 6px;
+  line-height: 1.5;
+}
+
+.fi-skills .fi-shown {
+  border-color: var(--ok);
+}
+
+.fi-skills .fi-partly {
+  border-color: var(--ac);
+}
+
+.fi-level {
+  margin: 0 6px;
+  color: var(--er);
+}
+
+.fi-shown .fi-level {
+  color: var(--ok);
+}
+
+.fi-partly .fi-level {
+  color: var(--ac);
+}
+
+.fi-skills blockquote {
+  margin: 0;
+  font-style: italic;
+}
+
+.fi .fi-lesson {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tu);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.fi-page .fi-advice {
+  margin-top: 14px;
+}
+
+.fi-answers li {
+  display: grid;
+  gap: 6px;
+}
+
+.fi-answers label {
+  color: var(--mu);
+  line-height: 1.5;
+}
+
+.fi-answers textarea,
+.fi-typed textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  color: var(--tx);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.fi-actions,
+.fi-leave {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fi-leave {
+  font-size: 13px;
+}
+
+.fi-before {
+  display: grid;
+  justify-items: start;
+  margin-bottom: auto;
+  font-size: 16px;
+  gap: 14px;
+  line-height: 1.5;
+}
+
+.fi-before h2 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.fi-before ul {
+  display: grid;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--mu);
+  gap: 6px;
+}
+
+.fi-talk {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.fi-talk .vc-log {
+  flex: 1;
+}
+
+.fi-typed {
+  display: flex;
+  width: min(820px, 100% - 48px);
+  align-items: end;
+  margin: 0 auto;
+  gap: 10px;
+}
+
+.fi-locked {
+  display: grid;
+  width: 100%;
+  padding: 18px 24px;
+  border: 1px solid var(--ac);
+  border-radius: 14px;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.fi-locked h2 {
+  font-size: 18px;
+}
+
+.fi-progress {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 160px minmax(0, 1fr) 80px;
+  gap: 14px;
+}
+
+.fi-progress progress {
+  width: 100%;
+  accent-color: var(--ac);
+}

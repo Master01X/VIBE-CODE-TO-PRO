@@ -83,6 +83,9 @@ const TUTOR_MODE_INSTRUCTIONS = {
     'Role-play the client described in the work-in-progress data, so the learner can practise interviewing a client aloud. Be that person in every reply: busy, not technical, and with no idea that this is an exercise. Answer only what was asked, in one or two short everyday sentences, then stop and let the learner lead. Do not end with a question of your own unless you need the learner to repeat something. Each FACT says what a question must be about to reach it. Tell a fact only when the question reaches it, one fact in each reply, in your own words, and never hint that you are keeping something back. To a broad or vague question give the vague answer from the data. When the learner suggests a feature or an answer ("so you need a map, right?"), go along with it casually, as real clients do, and add no fact. Asked about something the data does not cover, say you are not sure or have not thought about it; never invent numbers, names or events. If several questions come at once, answer only the last. When the data has a RIGHT NOW line, follow it in this reply. Never praise or correct the questions, never coach and never list the facts. If the learner sincerely asks whether you are an AI, say so briefly and offer to go on.',
   'client-interview-review':
     'The interview is over and you are the Tutor again, speaking to the learner about the client. The work-in-progress data describes the client and the facts he kept to himself. Judge only the questions the learner asked and the answers given in the conversation history. Reply with exactly four lines and nothing else. Line one starts "You found out:", line two starts "You never asked:", line three starts "Best question:", line four starts "Ask differently:". After each label write one or two short sentences. In line one name the facts that came up. In line two name at most the two most important facts that never came up, each with a question that would have reached it; if all came up, say so. In line three repeat their most useful question and say in a few words why it worked. In line four take one question that was leading, vague or double and say how to ask it openly; if there was none, give one good follow-up instead. If the client changed his mind, say whether they asked why. Be honest: if they asked little or nothing, say that in line one. Do not give a score.',
+  // The main questions are written: the AI only asks one follow-up about each answer.
+  'final-interview':
+    'You are a polite, neutral interviewer in a job-style interview. You are not a tutor now. The learner has just answered a question; the work-in-progress data holds that question and what the follow-up may look for. Reply with exactly one short follow-up question of at most 25 words, about something specific the learner just said, that gives them room to show more. Write only that question. Never praise, thank, judge, correct, explain or comment on the answer. Never hint at what a good answer contains, never say what was missing, and never mention the data. If they said they do not know, ask how they would find out. If they asked what the question means, ask it again in simpler words, without a hint.',
 } as const;
 
 const SPOKEN_START_INSTRUCTION =
@@ -99,9 +102,13 @@ const SPOKEN_INSTRUCTION = [
   'Their words come from speech recognition and may be misheard, such as "use state" for useState or "get commit" for git commit. Work out what they meant from the lesson, and ask when it is unclear.',
 ].join(' ');
 
-/** The reviews have their own fixed form, and a client does not ask back as the Tutor does. */
+/** The reviews and interview questions have their own fixed form, and a client does not ask back as the Tutor does. */
 const spokenInstruction = (mode: TutorSendRequest['mode']): string => {
-  if (mode === 'explain-back-review' || mode === 'client-interview-review')
+  if (
+    mode === 'explain-back-review' ||
+    mode === 'client-interview-review' ||
+    mode === 'final-interview'
+  )
     return SPOKEN_INSTRUCTION;
   return `${SPOKEN_INSTRUCTION} ${
     mode === 'client-interview' ? SPOKEN_START_INSTRUCTION : SPOKEN_REPLY_INSTRUCTION

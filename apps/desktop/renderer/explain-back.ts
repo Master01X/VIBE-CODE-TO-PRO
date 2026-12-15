@@ -16,14 +16,17 @@ export const explainPractice = (lesson: MarkdownLessonContent): SpokenPractice =
   opening: `Okay, you are the teacher now. Explain “${lesson.title}” as if I have never heard of it. Start wherever you like.`,
   speaker: 'The Tutor',
   mode: 'explain-back',
-  reviewMode: 'explain-back-review',
-  modeAfterReview: 'explain-back',
-  finishMessage:
-    'I have finished explaining. What did I explain well, what did I miss, and what should I try next?',
-  reviewLabels: [
-    ['good', 'Explained well'],
-    ['gap', 'Missed or unclear'],
-    ['next', 'Try next'],
-  ],
+  review: {
+    mode: 'explain-back-review',
+    modeAfter: 'explain-back',
+    message:
+      'I have finished explaining. What did I explain well, what did I miss, and what should I try next?',
+    labels: [
+      ['good', 'Explained well'],
+      ['gap', 'Missed or unclear'],
+      ['next', 'Try next'],
+    ],
+    again: true,
+  },
   reference: () => lessonReference(lesson),
 });
