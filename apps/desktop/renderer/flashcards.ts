@@ -115,13 +115,16 @@ const STOP = new Set(
 );
 const NEGATION = /\b(not|no|never|cannot|without|\w+n['’]t)\b/i;
 
-const keywords = (text: string): string[] => [
-  ...new Set(
-    (text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
-      .filter((word) => (word.length > 2 || /\d/.test(word)) && !STOP.has(word))
-      .map((word) => word.replace(/(?:ing|ed|es|s)$/, '') || word),
-  ),
-];
+/** The words that carry the meaning: stem → the word as it was written first. */
+const keywords = (text: string): Map<string, string> => {
+  const found = new Map<string, string>();
+  for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+    if ((word.length <= 2 && !/\d/.test(word)) || STOP.has(word)) continue;
+    const stem = word.replace(/(?:ing|ed|es|s)$/, '') || word;
+    if (!found.has(stem)) found.set(stem, word);
+  }
+  return found;
+};
 
 const plain = (text: string): string =>
   text
@@ -146,15 +149,17 @@ export interface RecallCheck {
 export const checkRecall = (answer: string, back: string): RecallCheck => {
   const exact = answer.trim() !== '' && plain(answer) === plain(back);
   const wanted = keywords(back);
-  const given = new Set(keywords(answer));
-  const missing = exact ? [] : wanted.filter((word) => !given.has(word));
-  const covered = wanted.length - missing.length;
+  const given = keywords(answer);
+  const missing = exact
+    ? []
+    : [...wanted].filter(([stem]) => !given.has(stem)).map(([, word]) => word);
+  const covered = wanted.size - missing.length;
   const reversed = !exact && covered > 0 && NEGATION.test(answer) !== NEGATION.test(back);
-  const share = wanted.length ? covered / wanted.length : 0;
+  const share = wanted.size ? covered / wanted.size : 0;
   return {
     exact,
     covered,
-    total: wanted.length,
+    total: wanted.size,
     missing,
     reversed,
     suggested: exact || (share >= 0.7 && !reversed) ? 'good' : share >= 0.4 ? 'hard' : 'again',
@@ -167,6 +172,7 @@ const plainMarkdown = (text: string): string =>
   text
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\*\*|__|`/g, '')
+    .replace(/(^|[\s("“])\*(\S(?:[^*]*\S)?)\*(?=$|[\s)"”.,;:!?])/g, '$1$2')
     .replace(/\\\|/g, '|')
     .trim();
 

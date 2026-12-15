@@ -383,9 +383,9 @@ export const FlashcardDeck = ({
                 <strong>{activeQueue.length} left</strong>
                 {currentCard.source && <span className="mu sm">{currentCard.source}</span>}
               </div>
+              <h3>{currentCard.front}</h3>
               {step === 'recall' ? (
                 <>
-                  <h3>{currentCard.front}</h3>
                   <label className="deck-field">
                     Your answer (say it in your own words)
                     <textarea

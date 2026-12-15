@@ -108,6 +108,13 @@
   font-weight: 600;
 }
 
+.prompt-item .tag,
+.prompt-editor > .bt,
+.prompt-testing > .bt,
+.prompt-fix > .bt {
+  align-self: flex-start;
+}
+
 .prompt-empty,
 .prompt-field,
 .prompt-review-card p,
@@ -147,7 +154,6 @@
   min-height: 180px;
 }
 
-.prompt-review,
 .prompt-testing,
 .prompt-versions,
 .prompt-fix,
@@ -182,10 +188,18 @@
   background: var(--p2);
 }
 
-.prompt-guesses ul {
+.prompt-review-card .prompt-guesses ul {
   gap: 4px;
+  margin-top: 6px;
   padding-left: 18px;
   list-style: disc;
+}
+
+.prompt-review-card .prompt-guesses li {
+  display: list-item;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .prompt-secret,

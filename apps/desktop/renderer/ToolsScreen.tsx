@@ -165,13 +165,20 @@ export const ToolsScreen = ({
                 <span className="tag ac">{workspace.checkpoints.length} saved</span>
               )}
               {activeTab === 'notepad' && (
-                <span className="tag ac">{data.prompts.length} prompts</span>
+                <span className="tag ac">
+                  {data.prompts.length} {data.prompts.length === 1 ? 'prompt' : 'prompts'}
+                </span>
               )}
               {activeTab === 'graveyard' && (
-                <span className="tag ac">{data.graveyard.length} features tracked</span>
+                <span className="tag ac">
+                  {data.graveyard.length} {data.graveyard.length === 1 ? 'feature' : 'features'}{' '}
+                  tracked
+                </span>
               )}
               {activeTab === 'flashcards' && (
-                <span className="tag ac">{data.flashcards.length} cards</span>
+                <span className="tag ac">
+                  {data.flashcards.length} {data.flashcards.length === 1 ? 'card' : 'cards'}
+                </span>
               )}
               {activeTab === 'notes' && (
                 <span className="tag ac">

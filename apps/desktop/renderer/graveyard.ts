@@ -290,7 +290,8 @@ export const retirementPrompt = (feature: GraveyardFeature): string => {
       ? [
           'My search found it in these files:',
           ...files.map(
-            (file) => `- ${file.path} (lines ${file.lines.map(({ line }) => line).join(', ')})`,
+            (file) =>
+              `- ${file.path} (${file.lines.length === 1 ? 'line' : 'lines'} ${file.lines.map(({ line }) => line).join(', ')})`,
           ),
           '',
         ]

@@ -97,6 +97,18 @@
   min-width: 0;
 }
 
+.deck-views .bt[aria-pressed='true'] {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+}
+
+.deck-panel > .bt,
+.deck-finished > .bt,
+.deck-review-card > .bt,
+.deck-add-column > .bt {
+  align-self: flex-start;
+}
+
 .deck-panel {
   display: flex;
   min-width: 0;
@@ -197,9 +209,12 @@
   outline: none;
 }
 
-.deck-grade {
+.deck .deck-grade {
   display: flex;
+  height: auto;
   min-width: 0;
+  padding: 8px 10px;
+  white-space: normal;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;

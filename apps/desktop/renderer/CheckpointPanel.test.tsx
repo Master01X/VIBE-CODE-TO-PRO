@@ -396,6 +396,9 @@ describe('CheckpointPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(notes).toBe('A small note.'));
     expect(names).toEqual({ c2: 'Before going back to checkpoint 1' });
+    expect(screen.getByRole('status', { name: 'Unsaved changes' }).textContent).toBe(
+      'Your work is saved in checkpoint 1.',
+    );
     expect((screen.getByLabelText('Name (optional)') as HTMLInputElement).value).toBe('typed');
 
     // Going forward again loses nothing, because that work is already in checkpoint 2.

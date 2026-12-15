@@ -291,6 +291,8 @@ describe('FlashcardDeck', () => {
       /You covered 2 of \d key words\. Missing: /,
     );
     expect(screen.getByRole('button', { name: /Suggested/ })).toBeTruthy();
+    // The question stays in view beside both answers.
+    expect(screen.getByRole('heading', { name: card().front })).toBeTruthy();
   });
 
   it('skips a card deleted during the review', () => {

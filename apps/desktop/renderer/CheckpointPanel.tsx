@@ -89,8 +89,8 @@ export const CheckpointPanel = ({
   }
 
   const newest = newestFirst[0];
-  const savedInNewest = newest !== undefined && isSameWork(now, newest.state);
-  const savedSomewhere = checkpoints.some((checkpoint) => isSameWork(now, checkpoint.state));
+  const savedIn = newestFirst.find((checkpoint) => isSameWork(now, checkpoint.state));
+  const savedSomewhere = savedIn !== undefined;
 
   const saveCheckpoint = async (name: string): Promise<boolean> => {
     pendingName.current =
@@ -152,7 +152,7 @@ export const CheckpointPanel = ({
 
   // By default: what changed since the newest checkpoint, or between the last two.
   const secondNewest = newestFirst[1];
-  const compareLastTwo = savedInNewest && secondNewest !== undefined;
+  const compareLastTwo = newest !== undefined && savedIn === newest && secondNewest !== undefined;
   const sideOf = (choice: string, fallback: string) => {
     const id = choice === NOW || checkpoints.some((item) => item.id === choice) ? choice : fallback;
     const checkpoint = checkpoints.find((item) => item.id === id);
@@ -232,12 +232,12 @@ export const CheckpointPanel = ({
       )}
       {newest && (
         <p
-          className={`ckpt-status${savedInNewest ? ' saved' : ''}`}
+          className={`ckpt-status${savedIn ? ' saved' : ''}`}
           role="status"
           aria-label="Unsaved changes"
         >
-          {savedInNewest
-            ? `Your work is saved in checkpoint ${newest.sequence}.`
+          {savedIn
+            ? `Your work is saved in checkpoint ${savedIn.sequence}.`
             : `You have changed your work since checkpoint ${newest.sequence}.`}
         </p>
       )}
@@ -336,22 +336,24 @@ export const CheckpointPanel = ({
                         ))}
                       </ul>
                     )}
-                    <button
-                      className="bt sm pr"
-                      type="button"
-                      disabled={pending}
-                      onClick={() => void restore(checkpoint)}
-                    >
-                      Restore
-                    </button>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      autoFocus
-                      onClick={() => setConfirmId(null)}
-                    >
-                      Cancel
-                    </button>
+                    <div className="r">
+                      <button
+                        className="bt sm pr"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => void restore(checkpoint)}
+                      >
+                        Restore
+                      </button>
+                      <button
+                        className="bt sm"
+                        type="button"
+                        autoFocus
+                        onClick={() => setConfirmId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <button

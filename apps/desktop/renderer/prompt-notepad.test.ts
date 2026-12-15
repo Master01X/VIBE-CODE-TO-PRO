@@ -90,8 +90,9 @@ describe('reading a prompt', () => {
   it('does not count unfilled template text as a check or a filled part', () => {
     expect(promptCriteria(PROMPT_TEMPLATE)).toEqual([]);
     const review = reviewPrompt(PROMPT_TEMPLATE);
-    expect(review.parts.find(({ part }) => part === 'task')?.status).toBe('empty');
-    expect(review.parts.find(({ part }) => part === 'acceptance')?.status).toBe('empty');
+    expect(review.parts.map(({ status }) => status)).toEqual(Array(7).fill('empty'));
+    const started = reviewPrompt(PROMPT_TEMPLATE.replace('[file paths]', 'src/app.ts'));
+    expect(started.parts.find(({ part }) => part === 'context')?.status).not.toBe('empty');
   });
 
   it('reviews a prompt with no headings as one task', () => {

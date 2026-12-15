@@ -216,3 +216,21 @@ describe('cards from a lesson', () => {
     expect(filterCards(deck, ' ')).toHaveLength(2);
   });
 });
+
+describe('words on a card', () => {
+  it('drops the marks of emphasis but keeps a sum', () => {
+    const markdown = '| Agent | A *coding* tool that does 2 * 3 * 4 |';
+    const section = { id: 's', kind: 'lesson' as const, title: 'Key terms', markdown };
+    expect(
+      cardsFromLesson({ week: 1, day: 1, sections: [section], quizQuestions: [] }, undefined)[0]!
+        .back,
+    ).toBe('A coding tool that does 2 * 3 * 4');
+  });
+
+  it('names a missing word as the answer wrote it', () => {
+    expect(checkRecall('a system', 'A system trained to predict').missing).toEqual([
+      'trained',
+      'predict',
+    ]);
+  });
+});

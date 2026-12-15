@@ -76,8 +76,8 @@
 }
 
 .grave-item.on {
-  border-color: var(--tu);
-  background: color-mix(in srgb, var(--tu) 8%, var(--p1));
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 8%, var(--p1));
 }
 
 .grave-item-meta,
@@ -147,7 +147,7 @@
 }
 
 .grave-stage.on {
-  border-color: var(--tu);
+  border-color: var(--ac);
 }
 
 .grave-next {
@@ -161,6 +161,10 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
+}
+
+.grave-card > .bt {
+  align-self: flex-start;
 }
 
 .grave-card h3,
@@ -181,7 +185,7 @@
   min-width: 0;
 }
 
-.grave-text {
+.grave .grave-text {
   width: 100%;
   min-height: 120px;
   max-width: 100%;
@@ -192,7 +196,7 @@
   overflow-wrap: anywhere;
 }
 
-.grave-text.small {
+.grave .grave-text.small {
   min-height: 72px;
   font-family: inherit;
 }

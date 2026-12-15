@@ -120,6 +120,9 @@ export const promptCriteria = (text: string): string[] => {
   return [...new Set(split.filter((item) => item && !PLACEHOLDER.test(item)))];
 };
 
+/** Template lines still waiting for the learner's words: `- Project: [name or short description]`. */
+const UNFILLED = new Set(PROMPT_TEMPLATE.split('\n').filter((line) => line.includes('[')));
+
 /** Reads the prompt against the seven parts; text without headings counts as the task. */
 export const reviewPrompt = (text: string): OwnPromptCheck => {
   const { parts, unlabelled } = promptSections(text);
@@ -128,7 +131,10 @@ export const reviewPrompt = (text: string): OwnPromptCheck => {
       part,
       value
         .split('\n')
-        .filter((line) => !PLACEHOLDER.test(line.replace(BULLET, '').trim()))
+        .filter(
+          (line) =>
+            !UNFILLED.has(line.trim()) && !PLACEHOLDER.test(line.replace(BULLET, '').trim()),
+        )
         .join('\n'),
     ]),
   );
