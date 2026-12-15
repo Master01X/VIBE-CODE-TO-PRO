@@ -183,6 +183,14 @@ const keyTermLines = (title: string, markdown: string): string[] => {
   return end < 0 ? body : body.slice(0, end);
 };
 
+/** The term and its meaning: a table row, or a `- **Term:** meaning` bullet. */
+const termCells = (line: string): string[] => {
+  const row = /^\s*\|(.*)\|\s*$/.exec(line);
+  if (row) return row[1]!.split(/(?<!\\)\|/).map(plainMarkdown);
+  const bullet = /^\s*[-*]\s+\*\*([^*]+?):?\*\*:?\s+(.+)$/.exec(line);
+  return bullet ? [plainMarkdown(bullet[1]!), plainMarkdown(bullet[2]!)] : [];
+};
+
 /**
  * Cards the open lesson offers: its key terms, and the quiz questions whose model answer the
  * learner has already revealed (so adding cards never gives a quiz answer away).
@@ -194,14 +202,7 @@ export const cardsFromLesson = (
   const place = `Week ${lesson.week} · Day ${lesson.day}`;
   const terms = lesson.sections
     .flatMap((section) => keyTermLines(section.title, section.markdown))
-    .filter((line) => /^\s*\|.*\|\s*$/.test(line))
-    .map((line) =>
-      line
-        .trim()
-        .slice(1, -1)
-        .split(/(?<!\\)\|/)
-        .map(plainMarkdown),
-    )
+    .map(termCells)
     .filter(
       ([term, meaning]) =>
         term && meaning && !/^:?-+:?$/.test(term) && !/^(key )?terms?$/i.test(term),

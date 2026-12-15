@@ -168,6 +168,25 @@ describe('cards from a lesson', () => {
     ]);
   });
 
+  it('reads key terms written as bullets', () => {
+    const section = {
+      id: 's',
+      kind: 'lesson' as const,
+      title: 'Key terms (add to your notes)',
+      markdown:
+        '- **Baseline:** the behavior before a change.\n- plain bullet\n- **Budget**: a limit.',
+    };
+    expect(
+      cardsFromLesson({ ...lesson, sections: [section] }, undefined).map(({ front, back }) => [
+        front,
+        back,
+      ]),
+    ).toEqual([
+      ['What does “Baseline” mean?', 'the behavior before a change.'],
+      ['What does “Budget” mean?', 'a limit.'],
+    ]);
+  });
+
   it('never gives away a quiz answer the learner has not revealed', () => {
     const cards = cardsFromLesson(lesson, [
       { questionId: 'q1', answer: 'x', modelAnswerRevealed: true, selfAssessment: null },
