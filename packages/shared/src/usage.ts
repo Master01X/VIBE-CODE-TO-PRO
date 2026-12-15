@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
-export const DEFAULT_DAILY_REQUEST_CAP = 100;
-export const DEFAULT_DAILY_TOKEN_CAP = 100_000;
-export const DEFAULT_PER_MINUTE_REQUEST_LIMIT = 5;
+// Room for long voice sessions, and still a stop for runaway use.
+export const DEFAULT_DAILY_REQUEST_CAP = 1_000;
+export const DEFAULT_DAILY_TOKEN_CAP = 1_000_000;
+export const DEFAULT_PER_MINUTE_REQUEST_LIMIT = 30;
 
 export const DEFAULT_ROLE_USAGE_LIMITS = {
   dailyRequestCap: DEFAULT_DAILY_REQUEST_CAP,

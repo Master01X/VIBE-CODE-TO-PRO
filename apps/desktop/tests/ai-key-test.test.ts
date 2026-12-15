@@ -1,7 +1,10 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SAFE_AI_ERROR_MESSAGES } from '@learn-to-vibe-code/shared';
+import {
+  DEFAULT_PER_MINUTE_REQUEST_LIMIT,
+  SAFE_AI_ERROR_MESSAGES,
+} from '@learn-to-vibe-code/shared';
 import { AI_STATE_FILE_NAME } from '../main/ai-state.js';
 import { DEFAULT_SCORER_MODEL, DEFAULT_TUTOR_MODEL } from '../main/nvidia.js';
 import type { AiDiagnosticEvent } from '../main/ai-diagnostics.js';
@@ -235,10 +238,12 @@ describe('NVIDIA key test', () => {
 
   it('counts key tests against the role per-minute request cap', async () => {
     const harness = await createHarness({
-      responses: Array.from({ length: 5 }, () => completionResponse('OK')),
+      responses: Array.from({ length: DEFAULT_PER_MINUTE_REQUEST_LIMIT }, () =>
+        completionResponse('OK'),
+      ),
     });
 
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < DEFAULT_PER_MINUTE_REQUEST_LIMIT; index += 1) {
       expect(await harness.service.testKey({ role: 'tutor', key: TUTOR_KEY })).toEqual({
         status: 'valid',
         role: 'tutor',
@@ -254,8 +259,10 @@ describe('NVIDIA key test', () => {
         message: SAFE_AI_ERROR_MESSAGES.usage_limit_reached,
       },
     });
-    expect(harness.mock.calls).toHaveLength(5);
-    expect((await harness.state.getUsage()).byRole.tutor.requests).toBe(5);
+    expect(harness.mock.calls).toHaveLength(DEFAULT_PER_MINUTE_REQUEST_LIMIT);
+    expect((await harness.state.getUsage()).byRole.tutor.requests).toBe(
+      DEFAULT_PER_MINUTE_REQUEST_LIMIT,
+    );
   });
 
   it('stops before the provider when the role daily request cap is reached', async () => {

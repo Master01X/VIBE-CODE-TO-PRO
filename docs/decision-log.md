@@ -231,3 +231,13 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   flags short, vague or unsafe answers; Part B flags two-in-one, leading and solution-first
   questions; Part C marks summary lines that nothing in the interview backs. Not chosen: a
   Part D readiness checklist.
+
+## 2026-12-16: Higher starting limits for AI use
+
+- Task: voice chat with the Tutor
+- Decided by: owner
+- Decision: New installs start at 1,000 requests and 1,000,000 tokens a day, and 30 requests a
+  minute, for each of the Tutor and the Scorer (before: 100, 100,000 and 5). Saved limits are
+  not changed, so existing learners keep theirs until they change them in Settings.
+- Why: a spoken conversation sends many short requests, and Explain it back sends the lesson
+  text each time. The owner reached the old daily limit while testing.

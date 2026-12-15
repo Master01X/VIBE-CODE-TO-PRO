@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createModelScoreOutputSchemaForRubric,
-  DEFAULT_DAILY_TOKEN_CAP,
   MAX_EVIDENCE_LENGTH,
   MAX_FEEDBACK_LENGTH,
   MAX_SCORER_SUBMISSION_CHARS,
@@ -1251,11 +1250,9 @@ describe('Scorer long-input behaviour (T-05 evidence, T-06 fix)', () => {
     expect(harness.mock.calls).toHaveLength(1);
     expect(messagesFrom(harness.mock.calls[0]!.body)[1]?.content).toContain(submission);
     // The reservation estimate for one full submission leaves room for the output inside the
-    // default 100,000-token daily cap.
+    // 100,000-token daily cap that existing learners still have.
     const usage = await harness.state.getUsage();
-    expect(usage.byRole.scorer.inputTokens).toBeLessThan(
-      DEFAULT_DAILY_TOKEN_CAP - MAX_SCORER_OUTPUT_TOKENS,
-    );
+    expect(usage.byRole.scorer.inputTokens).toBeLessThan(100_000 - MAX_SCORER_OUTPUT_TOKENS);
   });
 
   it('T-06: keeps the pending and queue path when only today has less allowance left', async () => {

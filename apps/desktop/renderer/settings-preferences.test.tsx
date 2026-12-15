@@ -120,7 +120,7 @@ describe('settings preferences', () => {
     expect(markup).toContain('Requests this minute');
     expect(markup).toContain('2 / Unlimited');
     expect(markup).toContain('160');
-    expect(markup).toContain('1 / 5');
+    expect(markup).toContain(`1 / ${settings.usageLimits.tutor.perMinuteRequestLimit}`);
     expect(markup).toContain('160 / Unlimited');
     expect(markup).toContain('Token counts are');
     expect(markup.match(/placeholder="Unlimited"/g)).toHaveLength(2);

@@ -58,8 +58,8 @@ export const KEY_TEST_TIMEOUT_MS = 10_000;
  *
  * This is only used to reserve tokens before a request. Recorded usage still comes from the
  * provider's reported usage. The previous UTF-8 byte count reserved about one token per
- * character, so a submission under the 320,000-character cap could never fit the default
- * 100,000-token daily cap and was refused before any request was sent.
+ * character, so a submission under the 320,000-character cap could never fit the
+ * original 100,000-token daily cap and was refused before any request was sent.
  */
 export const SCORER_ASCII_CHARS_PER_TOKEN = 4;
 
