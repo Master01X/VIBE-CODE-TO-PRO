@@ -362,6 +362,26 @@ const LessonAudioSpeakResponseSchema = VersionedRequestSchema(
 /** Voice chat records 16 kHz mono, the rate the listening model expects. */
 export const VOICE_SAMPLE_RATE = 16_000;
 export const MAX_VOICE_SECONDS = 30;
+/** Hands-free listening looks at the sound in steps of 32 ms. */
+export const VOICE_FRAME_SAMPLES = 512;
+const MAX_VOICE_FRAMES = 64;
+const VoiceChatHearRequestSchema = VersionedRequestSchema(
+  z
+    .object({
+      samples: z
+        .instanceof(Float32Array)
+        .refine(
+          ({ length }) =>
+            length > 0 &&
+            length % VOICE_FRAME_SAMPLES === 0 &&
+            length <= VOICE_FRAME_SAMPLES * MAX_VOICE_FRAMES,
+          'The sound must be in whole frames.',
+        ),
+      /** True for the first sound after a break. */
+      restart: z.boolean(),
+    })
+    .strict(),
+);
 const VoiceChatTranscribeRequestSchema = VersionedRequestSchema(
   z
     .object({
@@ -615,6 +635,18 @@ export const IpcContracts = {
   'voice-chat:transcribe': {
     request: VoiceChatTranscribeRequestSchema,
     response: staticResponse(VersionedRequestSchema(z.object({ text: z.string() }).strict())),
+  },
+  'voice-chat:hear': {
+    request: VoiceChatHearRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ scores: z.array(z.number().min(0).max(1)) }).strict()),
+    ),
+  },
+  'voice-chat:finished': {
+    request: VoiceChatTranscribeRequestSchema,
+    response: staticResponse(
+      VersionedRequestSchema(z.object({ score: z.number().min(0).max(1) }).strict()),
+    ),
   },
   'voice-chat:speak': {
     request: VoiceChatSpeakRequestSchema,
@@ -921,6 +953,12 @@ export interface PreloadApi {
   transcribeSpeech(
     request: IpcRequest<'voice-chat:transcribe'>,
   ): Promise<IpcResponse<'voice-chat:transcribe'>>;
+  /** How likely speech is in each frame of sound. */
+  hearSpeech(request: IpcRequest<'voice-chat:hear'>): Promise<IpcResponse<'voice-chat:hear'>>;
+  /** How likely it is that the speaker has finished, not only paused. */
+  hasFinishedSpeaking(
+    request: IpcRequest<'voice-chat:finished'>,
+  ): Promise<IpcResponse<'voice-chat:finished'>>;
   speakReply(request: IpcRequest<'voice-chat:speak'>): Promise<IpcResponse<'voice-chat:speak'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }

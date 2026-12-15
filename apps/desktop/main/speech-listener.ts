@@ -48,6 +48,18 @@ export const LISTENING_MODEL: LocalModel = {
   ],
 };
 
+/**
+ * Removes what the listening model adds by itself: quotation marks around the words and, for
+ * unclear sound, text that looks like a subtitle file.
+ */
+export const cleanTranscript = (text: string): string =>
+  /\d\d:\d\d:\d\d/.test(text)
+    ? ''
+    : text
+        .trim()
+        .replace(/^["'“”‘’\s]+(?=\S)/, '')
+        .replace(/["“”\s]+$|(?<=[.?!,])['’]+$/g, '');
+
 export class SpeechListener {
   private readonly worker: ModelWorker<string>;
 
@@ -55,7 +67,7 @@ export class SpeechListener {
     this.worker = new ModelWorker({
       ...options,
       name: 'The listening model',
-      parse: ({ text }) => (typeof text === 'string' ? text.trim() : null),
+      parse: ({ text }) => (typeof text === 'string' ? cleanTranscript(text) : null),
     });
   }
 

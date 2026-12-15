@@ -1,5 +1,6 @@
 import {
   IPC_SCHEMA_VERSION,
+  VOICE_FRAME_SAMPLES,
   VOICE_SAMPLE_RATE,
   validateIpcRequest,
   validateIpcResponse,
@@ -24,12 +25,16 @@ interface ModelStore {
 export interface VoiceChatIpcDependencies {
   readonly expectedRendererUrl: string;
   readonly voiceStore: ModelStore;
-  readonly listeningStore: ModelStore;
+  readonly listeningStores: readonly ModelStore[];
   readonly voice: { synthesize(text: string, speed?: number): Promise<SynthesizedSpeech> };
   readonly listener: { transcribe(samples: Float32Array): Promise<string> };
+  readonly turns: {
+    hear(samples: Float32Array, restart: boolean): Promise<number[]>;
+    finished(samples: Float32Array): Promise<number>;
+  };
 }
 
-/** Both models as one download: ready only when both are. */
+/** All models as one download: ready only when every one is. */
 export const combineModelStatus = (statuses: readonly LessonAudioStatus[]): LessonAudioStatus => {
   const has = (state: LessonAudioStatus['state']): boolean =>
     statuses.some((status) => status.state === state);
@@ -53,7 +58,7 @@ export const combineModelStatus = (statuses: readonly LessonAudioStatus[]): Less
  * turned into text here, is never saved, and only that text goes to the Tutor like typed text.
  */
 export const createVoiceChatIpcHandlers = (dependencies: VoiceChatIpcDependencies) => {
-  const stores = [dependencies.voiceStore, dependencies.listeningStore];
+  const stores = [dependencies.voiceStore, ...dependencies.listeningStores];
 
   const assertAuthorized = (event: VoiceChatSenderEvent): void => {
     if (!isTrustedRendererUrl(event.senderFrame?.url, dependencies.expectedRendererUrl)) {
@@ -91,7 +96,7 @@ export const createVoiceChatIpcHandlers = (dependencies: VoiceChatIpcDependencie
       stores.forEach((store) => store.cancelDownload()),
     ),
 
-    /** Loads both models before the first question, so the learner does not wait for it. */
+    /** Loads the models before the first question, so the learner does not wait for it. */
     async warm(
       event: VoiceChatSenderEvent,
       input: unknown,
@@ -102,6 +107,8 @@ export const createVoiceChatIpcHandlers = (dependencies: VoiceChatIpcDependencie
       await Promise.all([
         dependencies.listener.transcribe(new Float32Array(VOICE_SAMPLE_RATE)),
         dependencies.voice.synthesize('Okay.'),
+        dependencies.turns.hear(new Float32Array(VOICE_FRAME_SAMPLES), true),
+        dependencies.turns.finished(new Float32Array(VOICE_SAMPLE_RATE)),
       ]);
       return validateIpcResponse('voice-chat:warm', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
@@ -119,6 +126,33 @@ export const createVoiceChatIpcHandlers = (dependencies: VoiceChatIpcDependencie
       return validateIpcResponse('voice-chat:transcribe', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { text: await dependencies.listener.transcribe(request.payload.samples) },
+      });
+    },
+
+    async hear(
+      event: VoiceChatSenderEvent,
+      input: unknown,
+    ): Promise<IpcResponse<'voice-chat:hear'>> {
+      assertAuthorized(event);
+      const request = validateIpcRequest('voice-chat:hear', input);
+      await assertInstalled();
+      const { samples, restart } = request.payload;
+      return validateIpcResponse('voice-chat:hear', request, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { scores: await dependencies.turns.hear(samples, restart) },
+      });
+    },
+
+    async finished(
+      event: VoiceChatSenderEvent,
+      input: unknown,
+    ): Promise<IpcResponse<'voice-chat:finished'>> {
+      assertAuthorized(event);
+      const request = validateIpcRequest('voice-chat:finished', input);
+      await assertInstalled();
+      return validateIpcResponse('voice-chat:finished', request, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { score: await dependencies.turns.finished(request.payload.samples) },
       });
     },
 

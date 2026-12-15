@@ -62,6 +62,8 @@ describe('preload API boundary', () => {
       'getUsage',
       'getVoiceChatStatus',
       'getWorkspaceFolder',
+      'hasFinishedSpeaking',
+      'hearSpeech',
       'importBackup',
       'installUpdate',
       'listLessonCheckpoints',

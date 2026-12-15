@@ -9,6 +9,7 @@ import {
   type TutorStreamEvent,
 } from '@learn-to-vibe-code/shared';
 import type { TutorTestApi } from './tutor-test.js';
+import type { VoiceMode } from './voice-mode.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import {
   hasSpeech,
@@ -44,7 +45,9 @@ const setup = (options?: {
   readonly heard?: string;
   readonly samples?: Float32Array<ArrayBuffer>;
   readonly microphone?: Error;
+  readonly mode?: VoiceMode;
 }) => {
+  window.localStorage.setItem('vibely.voice-chat.mode', options?.mode ?? 'hold');
   const modelStatus: LessonAudioStatus = {
     state: options?.state ?? 'ready',
     downloadedBytes: 0,
@@ -59,16 +62,35 @@ const setup = (options?: {
     transcribeSpeech: vi.fn(async () =>
       envelope({ text: options?.heard ?? 'What is a good prompt?' }),
     ),
+    // The test sound says how much it is like speech.
+    hearSpeech: vi.fn<VoiceChatApi['hearSpeech']>(async ({ payload: { samples } }) =>
+      envelope({
+        scores: Array.from({ length: samples.length / 512 }, (_, index) => samples[index * 512]!),
+      }),
+    ),
+    hasFinishedSpeaking: vi.fn(async () => envelope({ score: 0.9 })),
     speakReply: vi.fn(async () => envelope({ wav: new Uint8Array() })),
   } satisfies VoiceChatApi;
+  let hearSound: ((samples: Float32Array) => void) | null = null;
   const microphone = {
     start: vi.fn(),
     stop: vi.fn(async () => options?.samples ?? speech),
+    stream: vi.fn(async (onSound: (samples: Float32Array) => void) => {
+      hearSound = onSound;
+      return () => {
+        hearSound = null;
+      };
+    }),
     level: () => 0.5,
     close: vi.fn(),
   };
-  const players: { options: ReplyPlayerOptions; said: string[]; stop: ReturnType<typeof vi.fn> }[] =
-    [];
+  const players: {
+    options: ReplyPlayerOptions;
+    said: string[];
+    stop: ReturnType<typeof vi.fn>;
+    pause: ReturnType<typeof vi.fn>;
+    resume: ReturnType<typeof vi.fn>;
+  }[] = [];
   const finish = vi.fn();
   const voiceAudio: VoiceAudio = {
     openMicrophone: vi.fn(async () => {
@@ -76,7 +98,13 @@ const setup = (options?: {
       return microphone;
     }),
     createPlayer: (playerOptions) => {
-      const player = { options: playerOptions, said: [] as string[], stop: vi.fn() };
+      const player = {
+        options: playerOptions,
+        said: [] as string[],
+        stop: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+      };
       players.push(player);
       return {
         say: (text) => {
@@ -86,6 +114,9 @@ const setup = (options?: {
         },
         finish,
         stop: player.stop,
+        pause: player.pause,
+        resume: player.resume,
+        soften: () => undefined,
       };
     },
   };
@@ -119,6 +150,19 @@ const setup = (options?: {
   const view = render(element(true));
   const show = (open: boolean, size?: VoiceSize) => view.rerender(element(open, size));
   const emit = (event: TutorStreamEvent) => act(() => listener(envelope(event)));
+  /** Speaks for about a second, then is quiet long enough to end the turn. */
+  const talkAloud = async (text: string) => {
+    voiceApi.transcribeSpeech.mockResolvedValueOnce(envelope({ text }));
+    for (const [score, frames] of [
+      [1, 30],
+      [0, 10],
+    ] as const)
+      await act(async () => {
+        for (let index = 0; index < frames; index += 1)
+          hearSound?.(new Float32Array(512).fill(score));
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      });
+  };
   const sentId = (index = 0) => api.sendTutorMessage.mock.calls[index]![0].payload.requestId;
   return {
     ...view,
@@ -132,12 +176,15 @@ const setup = (options?: {
     finish,
     api,
     emit,
+    talkAloud,
+    isHearing: () => hearSound !== null,
     sentId,
   };
 };
 
-const openChat = () => screen.findByText('Hold to talk');
-const talkButton = () => screen.getByRole('button', { name: /^(Hold to talk|Stop and send)$/ });
+const status = () => screen.getByRole('status').textContent;
+const openChat = () => waitFor(() => expect(status()).toBe('Hold to talk'));
+const talkButton = () => document.querySelector('.vc-talk')!;
 const hold = (milliseconds: number) => {
   fireEvent.pointerDown(talkButton(), { button: 0 });
   now += milliseconds;
@@ -175,7 +222,7 @@ describe('voice chat with the Tutor', () => {
     expect(test.players[0]!.said).toEqual(['Good question.', 'it has one goal.', 'What is yours?']);
     expect(test.finish).toHaveBeenCalledOnce();
     act(() => test.players[0]!.options.onDone());
-    expect(screen.getByText('Hold to talk')).toBeTruthy();
+    expect(status()).toBe('Hold to talk');
   });
 
   it('stops and cancels the reply when the learner interrupts, then sends the new question', async () => {
@@ -232,7 +279,7 @@ describe('voice chat with the Tutor', () => {
       error: { code: 'offline', message: 'x' } as never,
     });
     act(() => test.players[0]!.options.onDone());
-    expect(screen.getByText('Hold to talk')).toBeTruthy();
+    expect(status()).toBe('Hold to talk');
     expect(screen.getByRole('alert').textContent).toBe(SAFE_AI_ERROR_MESSAGES.offline);
     hold(1_000);
     await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2));
@@ -249,7 +296,7 @@ describe('voice chat with the Tutor', () => {
     expect(test.microphone.close).toHaveBeenCalledOnce();
     expect(test.players[0]!.stop).toHaveBeenCalled();
     expect(test.api.cancelTutorRequest).toHaveBeenCalledOnce();
-    expect(window.localStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(1);
 
     test.show(true);
     await openChat();
@@ -319,6 +366,129 @@ describe('voice chat with the Tutor', () => {
     expect(test.microphone.start).not.toHaveBeenCalled();
   });
 
+  it('listens hands-free, and the learner only has to talk', async () => {
+    const test = setup({ mode: 'free' });
+    await screen.findByText('Go ahead, I’m listening');
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('What is a good prompt?');
+    expect(test.api.sendTutorMessage.mock.calls[0]![0].payload.message).toBe(
+      'What is a good prompt?',
+    );
+    expect(test.microphone.start).not.toHaveBeenCalled();
+
+    test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. It has a goal. ' });
+    await test.talkAloud('Mm-hmm.');
+    expect(test.players[0]!.pause).toHaveBeenCalledOnce();
+    expect(test.players[0]!.resume).toHaveBeenCalledOnce();
+    expect(screen.getByText('The Tutor is speaking')).toBeTruthy();
+    expect(test.api.cancelTutorRequest).not.toHaveBeenCalled();
+
+    await test.talkAloud('What kind of goal do you mean?');
+    expect(test.players[0]!.stop).toHaveBeenCalled();
+    expect(test.api.cancelTutorRequest).toHaveBeenCalledOnce();
+    expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2);
+
+    test.emit({ type: 'chunk', requestId: test.sentId(1), chunk: 'One you can check. ' });
+    await test.talkAloud('Stop.');
+    expect(screen.getByText('Go ahead, I’m listening')).toBeTruthy();
+    expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('joins a question that went on after a pause', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('I made a plan.');
+    const answerWhileTalking = async () => {
+      test.voiceApi.hasFinishedSpeaking.mockImplementationOnce(async () => {
+        test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good plan. Now ' });
+        return envelope({ score: 0.9 });
+      });
+      await test.talkAloud('But is it any good?');
+    };
+    await answerWhileTalking();
+    expect(test.api.cancelTutorRequest).toHaveBeenCalledOnce();
+    expect(test.api.sendTutorMessage.mock.calls[1]![0].payload).toMatchObject({
+      message: 'I made a plan. But is it any good?',
+      history: [],
+    });
+    expect(screen.getAllByLabelText('You said')).toHaveLength(1);
+  });
+
+  it('joins the question even when the whole answer came before it was finished', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('I made a plan.');
+    test.voiceApi.hasFinishedSpeaking.mockImplementationOnce(async () => {
+      const requestId = test.sentId();
+      const id = { id: requestId, createdAt: '2026-12-16T00:00:00.000Z' };
+      test.emit({
+        type: 'done',
+        requestId,
+        message: { ...id, role: 'assistant', mode: 'coach', content: 'Good plan.' },
+      });
+      return envelope({ score: 0.9 });
+    });
+    await test.talkAloud('But is it any good?');
+    expect(test.api.sendTutorMessage.mock.calls[1]![0].payload).toMatchObject({
+      message: 'I made a plan. But is it any good?',
+      history: [],
+    });
+    expect(screen.queryByLabelText('The Tutor said')).toBeNull();
+  });
+
+  it('takes a short answer over the end of the Tutor’s question', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('Quiz me.');
+    const requestId = test.sentId();
+    const content = 'Good idea. Are you ready?';
+    const id = { id: requestId, createdAt: '2026-12-16T00:00:00.000Z' };
+    test.emit({
+      type: 'done',
+      requestId,
+      message: { ...id, role: 'assistant', mode: 'coach', content },
+    });
+    await test.talkAloud('Yes.');
+    expect(test.api.sendTutorMessage.mock.calls[1]![0].payload.message).toBe('Yes.');
+  });
+
+  it('stops listening over the Tutor once it keeps hearing the Tutor itself', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('Explain it.');
+    test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. It has a goal. ' });
+    await test.talkAloud('it has a goal');
+    await test.talkAloud('good question');
+    expect(screen.getByText(/talking over it is off/)).toBeTruthy();
+    await test.talkAloud('it has a goal');
+    expect(test.players[0]!.pause).toHaveBeenCalledTimes(2);
+    expect(test.api.sendTutorMessage).toHaveBeenCalledOnce();
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Stop the Tutor' }), { button: 0 });
+    expect(test.players[0]!.stop).toHaveBeenCalled();
+    expect(screen.getByText('Go ahead, I’m listening')).toBeTruthy();
+  });
+
+  it('turns the microphone off by the button, for a lesson read aloud, and in hold mode', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Turn the microphone off' }), {
+      button: 0,
+    });
+    expect(test.isHearing()).toBe(false);
+    expect(screen.getByText('The microphone is off')).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Turn the microphone on' }), {
+      button: 0,
+    });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    act(() => void window.dispatchEvent(new Event(LESSON_READING_EVENT)));
+    expect(test.isHearing()).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to talk' }));
+    expect(test.isHearing()).toBe(false);
+    expect(window.localStorage.getItem('vibely.voice-chat.mode')).toBe('hold');
+  });
+
   it('gives way when a lesson starts reading aloud', async () => {
     const test = setup();
     await openChat();
@@ -327,7 +497,7 @@ describe('voice chat with the Tutor', () => {
     test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. And ' });
     act(() => void window.dispatchEvent(new Event(LESSON_READING_EVENT)));
     expect(test.players[0]!.stop).toHaveBeenCalled();
-    expect(screen.getByText('Hold to talk')).toBeTruthy();
+    expect(status()).toBe('Hold to talk');
     expect(test.players[0]!.said).toEqual(['Good question.']);
   });
 

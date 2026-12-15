@@ -6,11 +6,13 @@ export const VOICE_CHAT_QUIET_EVENT = 'vibely:voice-chat-quiet';
 /** Sent when a lesson starts being read aloud, so the Tutor stops speaking. */
 export const LESSON_READING_EVENT = 'vibely:lesson-reading';
 
-/** The microphone while voice chat is open. It only hears anything between start and stop. */
+/** The microphone while voice chat is open. It hears nothing unless recording or streaming. */
 export interface Microphone {
   start(): void;
   /** What was recorded since `start`, as 16 kHz mono samples. */
   stop(): Promise<Float32Array<ArrayBuffer>>;
+  /** Passes the sound on as it comes, as 16 kHz mono samples, until the returned stop. */
+  stream(onSound: (samples: Float32Array) => void): Promise<() => void>;
   /** How loud it is now, 0 to 1, for the ring around the button. */
   level(): number;
   close(): void;
@@ -18,6 +20,11 @@ export interface Microphone {
 
 export interface ReplyPlayer {
   say(sentence: string): void;
+  /** Speaks more softly, so the learner can be heard over it. */
+  soften(on: boolean): void;
+  /** Silence in the middle of a word, until `resume`. */
+  pause(): void;
+  resume(): void;
   /** Nothing more will be said: `onDone` follows when the last sentence has been heard. */
   finish(): void;
   stop(): void;
@@ -54,7 +61,7 @@ export const hasSpeech = (samples: Float32Array): boolean => {
 };
 
 const openMicrophone = async (): Promise<Microphone> => {
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const media = await navigator.mediaDevices.getUserMedia({
     audio: {
       channelCount: 1,
       echoCancellation: true,
@@ -63,23 +70,36 @@ const openMicrophone = async (): Promise<Microphone> => {
     },
   });
   const listen = (on: boolean): void =>
-    stream.getAudioTracks().forEach((track) => {
+    media.getAudioTracks().forEach((track) => {
       track.enabled = on;
     });
   listen(false);
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   analyser.fftSize = 512;
-  context.createMediaStreamSource(stream).connect(analyser);
+  context.createMediaStreamSource(media).connect(analyser);
   const wave = new Float32Array(analyser.fftSize);
   let recorder: MediaRecorder | null = null;
   let chunks: Blob[] = [];
+  let capture: { readonly context: AudioContext; readonly node: AudioWorkletNode } | null = null;
+  let closed = false;
+  // This context runs at the rate the models need, so the browser resamples for them.
+  const openCapture = async (): Promise<AudioWorkletNode> => {
+    if (capture) return capture.node;
+    const sound = new AudioContext({ sampleRate: VOICE_SAMPLE_RATE });
+    await sound.audioWorklet.addModule(new URL('voice-capture.js', document.baseURI));
+    const node = new AudioWorkletNode(sound, 'voice-capture', { numberOfOutputs: 0 });
+    sound.createMediaStreamSource(media).connect(node);
+    if (closed) void sound.close();
+    else capture = { context: sound, node };
+    return node;
+  };
 
   return {
     start() {
       listen(true);
       chunks = [];
-      recorder = new MediaRecorder(stream);
+      recorder = new MediaRecorder(media);
       recorder.ondataavailable = ({ data }) => chunks.push(data);
       recorder.start();
     },
@@ -102,15 +122,28 @@ const openMicrophone = async (): Promise<Microphone> => {
       );
       return audio.getChannelData(0).slice();
     },
+    async stream(onSound) {
+      const { port } = await openCapture();
+      const pass = ({ data }: MessageEvent<Float32Array>): void => onSound(data);
+      port.addEventListener('message', pass);
+      port.start();
+      listen(true);
+      return () => {
+        port.removeEventListener('message', pass);
+        listen(false);
+      };
+    },
     level() {
       analyser.getFloatTimeDomainData(wave);
       const loudness = Math.sqrt(wave.reduce((sum, sample) => sum + sample ** 2, 0) / wave.length);
       return Math.min(1, loudness * 8);
     },
     close() {
+      closed = true;
+      void capture?.context.close();
       if (recorder && recorder.state !== 'inactive') recorder.stop();
       recorder = null;
-      stream.getTracks().forEach((track) => track.stop());
+      media.getTracks().forEach((track) => track.stop());
       void context.close();
     },
   };
@@ -125,6 +158,8 @@ const createPlayer = ({
   onError,
 }: ReplyPlayerOptions): ReplyPlayer => {
   const context = new AudioContext();
+  const volume = context.createGain();
+  volume.connect(context.destination);
   const queue: string[] = [];
   let nextStart = 0;
   let playing = 0;
@@ -155,7 +190,7 @@ const createPlayer = ({
         if (stopped) return;
         const source = context.createBufferSource();
         source.buffer = buffer;
-        source.connect(context.destination);
+        source.connect(volume);
         const startAt = Math.max(nextStart, context.currentTime + 0.03);
         source.start(startAt);
         nextStart = startAt + buffer.duration + SENTENCE_GAP_SECONDS;
@@ -185,6 +220,15 @@ const createPlayer = ({
     say(sentence) {
       queue.push(sentence);
       void make();
+    },
+    soften(on) {
+      if (!stopped) volume.gain.setTargetAtTime(on ? 0.1 : 1, context.currentTime, 0.02);
+    },
+    pause() {
+      if (!stopped) void context.suspend();
+    },
+    resume() {
+      if (!stopped) void context.resume();
     },
     finish() {
       finished = true;

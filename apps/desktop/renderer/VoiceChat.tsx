@@ -20,6 +20,8 @@ import {
 } from './voice-audio.js';
 import { TutorMessageContent } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { createHandsFree, isEcho, readInterruption } from './hands-free.js';
+import { readVoiceMode, saveVoiceMode, type VoiceMode } from './voice-mode.js';
 import { useBarPlace } from './useBarPlace.js';
 import { useSpokenTutor, type SpokenReply } from './useSpokenTutor.js';
 import './voice-chat.css';
@@ -31,6 +33,8 @@ export type VoiceChatApi = Pick<
   | 'cancelVoiceChatDownload'
   | 'warmVoiceChat'
   | 'transcribeSpeech'
+  | 'hearSpeech'
+  | 'hasFinishedSpeaking'
   | 'speakReply'
 >;
 
@@ -59,10 +63,19 @@ const PHASE_TEXT: Record<Phase, string> = {
   failed: '',
 };
 
+const FREE_PHASE_TEXT: Partial<Record<Phase, string>> = {
+  ready: 'Go ahead, I’m listening',
+  recording: 'Listening…',
+  speaking: 'The Tutor is speaking',
+};
+
 const DOWNLOAD_POLL_MS = 500;
 /** A shorter press is a tap: recording goes on until the next press. */
 const TAP_MS = 350;
 const NOTHING_HEARD = 'I did not hear anything. Hold the button while you speak.';
+
+const HEARS_ITSELF =
+  'The microphone can hear the Tutor, so talking over it is off. Press the button to interrupt, or use headphones.';
 
 const request = { schemaVersion: IPC_SCHEMA_VERSION, payload: {} } as const;
 const megabytes = (bytes: number): string => `${Math.round(bytes / 1_000_000)} MB`;
@@ -137,7 +150,7 @@ export const VoiceScreen = ({
   const { interrupt } = tutor;
   useEffect(() => {
     if (!open) return;
-    return interrupt;
+    return () => interrupt();
   }, [interrupt, open]);
   if (!open) return null;
   return <VoiceCall lesson={lesson} tutor={tutor} {...call} />;
@@ -166,6 +179,17 @@ const VoiceCall = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saying, setSaying] = useState('');
+  const [mode, setMode] = useState(readVoiceMode);
+  const [muted, setMuted] = useState(false);
+  /** Set while the learner talks over the Tutor: what to go back to if it was nothing. */
+  const held = useRef<Phase | null>(null);
+  const unheard = useRef(false);
+  /** What the Tutor said aloud in this reply, to know its voice from the speakers. */
+  const heardFromTutor = useRef('');
+  const sentenceNow = useRef('');
+  const echoes = useRef(0);
+  const [interruptible, setInterruptible] = useState(true);
+  const interruptibleRef = useRef(true);
   const phaseRef = useRef<Phase>('checking');
   const microphone = useRef<Microphone | null>(null);
   const player = useRef<ReplyPlayer | null>(null);
@@ -191,6 +215,15 @@ const VoiceCall = ({
     window.dispatchEvent(new Event(VOICE_CHAT_QUIET_EVENT));
   }, []);
 
+  /** Where the reply has got to. While the learner talks over it, that is only remembered. */
+  const advance = useCallback(
+    (next: Phase, message: string | null = null): void => {
+      if (held.current) held.current = next;
+      else go(next, message);
+    },
+    [go],
+  );
+
   useEffect(() => {
     open.current = true;
     return () => {
@@ -208,9 +241,12 @@ const VoiceCall = ({
     if (phase === 'ready' && document.activeElement === screen.current) talk.current?.focus();
   }, [phase]);
 
+  const prepared = !['checking', 'setup', 'downloading', 'warming', 'failed'].includes(phase);
+  const listening = mode === 'free' && prepared && !muted;
+
   // The ring follows the learner's voice, outside React: it changes every frame.
   useEffect(() => {
-    if (phase !== 'recording') return;
+    if (phase !== 'recording' && !(listening && phase === 'ready')) return;
     let frame = 0;
     const draw = (): void => {
       talk.current?.style.setProperty('--level', String(microphone.current?.level() ?? 0));
@@ -218,22 +254,28 @@ const VoiceCall = ({
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [phase]);
+  }, [listening, phase]);
 
   // A lesson that starts reading aloud and the Tutor must not talk over each other.
-  const { interrupt } = tutor;
+  const { ask, interrupt } = tutor;
+  const stopTutor = useCallback((): void => {
+    interrupt(held.current !== null && unheard.current);
+    spoken.current.ended = true;
+    held.current = null;
+    player.current?.stop();
+    player.current = null;
+  }, [interrupt]);
   useEffect(() => {
     const giveWay = (): void => {
+      // The microphone would take the lesson's voice for the learner's.
+      if (mode === 'free') setMuted(true);
       if (phaseRef.current !== 'thinking' && phaseRef.current !== 'speaking') return;
-      interrupt();
-      spoken.current.ended = true;
-      player.current?.stop();
-      player.current = null;
+      stopTutor();
       go('ready');
     };
     window.addEventListener(LESSON_READING_EVENT, giveWay);
     return () => window.removeEventListener(LESSON_READING_EVENT, giveWay);
-  }, [go, interrupt]);
+  }, [go, mode, stopTutor]);
 
   // Opening: are the models here, then load them and ask for the microphone.
   useEffect(() => {
@@ -282,6 +324,107 @@ const VoiceCall = ({
     };
   }, [api, attempt, audio, go, hush]);
 
+  // Hands-free: the microphone stays on, and the learner's own pauses end each turn.
+  useEffect(() => {
+    if (!listening || !microphone.current) return;
+    let current = true;
+    let stopStream: (() => void) | undefined;
+    const send = <Payload,>(payload: Payload) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
+    const handsFree = createHandsFree({
+      attention: () =>
+        phaseRef.current !== 'speaking'
+          ? 'open'
+          : interruptibleRef.current
+            ? 'interrupting'
+            : 'off',
+      hear: async (samples, restart) =>
+        (await api.hearSpeech(send({ samples, restart }))).payload.scores,
+      finished: async (samples) => (await api.hasFinishedSpeaking(send({ samples }))).payload.score,
+      transcribe: async (samples) =>
+        (await api.transcribeSpeech(send({ samples }))).payload.text.trim(),
+      onStir: (stirring) => player.current?.soften(stirring),
+      onSpeech: () => {
+        if (phaseRef.current === 'thinking' || phaseRef.current === 'speaking') {
+          held.current = phaseRef.current;
+          unheard.current = phaseRef.current === 'thinking';
+          player.current?.pause();
+        }
+        window.dispatchEvent(new Event(VOICE_CHAT_QUIET_EVENT));
+        go('recording');
+      },
+      onTurn: (text) => {
+        const before = held.current;
+        const said = before === 'speaking' ? heardFromTutor.current : '';
+        const own = said !== '' && isEcho(text, said);
+        // "Yes" over the end of the Tutor's question is the answer, not only a nod.
+        const answers =
+          said !== '' &&
+          spoken.current.ended &&
+          said.endsWith(sentenceNow.current) &&
+          said.endsWith('?') &&
+          /[a-z0-9]/i.test(text) &&
+          !own;
+        const meaning = before ? readInterruption(text, said) : 'ask';
+        if (before && meaning === 'carry-on' && !answers) {
+          held.current = null;
+          player.current?.soften(false);
+          player.current?.resume();
+          if (own) echoes.current += 1;
+          if (own && echoes.current >= 2) {
+            interruptibleRef.current = false;
+            setInterruptible(false);
+          }
+          go(before);
+          return;
+        }
+        if (before) stopTutor();
+        if (meaning === 'stop' || !/[a-z0-9]/i.test(text)) return go('ready');
+        go('thinking');
+        ask(text);
+      },
+      onError: () => go('failed', 'Vibely could not keep listening. Try again.'),
+    });
+    microphone.current
+      .stream((samples) => handsFree.push(samples))
+      .then(
+        (stop) => {
+          if (current) stopStream = stop;
+          else stop();
+        },
+        (error: unknown) => {
+          if (current) go('failed', microphoneError(error));
+        },
+      );
+    return () => {
+      current = false;
+      stopStream?.();
+      handsFree.close();
+      if (phaseRef.current !== 'recording') return;
+      // Turned off in the middle of a sentence: the Tutor goes on where it was.
+      const before = held.current;
+      held.current = null;
+      player.current?.soften(false);
+      player.current?.resume();
+      go(before ?? 'ready');
+    };
+  }, [api, ask, go, listening, stopTutor]);
+
+  const changeMode = (next: VoiceMode): void => {
+    saveVoiceMode(next);
+    setMode(next);
+    setMuted(false);
+  };
+  /** Hands-free, the button quiets the Tutor, or turns the microphone off and on. */
+  const pressFree = (): void => {
+    if (phaseRef.current === 'thinking' || phaseRef.current === 'speaking') {
+      stopTutor();
+      go('ready');
+      return;
+    }
+    if (muted) window.dispatchEvent(new Event(VOICE_CHAT_QUIET_EVENT));
+    setMuted(!muted);
+  };
+
   const changeDownload = async (action: () => Promise<unknown>): Promise<void> => {
     await action().catch(() => undefined);
     if (open.current) setAttempt((count) => count + 1);
@@ -325,6 +468,7 @@ const VoiceCall = ({
   };
 
   const press = (): void => {
+    if (mode === 'free') return pressFree();
     if (phaseRef.current === 'recording') {
       void sendRecording();
       return;
@@ -333,7 +477,7 @@ const VoiceCall = ({
     startRecording();
   };
   const release = (): void => {
-    if (phaseRef.current !== 'recording') return;
+    if (mode === 'free' || phaseRef.current !== 'recording') return;
     if (performance.now() - pressedAt.current >= TAP_MS) void sendRecording();
   };
 
@@ -342,15 +486,19 @@ const VoiceCall = ({
     if (!reply) return;
     if (spoken.current.id !== reply.id) {
       spoken.current = { id: reply.id, text: '', next: 0, ended: false };
+      heardFromTutor.current = '';
       player.current?.stop();
       player.current = audio.createPlayer({
         speak: async (text) =>
           (await api.speakReply({ schemaVersion: IPC_SCHEMA_VERSION, payload: { text } })).payload
             .wav,
-        onStart: () => go('speaking'),
-        onSentence: (sentence) => open.current && setSaying(sentence),
-        onDone: () => go('ready'),
-        onError: () => go('ready', 'The reply could not be read aloud. It is in the chat.'),
+        onStart: () => advance('speaking'),
+        onSentence: (sentence) => {
+          sentenceNow.current = sentence;
+          if (open.current) setSaying(sentence);
+        },
+        onDone: () => advance('ready'),
+        onError: () => advance('ready', 'The reply could not be read aloud. It is in the chat.'),
       });
     }
     const said = spoken.current;
@@ -359,12 +507,15 @@ const VoiceCall = ({
     if (reply.text.startsWith(said.text.slice(0, said.next))) said.text = reply.text;
     const { sentences, next } = replySpeech(said.text, said.next, reply.ended);
     said.next = next;
-    sentences.forEach((sentence) => player.current?.say(sentence));
+    sentences.forEach((sentence) => {
+      heardFromTutor.current += ` ${sentence}`;
+      player.current?.say(sentence);
+    });
     if (reply.ended) {
       said.ended = true;
       player.current?.finish();
     }
-  }, [api, audio, go, reply]);
+  }, [advance, api, audio, reply]);
 
   const handleKey = (event: KeyboardEvent, down: boolean): void => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
@@ -382,6 +533,35 @@ const VoiceCall = ({
         ? `You: ${lastTurn.content}`
         : '';
 
+  const off = mode === 'free' && muted;
+  const busy = phase === 'thinking' || phase === 'speaking';
+  const status =
+    mode === 'hold'
+      ? PHASE_TEXT[phase]
+      : off && phase === 'ready'
+        ? 'The microphone is off'
+        : (FREE_PHASE_TEXT[phase] ?? PHASE_TEXT[phase]);
+  const hint =
+    mode === 'hold'
+      ? phase === 'ready' && 'Or tap once to start and once to send.'
+      : off
+        ? phase === 'ready' && 'Press the button to turn it on.'
+        : phase === 'speaking'
+          ? interruptible
+            ? size === 'full' && 'Talk over it, or press the button, to interrupt.'
+            : HEARS_ITSELF
+          : phase === 'ready' && 'Just talk. Pause when you are done.';
+  const buttonName =
+    mode === 'hold'
+      ? phase === 'recording'
+        ? 'Stop and send'
+        : 'Hold to talk'
+      : busy
+        ? 'Stop the Tutor'
+        : off
+          ? 'Turn the microphone on'
+          : 'Turn the microphone off';
+
   const canTalk = ['ready', 'recording', 'thinking', 'speaking'].includes(phase);
   const percent = download?.totalBytes
     ? Math.floor((download.downloadedBytes / download.totalBytes) * 100)
@@ -389,7 +569,7 @@ const VoiceCall = ({
 
   return (
     <section
-      className={`vc vc-${size} vc-${phase}`}
+      className={`vc vc-${size} vc-${phase}${off ? ' vc-off' : ''}${listening ? ' vc-live' : ''}`}
       aria-label="Voice conversation with the Tutor"
       ref={screen}
       style={size === 'bar' ? bar.style : undefined}
@@ -421,8 +601,23 @@ const VoiceCall = ({
         </p>
         {(canTalk || phase === 'transcribing') && (
           <span className="vc-mic">
-            <i aria-hidden="true" /> Microphone {phase === 'recording' ? 'on' : 'ready'}
+            <i aria-hidden="true" /> Microphone{' '}
+            {mode === 'hold' ? (phase === 'recording' ? 'on' : 'ready') : off ? 'off' : 'on'}
           </span>
+        )}
+        {prepared && (
+          <div className="vc-mode" role="group" aria-label="How to talk">
+            {(['free', 'hold'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={mode === option}
+                onClick={() => option !== mode && changeMode(option)}
+              >
+                {option === 'free' ? 'Hands-free' : 'Hold to talk'}
+              </button>
+            ))}
+          </div>
         )}
         <button
           type="button"
@@ -479,7 +674,7 @@ const VoiceCall = ({
             type="button"
             className="vc-talk"
             ref={talk}
-            aria-label={phase === 'recording' ? 'Stop and send' : 'Hold to talk'}
+            aria-label={buttonName}
             aria-describedby="vc-status"
             aria-disabled={!canTalk}
             onPointerDown={(event) => {
@@ -496,16 +691,15 @@ const VoiceCall = ({
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="3" width="6" height="11" rx="3" />
               <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              {off && <path d="M4 4l16 16" />}
             </svg>
           </button>
         )}
         <p id="vc-status" className="vc-status" role="status">
-          {PHASE_TEXT[phase]}
+          {status}
         </p>
         {size === 'bar' && caption && <p className="vc-caption">{caption}</p>}
-        {phase === 'ready' && notice === null && tutor.error === null && (
-          <p className="vc-hint">Or tap once to start and once to send.</p>
-        )}
+        {hint && notice === null && tutor.error === null && <p className="vc-hint">{hint}</p>}
         {tutor.error !== null && phase === 'ready' && (
           <p className="vc-hint er" role="alert">
             {tutor.error}

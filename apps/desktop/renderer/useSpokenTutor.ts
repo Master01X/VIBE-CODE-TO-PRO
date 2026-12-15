@@ -74,17 +74,38 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
     [api, end],
   );
 
-  /** Stops the reply. What was already said stays, so the Tutor knows where it was stopped. */
-  const interrupt = useCallback((): void => {
-    const current = active.current;
-    if (!current) return;
-    end(current.text);
-    void api.cancelTutorRequest(createTutorCancelRequest(current.id)).catch(() => undefined);
-  }, [api, end]);
+  /** The last question was cut off before any answer came: more speech continues it. */
+  const unanswered = useRef(false);
+
+  /**
+   * Stops the reply. What was already said stays, so the Tutor knows where it was stopped; an
+   * `unheard` reply is dropped, as the learner was still asking.
+   */
+  const interrupt = useCallback(
+    (unheard = false): void => {
+      const current = active.current;
+      if (!current) {
+        // It can have arrived whole before the learner was done.
+        if (!unheard || turns.current.at(-1)?.role !== 'assistant') return;
+        turns.current = turns.current.slice(0, -1);
+        setMessages(turns.current);
+        unanswered.current = true;
+        return;
+      }
+      unanswered.current = unheard || !current.text.trim();
+      end(unheard ? '' : current.text);
+      void api.cancelTutorRequest(createTutorCancelRequest(current.id)).catch(() => undefined);
+    },
+    [api, end],
+  );
 
   const ask = useCallback(
-    (text: string): void => {
+    (said: string): void => {
       interrupt();
+      const before = unanswered.current ? turns.current.at(-1) : undefined;
+      unanswered.current = false;
+      const text = before ? `${before.content} ${said}` : said;
+      if (before) turns.current = turns.current.slice(0, -1);
       const id = crypto.randomUUID();
       const request = createTutorTestRequest(
         id,

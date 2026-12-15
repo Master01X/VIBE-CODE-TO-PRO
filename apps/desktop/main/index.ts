@@ -51,6 +51,7 @@ import { createLessonAudioIpcHandlers } from './lesson-audio-ipc.js';
 import { LessonVoiceEngine } from './lesson-voice-engine.js';
 import { LESSON_VOICE_ID, LESSON_VOICE_MODEL_ID, LessonVoiceStore } from './lesson-voice-store.js';
 import { LISTENING_MODEL, SpeechListener } from './speech-listener.js';
+import { SPEECH_MODEL, SpeechTurns, TURN_MODEL } from './speech-turns.js';
 import { createVoiceChatIpcHandlers } from './voice-chat-ipc.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -65,6 +66,7 @@ let database: DatabaseServices | undefined;
 let aiService: AiServicePort | undefined;
 let lessonVoiceEngine: LessonVoiceEngine | undefined;
 let speechListener: SpeechListener | undefined;
+let speechTurns: SpeechTurns | undefined;
 /** Set when the learner chose to install an update: it starts once the app has closed. */
 let installerToStart: string | undefined;
 
@@ -182,26 +184,39 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
         ),
     });
     lessonVoiceEngine = voiceEngine;
-    const listeningStore = new LessonVoiceStore({
-      rootDirectory: join(app.getPath('userData'), 'lesson-voice'),
-      fetch: globalThis.fetch.bind(globalThis),
-      model: LISTENING_MODEL,
-    });
+    const listeningStores = [LISTENING_MODEL, SPEECH_MODEL, TURN_MODEL].map(
+      (model) =>
+        new LessonVoiceStore({
+          rootDirectory: lessonVoiceStore.modelRoot,
+          fetch: globalThis.fetch.bind(globalThis),
+          model,
+        }),
+    );
     const listener = new SpeechListener({
       startWorker: () =>
         utilityProcess.fork(
           join(currentDirectory, 'speech-listener-worker.js'),
-          [listeningStore.modelRoot, LISTENING_MODEL.id],
+          [lessonVoiceStore.modelRoot, LISTENING_MODEL.id],
           { serviceName: 'Vibely listening' },
         ),
     });
     speechListener = listener;
+    const turns = new SpeechTurns({
+      startWorker: () =>
+        utilityProcess.fork(
+          join(currentDirectory, 'speech-turns-worker.js'),
+          [lessonVoiceStore.modelRoot],
+          { serviceName: 'Vibely turn taking' },
+        ),
+    });
+    speechTurns = turns;
     const voiceChatHandlers = createVoiceChatIpcHandlers({
       expectedRendererUrl,
       voiceStore: lessonVoiceStore,
-      listeningStore,
+      listeningStores,
       voice: voiceEngine,
       listener,
+      turns,
     });
     ipcMain.handle('voice-chat:status', (event, request: unknown) =>
       voiceChatHandlers.status(event, request),
@@ -218,6 +233,12 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     ipcMain.handle('voice-chat:transcribe', (event, request: unknown) =>
       voiceChatHandlers.transcribe(event, request),
     );
+    ipcMain.handle('voice-chat:hear', (event, request: unknown) =>
+      voiceChatHandlers.hear(event, request),
+    );
+    ipcMain.handle('voice-chat:finished', (event, request: unknown) =>
+      voiceChatHandlers.finished(event, request),
+    );
     ipcMain.handle('voice-chat:speak', (event, request: unknown) =>
       voiceChatHandlers.speak(event, request),
     );
@@ -228,7 +249,8 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
       // "Remove voice" frees everything Settings downloaded, voice chat included.
       onRemove: async () => {
         listener.stop();
-        await listeningStore.remove();
+        turns.stop();
+        for (const store of listeningStores) await store.remove();
       },
       engine: voiceEngine,
     });
@@ -456,5 +478,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     lessonVoiceEngine = undefined;
     speechListener?.stop();
     speechListener = undefined;
+    speechTurns?.stop();
+    speechTurns = undefined;
   });
 }

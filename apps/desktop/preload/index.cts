@@ -123,6 +123,12 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('voice-chat:transcribe', request) as Promise<
       IpcResponse<'voice-chat:transcribe'>
     >,
+  hearSpeech: (request: IpcRequest<'voice-chat:hear'>) =>
+    ipcRenderer.invoke('voice-chat:hear', request) as Promise<IpcResponse<'voice-chat:hear'>>,
+  hasFinishedSpeaking: (request: IpcRequest<'voice-chat:finished'>) =>
+    ipcRenderer.invoke('voice-chat:finished', request) as Promise<
+      IpcResponse<'voice-chat:finished'>
+    >,
   speakReply: (request: IpcRequest<'voice-chat:speak'>) =>
     ipcRenderer.invoke('voice-chat:speak', request) as Promise<IpcResponse<'voice-chat:speak'>>,
   onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
