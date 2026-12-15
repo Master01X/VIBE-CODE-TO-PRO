@@ -75,6 +75,14 @@ const TUTOR_MODE_INSTRUCTIONS = {
     'Act as a coding model that follows the learner prompt exactly and literally, for a prompting exercise. Produce a short result (under 200 words or 25 lines of code) that does only what the prompt states. Where the prompt leaves something out (goal, context, constraints, output format or checks), make the most generic choice and do not ask questions. End with one line that starts "Guessed:" and lists the choices you had to guess, without advising how to improve the prompt.',
 } as const;
 
+const SPOKEN_INSTRUCTION = [
+  'The learner is speaking with you and your reply is read aloud.',
+  'Start with a short phrase of two to six words that ends with a comma or full stop, then go on.',
+  'Use one to three short sentences in everyday words, then ask one question, unless the learner asks for more.',
+  'Write plain sentences: no headings, lists, tables, emoji or Markdown. Put code in a fenced block only when the learner must see it; it is shown on screen and not read aloud.',
+  'Their words come from speech recognition and may be misheard, such as "use state" for useState or "get commit" for git commit. Work out what they meant from the lesson, and ask when it is unclear.',
+].join(' ');
+
 const MAX_STREAM_CHUNK_CHARS = 20_000;
 
 const escapeUntrustedText = (value: string): string =>
@@ -92,6 +100,7 @@ const buildTutorMessages = (request: TutorSendRequest): NvidiaMessage[] => {
       role: 'system',
       content: `Tutor mode: ${request.mode}. ${TUTOR_MODE_INSTRUCTIONS[request.mode]}`,
     },
+    ...(request.spoken ? [{ role: 'system' as const, content: SPOKEN_INSTRUCTION }] : []),
   ];
 
   for (const message of request.history) {

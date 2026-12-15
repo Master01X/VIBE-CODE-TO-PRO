@@ -258,6 +258,59 @@ export const speakableSentences = (title: string, markdown: string): string[] =>
     .slice(0, MAX_SPOKEN_SENTENCES);
 };
 
+const CODE_ON_SCREEN = 'The code is on your screen.';
+const MIN_FIRST_PHRASE_WORDS = 2;
+
+/**
+ * What can be said so far of a reply that is still arriving. `from` is where the last call
+ * stopped. The first phrase may end at a comma, so the voice starts early; after that, whole
+ * sentences sound better. Code is never read aloud.
+ */
+export const replySpeech = (
+  reply: string,
+  from: number,
+  finished: boolean,
+): { readonly sentences: string[]; readonly next: number } => {
+  const sentences: string[] = [];
+  let next = from;
+  const say = (end: number): void => {
+    sentences.push(...speakableSentences('', reply.slice(next, end).trim().replace(/,$/, '')));
+    next = end;
+  };
+
+  while (next < reply.length) {
+    const rest = reply.slice(next);
+    const fence = /^\s*(`{3,}|~{3,})/.exec(rest);
+    if (fence) {
+      const close = rest.indexOf(`\n${fence[1]!}`, fence[0].length);
+      if (close < 0 && !finished) break;
+      sentences.push(CODE_ON_SCREEN);
+      next = close < 0 ? reply.length : next + close + 1 + fence[1]!.length;
+      continue;
+    }
+    const opening = reply.slice(0, next).trim() === '';
+    let end = -1;
+    for (const match of rest.matchAll(/[.!?]["')\]*_]*(?=\s)|\n|[,;:](?=\s)/g)) {
+      const stop = match.index + match[0].length;
+      const phrase = rest.slice(0, stop).trim();
+      if (!phrase) continue;
+      if (/^[,;:]/.test(match[0])) {
+        if (!opening || phrase.split(/\s+/).length < MIN_FIRST_PHRASE_WORDS) continue;
+      } else if (match[0] !== '\n' && (/^\d+\.$/.test(phrase) || ABBREVIATIONS.test(phrase))) {
+        continue;
+      }
+      end = stop;
+      break;
+    }
+    if (end < 0) {
+      if (finished) say(reply.length);
+      break;
+    }
+    say(next + end);
+  }
+  return { sentences, next };
+};
+
 /** The lesson steps the player shows, in order ("What you'll learn today" is the Brief). */
 export const lessonStepSections = <
   Section extends { readonly kind: string; readonly title: string },

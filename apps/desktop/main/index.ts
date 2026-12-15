@@ -6,6 +6,7 @@ import {
   ipcMain,
   safeStorage,
   screen,
+  session,
   shell,
   utilityProcess,
 } from 'electron';
@@ -24,6 +25,7 @@ import {
   denyUntrustedNavigation,
   isTrustedRendererUrl,
   revealMaximized,
+  restrictPermissions,
 } from './security.js';
 import { createAiIpcHandlers } from './ai-ipc.js';
 import { createNvidiaAiService, type AiServicePort } from './ai-service.js';
@@ -48,6 +50,8 @@ import { UpdateDownloader } from './update-download.js';
 import { createLessonAudioIpcHandlers } from './lesson-audio-ipc.js';
 import { LessonVoiceEngine } from './lesson-voice-engine.js';
 import { LESSON_VOICE_ID, LESSON_VOICE_MODEL_ID, LessonVoiceStore } from './lesson-voice-store.js';
+import { LISTENING_MODEL, SpeechListener } from './speech-listener.js';
+import { createVoiceChatIpcHandlers } from './voice-chat-ipc.js';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const preloadPath = join(currentDirectory, '..', 'preload', 'index.cjs');
@@ -60,6 +64,7 @@ let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
 let aiService: AiServicePort | undefined;
 let lessonVoiceEngine: LessonVoiceEngine | undefined;
+let speechListener: SpeechListener | undefined;
 /** Set when the learner chose to install an update: it starts once the app has closed. */
 let installerToStart: string | undefined;
 
@@ -132,6 +137,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
 
   void app.whenReady().then(async () => {
     const expectedRendererUrl = pathToFileURL(rendererPath).href;
+    restrictPermissions(session.defaultSession, expectedRendererUrl);
     let lessons: Awaited<ReturnType<typeof loadLessonCatalog>>;
     try {
       lessons = await loadLessonCatalog(join(currentDirectory, '..', 'content', 'lessons'));
@@ -176,10 +182,54 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
         ),
     });
     lessonVoiceEngine = voiceEngine;
+    const listeningStore = new LessonVoiceStore({
+      rootDirectory: join(app.getPath('userData'), 'lesson-voice'),
+      fetch: globalThis.fetch.bind(globalThis),
+      model: LISTENING_MODEL,
+    });
+    const listener = new SpeechListener({
+      startWorker: () =>
+        utilityProcess.fork(
+          join(currentDirectory, 'speech-listener-worker.js'),
+          [listeningStore.modelRoot, LISTENING_MODEL.id],
+          { serviceName: 'Vibely listening' },
+        ),
+    });
+    speechListener = listener;
+    const voiceChatHandlers = createVoiceChatIpcHandlers({
+      expectedRendererUrl,
+      voiceStore: lessonVoiceStore,
+      listeningStore,
+      voice: voiceEngine,
+      listener,
+    });
+    ipcMain.handle('voice-chat:status', (event, request: unknown) =>
+      voiceChatHandlers.status(event, request),
+    );
+    ipcMain.handle('voice-chat:download', (event, request: unknown) =>
+      voiceChatHandlers.download(event, request),
+    );
+    ipcMain.handle('voice-chat:cancel', (event, request: unknown) =>
+      voiceChatHandlers.cancel(event, request),
+    );
+    ipcMain.handle('voice-chat:warm', (event, request: unknown) =>
+      voiceChatHandlers.warm(event, request),
+    );
+    ipcMain.handle('voice-chat:transcribe', (event, request: unknown) =>
+      voiceChatHandlers.transcribe(event, request),
+    );
+    ipcMain.handle('voice-chat:speak', (event, request: unknown) =>
+      voiceChatHandlers.speak(event, request),
+    );
     const lessonAudioHandlers = createLessonAudioIpcHandlers({
       lessons,
       expectedRendererUrl,
       store: lessonVoiceStore,
+      // "Remove voice" frees everything Settings downloaded, voice chat included.
+      onRemove: async () => {
+        listener.stop();
+        await listeningStore.remove();
+      },
       engine: voiceEngine,
     });
     ipcMain.handle('lesson-audio:status', (event, request: unknown) =>
@@ -404,5 +454,7 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     aiService = undefined;
     lessonVoiceEngine?.stop();
     lessonVoiceEngine = undefined;
+    speechListener?.stop();
+    speechListener = undefined;
   });
 }

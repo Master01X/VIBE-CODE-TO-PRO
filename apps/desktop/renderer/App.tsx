@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { AiRole, LessonTabId, SpecPackToolId } from '@learn-to-vibe-code/shared';
+import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import { UpdateNotice } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -48,6 +49,7 @@ interface AppFrameProps {
   scorerApi: ScorerTestApi;
   specPackApi: SpecPackApi;
   tutorApi: TutorTestApi;
+  voiceApi?: VoiceChatApi;
   keyStatuses: Record<AiRole, KeyStatusSummary>;
   onSelectNavigation: (item: NavigationItem) => void;
   onTogglePane: (pane: PaneName, trigger: HTMLElement) => void;
@@ -347,6 +349,7 @@ const AppFrame = ({
   scorerApi,
   specPackApi,
   tutorApi,
+  voiceApi,
   keyStatuses,
   onSelectNavigation,
   onTogglePane,
@@ -365,6 +368,9 @@ const AppFrame = ({
   const previousPassedLessons = useRef<Set<string> | null>(null);
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceSize, setVoiceSize] = useState<VoiceSize>('full');
+  const voiceToggle = useRef<HTMLButtonElement>(null);
   const [requestedToolTab, setRequestedToolTab] = useState<ToolTabId | undefined>();
   const [specPackFocus, setSpecPackFocus] = useState<
     { toolId: SpecPackToolId; request: number; practice?: LessonPracticeTarget } | undefined
@@ -386,6 +392,8 @@ const AppFrame = ({
     selectedIsWorkspace && (state.narrow ? state.openPane === 'brief' : state.briefVisible);
   const tutorVisible =
     selectedIsWorkspace && (state.narrow ? state.openPane === 'tutor' : state.tutorVisible);
+  const voiceShown =
+    voiceOpen && selectedIsWorkspace && (voiceSize === 'bar' || modalPane === null);
   const lessonPane = state.narrow ? (state.openPane ?? 'work') : 'work';
 
   useEffect(() => {
@@ -455,6 +463,10 @@ const AppFrame = ({
     lessonWorkspace.lessonProgress,
     lessonWorkspace.lessonProgressStatus,
   ]);
+
+  useEffect(() => {
+    if (!selectedIsWorkspace) setVoiceOpen(false);
+  }, [selectedIsWorkspace]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -576,6 +588,18 @@ const AppFrame = ({
           <div className="r">
             <PaneToggle pane="brief" expanded={briefVisible} onToggle={onTogglePane} />
             <PaneToggle pane="tutor" expanded={tutorVisible} onToggle={onTogglePane} />
+            {voiceApi && lessonWorkspace.lesson && (
+              <button
+                ref={voiceToggle}
+                className={`bt voice-toggle${voiceShown ? ' on' : ''}`}
+                type="button"
+                aria-pressed={voiceShown}
+                onClick={() => setVoiceOpen(!voiceShown)}
+              >
+                <i aria-hidden="true" />
+                Voice
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -759,7 +783,26 @@ const AppFrame = ({
             />
           ) : selectedIsWorkspace ? (
             <section className="view" id="v-home" aria-label="Workspace">
-              <div className={`lesson bd${briefVisible ? '' : ' nobrief'}`} data-pane={lessonPane}>
+              {voiceApi && lessonWorkspace.lesson && (
+                <VoiceScreen
+                  key={lessonWorkspace.lesson.id}
+                  open={voiceShown}
+                  size={voiceSize}
+                  onResize={setVoiceSize}
+                  api={voiceApi}
+                  tutorApi={tutorApi}
+                  lesson={lessonWorkspace.lesson}
+                  onClose={() => {
+                    setVoiceOpen(false);
+                    voiceToggle.current?.focus();
+                  }}
+                />
+              )}
+              <div
+                className={`lesson bd${briefVisible ? '' : ' nobrief'}`}
+                data-pane={lessonPane}
+                inert={voiceShown && voiceSize === 'full'}
+              >
                 <aside
                   id="brief-panel"
                   className={`side nf${briefVisible ? '' : ' off'}${modalPane === 'brief' ? ' open' : ''}`}
@@ -1153,6 +1196,7 @@ export const App = () => {
       scorerApi={window.learnToVibeCode}
       specPackApi={window.learnToVibeCode}
       tutorApi={window.learnToVibeCode}
+      voiceApi={window.learnToVibeCode}
       keyStatuses={keyStatuses}
       onSelectNavigation={(item) => dispatch({ type: 'select-navigation', item })}
       onTogglePane={togglePane}

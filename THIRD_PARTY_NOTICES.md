@@ -13,6 +13,12 @@ It includes or downloads the following components under their own licences.
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) (onnxruntime-node, onnxruntime-web)                               | MIT                         | Runs the model on the CPU.                                                                                                                                                                                                                                                     |
 | [phonemizer](https://www.npmjs.com/package/phonemizer), which contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | eSpeak NG: GPL-3.0-or-later | Turns text into speech sounds.                                                                                                                                                                                                                                                 |
 
+## Voice chat
+
+| Component                                                                                              | Licence | How it is used                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Moonshine base](https://huggingface.co/UsefulSensors/moonshine) speech recognition, by Useful Sensors | MIT     | Downloaded on request from the Tutor (ONNX build from [onnx-community/moonshine-base-ONNX](https://huggingface.co/onnx-community/moonshine-base-ONNX), pinned revision `b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad`). Turns the learner's speech into text on this PC. |
+
 Kokoro's training data includes material under Creative Commons licences, including the
 SIWIS French Speech Synthesis Database (CC BY 4.0). See the Kokoro model card for the full
 list of training sources.

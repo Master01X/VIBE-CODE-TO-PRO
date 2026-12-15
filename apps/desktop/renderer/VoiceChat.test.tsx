@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  IPC_SCHEMA_VERSION,
+  SAFE_AI_ERROR_MESSAGES,
+  type LessonAudioStatus,
+  type MarkdownLessonContent,
+  type TutorStreamEvent,
+} from '@learn-to-vibe-code/shared';
+import type { TutorTestApi } from './tutor-test.js';
+import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
+import {
+  hasSpeech,
+  LESSON_READING_EVENT,
+  type ReplyPlayerOptions,
+  type VoiceAudio,
+} from './voice-audio.js';
+
+const lesson = {
+  id: 'week-1-day-1',
+  week: 1,
+  day: 1,
+  title: 'First steps',
+  learningObjectives: ['Write a goal'],
+  sections: [],
+} as unknown as MarkdownLessonContent;
+const envelope = <T,>(payload: T) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
+const speech = new Float32Array(16_000).fill(0.2);
+
+let now = 0;
+beforeEach(() => {
+  now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  window.localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const setup = (options?: {
+  readonly state?: LessonAudioStatus['state'];
+  readonly heard?: string;
+  readonly samples?: Float32Array<ArrayBuffer>;
+  readonly microphone?: Error;
+}) => {
+  const modelStatus: LessonAudioStatus = {
+    state: options?.state ?? 'ready',
+    downloadedBytes: 0,
+    totalBytes: 67_000_000,
+    error: null,
+  };
+  const voiceApi = {
+    getVoiceChatStatus: vi.fn(async () => envelope(modelStatus)),
+    downloadVoiceChat: vi.fn(async () => envelope(modelStatus)),
+    cancelVoiceChatDownload: vi.fn(async () => envelope(modelStatus)),
+    warmVoiceChat: vi.fn(async () => envelope({ ready: true as const })),
+    transcribeSpeech: vi.fn(async () =>
+      envelope({ text: options?.heard ?? 'What is a good prompt?' }),
+    ),
+    speakReply: vi.fn(async () => envelope({ wav: new Uint8Array() })),
+  } satisfies VoiceChatApi;
+  const microphone = {
+    start: vi.fn(),
+    stop: vi.fn(async () => options?.samples ?? speech),
+    level: () => 0.5,
+    close: vi.fn(),
+  };
+  const players: { options: ReplyPlayerOptions; said: string[]; stop: ReturnType<typeof vi.fn> }[] =
+    [];
+  const finish = vi.fn();
+  const voiceAudio: VoiceAudio = {
+    openMicrophone: vi.fn(async () => {
+      if (options?.microphone) throw options.microphone;
+      return microphone;
+    }),
+    createPlayer: (playerOptions) => {
+      const player = { options: playerOptions, said: [] as string[], stop: vi.fn() };
+      players.push(player);
+      return {
+        say: (text) => {
+          player.said.push(text);
+          playerOptions.onStart();
+          playerOptions.onSentence(text);
+        },
+        finish,
+        stop: player.stop,
+      };
+    },
+  };
+  let listener: Parameters<TutorTestApi['onTutorStream']>[0] = () => undefined;
+  const api = {
+    sendTutorMessage: vi.fn<TutorTestApi['sendTutorMessage']>(async ({ payload }) =>
+      envelope({ requestId: payload.requestId }),
+    ),
+    cancelTutorRequest: vi.fn<TutorTestApi['cancelTutorRequest']>(async ({ payload }) =>
+      envelope({ requestId: payload.requestId, cancelled: true }),
+    ),
+    onTutorStream: (next: typeof listener) => {
+      listener = next;
+      return () => undefined;
+    },
+  } satisfies TutorTestApi;
+  const onClose = vi.fn();
+  const onResize = vi.fn();
+  const element = (open: boolean, size: VoiceSize = 'full') => (
+    <VoiceScreen
+      open={open}
+      size={size}
+      onResize={onResize}
+      api={voiceApi}
+      tutorApi={api}
+      lesson={lesson}
+      audio={voiceAudio}
+      onClose={onClose}
+    />
+  );
+  const view = render(element(true));
+  const show = (open: boolean, size?: VoiceSize) => view.rerender(element(open, size));
+  const emit = (event: TutorStreamEvent) => act(() => listener(envelope(event)));
+  const sentId = (index = 0) => api.sendTutorMessage.mock.calls[index]![0].payload.requestId;
+  return {
+    ...view,
+    show,
+    onClose,
+    onResize,
+    voiceApi,
+    voiceAudio,
+    microphone,
+    players,
+    finish,
+    api,
+    emit,
+    sentId,
+  };
+};
+
+const openChat = () => screen.findByText('Hold to talk');
+const talkButton = () => screen.getByRole('button', { name: /^(Hold to talk|Stop and send)$/ });
+const hold = (milliseconds: number) => {
+  fireEvent.pointerDown(talkButton(), { button: 0 });
+  now += milliseconds;
+  fireEvent.pointerUp(talkButton());
+};
+
+describe('voice chat with the Tutor', () => {
+  it('sends what was said, and speaks the reply while it arrives', async () => {
+    const test = setup();
+    await openChat();
+    hold(2_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    expect(test.api.sendTutorMessage.mock.calls[0]![0].payload).toMatchObject({
+      message: 'What is a good prompt?',
+      spoken: true,
+    });
+    expect(screen.getByText('The Tutor is thinking…')).toBeTruthy();
+
+    const requestId = test.sentId();
+    test.emit({ type: 'chunk', requestId, chunk: 'Good question, it has ' });
+    expect(test.players[0]!.said).toEqual(['Good question.']);
+    expect(screen.getByText('The Tutor is speaking. Hold to interrupt')).toBeTruthy();
+    const content = 'Good question, it has one goal. What is yours?';
+    test.emit({
+      type: 'done',
+      requestId,
+      message: {
+        id: requestId,
+        role: 'assistant',
+        mode: 'coach',
+        content,
+        createdAt: '2026-12-16T00:00:00.000Z',
+      },
+    });
+    expect(test.players[0]!.said).toEqual(['Good question.', 'it has one goal.', 'What is yours?']);
+    expect(test.finish).toHaveBeenCalledOnce();
+    act(() => test.players[0]!.options.onDone());
+    expect(screen.getByText('Hold to talk')).toBeTruthy();
+  });
+
+  it('stops and cancels the reply when the learner interrupts, then sends the new question', async () => {
+    const test = setup();
+    await openChat();
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. And ' });
+    hold(1_000);
+    expect(test.players[0]!.stop).toHaveBeenCalled();
+    expect(test.api.cancelTutorRequest).toHaveBeenCalledOnce();
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2));
+  });
+
+  it('records from one tap to the next, and by keyboard', async () => {
+    const test = setup();
+    await openChat();
+    hold(50);
+    expect(screen.getByText('Listening… let go to send')).toBeTruthy();
+    expect(test.microphone.stop).not.toHaveBeenCalled();
+    hold(50);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    cleanup();
+
+    const again = setup();
+    await openChat();
+    fireEvent.keyDown(talkButton(), { key: ' ' });
+    fireEvent.keyDown(talkButton(), { key: ' ', repeat: true });
+    now += 900;
+    fireEvent.keyUp(talkButton(), { key: ' ' });
+    await waitFor(() => expect(again.api.sendTutorMessage).toHaveBeenCalledOnce());
+    expect(again.microphone.start).toHaveBeenCalledOnce();
+  });
+
+  it('does not send silence', async () => {
+    const test = setup({ samples: new Float32Array(16_000) });
+    await openChat();
+    hold(1_000);
+    expect((await screen.findByRole('alert')).textContent).toContain('did not hear anything');
+    expect(test.voiceApi.transcribeSpeech).not.toHaveBeenCalled();
+    expect(test.api.sendTutorMessage).not.toHaveBeenCalled();
+    expect(hasSpeech(new Float32Array(1_000).fill(0.5))).toBe(false);
+    expect(hasSpeech(speech)).toBe(true);
+  });
+
+  it('says what went wrong when the Tutor fails, and can go on', async () => {
+    const test = setup();
+    await openChat();
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    test.emit({
+      type: 'error',
+      requestId: test.sentId(),
+      error: { code: 'offline', message: 'x' } as never,
+    });
+    act(() => test.players[0]!.options.onDone());
+    expect(screen.getByText('Hold to talk')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(SAFE_AI_ERROR_MESSAGES.offline);
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the conversation apart from the message chat, and while the screen is closed', async () => {
+    const test = setup();
+    await openChat();
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. And ' });
+    test.show(false);
+    expect(test.microphone.close).toHaveBeenCalledOnce();
+    expect(test.players[0]!.stop).toHaveBeenCalled();
+    expect(test.api.cancelTutorRequest).toHaveBeenCalledOnce();
+    expect(window.localStorage.length).toBe(0);
+
+    test.show(true);
+    await openChat();
+    expect(screen.getByLabelText('You said').textContent).toContain('What is a good prompt?');
+    expect(screen.getByLabelText('The Tutor said').textContent).toContain('Good question.');
+    expect(test.players).toHaveLength(1);
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledTimes(2));
+    expect(test.api.sendTutorMessage.mock.calls[1]![0].payload.history).toMatchObject([
+      { role: 'user', content: 'What is a good prompt?' },
+      { role: 'assistant', content: 'Good question. And ' },
+    ]);
+  });
+
+  it('changes size without dropping the microphone, the voice or the words', async () => {
+    const test = setup();
+    await openChat();
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    const requestId = test.sentId();
+    test.emit({ type: 'chunk', requestId, chunk: 'Good question. And ' });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep reading' }));
+    expect(test.onResize).toHaveBeenCalledExactlyOnceWith('bar');
+    test.show(true, 'bar');
+    test.emit({ type: 'chunk', requestId, chunk: 'what is yours? ' });
+
+    expect(test.players).toHaveLength(1);
+    expect(test.players[0]!.said).toEqual(['Good question.', 'And what is yours?']);
+    expect(test.players[0]!.stop).not.toHaveBeenCalled();
+    expect(test.microphone.close).not.toHaveBeenCalled();
+    expect(test.voiceAudio.openMicrophone).toHaveBeenCalledOnce();
+    expect(screen.getByText('And what is yours?')).toBeTruthy();
+    fireEvent.keyDown(talkButton(), { key: 'Escape' });
+    expect(test.onClose).not.toHaveBeenCalled();
+
+    test.show(true, 'full');
+    expect(screen.getByLabelText('You said')).toBeTruthy();
+    expect(screen.getByText('The Tutor is speaking. Hold to interrupt')).toBeTruthy();
+  });
+
+  it('gives way when a lesson starts reading aloud', async () => {
+    const test = setup();
+    await openChat();
+    hold(1_000);
+    await waitFor(() => expect(test.api.sendTutorMessage).toHaveBeenCalledOnce());
+    test.emit({ type: 'chunk', requestId: test.sentId(), chunk: 'Good question. And ' });
+    act(() => void window.dispatchEvent(new Event(LESSON_READING_EVENT)));
+    expect(test.players[0]!.stop).toHaveBeenCalled();
+    expect(screen.getByText('Hold to talk')).toBeTruthy();
+    expect(test.players[0]!.said).toEqual(['Good question.']);
+  });
+
+  it('asks before downloading, and opens no microphone until then', async () => {
+    const test = setup({ state: 'not_installed' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Download voice chat' }));
+    expect(test.voiceApi.downloadVoiceChat).toHaveBeenCalledOnce();
+    expect(test.voiceAudio.openMicrophone).not.toHaveBeenCalled();
+  });
+
+  it('explains a blocked microphone, and releases it when voice chat ends', async () => {
+    setup({ microphone: new DOMException('', 'NotAllowedError') });
+    expect((await screen.findByRole('alert')).textContent).toContain('Privacy & security');
+    cleanup();
+
+    const test = setup();
+    await openChat();
+    fireEvent.click(screen.getByRole('button', { name: 'End voice' }));
+    fireEvent.keyDown(talkButton(), { key: 'Escape' });
+    expect(test.onClose).toHaveBeenCalledTimes(2);
+    test.unmount();
+    expect(test.microphone.close).toHaveBeenCalledOnce();
+  });
+});

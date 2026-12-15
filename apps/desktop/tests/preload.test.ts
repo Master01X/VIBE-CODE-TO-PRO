@@ -41,11 +41,13 @@ describe('preload API boundary', () => {
     expect(Object.keys(api ?? {}).sort()).toEqual([
       'cancelLessonAudioDownload',
       'cancelTutorRequest',
+      'cancelVoiceChatDownload',
       'checkForUpdates',
       'chooseWorkspaceFolder',
       'clearWorkspaceFolder',
       'createLessonCheckpoint',
       'downloadLessonAudio',
+      'downloadVoiceChat',
       'exportBackup',
       'exportSpecPack',
       'getAppVersion',
@@ -58,6 +60,7 @@ describe('preload API boundary', () => {
       'getSpecPack',
       'getUpdateStatus',
       'getUsage',
+      'getVoiceChatStatus',
       'getWorkspaceFolder',
       'importBackup',
       'installUpdate',
@@ -75,9 +78,12 @@ describe('preload API boundary', () => {
       'sendTutorMessage',
       'setKey',
       'speakLessonSentence',
+      'speakReply',
       'submitForScore',
       'testKey',
+      'transcribeSpeech',
       'updateSettings',
+      'warmVoiceChat',
     ]);
     expect(api).not.toHaveProperty('invoke');
     expect(api).not.toHaveProperty('ipcRenderer');

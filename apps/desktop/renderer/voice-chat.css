@@ -1,0 +1,396 @@
+/* The voice screen covers the workspace: the conversation in large type, one round button. */
+#v-home {
+  position: relative;
+}
+
+.voice-toggle i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+}
+
+.voice-toggle.on i {
+  background: currentcolor;
+}
+
+.vc {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 105%,
+      color-mix(in srgb, var(--tu) 15%, transparent),
+      transparent
+    ),
+    var(--bg);
+  outline: none;
+}
+
+.vc p,
+.vc h2 {
+  margin: 0;
+}
+
+.vc-head {
+  display: flex;
+  align-items: center;
+  padding: 16px 24px;
+  gap: 16px;
+}
+
+.vc-lesson {
+  overflow: hidden;
+  flex: 1;
+  color: var(--mu);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vc-lesson b {
+  margin-left: 8px;
+  color: var(--tx);
+}
+
+.vc-mic {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--mu);
+  font-size: 13px;
+}
+
+.vc-mic i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mu);
+}
+
+.vc-recording .vc-mic,
+.vc-recording .vc-status {
+  color: var(--er);
+}
+
+.vc-recording .vc-mic i {
+  background: var(--er);
+}
+
+/* Newest turns large at the bottom, earlier ones small above them. */
+.vc-log {
+  display: flex;
+  overflow-y: auto;
+  width: min(820px, 100% - 48px);
+  flex-direction: column;
+  margin: 0 auto;
+  padding: 24px 8px;
+  gap: 20px;
+  scrollbar-gutter: stable;
+}
+
+.vc-log > :first-child {
+  margin-top: auto;
+}
+
+.vc-log:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+
+.vc-start {
+  margin-bottom: auto;
+  text-align: center;
+}
+
+.vc-start h2 {
+  margin-bottom: 12px;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+
+.vc-start p {
+  color: var(--mu);
+  font-size: 16px;
+}
+
+.vc-start ul {
+  display: grid;
+  margin: 20px 0 0;
+  padding: 0;
+  gap: 10px;
+  font-size: 17px;
+  list-style: none;
+}
+
+.vc-turn {
+  color: var(--mu);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vc-turn.me {
+  padding-left: 14px;
+  border-left: 2px solid var(--ac);
+}
+
+.vc-turn.now.me {
+  font-size: 17px;
+}
+
+.vc-turn.now.tu {
+  color: var(--tx);
+  font-size: 25px;
+  line-height: 1.42;
+}
+
+/* The rendered message brings its own lesson type size and spacing. */
+.vc-turn .tutor-message-content,
+.vc-turn .tutor-message-content p,
+.vc-turn .tutor-message-content li {
+  overflow: visible;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+.vc-turn .tutor-message-content p {
+  margin: 0 0 0.5em;
+}
+
+.vc-turn .tutor-message-content > :last-child {
+  margin-bottom: 0;
+}
+
+.vc-turn pre {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vc-stage {
+  display: flex;
+  min-height: 252px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 24px 28px;
+  gap: 12px;
+  text-align: center;
+}
+
+.vc-setup {
+  display: grid;
+  width: min(460px, 100%);
+  justify-items: center;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.vc-setup progress {
+  width: 100%;
+  accent-color: var(--tu);
+}
+
+.vc .vc-talk {
+  --ring: 0px;
+
+  display: grid;
+  width: 116px;
+  height: 116px;
+  flex: none;
+  margin: 14px;
+  place-items: center;
+  border: 2px solid var(--tu);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tu) 16%, var(--p2));
+  box-shadow: 0 0 0 var(--ring) color-mix(in srgb, var(--tu) 18%, transparent);
+  color: var(--tx);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.vc .vc-talk svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.vc .vc-talk:hover {
+  background: color-mix(in srgb, var(--tu) 28%, var(--p2));
+}
+
+.vc .vc-talk:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 5px;
+}
+
+.vc .vc-talk[aria-disabled='true'] {
+  border-color: var(--ln);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.vc.vc-recording .vc-talk {
+  --ring: calc(6px + var(--level, 0) * 22px);
+
+  border-color: var(--er);
+  background: color-mix(in srgb, var(--er) 26%, var(--p2));
+  box-shadow: 0 0 0 var(--ring) color-mix(in srgb, var(--er) 20%, transparent);
+}
+
+.vc.vc-speaking .vc-talk {
+  animation: vc-speak 1.8s ease-in-out infinite;
+}
+
+@keyframes vc-speak {
+  50% {
+    box-shadow: 0 0 0 18px color-mix(in srgb, var(--tu) 22%, transparent);
+  }
+}
+
+.vc-status {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.vc-hint {
+  max-width: 520px;
+  color: var(--mu);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vc-hint.er {
+  color: var(--er);
+}
+
+/* The bar stays inside the lesson column, above the lesson's own buttons. */
+#v-home .lesson > main {
+  anchor-name: --lesson-column;
+}
+
+.vc.vc-bar {
+  top: auto;
+  right: calc(anchor(--lesson-column right, 0px) + 20px);
+  bottom: 92px;
+  left: calc(anchor(--lesson-column left, 0px) + 20px);
+  max-width: 600px;
+  align-items: center;
+  padding: 10px 14px 10px 12px;
+  margin: 0 auto;
+  border: 1px solid color-mix(in srgb, var(--tu) 45%, var(--ln));
+  border-radius: 20px;
+  background: var(--p2);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 45%);
+  column-gap: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+}
+
+.vc-bar .vc-head {
+  padding: 0;
+  gap: 6px;
+  grid-area: 1 / 2;
+}
+
+.vc-bar .vc-lesson,
+.vc-bar .vc-mic {
+  display: none;
+}
+
+.vc-bar .vc-stage {
+  display: grid;
+  min-height: 0;
+  align-content: center;
+  justify-content: stretch;
+  padding: 0;
+  column-gap: 14px;
+  grid-area: 1 / 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 2px;
+  text-align: left;
+}
+
+.vc.vc-bar .vc-talk {
+  width: 54px;
+  height: 54px;
+  margin: 4px;
+  grid-row: 1 / span 3;
+}
+
+.vc.vc-bar .vc-talk svg {
+  width: 24px;
+  height: 24px;
+}
+
+.vc.vc-bar.vc-recording .vc-talk {
+  --ring: calc(3px + var(--level, 0) * 8px);
+}
+
+.vc-bar.vc-speaking .vc-talk {
+  animation-name: vc-speak-small;
+}
+
+@keyframes vc-speak-small {
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--tu) 22%, transparent);
+  }
+}
+
+.vc-bar .vc-stage > p {
+  grid-column: 2;
+}
+
+.vc-bar .vc-status {
+  font-size: 14px;
+}
+
+.vc-bar .vc-status:last-child {
+  align-self: center;
+  grid-row: 1 / span 3;
+}
+
+.vc-bar .vc-status:empty {
+  display: none;
+}
+
+.vc-bar .vc-hint {
+  font-size: 12px;
+}
+
+.vc-bar .vc-setup {
+  justify-items: start;
+  grid-column: 1 / -1;
+}
+
+/* The sentence being heard, two lines at most. */
+.vc-caption {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  color: var(--mu);
+  font-size: 13px;
+  -webkit-line-clamp: 2;
+  line-height: 1.45;
+}
+
+.app[data-reduced-motion='true'] .vc .vc-talk {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc .vc-talk {
+    animation: none;
+  }
+}

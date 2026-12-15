@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
+import { LESSON_READING_EVENT, VOICE_CHAT_QUIET_EVENT } from './voice-audio.js';
 
 export type LessonReaderStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'finished' | 'error';
 /** `vibely` is the downloaded lesson voice; `system` is the Windows voice fallback. */
@@ -98,6 +99,11 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
 
   useEffect(() => stop, [lessonId, sectionId, stop]);
 
+  useEffect(() => {
+    window.addEventListener(VOICE_CHAT_QUIET_EVENT, stop);
+    return () => window.removeEventListener(VOICE_CHAT_QUIET_EVENT, stop);
+  }, [stop]);
+
   const fail = (id: number, error: string): void => {
     if (session.current !== id) return;
     closePlayback();
@@ -194,6 +200,7 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
 
   const start = async (): Promise<void> => {
     stop();
+    window.dispatchEvent(new Event(LESSON_READING_EVENT));
     const id = session.current;
     setState({ ...idleState, status: 'loading' });
     try {

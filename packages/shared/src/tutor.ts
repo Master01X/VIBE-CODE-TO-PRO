@@ -80,6 +80,8 @@ export const TutorSendRequestSchema = z
     message: z.string().min(1).max(20_000),
     history: z.array(TutorMessageSchema).max(100),
     workInProgress: z.string().max(100_000).optional(),
+    /** The learner is talking: the reply is read aloud, so it must be short and plain. */
+    spoken: z.literal(true).optional(),
     images: z.array(TutorImageSchema).max(MAX_TUTOR_IMAGES).optional(),
   })
   .strict()

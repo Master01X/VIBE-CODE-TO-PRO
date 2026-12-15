@@ -1,4 +1,4 @@
-import type { App, BrowserWindowConstructorOptions, WebContents } from 'electron';
+import type { App, BrowserWindowConstructorOptions, Session, WebContents } from 'electron';
 
 export const isTrustedRendererUrl = (
   actualUrl: string | undefined | null,
@@ -68,6 +68,32 @@ export const denyUntrustedNavigation = (webContents: WebContents): void => {
   webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   webContents.on('will-navigate', (event) => event.preventDefault());
   webContents.on('will-redirect', (event) => event.preventDefault());
+};
+
+/**
+ * Electron grants every web permission unless told otherwise. Vibely's own page may use the
+ * microphone (never the camera) for voice chat and write to the clipboard; nothing else.
+ */
+export const restrictPermissions = (
+  session: Pick<Session, 'setPermissionRequestHandler' | 'setPermissionCheckHandler'>,
+  expectedRendererUrl: string,
+): void => {
+  const isOwnPage = (url: string | undefined): boolean =>
+    isTrustedRendererUrl(url, expectedRendererUrl);
+  session.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined;
+    const audioOnly = mediaTypes?.length === 1 && mediaTypes[0] === 'audio';
+    callback(
+      isOwnPage(webContents.getURL()) &&
+        (permission === 'clipboard-sanitized-write' || (permission === 'media' && audioOnly)),
+    );
+  });
+  session.setPermissionCheckHandler(
+    (webContents, permission, _origin, details) =>
+      isOwnPage(webContents?.getURL()) &&
+      (permission === 'clipboard-sanitized-write' ||
+        (permission === 'media' && details.mediaType !== 'video')),
+  );
 };
 
 export const acquireSingleInstance = (

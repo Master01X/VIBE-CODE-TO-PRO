@@ -31,6 +31,7 @@ export interface LessonAudioIpcDependencies {
     synthesize(text: string, speed?: number): Promise<SynthesizedSpeech>;
     stop(): void;
   };
+  readonly onRemove?: () => Promise<void>;
 }
 
 /**
@@ -97,6 +98,7 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
       dependencies.engine.stop();
       cache.clear();
       await dependencies.store.remove();
+      await dependencies.onRemove?.();
       return statusResponse('lesson-audio:remove', request, await dependencies.store.status());
     },
 

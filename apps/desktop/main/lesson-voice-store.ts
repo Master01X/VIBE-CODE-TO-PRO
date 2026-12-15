@@ -38,11 +38,28 @@ export const LESSON_VOICE_FILES = [
   },
 ] as const;
 
+export interface LocalModel {
+  /** Folder name, which is also the model id transformers.js loads. */
+  readonly id: string;
+  readonly repo: string;
+  readonly revision: string;
+  readonly files: readonly LessonVoiceFile[];
+}
+
+export const LESSON_VOICE_MODEL: LocalModel = {
+  id: LESSON_VOICE_MODEL_ID,
+  repo: LESSON_VOICE_REPO,
+  revision: LESSON_VOICE_REVISION,
+  files: LESSON_VOICE_FILES,
+};
+
 const VERIFIED_MARKER = 'verified.json';
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 
-export const lessonVoiceFileUrl = (path: string): string =>
-  `https://huggingface.co/${LESSON_VOICE_REPO}/resolve/${LESSON_VOICE_REVISION}/${path}`;
+export const modelFileUrl = ({ repo, revision }: LocalModel, path: string): string =>
+  `https://huggingface.co/${repo}/resolve/${revision}/${path}`;
+
+export const lessonVoiceFileUrl = (path: string): string => modelFileUrl(LESSON_VOICE_MODEL, path);
 
 type LessonAudioError = NonNullable<LessonAudioStatus['error']>;
 
@@ -53,9 +70,11 @@ class LessonVoiceDownloadError extends Error {
 }
 
 export interface LessonVoiceStoreOptions {
-  /** Folder that will hold `kokoro/` once installed. */
+  /** Folder that will hold the model's own folder once installed. */
   readonly rootDirectory: string;
   readonly fetch: typeof fetch;
+  /** Which model this store keeps. The lesson voice unless given. */
+  readonly model?: LocalModel;
   /** Overridable for tests; the app always uses the pinned list. */
   readonly files?: readonly LessonVoiceFile[];
 }
@@ -74,7 +93,11 @@ export class LessonVoiceStore {
   constructor(private readonly options: LessonVoiceStoreOptions) {}
 
   private get files(): readonly LessonVoiceFile[] {
-    return this.options.files ?? LESSON_VOICE_FILES;
+    return this.options.files ?? this.model.files;
+  }
+
+  private get model(): LocalModel {
+    return this.options.model ?? LESSON_VOICE_MODEL;
   }
 
   private get totalBytes(): number {
@@ -87,11 +110,11 @@ export class LessonVoiceStore {
   }
 
   private get modelDirectory(): string {
-    return join(this.options.rootDirectory, LESSON_VOICE_MODEL_ID);
+    return join(this.options.rootDirectory, this.model.id);
   }
 
   private get partialDirectory(): string {
-    return join(this.options.rootDirectory, `${LESSON_VOICE_MODEL_ID}.partial`);
+    return join(this.options.rootDirectory, `${this.model.id}.partial`);
   }
 
   /** Installed means every file is present at its pinned size and the hash check passed. */
@@ -101,7 +124,7 @@ export class LessonVoiceStore {
       const marker = JSON.parse(
         await readFile(join(this.modelDirectory, VERIFIED_MARKER), 'utf8'),
       ) as { revision?: unknown };
-      if (marker.revision !== LESSON_VOICE_REVISION) return (this.installed = false);
+      if (marker.revision !== this.model.revision) return (this.installed = false);
       for (const file of this.files) {
         if ((await stat(join(this.modelDirectory, file.path))).size !== file.size) {
           return (this.installed = false);
@@ -184,7 +207,7 @@ export class LessonVoiceStore {
       }
       await writeFile(
         join(this.partialDirectory, VERIFIED_MARKER),
-        JSON.stringify({ revision: LESSON_VOICE_REVISION }),
+        JSON.stringify({ revision: this.model.revision }),
       );
       await rm(this.modelDirectory, { recursive: true, force: true });
       await rename(this.partialDirectory, this.modelDirectory);
@@ -199,7 +222,7 @@ export class LessonVoiceStore {
   private async downloadFile(file: LessonVoiceFile, signal: AbortSignal): Promise<void> {
     let response: Response;
     try {
-      response = await this.options.fetch(lessonVoiceFileUrl(file.path), { signal });
+      response = await this.options.fetch(modelFileUrl(this.model, file.path), { signal });
     } catch {
       throw new LessonVoiceDownloadError('offline');
     }

@@ -118,6 +118,23 @@ describe('Tutor streaming service', () => {
     expect(systemMessages.join(' ')).toContain('Do not rewrite the artifacts');
   });
 
+  it('asks for a short, plain reply only when the learner is talking', async () => {
+    const systemFor = async (extra: { readonly spoken?: true }): Promise<string> => {
+      const harness = await createHarness({ tutorKey: TUTOR_KEY, responses: [successSse()] });
+      await harness.service.streamTutor(
+        { ...tutorRequest('req-spoken'), ...extra },
+        () => {},
+        new AbortController().signal,
+      );
+      return messagesFrom(harness.mock.calls[0]!.body)
+        .filter((message) => message.role === 'system')
+        .map((message) => String(message.content))
+        .join(' ');
+    };
+    expect(await systemFor({ spoken: true })).toContain('your reply is read aloud');
+    expect(await systemFor({})).not.toContain('your reply is read aloud');
+  });
+
   it('allows summary mode to create a factual deliverable from the supplied context', async () => {
     const harness = await createHarness({
       tutorKey: TUTOR_KEY,

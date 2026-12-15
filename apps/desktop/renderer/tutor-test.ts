@@ -113,6 +113,7 @@ export const createTutorTestRequest = (
   message: string,
   history: readonly TutorMessage[],
   lesson: TutorLessonContext,
+  spoken = false,
 ): IpcRequest<'tutor:send'> => ({
   schemaVersion: IPC_SCHEMA_VERSION,
   payload: {
@@ -121,6 +122,7 @@ export const createTutorTestRequest = (
     mode: 'coach',
     message,
     history: history.slice(-100),
+    ...(spoken ? { spoken: true as const } : {}),
   },
 });
 

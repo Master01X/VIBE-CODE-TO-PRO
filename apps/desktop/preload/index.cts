@@ -109,6 +109,22 @@ const api: PreloadApi = Object.freeze({
     >,
   speakLessonSentence: (request: IpcRequest<'lesson-audio:speak'>) =>
     ipcRenderer.invoke('lesson-audio:speak', request) as Promise<IpcResponse<'lesson-audio:speak'>>,
+  getVoiceChatStatus: (request: IpcRequest<'voice-chat:status'>) =>
+    ipcRenderer.invoke('voice-chat:status', request) as Promise<IpcResponse<'voice-chat:status'>>,
+  downloadVoiceChat: (request: IpcRequest<'voice-chat:download'>) =>
+    ipcRenderer.invoke('voice-chat:download', request) as Promise<
+      IpcResponse<'voice-chat:download'>
+    >,
+  cancelVoiceChatDownload: (request: IpcRequest<'voice-chat:cancel'>) =>
+    ipcRenderer.invoke('voice-chat:cancel', request) as Promise<IpcResponse<'voice-chat:cancel'>>,
+  warmVoiceChat: (request: IpcRequest<'voice-chat:warm'>) =>
+    ipcRenderer.invoke('voice-chat:warm', request) as Promise<IpcResponse<'voice-chat:warm'>>,
+  transcribeSpeech: (request: IpcRequest<'voice-chat:transcribe'>) =>
+    ipcRenderer.invoke('voice-chat:transcribe', request) as Promise<
+      IpcResponse<'voice-chat:transcribe'>
+    >,
+  speakReply: (request: IpcRequest<'voice-chat:speak'>) =>
+    ipcRenderer.invoke('voice-chat:speak', request) as Promise<IpcResponse<'voice-chat:speak'>>,
   onTutorStream: (listener: (event: IpcEventPayload<'tutor:stream'>) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => {
       listener(payload as IpcEventPayload<'tutor:stream'>);

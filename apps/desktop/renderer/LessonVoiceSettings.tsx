@@ -133,8 +133,8 @@ export const LessonVoiceSettings = ({ api }: { readonly api: LessonVoiceSettings
             !loadError && <p className="mu sm">Loading…</p>
           )}
           <p className="mu sm">
-            Voice: Kokoro-82M (Apache-2.0). Nothing you type is sent anywhere; the voice only reads
-            lesson text.
+            Voice: Kokoro-82M (Apache-2.0). It reads lessons, and the Tutor’s replies in voice chat.
+            Removing it also removes the voice chat download.
           </p>
         </div>
       </section>

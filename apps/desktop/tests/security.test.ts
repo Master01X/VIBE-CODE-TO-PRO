@@ -5,6 +5,7 @@ import {
   createSecureWindowOptions,
   denyUntrustedNavigation,
   isTrustedRendererUrl,
+  restrictPermissions,
   revealMaximized,
 } from '../main/security.js';
 
@@ -126,5 +127,32 @@ describe('Electron shell security', () => {
     } as unknown as App;
     expect(acquireSingleInstance(duplicateApp, () => undefined)).toBe(false);
     expect(duplicateApp.quit).toHaveBeenCalledOnce();
+  });
+
+  it('gives its own page the microphone and clipboard writing, and nothing else', () => {
+    const own = 'file:///C:/app/renderer/index.html';
+    const session = { setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn() };
+    restrictPermissions(session, own);
+    const ask = (url: string, permission: string, details: object = {}): boolean => {
+      let granted = false;
+      session.setPermissionRequestHandler.mock.calls[0]![0](
+        { getURL: () => url },
+        permission,
+        (answer: boolean) => (granted = answer),
+        details,
+      );
+      return granted;
+    };
+    expect(ask(own, 'media', { mediaTypes: ['audio'] })).toBe(true);
+    expect(ask(own, 'clipboard-sanitized-write')).toBe(true);
+    expect(ask(own, 'media', { mediaTypes: ['audio', 'video'] })).toBe(false);
+    expect(ask(own, 'media', { mediaTypes: ['video'] })).toBe(false);
+    expect(ask(own, 'geolocation')).toBe(false);
+    expect(ask('https://untrusted.invalid', 'media', { mediaTypes: ['audio'] })).toBe(false);
+
+    const check = session.setPermissionCheckHandler.mock.calls[0]![0];
+    expect(check({ getURL: () => own }, 'media', '', { mediaType: 'audio' })).toBe(true);
+    expect(check({ getURL: () => own }, 'media', '', { mediaType: 'video' })).toBe(false);
+    expect(check(null, 'media', '', { mediaType: 'audio' })).toBe(false);
   });
 });

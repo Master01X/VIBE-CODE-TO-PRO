@@ -359,6 +359,24 @@ const LessonAudioSpeakRequestSchema = VersionedRequestSchema(
 const LessonAudioSpeakResponseSchema = VersionedRequestSchema(
   z.object({ wav: z.instanceof(Uint8Array) }).strict(),
 );
+/** Voice chat records 16 kHz mono, the rate the listening model expects. */
+export const VOICE_SAMPLE_RATE = 16_000;
+export const MAX_VOICE_SECONDS = 30;
+const VoiceChatTranscribeRequestSchema = VersionedRequestSchema(
+  z
+    .object({
+      samples: z
+        .instanceof(Float32Array)
+        .refine(
+          ({ length }) => length > 0 && length <= VOICE_SAMPLE_RATE * MAX_VOICE_SECONDS,
+          'The recording is empty or too long.',
+        ),
+    })
+    .strict(),
+);
+const VoiceChatSpeakRequestSchema = VersionedRequestSchema(
+  z.object({ text: z.string().min(1).max(MAX_SPOKEN_SENTENCE_CHARS) }).strict(),
+);
 const SettingsGetRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const SettingsUpdateEnvelopeSchema = VersionedRequestSchema(SettingsUpdateRequestSchema);
 const ModelsListResponseSchema = VersionedRequestSchema(
@@ -576,6 +594,30 @@ export const IpcContracts = {
   },
   'lesson-audio:speak': {
     request: LessonAudioSpeakRequestSchema,
+    response: staticResponse(LessonAudioSpeakResponseSchema),
+  },
+  'voice-chat:status': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'voice-chat:download': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'voice-chat:cancel': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(LessonAudioStatusResponseSchema),
+  },
+  'voice-chat:warm': {
+    request: LessonAudioEmptyRequestSchema,
+    response: staticResponse(VersionedRequestSchema(z.object({ ready: z.literal(true) }).strict())),
+  },
+  'voice-chat:transcribe': {
+    request: VoiceChatTranscribeRequestSchema,
+    response: staticResponse(VersionedRequestSchema(z.object({ text: z.string() }).strict())),
+  },
+  'voice-chat:speak': {
+    request: VoiceChatSpeakRequestSchema,
     response: staticResponse(LessonAudioSpeakResponseSchema),
   },
   'settings:get': {
@@ -866,6 +908,20 @@ export interface PreloadApi {
   speakLessonSentence(
     request: IpcRequest<'lesson-audio:speak'>,
   ): Promise<IpcResponse<'lesson-audio:speak'>>;
+  getVoiceChatStatus(
+    request: IpcRequest<'voice-chat:status'>,
+  ): Promise<IpcResponse<'voice-chat:status'>>;
+  downloadVoiceChat(
+    request: IpcRequest<'voice-chat:download'>,
+  ): Promise<IpcResponse<'voice-chat:download'>>;
+  cancelVoiceChatDownload(
+    request: IpcRequest<'voice-chat:cancel'>,
+  ): Promise<IpcResponse<'voice-chat:cancel'>>;
+  warmVoiceChat(request: IpcRequest<'voice-chat:warm'>): Promise<IpcResponse<'voice-chat:warm'>>;
+  transcribeSpeech(
+    request: IpcRequest<'voice-chat:transcribe'>,
+  ): Promise<IpcResponse<'voice-chat:transcribe'>>;
+  speakReply(request: IpcRequest<'voice-chat:speak'>): Promise<IpcResponse<'voice-chat:speak'>>;
   onTutorStream(listener: (event: IpcEventPayload<'tutor:stream'>) => void): () => void;
 }
 
