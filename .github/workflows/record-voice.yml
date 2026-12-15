@@ -1,0 +1,75 @@
+name: Record voice packs
+
+# Records the Vibely Listen week packs on GitHub's machines, one per week. It only runs when
+# the list of weeks changes, and it publishes nothing: the packs are kept as a download of the run.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/**']
+    paths: ['.github/voice-recording.json']
+
+permissions:
+  contents: read
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  weeks:
+    runs-on: ubuntu-latest
+    outputs:
+      weeks: ${{ steps.read.outputs.weeks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "weeks=$(jq -c .weeks .github/voice-recording.json)" >> "$GITHUB_OUTPUT"
+
+  record:
+    needs: weeks
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        week: ${{ fromJSON(needs.weeks.outputs.weeks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/cache@v4
+        with:
+          path: lesson-voice
+          key: lesson-voice-${{ hashFiles('apps/desktop/main/lesson-voice-store.ts') }}
+      - run: node apps/desktop/scripts/download-lesson-voice.mjs lesson-voice
+      - run: node apps/desktop/scripts/build-companion-audio.mjs --week ${{ matrix.week }} --voice-root "$PWD/lesson-voice"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week-${{ matrix.week }}
+          path: |
+            companion-audio/manifest.json
+            companion-audio/*.vlp
+          if-no-files-found: error
+          compression-level: 0
+
+  packs:
+    needs: record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: week-*
+          path: recorded
+      - run: node apps/desktop/scripts/merge-companion-manifests.mjs recorded packs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-packs
+          path: packs
+          compression-level: 0
