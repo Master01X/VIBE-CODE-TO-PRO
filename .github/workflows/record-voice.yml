@@ -1,7 +1,8 @@
 name: Record voice packs
 
 # Records the Vibely Listen week packs on GitHub's machines, one per week. It only runs when
-# the list of weeks changes, and it publishes nothing: the packs are kept as a download of the run.
+# the list of weeks changes. The packs go to a draft release, which only the owner can see until it
+# is published by hand; a release that is already public is never changed.
 on:
   workflow_dispatch:
   push:
@@ -61,15 +62,39 @@ jobs:
   packs:
     needs: record
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: listen-audio-v2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: week-*
           path: recorded
-      - run: node apps/desktop/scripts/merge-companion-manifests.mjs recorded packs
+      - name: Join the weeks, keeping those already in the draft
+        run: |
+          released=""
+          if gh release view "$RELEASE" > /dev/null 2>&1; then
+            if gh release download "$RELEASE" --pattern manifest.json --dir released; then
+              released=released/manifest.json
+            fi
+          fi
+          node apps/desktop/scripts/merge-companion-manifests.mjs recorded packs $released
       - uses: actions/upload-artifact@v4
         with:
           name: voice-packs
           path: packs
           compression-level: 0
+      - name: Put them in the draft release
+        run: |
+          if [ "$(gh release view "$RELEASE" --json isDraft --jq .isDraft 2> /dev/null)" = "false" ]; then
+            echo "$RELEASE is already public. The packs are in this run's voice-packs download."
+            exit 1
+          fi
+          gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --draft \
+            --latest=false --target "$GITHUB_SHA" --title "Vibely Listen audio packs (22 weeks)" \
+            --notes "Recorded lessons for Vibely Listen 0.3.0 and later. The app downloads them by week."
+          gh release upload "$RELEASE" packs/*.vlp --clobber
+          gh release upload "$RELEASE" packs/manifest.json --clobber
