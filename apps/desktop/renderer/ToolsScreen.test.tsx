@@ -249,7 +249,6 @@ describe('cross-cutting course tools', () => {
       'Rate limit research',
     );
     expect(screen.getByRole('button', { name: /Rate limit research/ })).toBeTruthy();
-    expect(screen.getByText('1 note')).toBeTruthy();
   });
 
   it('filters and searches Notebook notes, and deletes one only after confirming', () => {

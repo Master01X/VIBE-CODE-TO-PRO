@@ -94,7 +94,7 @@ export const ToolsScreen = ({
 
   return (
     <section
-      className={`view${activeTab === 'notes' || activeTab === 'notepad' ? ' tools-fit' : ''}`}
+      className={`view${activeTab !== null && activeTab !== 'secrets' ? ' tools-fit' : ''}`}
       id="v-cross"
       aria-label="Cross-cutting tools"
     >
@@ -161,25 +161,6 @@ export const ToolsScreen = ({
           <section className="pn tools-panel full" aria-label={activeTool.label}>
             <div className="ph">
               <span className="mu sm">{TOOL_DESCRIPTIONS[activeTool.id]}</span>
-              {activeTab === 'checkpoints' && (
-                <span className="tag ac">{workspace.checkpoints.length} saved</span>
-              )}
-              {activeTab === 'graveyard' && (
-                <span className="tag ac">
-                  {data.graveyard.length} {data.graveyard.length === 1 ? 'feature' : 'features'}{' '}
-                  tracked
-                </span>
-              )}
-              {activeTab === 'flashcards' && (
-                <span className="tag ac">
-                  {data.flashcards.length} {data.flashcards.length === 1 ? 'card' : 'cards'}
-                </span>
-              )}
-              {activeTab === 'notes' && (
-                <span className="tag ac">
-                  {data.notebook.length} {data.notebook.length === 1 ? 'note' : 'notes'}
-                </span>
-              )}
               {activeTab === 'secrets' && <span className="tag">Local scan</span>}
             </div>
             <div className="pb tools-panel-body">

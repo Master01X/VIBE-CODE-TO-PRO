@@ -41,6 +41,7 @@ import { ImproveStep, JudgeStep, PromptCoach, StartPage, TestStep } from './Prom
 import { scanForSecrets } from './secret-scan.js';
 import type { PromptMark, PromptNote, PromptResult, ToolsData } from './tool-storage.js';
 import type { LessonCheckpointSummary } from './useLessonWorkspace.js';
+import './tool-kit.css';
 import './prompt-notepad.css';
 
 interface PromptDraft {
@@ -303,14 +304,14 @@ export const PromptNotepad = ({
   const renderMainAction = () => {
     if (draft)
       return (
-        <button className="bt np-big pr" type="button" onClick={saveDraft} disabled={cannotSave}>
+        <button className="bt tk-big pr" type="button" onClick={saveDraft} disabled={cannotSave}>
           Save and test →
         </button>
       );
     if (!selected || !verdict || step === 'improve') return null;
     if (step === 'write')
       return (
-        <button className="bt np-big pr" type="button" onClick={() => goTo('test')}>
+        <button className="bt tk-big pr" type="button" onClick={() => goTo('test')}>
           {sent ? 'Next: the test →' : 'Test it →'}
         </button>
       );
@@ -318,7 +319,7 @@ export const PromptNotepad = ({
       const replied = selected.output.trim() !== '';
       return (
         <button
-          className={`bt np-big${replied ? ' pr' : ''}`}
+          className={`bt tk-big${replied ? ' pr' : ''}`}
           type="button"
           onClick={() => goTo('judge')}
         >
@@ -330,7 +331,7 @@ export const PromptNotepad = ({
     if (suggested && suggested !== selected.result)
       return (
         <button
-          className="bt np-big pr"
+          className="bt tk-big pr"
           type="button"
           disabled={locked}
           onClick={() => record(suggested)}
@@ -343,7 +344,7 @@ export const PromptNotepad = ({
       : 'Choose a result first';
     return (
       <button
-        className="bt np-big pr"
+        className="bt tk-big pr"
         type="button"
         disabled={!tested}
         onClick={() => goTo('improve')}
@@ -356,13 +357,13 @@ export const PromptNotepad = ({
   const showRail = data.prompts.length > 0;
 
   return (
-    <div className="np">
-      <div className={`np-grid${showRail ? ' with-rail' : ''}`}>
+    <div className="tk">
+      <div className={`tk-grid${showRail ? ' with-rail' : ''}`}>
         {showRail && (
-          <aside className="np-rail" aria-label="Saved prompts">
+          <aside className="tk-rail" aria-label="Saved prompts">
             <button
               ref={newButtonRef}
-              className="bt np-new"
+              className="bt tk-new"
               type="button"
               aria-label="New prompt"
               onClick={() => choosePrompt(START)}
@@ -371,7 +372,7 @@ export const PromptNotepad = ({
               + New prompt
             </button>
             {data.prompts.length >= LIST_TOOLS_FROM && (
-              <div className="np-find">
+              <div className="tk-find">
                 <input
                   className="in"
                   type="search"
@@ -398,16 +399,16 @@ export const PromptNotepad = ({
               </div>
             )}
             {visible.length === 0 ? (
-              <p className="np-hint">No prompts match.</p>
+              <p className="tk-hint">No prompts match.</p>
             ) : (
-              <ul className="np-list">
+              <ul className="tk-list">
                 {visible.map((note) => {
                   const family = promptVersions(note, data.prompts);
                   return (
                     <li key={note.id}>
                       <button
                         type="button"
-                        className={`np-item ${note.result}`}
+                        className={`tk-item ${note.result}`}
                         aria-current={note.id === selectedId}
                         onClick={() => choosePrompt(note.id)}
                       >
@@ -434,9 +435,9 @@ export const PromptNotepad = ({
             onExample={() => openPrompt('example-1', 'write')}
           />
         ) : (
-          <section className="np-main" aria-label="Prompt editor">
+          <section className="tk-main" aria-label="Prompt editor">
             {isExample && (
-              <div className="np-note example">
+              <div className="tk-note example">
                 <span>
                   <strong>Example.</strong> Walk through the four steps. Nothing here is saved.
                 </span>
@@ -454,7 +455,7 @@ export const PromptNotepad = ({
               </div>
             )}
             {pendingSelection && (
-              <div className="np-note" role="group" aria-label="Discard draft">
+              <div className="tk-note" role="group" aria-label="Discard draft">
                 <span>Discard this draft?</span>
                 <button
                   className="bt sm er"
@@ -474,10 +475,10 @@ export const PromptNotepad = ({
               </div>
             )}
 
-            <header className="np-head">
-              <div className="np-name">
+            <header className="tk-head">
+              <div className="tk-name">
                 <input
-                  className="np-title"
+                  className="tk-title"
                   aria-label="Title (optional)"
                   placeholder={named ? promptTitle({ text: named.text }) : 'Name this prompt'}
                   maxLength={PROMPT_TITLE_MAX}
@@ -486,7 +487,7 @@ export const PromptNotepad = ({
                   readOnly={isExample}
                   onChange={(event) => updateWriting({ title: event.currentTarget.value })}
                 />
-                <p className="np-meta">
+                <p className="tk-meta">
                   {draft &&
                     `${draftParent ? `New version of ${promptNumber(draftParent)}` : 'New prompt'} · not saved yet`}
                   {selected && (
@@ -498,7 +499,7 @@ export const PromptNotepad = ({
                   )}
                 </p>
               </div>
-              <nav className="np-steps" aria-label="Steps">
+              <nav className="tk-steps" aria-label="Steps">
                 {STEPS.map((item, index) => (
                   <button
                     key={item.id}
@@ -520,7 +521,7 @@ export const PromptNotepad = ({
             </header>
 
             <div
-              className="np-body"
+              className="tk-body"
               ref={stepRef}
               tabIndex={-1}
               role="group"
@@ -630,10 +631,10 @@ export const PromptNotepad = ({
               )}
             </div>
 
-            <footer className="np-foot">
+            <footer className="tk-foot">
               {draft && (
                 <button
-                  className="np-link"
+                  className="tk-link"
                   type="button"
                   onClick={() => choosePrompt(draft.parentId ?? START)}
                 >
@@ -643,7 +644,7 @@ export const PromptNotepad = ({
               {selected &&
                 !isExample &&
                 (confirmDelete ? (
-                  <span className="np-confirm">
+                  <span className="tk-confirm">
                     Delete this prompt?
                     <button
                       className="bt sm er"
@@ -664,7 +665,7 @@ export const PromptNotepad = ({
                   </span>
                 ) : (
                   <button
-                    className="np-link"
+                    className="tk-link"
                     type="button"
                     disabled={locked}
                     onClick={() => setConfirmDelete(true)}
@@ -695,7 +696,7 @@ export const PromptNotepad = ({
                   {draftNotice}
                 </span>
               )}
-              <span className="np-status" role="status" aria-label="Copied status">
+              <span className="tk-status" role="status" aria-label="Copied status">
                 {copied}
               </span>
               {renderMainAction()}
