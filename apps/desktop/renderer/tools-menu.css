@@ -1,0 +1,368 @@
+/* The Tools menu: the same headings, columns and card edges as the Course map and the Spec Pack.
+   Its own mark is the picture in each card, which shows what is in that tool now. Each tool has
+   one tone, used for its icon, its picture and its hover edge. */
+
+.tm {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tm section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tm h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tm h2 span {
+  margin-left: 8px;
+  color: var(--mu);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.tm-cards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+
+.tm .tm-tool {
+  --tone: var(--ac);
+
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  color: var(--tx);
+  cursor: pointer;
+  font: inherit;
+  overflow: hidden;
+  text-align: left;
+  transition: border-color 120ms ease;
+}
+
+.tm .tm-tool:is(.flashcards, .spec-pack) {
+  --tone: var(--tu);
+}
+
+.tm .tm-tool:is(.checkpoints, .secrets) {
+  --tone: var(--ok);
+}
+
+.tm .tm-tool.graveyard {
+  --tone: var(--er);
+}
+
+.tm .tm-tool:hover {
+  border-color: color-mix(in srgb, var(--tone) 60%, var(--ln));
+}
+
+.tm .tm-tool:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.tm-head {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  gap: 14px;
+}
+
+.tm-head svg {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  fill: none;
+  stroke: var(--tone);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.tm-head > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.tm-head strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.tm-head span span {
+  color: var(--mu);
+  font-size: 12.5px;
+}
+
+.tm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 12px;
+}
+
+.tm-foot > :last-child {
+  color: var(--mu);
+  transition: transform 120ms ease;
+}
+
+.tm-tool:not(.locked):hover .tm-foot > :last-child {
+  color: var(--tone);
+  transform: translateX(3px);
+}
+
+/* The picture */
+
+.tm-picture {
+  display: flex;
+  height: 116px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 18px;
+  border-block: 1px solid var(--ln);
+  background: var(--bg2);
+  color: var(--mu);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.tm-tool.locked :is(.tm-picture > *, .tm-head) {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.tm-tool.locked .tm-foot {
+  color: var(--mu);
+  font-weight: 400;
+}
+
+.tm-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-rows > span,
+.tm-paper > span,
+.tm-removals > span > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-rows > span {
+  position: relative;
+  padding-left: 22px;
+}
+
+.tm-rows > span::before {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--mu);
+  border-radius: 50%;
+  background: var(--bg2);
+  content: '';
+  transform: translateY(-50%);
+}
+
+.tm-rows > .worked::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.tm-rows > .partly::before {
+  border-color: var(--ac);
+  background: var(--ac);
+}
+
+.tm-rows > .failed::before {
+  border-color: var(--er);
+  background: var(--er);
+}
+
+/* Checkpoints: the rows hang on one line through time. */
+
+.tm-time {
+  position: relative;
+}
+
+.tm-time::before {
+  position: absolute;
+  top: 10px;
+  bottom: -60px;
+  left: 6px;
+  width: 1px;
+  background: var(--ln);
+  content: '';
+}
+
+/* Notebook: ruled paper with a margin */
+
+.tm-paper {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+.tm-paper > span {
+  height: 32px;
+  border-bottom: 1px solid var(--ln);
+  line-height: 32px;
+}
+
+/* Flashcards: the top of the pile shows how many cards wait. */
+
+.tm-deck {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.tm-card {
+  display: grid;
+  width: 88px;
+  height: 64px;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--ln));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 12%, var(--p1));
+  box-shadow:
+    5px 5px 0 -1px var(--p2),
+    5px 5px 0 0 var(--ln),
+    10px 10px 0 -1px var(--p1),
+    10px 10px 0 0 var(--ln);
+  color: var(--tone);
+  font-size: 28px;
+  font-weight: 750;
+  place-items: center;
+}
+
+.tm-stages {
+  display: flex;
+  height: 8px;
+  flex: 1;
+  border-radius: 4px;
+  background: var(--p2);
+  gap: 2px;
+  overflow: hidden;
+}
+
+.tm-stages i {
+  flex: 0 0 0;
+  background: var(--tu);
+}
+
+.tm-stages .learning {
+  background: var(--ac);
+}
+
+.tm-stages .solid {
+  background: var(--ok);
+}
+
+/* Spec Pack: one block per lab, lit when it is open */
+
+.tm-grid {
+  display: grid;
+  max-width: 300px;
+  gap: 5px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.tm-grid i {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--p2);
+}
+
+.tm-grid .on {
+  background: color-mix(in srgb, var(--tone) 60%, var(--bg2));
+}
+
+/* Secrets Scanner: the same line before and after */
+
+.tm-code {
+  display: flex;
+  flex-direction: column;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  gap: 10px;
+}
+
+.tm-code :is(b, em) {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--er) 20%, transparent);
+  color: var(--er);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.tm-code em {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+/* Build Graveyard: the four steps of each removal */
+
+.tm-removals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-removals > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tm-steps {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.tm-steps i {
+  width: 20px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--p2);
+}
+
+.tm-steps .on {
+  background: var(--ok);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm * {
+    transition: none;
+  }
+}

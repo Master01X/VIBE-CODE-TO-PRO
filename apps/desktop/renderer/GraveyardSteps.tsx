@@ -15,6 +15,7 @@ import {
   type ReferenceScan,
 } from './graveyard.js';
 import { scanForSecrets } from './secret-scan.js';
+import { CopyButton } from './CopyButton.js';
 import { count, focusOnMount } from './tool-kit.js';
 import type { GraveyardFeature, RetirementChoice } from './tool-storage.js';
 
@@ -99,43 +100,6 @@ export const StartPage = ({
           →
         </span>
       </button>
-    </div>
-  );
-};
-
-const CopyButton = ({
-  text,
-  label,
-  primary = false,
-}: {
-  text: string;
-  label: string;
-  primary?: boolean;
-}) => {
-  const [status, setStatus] = useState<string | null>(null);
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus('Copied.');
-    } catch {
-      setStatus('Clipboard access was denied. Select the text and copy it yourself.');
-    }
-  };
-  return (
-    <div className="bg-copy">
-      <button
-        type="button"
-        className={`bt tk-big ${primary ? 'pr' : ''}`}
-        disabled={!text}
-        onClick={() => void copy()}
-      >
-        {label}
-      </button>
-      {status && (
-        <span className="tk-hint" role="status" aria-label="Copy status">
-          {status}
-        </span>
-      )}
     </div>
   );
 };
@@ -287,7 +251,7 @@ const ScanBox = ({
               onChange(event.currentTarget.value, event.currentTarget.value.trim() !== '');
             }}
           />
-          <div className="bg-copy">
+          <div className="tk-copy">
             {readable ? (
               <button type="button" className="bt tk-big" onClick={() => setMode('pasted')}>
                 Show the result
@@ -339,7 +303,7 @@ const Command = ({ feature, primary }: { feature: GraveyardFeature; primary: boo
   const command = searchCommand(feature);
   return (
     <>
-      <pre className="tk-preview bg-command" aria-label="Search command">
+      <pre className="tk-preview tk-command" aria-label="Search command">
         {command}
       </pre>
       <CopyButton text={command} label="Copy command" primary={primary} />
@@ -463,10 +427,10 @@ export const DecideStep = ({ feature, locked, onUpdate }: StepProps) => {
               label="Restore point"
               hint="The commit or tag that still has it. Run this to make one now:"
             >
-              <pre className="tk-preview bg-command" aria-label="Tag command">
+              <pre className="tk-preview tk-command" aria-label="Tag command">
                 git tag {tag}
               </pre>
-              <div className="bg-copy">
+              <div className="tk-copy">
                 <CopyButton text={`git tag ${tag}`} label="Copy command" />
                 <button
                   type="button"

@@ -690,6 +690,20 @@
   resize: none;
 }
 
+.tk-copy {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.tk .tk-command {
+  min-height: 0;
+  flex: none;
+  color: var(--tx);
+}
+
 .tk-stack {
   display: flex;
   min-height: 0;

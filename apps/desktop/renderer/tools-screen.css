@@ -7,100 +7,9 @@
   min-width: 0;
 }
 
-/* The tool picker is a grid of cards (role=tab): name, status, what the tool does and
-   when it unlocks. The selected tool's content opens below. */
-.tools-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
-}
-
-.tools-tabs .tools-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--ln);
-  border-radius: 10px;
-  background: var(--p1);
-  color: var(--tx);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease;
-}
-
-.tools-tabs .tools-card:hover {
-  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
-}
-
-.tools-tabs .tools-card.on {
-  border-color: var(--ac);
-  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
-}
-
-.tools-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tools-card-name {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.tools-card-head .tag {
-  flex: none;
-  padding: 0 7px;
-  font-size: 10.5px;
-}
-
-.tools-card-desc {
-  color: var(--mu);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.tools-card-unlock {
-  margin-top: auto;
-  color: var(--mu);
-  font-size: 11px;
-}
-
-.tools-card.locked .tools-card-name {
-  color: var(--mu);
-}
-
-@media (max-width: 1280px) {
-  .tools-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .tools-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tools-tabs .tools-card {
-    transition: none;
-  }
-}
-
-.tools-tab:focus-visible,
 .tools-panel:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 2px;
-}
-
-.tools-card {
-  min-width: 0;
 }
 
 /* The panel is only as tall as its content; no full-height card around one line. */
@@ -129,17 +38,8 @@
   flex-direction: column;
 }
 
-.tools-panel.full > .ph {
-  padding: 10px 20px;
-}
-
 .tools-panel.full > .tools-panel-body {
   padding: 12px 20px 14px;
-}
-
-/* The Notebook explains itself in its own intro row, so the panel heading is not repeated. */
-.tools-fit .tools-panel.full > .ph {
-  display: none;
 }
 
 .tools-fit .notebook .tools-intro {
@@ -179,10 +79,6 @@
   flex: 1 1 0;
   min-height: 0;
   resize: none;
-}
-
-.tools-panel > .ph {
-  padding: 14px 20px;
 }
 
 .tools-panel > .tools-panel-body {

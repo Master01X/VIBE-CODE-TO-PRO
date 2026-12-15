@@ -1,3 +1,4 @@
+import { ALLOW_MARKER } from './secret-scan.js';
 import type { Flashcard, GraveyardFeature } from './tool-storage.js';
 
 /** Finished examples to look through in the Tools menu. They are never written to saved data. */
@@ -49,4 +50,27 @@ docs/changelog.md:18:- Added the weekly digest email`,
 docs/changelog.md:18:- Added the weekly digest email`,
   finalScanDone: true,
   keptFiles: ['db/migrations/007_weekly_digest.sql', 'docs/changelog.md'],
+};
+
+/**
+ * A sample with fake keys, built at run time from pieces so no whole key-shaped string sits in
+ * the source. It shows every kind of result: secrets, an example key, a reference to the
+ * environment and an allowed line.
+ */
+export const sampleText = (): string => {
+  const mix = 'Q7wR2tY9uP4zL6mN8vB3cK5hJ1gF0dS';
+  const fake = (length: number): string =>
+    Array.from({ length }, (_, index) => mix[(index * 5 + 2) % mix.length]).join('');
+  return [
+    '# .env for a habit tracker (every key here is fake)',
+    `STRIPE_SECRET_KEY=${['sk', 'live', fake(24)].join('_')}`,
+    `GITHUB_TOKEN=${['gh', 'p_', fake(36)].join('')}`,
+    `DATABASE_URL=postgres://app:${fake(14)}@db.internal:5432/habits`,
+    'ADMIN_PASSWORD=Summer2026!',
+    `AWS_ACCESS_KEY_ID=${['AK', 'IA', 'IOSFODNN7', 'EXAMPLE'].join('')}`,
+    '',
+    '// app.ts',
+    'const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);',
+    `const testKey = "${['sk', 'test', fake(24)].join('_')}"; // ${ALLOW_MARKER}: checked, test only`,
+  ].join('\n');
 };

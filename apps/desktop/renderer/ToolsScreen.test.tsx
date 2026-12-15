@@ -5,7 +5,7 @@ import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { ToolsScreen } from './ToolsScreen.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
-import { TOOL_STORAGE_KEY } from './tool-storage.js';
+import { emptyToolsData, TOOL_STORAGE_KEY } from './tool-storage.js';
 
 const targets = [
   [1, 1],
@@ -106,6 +106,76 @@ beforeEach(() => {
   onOpenLesson.mockClear();
 });
 afterEach(cleanup);
+
+describe('the Tools menu', () => {
+  const card = (name: string) => screen.getByRole('button', { name });
+  const status = (name: string) =>
+    document.getElementById(card(name).getAttribute('aria-describedby')!)!.textContent;
+
+  it('groups the seven tools by when they help', () => {
+    renderTools();
+    const names = (group: string) =>
+      within(screen.getByRole('region', { name: group }))
+        .getAllByRole('button')
+        .map((item) => item.getAttribute('aria-label'));
+    expect(names('While you learn')).toEqual(['Notebook', 'Flashcards', 'Checkpoint history']);
+    expect(names('While you build')).toEqual([
+      'Prompt Notepad',
+      'Spec Pack',
+      'Secrets Scanner',
+      'Build Graveyard',
+    ]);
+  });
+
+  it('says what to do first when a tool is empty', () => {
+    renderTools();
+    expect(status('Notebook')).toBe('Write your first note');
+    expect(status('Flashcards')).toBe('Add your first cards');
+    expect(status('Checkpoint history')).toBe('Save your first checkpoint');
+    expect(status('Prompt Notepad')).toBe('Write your first prompt');
+    expect(status('Build Graveyard')).toBe('Plan your first removal');
+  });
+
+  it('shows what is in each tool now', () => {
+    const at = new Date().toISOString();
+    const note = { kind: 'research', body: '', createdAt: at };
+    localStorage.setItem(
+      TOOL_STORAGE_KEY,
+      JSON.stringify({
+        ...emptyToolsData(),
+        notebook: [
+          { ...note, id: 'a', title: 'Older note', updatedAt: '2026-01-01T00:00:00.000Z' },
+          { ...note, id: 'b', title: 'Newest note', updatedAt: at },
+        ],
+        flashcards: [{ id: 'c', front: 'Q', back: 'A', reviewCount: 0 }],
+        graveyard: [
+          { id: 'g', name: 'Old banner', decision: 'archive', archivePath: '', checks: [] },
+        ],
+      }),
+    );
+    renderTools();
+    expect(status('Notebook')).toBe('2 notes');
+    expect(card('Notebook').textContent).toMatch(/Newest note.*Older note/);
+    expect(status('Flashcards')).toBe('1 card waiting');
+    expect(status('Build Graveyard')).toBe('1 removal');
+    expect(card('Build Graveyard').textContent).toContain('Old banner');
+  });
+
+  it('keeps a locked tool visible and says when it opens', () => {
+    render(
+      <ToolsScreen
+        workspace={{ ...workspace, lessonProgress: [] }}
+        onOpenWorkspace={onOpenWorkspace}
+        onOpenLessonTab={onOpenLessonTab}
+        onOpenSpecPack={onOpenSpecPack}
+        onOpenLesson={onOpenLesson}
+      />,
+    );
+    const name = 'Notebook, locked until its lesson is passed';
+    expect(status(name)).toBe('Opens after Week 1 · Day 1');
+    expect(card('Spec Pack').textContent).not.toContain('Locked');
+  });
+});
 
 describe('cross-cutting course tools', () => {
   it('opens the lesson workspace from Checkpoint history when no lesson is selected', () => {
@@ -209,14 +279,17 @@ describe('cross-cutting course tools', () => {
     expect(onOpenSpecPack).toHaveBeenCalledOnce();
   });
 
-  it('runs the Secrets Scanner locally and renders a result', () => {
+  it('runs the Secrets Scanner locally and renders a result', async () => {
     renderTools();
     openTab('Secrets Scanner');
-    fireEvent.change(screen.getByRole('textbox', { name: 'Text to scan' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Text to check' }), {
       target: { value: 'const greeting = "hello";' },
     });
-    expect(screen.getByRole('status', { name: 'Scan result' }).textContent).toContain(
-      'No secrets found in 1 line.',
+    fireEvent.click(screen.getByRole('button', { name: 'Check it' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Scan result' }).textContent).toContain(
+        'No secrets found',
+      ),
     );
   });
 
