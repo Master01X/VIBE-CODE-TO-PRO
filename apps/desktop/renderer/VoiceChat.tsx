@@ -20,6 +20,7 @@ import {
 } from './voice-audio.js';
 import { TutorMessageContent } from './TutorPanel.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { useBarPlace } from './useBarPlace.js';
 import { useSpokenTutor, type SpokenReply } from './useSpokenTutor.js';
 import './voice-chat.css';
 
@@ -172,6 +173,7 @@ const VoiceCall = ({
   const spoken = useRef({ id: reply?.id ?? '', text: '', next: 0, ended: true });
   const talk = useRef<HTMLButtonElement>(null);
   const screen = useRef<HTMLElement>(null);
+  const bar = useBarPlace(screen);
   const pressedAt = useRef(0);
   const limit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const open = useRef(true);
@@ -390,6 +392,7 @@ const VoiceCall = ({
       className={`vc vc-${size} vc-${phase}`}
       aria-label="Voice conversation with the Tutor"
       ref={screen}
+      style={size === 'bar' ? bar.style : undefined}
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || size !== 'full') return;
@@ -397,6 +400,21 @@ const VoiceCall = ({
         onClose();
       }}
     >
+      {size === 'bar' && (
+        <button
+          type="button"
+          className="vc-grab"
+          aria-label="Move the voice bar"
+          title="Drag to move, or use the arrow keys. Double-click to put it back."
+          {...bar.handle}
+        >
+          <svg viewBox="0 0 10 18" aria-hidden="true">
+            {[3, 9, 15].flatMap((y) =>
+              [2, 8].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />),
+            )}
+          </svg>
+        </button>
+      )}
       <header className="vc-head">
         <p className="vc-lesson">
           Week {lesson.week} · Day {lesson.day} <b>{lesson.title}</b>

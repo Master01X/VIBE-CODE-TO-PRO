@@ -290,6 +290,35 @@ describe('voice chat with the Tutor', () => {
     expect(screen.getByText('The Tutor is speaking. Hold to interrupt')).toBeTruthy();
   });
 
+  it('moves the bar by its handle, keeps it on screen, and puts it back', async () => {
+    const test = setup();
+    await openChat();
+    test.show(true, 'bar');
+    const bar = screen.getByLabelText('Voice conversation with the Tutor');
+    const area = document.createElement('div');
+    Object.defineProperty(bar, 'offsetParent', { value: area });
+    area.getBoundingClientRect = () => new DOMRect(0, 0, 1016, 616);
+    bar.getBoundingClientRect = () => new DOMRect(208, 408, 500, 100);
+    const handle = screen.getByRole('button', { name: 'Move the voice bar' });
+
+    fireEvent.pointerDown(handle, { button: 0, clientX: 220, clientY: 420 });
+    fireEvent.pointerMove(window, { clientX: 270, clientY: 170 });
+    expect(bar.style.transform).toBe('translate(-50%, -30%)');
+    fireEvent.pointerMove(window, { clientX: 5_000, clientY: -5_000 });
+    expect(bar.style.transform).toBe('translate(-100%, 0%)');
+    fireEvent.pointerUp(window);
+    fireEvent.pointerMove(window, { clientX: 220, clientY: 420 });
+    expect(bar.style.transform).toBe('translate(-100%, 0%)');
+
+    test.show(true, 'full');
+    expect(bar.style.transform).toBe('');
+    test.show(true, 'bar');
+    expect(bar.style.transform).toBe('translate(-100%, 0%)');
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move the voice bar' }), { key: 'Home' });
+    expect(bar.style.transform).toBe('');
+    expect(test.microphone.start).not.toHaveBeenCalled();
+  });
+
   it('gives way when a lesson starts reading aloud', async () => {
     const test = setup();
     await openChat();
