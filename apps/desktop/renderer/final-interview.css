@@ -235,3 +235,9 @@
   width: 100%;
   accent-color: var(--ac);
 }
+
+.fi-client {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--tu);
+}

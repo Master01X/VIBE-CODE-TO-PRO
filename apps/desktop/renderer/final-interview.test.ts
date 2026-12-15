@@ -2,9 +2,12 @@
 import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicRubricSchema, type Score } from '@learn-to-vibe-code/shared';
-import { FINAL_INTERVIEW } from './final-interview-rounds.js';
+import { CLIENT_QUESTIONS, FINAL_INTERVIEW } from './final-interview-rounds.js';
+import { INTERVIEW_CLIENTS } from './final-interview-clients.js';
+import { VOICE_CLIENTS } from './voice-clients.js';
 import {
   answersIn,
+  interviewAnswers,
   interviewPractice,
   interviewAccess,
   isReadyForWork,
@@ -12,11 +15,14 @@ import {
   markRound,
   readRoundResult,
   roundRubric,
+  roundSubmission,
   saveFinalInterview,
+  saysNoMoreQuestions,
   wantsQuestionAgain,
 } from './final-interview.js';
 
-const rounds = FINAL_INTERVIEW.flatMap(({ round }) => (round ? [round] : []));
+const rounds = FINAL_INTERVIEW;
+const client = rounds.find(({ id }) => id === 'client')!;
 const project = rounds.find(({ id }) => id === 'project')!;
 const broken = rounds.find(({ id }) => id === 'broken')!;
 const answers = [
@@ -48,7 +54,9 @@ describe('the interview rounds', () => {
   it('have three sets of questions, a valid rubric and real lessons', () => {
     for (const round of rounds) {
       expect(round.sets).toHaveLength(3);
-      expect(new Set(round.sets.map((set) => answersIn(set)))).toEqual(new Set([8]));
+      expect(new Set(round.sets.map((set) => answersIn(set)))).toEqual(
+        new Set([round === client ? 4 : 8]),
+      );
       expect(() => PublicRubricSchema.parse(roundRubric(round))).not.toThrow();
       expect(round.skills.some(({ mustHave }) => mustHave)).toBe(true);
       for (const { lessonId } of round.skills) {
@@ -91,6 +99,87 @@ describe('the interview rounds', () => {
       'So I ask the customer to say it again and write it down.',
     ])
       expect(wantsQuestionAgain(said), said).toBe(false);
+  });
+});
+
+describe('the round with a client', () => {
+  const turn = (role: 'user' | 'assistant', content: string) => ({
+    id: content,
+    role,
+    mode: 'final-interview' as const,
+    content,
+    createdAt: '2026-12-16T00:00:00.000Z',
+  });
+
+  it('has clients the learner never met, who keep six things to themselves', () => {
+    const known = new Set(VOICE_CLIENTS.map(({ name }) => name));
+    for (const { name, facts, card } of INTERVIEW_CLIENTS) {
+      expect(known.has(name)).toBe(false);
+      expect(card).toContain(name);
+      expect(facts).toHaveLength(6);
+      expect(facts.length).toBeLessThan(CLIENT_QUESTIONS);
+    }
+  });
+
+  it('asks about the client after he has left, however many questions there were', () => {
+    const set = client.sets[0]!;
+    const practice = interviewPractice(client, set, 5);
+    expect(practice.opening).toContain('The client has left');
+    expect(practice.opening).toContain(set.questions[0]!.ask);
+    expect([6, 7, 8, 9].map((said) => practice.scripted!(said))).toEqual([
+      null,
+      `Thank you. ${set.questions[1]!.ask}`,
+      null,
+      expect.stringContaining('last question'),
+    ]);
+    expect(practice.reference(6, false)).toContain('not the client');
+    // The interviewer must not know what the learner missed.
+    expect(practice.reference(6, false)).not.toContain(set.client!.facts[0]!.text);
+  });
+
+  it('keeps the client, the interviewer and the learner apart for the marking', () => {
+    const answers = interviewAnswers(
+      [
+        turn('assistant', 'I need a website.'),
+        turn('user', 'What is a normal day like?'),
+        turn('assistant', 'I drive a lot.'),
+        turn('assistant', interviewPractice(client, client.sets[0]!, 1).opening),
+        turn('user', 'He needs his old customers back.'),
+      ],
+      1,
+    );
+    expect(answers).toEqual([
+      { client: 'I need a website.', question: '', answer: 'What is a normal day like?' },
+      {
+        client: 'I drive a lot.',
+        question: client.sets[0]!.questions[0]!.ask,
+        answer: 'He needs his old customers back.',
+      },
+    ]);
+    const submission = roundSubmission(client.sets[0]!, answers);
+    expect(submission).toContain(
+      'Client: I need a website.\n\nLearner: What is a normal day like?',
+    );
+    expect(submission).toContain('Interviewer: What does he need,');
+    expect(submission).toContain(INTERVIEW_CLIENTS[0].facts[0].text);
+  });
+
+  it('hears that there are no more questions, and not in a question', () => {
+    for (const said of [
+      'No more questions.',
+      'That’s all, thank you.',
+      'Okay, that is everything for now.',
+      'I have no more questions, thanks.',
+      'Thank you, that was my last question.',
+    ])
+      expect(saysNoMoreQuestions(said), said).toBe(true);
+    for (const said of [
+      'Is that all you do on a Sunday?',
+      'That is interesting. Why?',
+      'What was the last one like?',
+      'No, tell me about the school.',
+    ])
+      expect(saysNoMoreQuestions(said), said).toBe(false);
   });
 });
 
@@ -169,11 +258,12 @@ describe('what is kept', () => {
     expect(loadFinalInterview()).toEqual({ rounds: {}, waiting: null });
   });
 
-  it('gives no badge while rounds are still to be written', () => {
+  it('gives the badge only when all five rounds are passed', () => {
     const result = read(score(85, 'I tested saving'));
     const all = Object.fromEntries(rounds.map(({ id }) => [id, { attempts: 1, result }]));
-    expect(isReadyForWork({ rounds: all, waiting: null })).toBe(
-      FINAL_INTERVIEW.every(({ round }) => round !== null),
-    );
+    expect(rounds).toHaveLength(5);
+    expect(isReadyForWork({ rounds: all, waiting: null })).toBe(true);
+    const four = Object.fromEntries(Object.entries(all).slice(1));
+    expect(isReadyForWork({ rounds: four, waiting: null })).toBe(false);
   });
 });

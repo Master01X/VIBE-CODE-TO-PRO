@@ -97,6 +97,8 @@ export const useSpokenTutor = (
       if (!current) {
         // It can have arrived whole before the learner was done.
         if (!unheard || turns.current.at(-1)?.role !== 'assistant') return;
+        // Only a reply to the learner: the first line of a practice stays.
+        if (turns.current.at(-2)?.role !== 'user') return;
         turns.current = turns.current.slice(0, -1);
         setMessages(turns.current);
         unanswered.current = true;
@@ -184,12 +186,12 @@ export const useSpokenTutor = (
     send(practice.review.message, true);
   }, [interrupt, practice, send]);
 
-  /** Starts a practice from the beginning, with the other side speaking first. */
+  /** Starts a practice, with the other side speaking first. It can follow on from the last one. */
   const begin = useCallback(
-    (next: SpokenPractice): void => {
+    (next: SpokenPractice, goOn = false): void => {
       interrupt();
       unanswered.current = false;
-      turns.current = [];
+      if (!goOn) turns.current = [];
       const id = crypto.randomUUID();
       add(message(id, 'assistant', next.opening));
       setPractice(next);

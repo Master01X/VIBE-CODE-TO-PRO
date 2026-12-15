@@ -9,7 +9,7 @@ import type { TutorTestApi } from './tutor-test.js';
 import type { ReplyPlayerOptions, VoiceAudio } from './voice-audio.js';
 import type { VoiceChatApi } from './VoiceChat.js';
 
-const round = FINAL_INTERVIEW[2]!.round!;
+const round = FINAL_INTERVIEW[2]!;
 const envelope = <T,>(payload: T) => ({ schemaVersion: 4 as const, payload });
 
 beforeEach(() => window.localStorage.clear());
@@ -158,12 +158,11 @@ const setup = (open = true) => {
 };
 
 const startBroken = (test: ReturnType<typeof setup>) =>
-  fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[1]!) && test.begin();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[2]!) && test.begin();
 
 describe('the final interview', () => {
   it('runs a round from the first question to a result with proof', async () => {
     const test = setup();
-    expect(screen.getAllByText('Being written')).toHaveLength(3);
     await startBroken(test);
     expect(test.said.join(' ')).toContain('What do you do first?');
     test.finishRound();
@@ -226,7 +225,55 @@ describe('the final interview', () => {
     test.click('Leave round');
     expect(screen.getByRole('alert').textContent).toContain('will be lost');
     test.click('Leave');
-    expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(5);
+  });
+
+  it('lets the learner ask a client first, then asks about him', async () => {
+    const test = setup();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[1]!);
+    await test.begin();
+    expect(test.said.join(' ')).toContain('I tune pianos');
+    expect(screen.queryByRole('button', { name: 'No more questions' })).toBeNull();
+    test.click('Type instead');
+    test.answer('What is a normal week like?');
+    test.follow('I drive from home to home.');
+    const { mode, workInProgress } = test.tutorApi.sendTutorMessage.mock.calls[0]![0].payload;
+    expect(mode).toBe('client-interview');
+    expect(workInProgress).toContain('FACT');
+    expect(screen.getByText('Your question 2 of up to 8')).toBeTruthy();
+
+    test.said.length = 0;
+    test.click('No more questions');
+    expect(test.said.join(' ')).toContain('The client has left');
+    test.heard();
+    for (let question = 0; question < 2; question += 1) {
+      test.answer('He needs his old customers back.');
+      test.follow('How do you know?');
+      expect(test.tutorApi.sendTutorMessage.mock.calls.at(-1)![0].payload.mode).toBe(
+        'final-interview',
+      );
+      test.answer('He said so.');
+      test.heard();
+    }
+    test.click('Check my answers');
+    expect(screen.getAllByRole('textbox')).toHaveLength(5);
+    expect(screen.getByText(/Theo: “I drive from home to home.”/)).toBeTruthy();
+  });
+
+  it('lets the client go after the last question', async () => {
+    const test = setup();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[1]!);
+    await test.begin();
+    test.click('Type instead');
+    for (let question = 0; question < 8; question += 1) {
+      test.answer('And then?');
+      test.follow('Then I drive on.');
+    }
+    expect(screen.getByText('That was your last question')).toBeTruthy();
+    test.said.length = 0;
+    test.answer('One more thing?');
+    expect(test.said.join(' ')).toContain('The client has left');
+    expect(test.tutorApi.sendTutorMessage).toHaveBeenCalledTimes(8);
   });
 
   it('can be read, but not started, before the course is complete', () => {

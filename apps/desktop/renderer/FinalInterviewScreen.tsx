@@ -8,6 +8,7 @@ import {
   loadFinalInterview,
   markRound,
   saveFinalInterview,
+  saysNoMoreQuestions,
   wantsQuestionAgain,
   type FinalInterviewState,
   type InterviewAccess,
@@ -16,10 +17,15 @@ import {
   type SkillLevel,
   type WaitingAnswers,
 } from './final-interview.js';
-import { FINAL_INTERVIEW, type InterviewRound } from './final-interview-rounds.js';
+import {
+  CLIENT_QUESTIONS,
+  FINAL_INTERVIEW,
+  type InterviewRound,
+} from './final-interview-rounds.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import type { TutorTestApi } from './tutor-test.js';
 import { useSpokenTutor } from './useSpokenTutor.js';
+import { clientTalk } from './voice-clients.js';
 import type { VoiceAudio } from './voice-audio.js';
 import { VoiceCall, type CallControls, type VoiceChatApi } from './VoiceChat.js';
 import { VoiceConversation } from './VoiceConversation.js';
@@ -40,8 +46,7 @@ const INTERVIEW_CONTEXT = {
   learningObjectives: ['Explain your own work in an interview.'],
 };
 
-const roundById = (id: string): InterviewRound =>
-  FINAL_INTERVIEW.find(({ round }) => round?.id === id)!.round!;
+const roundById = (id: string): InterviewRound => FINAL_INTERVIEW.find((round) => round.id === id)!;
 const setAt = (round: InterviewRound, index: number) => round.sets[index % round.sets.length]!;
 
 const TypedAnswer = ({ onSend }: { readonly onSend: (text: string) => void }) => {
@@ -92,26 +97,43 @@ const RoundCall = ({
   const tutor = useSpokenTutor(tutorApi, INTERVIEW_CONTEXT);
   const [typing, setTyping] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const { interrupt, messages, ask: askTutor, repeat } = tutor;
+  /** How many things the learner had said when the client left. */
+  const [toClient, setToClient] = useState<number | null>(null);
+  const { interrupt, messages, ask: askTutor, begin, repeat } = tutor;
   useEffect(() => () => interrupt(), [interrupt]);
-  const ask = useCallback(
-    (said: string): void => (wantsQuestionAgain(said) ? repeat() : askTutor(said)),
-    [askTutor, repeat],
-  );
   const started = messages.length > 0;
   const given = messages.filter(({ role }) => role === 'user').length;
-  const over = given >= answersIn(set) && messages.at(-1)?.role === 'assistant';
-  const question = Math.min(set.questions.length, Math.floor(given / 2) + 1);
+  const client = toClient === null ? set.client : undefined;
+  const lastQuestion = client !== undefined && given >= CLIENT_QUESTIONS;
+  const sayGoodbye = useCallback((): void => {
+    setToClient(given);
+    begin(interviewPractice(round, set, given), true);
+  }, [begin, given, round, set]);
+  const ask = useCallback(
+    (said: string): void => {
+      if (client && given > 0 && (lastQuestion || saysNoMoreQuestions(said))) sayGoodbye();
+      else if (wantsQuestionAgain(said)) repeat();
+      else askTutor(said);
+    },
+    [askTutor, client, given, lastQuestion, repeat, sayGoodbye],
+  );
+  const answered = given - (toClient ?? 0);
+  const over = !client && answered >= answersIn(set) && messages.at(-1)?.role === 'assistant';
+  const question = Math.min(set.questions.length, Math.floor(answered / 2) + 1);
 
   const leave = (): void => (given > 0 && !leaving ? setLeaving(true) : onLeave());
   const intro = started ? (
     <section className="vc-client" aria-label="This round">
       <p>
         <b>
-          Question {question} of {set.questions.length}
+          {client
+            ? lastQuestion
+              ? 'That was your last question'
+              : `Your question ${given + 1} of up to ${CLIENT_QUESTIONS}`
+            : `Question ${question} of ${set.questions.length}`}
         </b>
       </p>
-      {set.situation && <p>{set.situation}</p>}
+      {(client?.card ?? set.situation) && <p>{client?.card ?? set.situation}</p>}
     </section>
   ) : null;
 
@@ -134,10 +156,23 @@ const RoundCall = ({
           <p>{round.about}</p>
           <p>{round.before}</p>
           <ul>
-            <li>
-              {set.questions.length} questions, each with one follow-up. It takes about five
-              minutes.
-            </li>
+            {set.client ? (
+              <>
+                <li>
+                  You can ask the client up to {CLIENT_QUESTIONS} questions, one at a time. Press
+                  “No more questions” when you know enough.
+                </li>
+                <li>
+                  Then he leaves, and the interviewer asks you {set.questions.length} questions
+                  about him.
+                </li>
+              </>
+            ) : (
+              <li>
+                {set.questions.length} questions, each with one follow-up. It takes about five
+                minutes.
+              </li>
+            )}
             <li>The interviewer gives no hints and does not say how you are doing.</li>
             <li>“I don’t know, but I would find out by…” can be a good answer.</li>
             <li>Say “can you repeat that?” to hear a question again.</li>
@@ -146,7 +181,11 @@ const RoundCall = ({
             type="button"
             className="bt pr"
             disabled={!prepared}
-            onClick={() => change(() => tutor.begin(interviewPractice(round, set)))}
+            onClick={() =>
+              change(() =>
+                begin(set.client ? clientTalk(set.client) : interviewPractice(round, set)),
+              )
+            }
           >
             I am ready
           </button>
@@ -163,8 +202,13 @@ const RoundCall = ({
           Final interview <b>{round.title}</b>
         </>
       }
-      actions={() => (
+      actions={({ change }) => (
         <>
+          {client && given > 0 && (
+            <button type="button" className="bt sm pr" onClick={() => change(sayGoodbye)}>
+              No more questions
+            </button>
+          )}
           {started && !over && (
             <button
               type="button"
@@ -179,7 +223,7 @@ const RoundCall = ({
             <button
               type="button"
               className="bt sm pr"
-              onClick={() => onAnswered(interviewAnswers(messages))}
+              onClick={() => onAnswered(interviewAnswers(messages, toClient ?? 0))}
             >
               Check my answers
             </button>
@@ -200,7 +244,7 @@ const RoundCall = ({
       onClose={leave}
       size="full"
       closeLabel="Leave round"
-      patient
+      patient={!client}
       paused={!started || over || typing}
       {...(audio ? { audio } : {})}
     >
@@ -228,6 +272,7 @@ const CheckAnswers = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { answers } = waiting;
+  const clientName = setAt(round, waiting.setIndex).client?.name;
   const send = async (): Promise<void> => {
     setBusy(true);
     setError('');
@@ -246,9 +291,16 @@ const CheckAnswers = ({
         are kept on this PC until they are marked.
       </p>
       <ol className="fi-answers">
-        {answers.map(({ question, answer }, index) => (
+        {answers.map(({ client, question, answer }, index) => (
           <li key={index}>
-            <label htmlFor={`fi-answer-${index}`}>{question}</label>
+            <label htmlFor={`fi-answer-${index}`}>
+              {client && (
+                <span className="fi-client">
+                  {clientName}: “{client}”
+                </span>
+              )}
+              {question || 'You asked him:'}
+            </label>
             <textarea
               id={`fi-answer-${index}`}
               rows={Math.min(8, Math.max(2, Math.ceil(answer.length / 90)))}
@@ -406,9 +458,7 @@ export const FinalInterviewScreen = ({
       </section>
     );
 
-  const passed = FINAL_INTERVIEW.filter(
-    ({ round }) => round && state.rounds[round.id]?.result.passed,
-  ).length;
+  const passed = FINAL_INTERVIEW.filter(({ id }) => state.rounds[id]?.result.passed).length;
   const ready = isReadyForWork(state);
   return (
     <section className="view fi" aria-label="Final interview">
@@ -455,12 +505,13 @@ export const FinalInterviewScreen = ({
           </p>
         )}
         <ol className="fi-rounds">
-          {FINAL_INTERVIEW.map(({ title, about, round }, index) => {
-            const result = round && state.rounds[round.id]?.result;
-            const isWaiting = round !== null && waiting?.roundId === round.id;
-            const isOpen = round !== null && openReport === round.id;
+          {FINAL_INTERVIEW.map((round, index) => {
+            const { id, title, about } = round;
+            const result = state.rounds[id]?.result;
+            const isWaiting = waiting?.roundId === id;
+            const isOpen = openReport === id;
             return (
-              <li key={title} className="pn fi-round">
+              <li key={id} className="pn fi-round">
                 <div className="fi-round-head">
                   <span className="fi-number">{index + 1}</span>
                   <div>
@@ -477,15 +528,13 @@ export const FinalInterviewScreen = ({
                       type="button"
                       className="bt sm"
                       aria-expanded={isOpen}
-                      onClick={() => setOpenReport(isOpen ? null : round.id)}
+                      onClick={() => setOpenReport(isOpen ? null : id)}
                     >
                       {isOpen ? 'Hide result' : 'See result'}
                     </button>
                   )}
                   {!access.open ? (
                     <span className="tag lock">Locked</span>
-                  ) : round === null ? (
-                    <span className="tag">Being written</span>
                   ) : isWaiting ? (
                     <button type="button" className="bt pr" onClick={() => setChecking(true)}>
                       Check my answers
@@ -499,7 +548,11 @@ export const FinalInterviewScreen = ({
                         title={waiting ? 'Send your waiting answers first.' : undefined}
                         onClick={() => setTalking(round)}
                       >
-                        {result ? 'Try again with new questions' : 'Start'}
+                        {!result
+                          ? 'Start'
+                          : round.sets[0]?.client
+                            ? 'Try again with a new client'
+                            : 'Try again with new questions'}
                       </button>
                     )
                   )}

@@ -182,10 +182,14 @@ export const VoiceConversation = ({
           );
         const speaker =
           practice && (finishedAt < 0 || index < finishedAt) ? practice.speaker : 'The Tutor';
+        // The last thing each side said is large. Two replies in a row: only the newest.
+        const now =
+          index >= turns.length - 2 &&
+          (turn.role === 'user' || turns[index + 1]?.role !== 'assistant');
         return (
           <article
             key={turn.id}
-            className={`vc-turn ${turn.role === 'user' ? 'me' : 'tu'}${index >= turns.length - 2 ? ' now' : ''}`}
+            className={`vc-turn ${turn.role === 'user' ? 'me' : 'tu'}${now ? ' now' : ''}`}
             aria-label={turn.role === 'user' ? 'You said' : `${speaker} said`}
           >
             <TutorMessageContent content={turn.content} />

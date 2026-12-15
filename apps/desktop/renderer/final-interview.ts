@@ -22,28 +22,43 @@ import { scorerErrorMessage, scorerPendingMessage, type ScorerTestApi } from './
 import type { SpokenPractice } from './spoken-practice.js';
 
 const THANKS = 'Thank you. ';
+const CLIENT_LEFT =
+  'Thank you. The client has left now, and I am the interviewer. I have two questions about him.';
 const CLOSING =
   'Thank you. That was my last question in this round. Now read your answers, and correct the words that I heard wrong.';
 
 /** Every main question is followed by one question about the answer. */
 export const answersIn = ({ questions }: InterviewSet): number => questions.length * 2;
 
-export const interviewPractice = (round: InterviewRound, set: InterviewSet): SpokenPractice => ({
+/** The questions of the interviewer, after the `before` things the learner said to the client. */
+export const interviewPractice = (
+  round: InterviewRound,
+  set: InterviewSet,
+  before = 0,
+): SpokenPractice => ({
   title: round.title,
-  opening: [set.situation, set.questions[0]!.ask].filter(Boolean).join(' '),
+  opening: [set.client && CLIENT_LEFT, set.situation, set.questions[0]!.ask]
+    .filter(Boolean)
+    .join(' '),
   speaker: 'The interviewer',
   mode: 'final-interview',
   // After a main answer the AI asks about it. Everything else is written, so that every learner
   // gets the same questions and hears them at once.
-  scripted: (asked) => {
+  scripted: (said) => {
+    const asked = said - before;
     if (asked % 2 === 1) return null;
     const next = set.questions[asked / 2];
     return next ? `${THANKS}${next.ask}` : CLOSING;
   },
   fallback: 'Can you give me an example of that?',
-  reference: (asked) => {
-    const { ask, aim } = set.questions[Math.floor((asked - 1) / 2)]!;
+  reference: (said) => {
+    const { ask, aim } = set.questions[Math.floor((said - before - 1) / 2)]!;
     return [
+      ...(set.client
+        ? [
+            `Earlier in this conversation the learner interviewed ${set.client.name}, a client. He has left. You are the interviewer now, not the client.`,
+          ]
+        : []),
       ...(set.situation ? [`Situation: ${set.situation}`] : []),
       `Question just answered: ${ask}`,
       `The follow-up may look for: ${aim}`,
@@ -66,22 +81,48 @@ export const wantsQuestionAgain = (said: string): boolean => {
   return FILLER.test(text) || REPEAT.test(text);
 };
 
+/** "No more questions", said to the client, is the same as pressing the button. */
+export const saysNoMoreQuestions = (said: string): boolean =>
+  /^((ok|okay|well|so|great|thanks|thank you|alright|i think) )*(that is|that's|that was|that will be|that'll be|no|i have no|i've no|i don't have any|i have all) (it|all|everything|(more|further|other) questions|my (last )?questions?|all my questions|all of my questions|i need|i need to know|i wanted to know)( (for|from) (me|now|today))?( (thanks|thank you|then).*)?$/.test(
+    said
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .replace(/[^a-z'\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
+
 export interface InterviewAnswer {
+  /** The interviewer's question, or empty when the learner was asking the client. */
   readonly question: string;
   readonly answer: string;
+  /** What the client said just before. */
+  readonly client?: string;
 }
 
-export const interviewAnswers = (messages: readonly TutorMessage[]): InterviewAnswer[] =>
-  messages.flatMap((message, index) =>
-    message.role === 'user'
-      ? [
-          {
-            question: (messages[index - 1]?.content ?? '').replace(THANKS, ''),
-            answer: message.content,
-          },
-        ]
-      : [],
-  );
+/** The first `toClient` things the learner said were questions to a client. */
+export const interviewAnswers = (
+  messages: readonly TutorMessage[],
+  toClient = 0,
+): InterviewAnswer[] => {
+  const answers: InterviewAnswer[] = [];
+  let before: string[] = [];
+  for (const { role, content } of messages) {
+    if (role === 'assistant') {
+      before.push(content);
+      continue;
+    }
+    const interviewer = answers.length >= toClient ? (before.pop() ?? '') : '';
+    const client = toClient > 0 ? before.join(' ') : '';
+    answers.push({
+      question: interviewer.replace(`${CLIENT_LEFT} `, '').replace(THANKS, ''),
+      answer: content,
+      ...(client ? { client } : {}),
+    });
+    before = [];
+  }
+  return answers;
+};
 
 export type SkillLevel = 'shown' | 'partly' | 'missing';
 
@@ -100,7 +141,7 @@ export interface RoundResult {
 }
 
 const JUDGING =
-  'Judge only the lines marked Learner, never the Interviewer. The answers were spoken: ignore grammar, accent, filler words, length and words that the computer heard wrong. A short answer that shows the skill is enough. Quote only a Learner line as evidence. If the learner never showed this skill, score it below 40 and leave the evidence empty.';
+  'Judge only the lines marked Learner, never what the Interviewer, the Client or the notes say. The lines were spoken: ignore grammar, accent, filler words, length and words that the computer heard wrong. A short line that shows the skill is enough. Quote only a Learner line as evidence. If the learner never showed this skill, score it below 40 and leave the evidence empty.';
 
 export const roundRubric = (round: InterviewRound): PublicRubric => ({
   id: `final-interview-${round.id}`,
@@ -149,7 +190,18 @@ export const readRoundResult = (
 export const roundSubmission = (set: InterviewSet, answers: readonly InterviewAnswer[]): string =>
   [
     ...(set.situation ? [`Situation told by the interviewer: ${set.situation}`] : []),
-    ...answers.map(({ question, answer }) => `Interviewer: ${question}\n\nLearner: ${answer}`),
+    ...(set.client
+      ? [
+          `Notes for marking. The learner never saw them, and the client told only what was asked. ${set.client.card} What he knows: ${set.client.facts.map(({ text }) => text).join(' ')}`,
+        ]
+      : []),
+    ...answers.map(({ client, question, answer }) =>
+      [
+        ...(client ? [`Client: ${client}`] : []),
+        ...(question ? [`Interviewer: ${question}`] : []),
+        `Learner: ${answer}`,
+      ].join('\n\n'),
+    ),
   ].join('\n\n');
 
 /** Asks the Scorer to judge a round. Throws an error the learner can read. */
@@ -247,6 +299,6 @@ export const interviewAccess = (
   return { open: isWholeCourseOpen() || complete, lessons, tests };
 };
 
-/** The badge: every round of the interview exists and is passed. */
+/** The badge: every round of the interview is passed. */
 export const isReadyForWork = ({ rounds }: FinalInterviewState): boolean =>
-  FINAL_INTERVIEW.every(({ round }) => round !== null && rounds[round.id]?.result.passed === true);
+  FINAL_INTERVIEW.every(({ id }) => rounds[id]?.result.passed === true);

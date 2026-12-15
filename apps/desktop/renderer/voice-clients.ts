@@ -368,11 +368,17 @@ export const firstClientIndex = ({
   day,
 }: Pick<MarkdownLessonContent, 'week' | 'day'>): number => (week === 4 ? day - 1 : 4);
 
-export const clientPractice = (client: VoiceClient): SpokenPractice => ({
+/** A talk with a client, without the review. */
+export const clientTalk = (client: VoiceClient): SpokenPractice => ({
   title: `Client interview: ${client.name}`,
   opening: client.opening,
   speaker: client.name,
   mode: 'client-interview',
+  reference: (asked, finishing) => clientReference(client, asked, finishing),
+});
+
+export const clientPractice = (client: VoiceClient): SpokenPractice => ({
+  ...clientTalk(client),
   review: {
     mode: 'client-interview-review',
     // The client has left, so any further questions are for the Tutor.
@@ -387,5 +393,4 @@ export const clientPractice = (client: VoiceClient): SpokenPractice => ({
     ],
     again: false,
   },
-  reference: (asked, finishing) => clientReference(client, asked, finishing),
 });
