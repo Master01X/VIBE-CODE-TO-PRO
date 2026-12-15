@@ -25,6 +25,7 @@ import { explainPractice } from './explain-back.js';
 import { saysFinished, type VoiceActivity } from './spoken-practice.js';
 import {
   clientPractice,
+  firstClientIndex,
   hasClientInterview,
   VOICE_CLIENTS,
   type VoiceClient,
@@ -119,7 +120,7 @@ export const VoiceScreen = ({
   const explaining = useSpokenTutor(tutorApi, lesson);
   const interviewing = useSpokenTutor(tutorApi, lesson);
   const tutor = { ask: asking, explain: explaining, client: interviewing }[activity];
-  const [clientIndex, setClientIndex] = useState(0);
+  const [clientIndex, setClientIndex] = useState(() => firstClientIndex(lesson));
   const start = (next: Exclude<VoiceActivity, 'ask'>): void => {
     const again = activity === next;
     setActivity(next);

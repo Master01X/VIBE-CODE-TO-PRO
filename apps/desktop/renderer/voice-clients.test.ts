@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CLIENT_INTERVIEW_CASES } from './interview-cases.js';
-import { clientReference, hasClientInterview, VOICE_CLIENTS } from './voice-clients.js';
+import {
+  clientReference,
+  firstClientIndex,
+  hasClientInterview,
+  VOICE_CLIENTS,
+} from './voice-clients.js';
 
 const marcus = VOICE_CLIENTS.find(({ turnaround }) => turnaround)!;
 
@@ -49,5 +54,20 @@ describe('voice clients', () => {
       [5, 2],
     ])
       expect(hasClientInterview({ week: week!, day: day! })).toBe(false);
+  });
+
+  it('starts each lesson with another client, from easy to hard', () => {
+    const lessons = [
+      { week: 4, day: 1 },
+      { week: 4, day: 2 },
+      { week: 4, day: 3 },
+      { week: 4, day: 4 },
+      { week: 5, day: 1 },
+    ];
+    const first = lessons.map((lesson) => VOICE_CLIENTS[firstClientIndex(lesson)]!.name);
+    expect(first).toEqual(['Dan', 'Ravi', 'Victor', 'Yusuf', 'Marcus']);
+    const order = ['Easy', 'Medium', 'Hard'];
+    const levels = VOICE_CLIENTS.map(({ level }) => order.indexOf(level));
+    expect(levels).toEqual([...levels].sort());
   });
 });

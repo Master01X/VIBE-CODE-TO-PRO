@@ -589,8 +589,10 @@ describe('voice chat with the Tutor', () => {
     const card = () => screen.getByRole('region', { name: 'Your client' }).textContent;
     expect(card()).toContain('Dan');
     expect(status()).toBe('Dan is speaking');
-    fireEvent.click(screen.getByRole('button', { name: 'Another client' }));
-    expect(card()).toContain('Marcus');
+    for (const name of ['Ravi', 'Victor', 'Yusuf', 'Marcus']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Another client' }));
+      expect(card()).toContain(name);
+    }
     act(() => test.players.at(-1)!.options.onDone());
 
     for (const index of [0, 1, 2, 3]) {
@@ -622,7 +624,7 @@ describe('voice chat with the Tutor', () => {
     expect(screen.getByLabelText('The Tutor said').textContent).toContain('Ask about time.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Try another client' }));
-    expect(card()).toContain('Dan');
+    expect(card()).toContain('Henrik');
     expect(screen.queryByLabelText('You said')).toBeNull();
   });
 
