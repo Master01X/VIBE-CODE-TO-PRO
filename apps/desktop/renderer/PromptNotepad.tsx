@@ -7,31 +7,39 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { PROMPT_PARTS } from './anatomy-cases.js';
+import type { PromptPart } from './anatomy-cases.js';
 import {
-  changesFromParent,
   createPrompt,
   filterPrompts,
   fixRequest,
+  formatPromptDate,
   isPromptSent,
   judgePrompt,
   markCheck,
-  promptCriteria,
+  nextAdvice,
+  openPart,
   promptNumber,
   promptTitle,
   promptVersions,
-  PROMPT_OUTPUT_MAX,
   PROMPT_RESULTS,
-  PROMPT_TEMPLATE,
   PROMPT_TEXT_MAX,
   PROMPT_TITLE_MAX,
   removePrompt,
+  resultMeta,
   reviewPrompt,
   selfCheckRequest,
   setOutput,
 } from './prompt-notepad.js';
+import {
+  EXAMPLE_PROMPTS,
+  hasBlank,
+  nextBlank,
+  promptBlanks,
+  type TextRange,
+} from './prompt-starters.js';
+import { ImproveStep, JudgeStep, PromptCoach, StartPage, TestStep } from './PromptSteps.js';
 import { scanForSecrets } from './secret-scan.js';
-import type { PromptNote, PromptResult, ToolsData } from './tool-storage.js';
+import type { PromptMark, PromptNote, PromptResult, ToolsData } from './tool-storage.js';
 import type { LessonCheckpointSummary } from './useLessonWorkspace.js';
 import './prompt-notepad.css';
 
@@ -42,10 +50,20 @@ interface PromptDraft {
   readonly parentId: string | null;
 }
 
-const BLANK_DRAFT: PromptDraft = { title: '', text: '', checkpointId: null, parentId: null };
+type Step = 'write' | 'test' | 'judge' | 'improve';
 
-/** Waiting to open a blank draft, rather than a saved prompt. */
-const NEW_DRAFT = '__new__';
+const STEPS: readonly { id: Step; label: string; hint: string }[] = [
+  { id: 'write', label: 'Write', hint: 'Say what you want' },
+  { id: 'test', label: 'Test', hint: 'Send it, paste the reply' },
+  { id: 'judge', label: 'Judge', hint: 'Check the result' },
+  { id: 'improve', label: 'Improve', hint: 'Fix it or keep it' },
+];
+
+/** Search and filter only earn their space once there is something to look through. */
+const LIST_TOOLS_FROM = 4;
+
+/** Waiting to open the start page, rather than a saved prompt. */
+const START = '__start__';
 
 /** A draft with typed text outlives the screen, so leaving the tool never loses it. */
 let unsavedDraft: PromptDraft | null = null;
@@ -53,15 +71,11 @@ export const forgetUnsavedDraft = (): void => {
   unsavedDraft = null;
 };
 
-const formatDate = (date: string): string => {
-  const parsed = new Date(date);
-  return Number.isNaN(parsed.getTime())
-    ? 'Date unavailable'
-    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
+/** A saved prompt opens at the step that comes next for it. */
+const stepFor = (note: PromptNote | undefined): Step => {
+  if (!note || !isPromptSent(note)) return 'write';
+  return note.result === 'not-tested' ? 'judge' : 'improve';
 };
-
-const resultMeta = (result: PromptResult) =>
-  PROMPT_RESULTS.find((item) => item.id === result) ?? PROMPT_RESULTS[0]!;
 
 export const PromptNotepad = ({
   data,
@@ -81,38 +95,62 @@ export const PromptNotepad = ({
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     unsavedDraft ? null : (filterPrompts(data.prompts, 'all', '')[0]?.id ?? null),
   );
-  const [draft, setDraft] = useState<PromptDraft | null>(
-    () => unsavedDraft ?? (data.prompts.length ? null : BLANK_DRAFT),
-  );
+  const [draft, setDraft] = useState<PromptDraft | null>(() => unsavedDraft);
   const [draftDirty, setDraftDirty] = useState(unsavedDraft !== null);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [pendingSelection, setPendingSelection] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<Step>(() =>
+    stepFor(data.prompts.find((note) => note.id === selectedId)),
+  );
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<HTMLHeadingElement>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     unsavedDraft = draft && draftDirty ? draft : null;
   }, [draft, draftDirty]);
 
-  const locked = Boolean(storageError);
+  const isExample = EXAMPLE_PROMPTS.some((note) => note.id === selectedId);
+  const notes = isExample ? EXAMPLE_PROMPTS : data.prompts;
+  const cannotSave = Boolean(storageError);
+  const locked = cannotSave || isExample;
   const visible = useMemo(
     () => filterPrompts(data.prompts, resultFilter, query),
     [data.prompts, resultFilter, query],
   );
-  const selected = data.prompts.find((note) => note.id === selectedId) ?? null;
+  const selected = notes.find((note) => note.id === selectedId) ?? null;
   const writingText = draft?.text ?? selected?.text ?? '';
   const deferredText = useDeferredValue(writingText);
-  const review = useMemo(() => reviewPrompt(deferredText), [deferredText]);
-  const criteriaCount = promptCriteria(deferredText).length;
-  const secretResult = useMemo(
-    () => (writingText ? scanForSecrets(writingText) : null),
-    [writingText],
+  const secretFindings = useMemo(
+    () => (deferredText ? scanForSecrets(deferredText).findings : []),
+    [deferredText],
   );
-  const secretFindings = secretResult?.findings ?? [];
+  const blanks = useMemo(() => promptBlanks(deferredText).length, [deferredText]);
+  const verdict = useMemo(() => (selected ? judgePrompt(selected) : null), [selected]);
+  const versions = useMemo(
+    () => (selected ? promptVersions(selected, notes) : []),
+    [selected, notes],
+  );
+  const draftParent = draft?.parentId
+    ? (data.prompts.find((note) => note.id === draft.parentId) ?? null)
+    : null;
+  const missedBefore = useMemo(
+    () => (draftParent ? judgePrompt(draftParent).rows.filter((row) => row.mark === 'missed') : []),
+    [draftParent],
+  );
+  const named = selected ?? draftParent;
+  const sent = selected ? isPromptSent(selected) : false;
 
-  const openPrompt = (id: string | null): void => {
+  const goTo = (next: Step): void => {
+    setStep(next);
+    setCopied(null);
+    requestAnimationFrame(() => stepRef.current?.focus());
+  };
+
+  const openPrompt = (id: string | null, at?: Step): void => {
     setSelectedId(id);
     setDraft(null);
     setDraftDirty(false);
@@ -120,100 +158,110 @@ export const PromptNotepad = ({
     setPendingSelection(null);
     setConfirmDelete(false);
     setCopied(null);
+    setStep(at ?? stepFor(notes.find((note) => note.id === id)));
+  };
+
+  const openStart = (): void => {
+    openPrompt(null);
+    requestAnimationFrame(() => startRef.current?.focus());
+  };
+
+  const openTarget = (id: string): void => {
+    if (id === START) openStart();
+    else openPrompt(id, stepFor([...data.prompts, ...notes].find((note) => note.id === id)));
   };
 
   const choosePrompt = (id: string): void => {
-    if (draftDirty) {
-      setPendingSelection(id);
-      return;
-    }
-    openPrompt(id);
+    if (draftDirty) setPendingSelection(id);
+    else openTarget(id);
   };
 
-  const openBlankDraft = (): void => {
-    openPrompt(null);
-    setDraft(BLANK_DRAFT);
-    requestAnimationFrame(() => titleRef.current?.focus());
+  const select = (range: TextRange): void => {
+    requestAnimationFrame(() => {
+      const box = textRef.current;
+      if (!box) return;
+      // Focusing again with the selection already set makes the browser scroll to it.
+      box.blur();
+      box.setSelectionRange(range.start, range.end);
+      box.focus();
+    });
   };
 
-  const startDraft = (): void => {
-    if (locked) return;
-    if (draftDirty) setPendingSelection(NEW_DRAFT);
-    else openBlankDraft();
+  const beginDraft = (next: PromptDraft): void => {
+    openPrompt(null, 'write');
+    setDraft(next);
+    // A half-written prompt opens at the blank the “Do this next” tip is about.
+    const advice = hasBlank(next.text) ? nextAdvice(reviewPrompt(next.text)) : null;
+    const end = next.text.length;
+    select(advice ? openPart(next.text, advice.part).range : { start: end, end });
   };
 
-  const discardDraft = (): void => {
-    if (pendingSelection === NEW_DRAFT) openBlankDraft();
-    else openPrompt(pendingSelection);
-  };
-
-  const keepWriting = (): void => setPendingSelection(null);
+  const startFrom = (text: string): void =>
+    beginDraft({ title: '', text, checkpointId: null, parentId: null });
 
   const saveDraft = (): void => {
-    if (locked || !draft) return;
+    if (cannotSave || !draft) return;
     if (!draft.text.trim()) {
       setDraftNotice('Write a prompt before saving.');
       return;
     }
-    if (draft.parentId) {
-      const parent = data.prompts.find((note) => note.id === draft.parentId);
-      if (parent && parent.text.trim() === draft.text.trim()) {
-        setDraftNotice('Change something first, then save this version.');
-        return;
-      }
+    if (draftParent && draftParent.text.trim() === draft.text.trim()) {
+      setDraftNotice('Change something first, then save this version.');
+      return;
     }
     const id = makeId();
     setData((current) => ({
       ...current,
       prompts: [
-        createPrompt(current.prompts, {
-          id,
-          now: new Date().toISOString(),
-          text: draft.text,
-          title: draft.title,
-          checkpointId: draft.checkpointId,
-          parentId: draft.parentId,
-        }),
+        createPrompt(current.prompts, { ...draft, id, now: new Date().toISOString() }),
         ...current.prompts,
       ],
     }));
-    openPrompt(id);
+    openPrompt(id, 'test');
+    requestAnimationFrame(() => stepRef.current?.focus());
   };
 
-  const updateSelected = (update: Partial<Pick<PromptNote, 'title' | 'text' | 'checkpointId'>>) => {
+  const changeSelected = (change: (note: PromptNote) => PromptNote): void => {
     if (!selected || locked) return;
     setData((current) => ({
       ...current,
-      prompts: current.prompts.map((note) =>
-        note.id === selected.id ? { ...note, ...update } : note,
-      ),
+      prompts: current.prompts.map((note) => (note.id === selected.id ? change(note) : note)),
     }));
+  };
+
+  const updateWriting = (update: Partial<Omit<PromptDraft, 'parentId'>>): void => {
+    if (draft) {
+      setDraft({ ...draft, ...update });
+      setDraftDirty(true);
+      setDraftNotice(null);
+    } else changeSelected((note) => ({ ...note, ...update }));
+  };
+
+  const goToPart = (part: PromptPart): void => {
+    const next = openPart(writingText, part);
+    if (next.text.length > PROMPT_TEXT_MAX) return;
+    if (next.text !== writingText) updateWriting({ text: next.text });
+    select(next.range);
   };
 
   const writeVersion = (): void => {
     if (!selected || locked) return;
-    setDraft({
+    beginDraft({
       title: selected.title ?? '',
       text: selected.text,
       checkpointId: selected.checkpointId,
       parentId: selected.id,
     });
-    setDraftDirty(false);
-    setDraftNotice(null);
-    setSelectedId(null);
   };
 
   const deletePrompt = (): void => {
     if (!selected || locked) return;
     const next = visible.find((note) => note.id !== selected.id)?.id ?? null;
-    setData((current) => ({
-      ...current,
-      prompts: removePrompt(current.prompts, selected.id),
-    }));
+    setData((current) => ({ ...current, prompts: removePrompt(current.prompts, selected.id) }));
     if (next) {
       openPrompt(next);
       newButtonRef.current?.focus();
-    } else openBlankDraft();
+    } else openStart();
   };
 
   const copyText = async (text: string, label: string): Promise<void> => {
@@ -225,497 +273,378 @@ export const PromptNotepad = ({
     }
   };
 
-  const updateOutput = (output: string): void => {
-    if (!selected || locked) return;
-    setData((current) => ({
-      ...current,
-      prompts: current.prompts.map((note) =>
-        note.id === selected.id ? setOutput(note, output) : note,
-      ),
-    }));
+  const updateMark = (check: string, mark: PromptMark): void =>
+    changeSelected((note) => markCheck(note, check, note.marks?.[check] === mark ? null : mark));
+
+  const record = (result: PromptResult): void => {
+    changeSelected((note) => ({ ...note, result }));
+    goTo('improve');
   };
 
-  const updateMark = (check: string, met: 'met' | 'missed'): void => {
-    if (!selected || locked) return;
-    setData((current) => ({
-      ...current,
-      prompts: current.prompts.map((note) => {
-        if (note.id !== selected.id) return note;
-        return markCheck(note, check, note.marks?.[check] === met ? null : met);
-      }),
-    }));
+  const copySelected = (): void => {
+    if (selected) void copyText(selected.text, 'Prompt');
   };
 
-  const updateResult = (result: PromptResult): void => {
-    if (!selected || locked) return;
-    setData((current) => ({
-      ...current,
-      prompts: current.prompts.map((note) =>
-        note.id === selected.id ? { ...note, result } : note,
-      ),
-    }));
+  const tested = selected !== null && selected.result !== 'not-tested';
+  const open: Readonly<Record<Step, boolean>> = {
+    write: true,
+    test: selected !== null,
+    judge: selected !== null,
+    improve: tested,
+  };
+  const done: Readonly<Record<Step, boolean>> = {
+    write: selected !== null,
+    test: sent,
+    judge: tested,
+    improve: selected?.result === 'worked',
   };
 
-  const sent = selected ? isPromptSent(selected) : false;
-  const verdict = selected ? judgePrompt(selected) : null;
-  const fixes = selected ? fixRequest(selected) : '';
-  const versions = selected ? promptVersions(selected, data.prompts) : [];
+  /** The step's one main button. */
+  const renderMainAction = () => {
+    if (draft)
+      return (
+        <button className="bt np-big pr" type="button" onClick={saveDraft} disabled={cannotSave}>
+          Save and test →
+        </button>
+      );
+    if (!selected || !verdict || step === 'improve') return null;
+    if (step === 'write')
+      return (
+        <button className="bt np-big pr" type="button" onClick={() => goTo('test')}>
+          {sent ? 'Next: the test →' : 'Test it →'}
+        </button>
+      );
+    if (step === 'test') {
+      const replied = selected.output.trim() !== '';
+      return (
+        <button
+          className={`bt np-big${replied ? ' pr' : ''}`}
+          type="button"
+          onClick={() => goTo('judge')}
+        >
+          {replied ? 'Judge the reply →' : 'Judge without a reply →'}
+        </button>
+      );
+    }
+    const { suggested } = verdict;
+    if (suggested && suggested !== selected.result)
+      return (
+        <button
+          className="bt np-big pr"
+          type="button"
+          disabled={locked}
+          onClick={() => record(suggested)}
+        >
+          Record as {resultMeta(suggested).label} →
+        </button>
+      );
+    const waiting = verdict.open
+      ? `${verdict.open} ${verdict.open === 1 ? 'check' : 'checks'} left to rule on`
+      : 'Choose a result first';
+    return (
+      <button
+        className="bt np-big pr"
+        type="button"
+        disabled={!tested}
+        onClick={() => goTo('improve')}
+      >
+        {tested ? 'Next: improve it →' : waiting}
+      </button>
+    );
+  };
+
+  const showRail = data.prompts.length > 0;
 
   return (
-    <div className="prompt-pad">
-      <div className="prompt-layout">
-        <aside className="prompt-sidebar" aria-label="Saved prompts">
-          <button
-            ref={newButtonRef}
-            className="bt sm pr"
-            type="button"
-            onClick={startDraft}
-            disabled={locked}
-          >
-            New prompt
-          </button>
-          <input
-            className="in"
-            type="search"
-            aria-label="Search prompts"
-            placeholder="Search prompts"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+    <div className="np">
+      <div className={`np-grid${showRail ? ' with-rail' : ''}`}>
+        {showRail && (
+          <aside className="np-rail" aria-label="Saved prompts">
+            <button
+              ref={newButtonRef}
+              className="bt np-new"
+              type="button"
+              aria-label="New prompt"
+              onClick={() => choosePrompt(START)}
+              disabled={cannotSave}
+            >
+              + New prompt
+            </button>
+            {data.prompts.length >= LIST_TOOLS_FROM && (
+              <div className="np-find">
+                <input
+                  className="in"
+                  type="search"
+                  aria-label="Search prompts"
+                  placeholder="Search"
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                />
+                <select
+                  className="in"
+                  aria-label="Filter prompts"
+                  value={resultFilter}
+                  onChange={(event) =>
+                    setResultFilter(event.currentTarget.value as PromptResult | 'all')
+                  }
+                >
+                  <option value="all">All results</option>
+                  {PROMPT_RESULTS.map((result) => (
+                    <option key={result.id} value={result.id}>
+                      {result.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {visible.length === 0 ? (
+              <p className="np-hint">No prompts match.</p>
+            ) : (
+              <ul className="np-list">
+                {visible.map((note) => {
+                  const family = promptVersions(note, data.prompts);
+                  return (
+                    <li key={note.id}>
+                      <button
+                        type="button"
+                        className={`np-item ${note.result}`}
+                        aria-current={note.id === selectedId}
+                        onClick={() => choosePrompt(note.id)}
+                      >
+                        <strong>{promptTitle(note)}</strong>
+                        <span>
+                          {promptNumber(note)}
+                          {family.length > 1 && ` · Version ${family.indexOf(note) + 1}`} ·{' '}
+                          {resultMeta(note.result).label}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </aside>
+        )}
+
+        {!draft && !selected ? (
+          <StartPage
+            locked={cannotSave}
+            headingRef={startRef}
+            onStart={startFrom}
+            onExample={() => openPrompt('example-1', 'write')}
           />
-          <div className="prompt-filters" role="group" aria-label="Filter prompts">
-            {[{ id: 'all' as const, label: 'All' }, ...PROMPT_RESULTS].map((result) => (
-              <button
-                key={result.id}
-                type="button"
-                className={`prompt-filter${resultFilter === result.id ? ' on' : ''}`}
-                aria-pressed={resultFilter === result.id}
-                onClick={() => setResultFilter(result.id)}
-              >
-                {result.label}
-              </button>
-            ))}
-          </div>
-          {visible.length === 0 ? (
-            <p className="mu sm prompt-empty">
-              {data.prompts.length === 0
-                ? 'No prompts yet. Write one on the right.'
-                : 'No prompts match.'}
-            </p>
-          ) : (
-            <ul className="prompt-list">
-              {visible.map((note) => {
-                const meta = resultMeta(note.result);
-                const family = promptVersions(note, data.prompts);
-                return (
-                  <li key={note.id}>
-                    <button
-                      type="button"
-                      className={`prompt-item${note.id === selectedId ? ' on' : ''}`}
-                      aria-current={note.id === selectedId}
-                      onClick={() => choosePrompt(note.id)}
-                    >
-                      <span className="prompt-item-head">
-                        <strong>{promptNumber(note)}</strong>
-                        {family.length > 1 && (
-                          <span className="sm mu">Version {family.indexOf(note) + 1}</span>
-                        )}
-                      </span>
-                      <span className="prompt-item-title">{promptTitle(note)}</span>
-                      <span className={`tag${meta.tag ? ` ${meta.tag}` : ''}`}>{meta.label}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
+        ) : (
+          <section className="np-main" aria-label="Prompt editor">
+            {isExample && (
+              <div className="np-note example">
+                <span>
+                  <strong>Example.</strong> Walk through the four steps. Nothing here is saved.
+                </span>
+                <button
+                  className="bt sm"
+                  type="button"
+                  disabled={cannotSave}
+                  onClick={() => startFrom(EXAMPLE_PROMPTS[0]!.text)}
+                >
+                  Start from this prompt
+                </button>
+                <button className="bt sm" type="button" onClick={openStart}>
+                  Close example
+                </button>
+              </div>
+            )}
+            {pendingSelection && (
+              <div className="np-note" role="group" aria-label="Discard draft">
+                <span>Discard this draft?</span>
+                <button
+                  className="bt sm er"
+                  type="button"
+                  onClick={() => openTarget(pendingSelection)}
+                >
+                  Discard
+                </button>
+                <button
+                  className="bt sm"
+                  type="button"
+                  autoFocus
+                  onClick={() => setPendingSelection(null)}
+                >
+                  Keep writing
+                </button>
+              </div>
+            )}
 
-        <section className="prompt-editor" aria-label="Prompt editor">
-          {draft ? (
-            <>
-              {pendingSelection && (
-                <div className="prompt-inline-confirm" role="group" aria-label="Discard draft">
-                  <span>Discard this draft?</span>
-                  <button className="bt sm er" type="button" onClick={discardDraft}>
-                    Discard
-                  </button>
-                  <button className="bt sm" type="button" autoFocus onClick={keepWriting}>
-                    Keep writing
-                  </button>
-                </div>
-              )}
-              {draft.parentId && (
-                <p className="sm mu prompt-sent-note">
-                  A new version of{' '}
-                  {promptNumber(
-                    data.prompts.find((note) => note.id === draft.parentId) ?? { number: 0 },
+            <header className="np-head">
+              <div className="np-name">
+                <input
+                  className="np-title"
+                  aria-label="Title (optional)"
+                  placeholder={named ? promptTitle({ text: named.text }) : 'Name this prompt'}
+                  maxLength={PROMPT_TITLE_MAX}
+                  value={draft ? draft.title : (selected?.title ?? '')}
+                  disabled={cannotSave}
+                  readOnly={isExample}
+                  onChange={(event) => updateWriting({ title: event.currentTarget.value })}
+                />
+                <p className="np-meta">
+                  {draft &&
+                    `${draftParent ? `New version of ${promptNumber(draftParent)}` : 'New prompt'} · not saved yet`}
+                  {selected && (
+                    <>
+                      {promptNumber(selected)}
+                      {versions.length > 1 && ` · Version ${versions.indexOf(selected) + 1}`} ·{' '}
+                      {formatPromptDate(selected.createdAt)} · {resultMeta(selected.result).label}
+                    </>
                   )}
-                  . Change what let the last one down.
                 </p>
-              )}
-              <div className="prompt-editor-head">
-                <label className="prompt-field">
-                  <span>Title (optional)</span>
-                  <input
-                    ref={titleRef}
-                    className="in"
-                    aria-label="Title (optional)"
-                    maxLength={PROMPT_TITLE_MAX}
-                    value={draft.title}
-                    disabled={locked}
-                    onChange={(event) => {
-                      setDraft({ ...draft, title: event.currentTarget.value });
-                      setDraftDirty(true);
-                      setDraftNotice(null);
-                    }}
-                  />
-                </label>
               </div>
-              {checkpoints.length > 0 && (
-                <label className="prompt-field prompt-checkpoint">
-                  <span>Link a checkpoint</span>
-                  <select
-                    className="in"
-                    aria-label="Link a checkpoint"
-                    value={draft.checkpointId ?? ''}
-                    disabled={locked}
-                    onChange={(event) => {
-                      setDraft({
-                        ...draft,
-                        checkpointId: event.currentTarget.value || null,
-                      });
-                      setDraftDirty(true);
-                    }}
-                  >
-                    <option value="">No checkpoint</option>
-                    {checkpoints.map((checkpoint) => (
-                      <option key={checkpoint.id} value={checkpoint.id}>
-                        Checkpoint {checkpoint.sequence} · {formatDate(checkpoint.createdAt)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="prompt-write">
-                <label className="prompt-field">
-                  <span>Prompt</span>
-                  <textarea
-                    className="in prompt-text"
-                    aria-label="Prompt"
-                    maxLength={PROMPT_TEXT_MAX}
-                    value={draft.text}
-                    disabled={locked}
-                    onChange={(event) => {
-                      setDraft({ ...draft, text: event.currentTarget.value });
-                      setDraftDirty(true);
-                      setDraftNotice(null);
-                    }}
-                    onKeyDown={(event) => {
-                      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-                        event.preventDefault();
-                        saveDraft();
-                      }
-                    }}
-                  />
-                </label>
-                <div className="prompt-review">
-                  <PromptReview
-                    review={review}
-                    criteriaCount={criteriaCount}
-                    secretFindings={secretFindings}
-                  />
-                </div>
-              </div>
-              {draft.text.length === 0 && (
-                <button
-                  className="bt sm"
-                  type="button"
-                  disabled={locked}
-                  onClick={() => {
-                    setDraft({ ...draft, text: PROMPT_TEMPLATE });
-                    setDraftDirty(true);
-                    setDraftNotice(null);
-                  }}
-                >
-                  Use the template
-                </button>
-              )}
-              {draftNotice && (
-                <p className="sm er" role="alert">
-                  {draftNotice}
-                </p>
-              )}
-              <div className="prompt-editor-foot r">
-                <span className="sp" />
-                <button className="bt sm pr" type="button" onClick={saveDraft} disabled={locked}>
-                  Save prompt
-                </button>
-              </div>
-            </>
-          ) : selected ? (
-            <>
-              <div className="prompt-editor-head">
-                <label className="prompt-field">
-                  <span>Title (optional)</span>
-                  <input
-                    ref={titleRef}
-                    className="in"
-                    aria-label="Title (optional)"
-                    maxLength={PROMPT_TITLE_MAX}
-                    value={selected.title ?? ''}
-                    disabled={locked}
-                    onChange={(event) => updateSelected({ title: event.currentTarget.value })}
-                  />
-                </label>
-              </div>
-              {checkpoints.length > 0 && (
-                <label className="prompt-field prompt-checkpoint">
-                  <span>Link a checkpoint</span>
-                  <select
-                    className="in"
-                    aria-label="Link a checkpoint"
-                    value={selected.checkpointId ?? ''}
-                    disabled={locked || sent}
-                    onChange={(event) =>
-                      updateSelected({ checkpointId: event.currentTarget.value || null })
-                    }
-                  >
-                    <option value="">No checkpoint</option>
-                    {checkpoints.map((checkpoint) => (
-                      <option key={checkpoint.id} value={checkpoint.id}>
-                        Checkpoint {checkpoint.sequence} · {formatDate(checkpoint.createdAt)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="prompt-write">
-                <label className="prompt-field">
-                  <span>Prompt</span>
-                  <textarea
-                    className="in prompt-text"
-                    aria-label="Prompt"
-                    maxLength={PROMPT_TEXT_MAX}
-                    value={selected.text}
-                    readOnly={sent}
-                    disabled={locked}
-                    onChange={(event) => updateSelected({ text: event.currentTarget.value })}
-                  />
-                </label>
-                {!sent && (
-                  <div className="prompt-review">
-                    <PromptReview
-                      review={review}
-                      criteriaCount={criteriaCount}
-                      secretFindings={secretFindings}
-                    />
-                  </div>
-                )}
-              </div>
-              {sent && (
-                <p className="sm mu prompt-sent-note">
-                  This is the prompt you sent, so it is kept as it was. Improve it as a new version.
-                </p>
-              )}
-              <div className="r prompt-copy-row">
-                <button
-                  className="bt sm"
-                  type="button"
-                  onClick={() => void copyText(selected.text, 'Prompt')}
-                >
-                  Copy prompt
-                </button>
-                <span className="sp" />
-                {sent && (
+              <nav className="np-steps" aria-label="Steps">
+                {STEPS.map((item, index) => (
                   <button
-                    className="bt sm pr"
+                    key={item.id}
                     type="button"
-                    disabled={locked}
-                    onClick={writeVersion}
+                    className={done[item.id] ? 'done' : ''}
+                    aria-label={item.label}
+                    aria-current={step === item.id ? 'step' : undefined}
+                    disabled={!open[item.id]}
+                    onClick={() => goTo(item.id)}
                   >
-                    Write version {versions.length + 1}
+                    <i aria-hidden="true">{done[item.id] ? '✓' : index + 1}</i>
+                    <span>
+                      <strong>{item.label}</strong>
+                      <small>{item.hint}</small>
+                    </span>
                   </button>
-                )}
-              </div>
-              {copied && (
-                <p className="sm mu" role="status" aria-label="Copied status">
-                  {copied}
-                </p>
-              )}
+                ))}
+              </nav>
+            </header>
 
-              <section className="prompt-testing" aria-label="Prompt testing">
-                <label className="prompt-field">
-                  <span>The AI&apos;s reply</span>
-                  <span className="sm mu">Changing the reply clears your rulings.</span>
-                  <textarea
-                    className="in prompt-output"
-                    aria-label="The AI's reply"
-                    maxLength={PROMPT_OUTPUT_MAX}
-                    value={selected.output}
-                    disabled={locked}
-                    onChange={(event) => updateOutput(event.currentTarget.value)}
-                  />
-                </label>
-                <h3>Acceptance checks</h3>
-                <p className="sm mu">
-                  The app only shows you where to look. You decide by checking the real result.
-                </p>
-                {verdict && verdict.rows.length > 0 ? (
-                  <ul className="prompt-checks">
-                    {verdict.rows.map((row) => (
-                      <li key={row.text}>
-                        <strong>{row.text}</strong>
-                        <span className="sm mu">
-                          {row.evidence
-                            ? `Look at line ${row.evidence.line}: ${row.evidence.text}`
-                            : selected.output
-                              ? 'Nothing in the reply mentions this. Check the app itself.'
-                              : ''}
-                        </span>
-                        <span className="prompt-check-actions">
-                          {(['met', 'missed'] as const).map((mark) => (
-                            <button
-                              key={mark}
-                              type="button"
-                              className={`bt sm${row.mark === mark ? ' pr' : ''}`}
-                              aria-label={`${mark === 'met' ? 'Met' : 'Missed'}: ${row.text}`}
-                              aria-pressed={row.mark === mark}
-                              disabled={locked}
-                              onClick={() => updateMark(row.text, mark)}
-                            >
-                              {mark === 'met' ? 'Met' : 'Missed'}
-                            </button>
+            <div
+              className="np-body"
+              ref={stepRef}
+              tabIndex={-1}
+              role="group"
+              aria-label={`${STEPS.find((item) => item.id === step)!.label} step`}
+            >
+              {step === 'write' && (
+                <div className={`np-write${sent ? ' sent' : ''}`}>
+                  <div className="np-sheet">
+                    {missedBefore.length > 0 && (
+                      <div className="np-missed">
+                        <strong>The last version missed</strong>
+                        <ul>
+                          {missedBefore.map((row) => (
+                            <li key={row.text}>{row.text}</li>
                           ))}
+                        </ul>
+                      </div>
+                    )}
+                    {sent && (
+                      <p className="np-kept">
+                        This is the prompt as it was sent, so it is kept. Improve it as a new
+                        version.
+                      </p>
+                    )}
+                    <textarea
+                      ref={textRef}
+                      className="np-text"
+                      aria-label="Prompt"
+                      placeholder="Say what you want in your own words. You can add the missing parts one by one."
+                      maxLength={PROMPT_TEXT_MAX}
+                      value={writingText}
+                      readOnly={sent}
+                      disabled={cannotSave}
+                      onChange={(event) => updateWriting({ text: event.currentTarget.value })}
+                      onKeyDown={(event) => {
+                        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                          event.preventDefault();
+                          if (draft) saveDraft();
+                          else goTo('test');
+                        }
+                      }}
+                    />
+                    {blanks > 0 && !sent && (
+                      <div className="np-blanks">
+                        <span>
+                          {blanks} {blanks === 1 ? 'blank' : 'blanks'} left to fill in
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mu sm">
-                    This prompt has no acceptance checks, so there is nothing to rule on.
-                  </p>
-                )}
-                {verdict && verdict.rows.length > 0 && (
-                  <p className="prompt-verdict sm" role="status" aria-label="Verdict">
-                    {verdict.met} met · {verdict.missed} missed · {verdict.open} to check
-                  </p>
-                )}
-                {verdict?.suggested &&
-                  verdict.suggested !== selected.result &&
-                  (() => {
-                    const suggested = resultMeta(verdict.suggested!);
-                    return (
-                      <div className="prompt-suggestion r">
-                        <span className="sm">Your rulings add up to: {suggested.label}</span>
                         <button
-                          className="bt sm"
+                          className="bt"
                           type="button"
                           disabled={locked}
-                          onClick={() => updateResult(verdict.suggested!)}
+                          onClick={() => {
+                            const range = nextBlank(
+                              writingText,
+                              textRef.current?.selectionEnd ?? 0,
+                            );
+                            if (range) select(range);
+                          }}
                         >
-                          Record as {suggested.label}
+                          Next blank
                         </button>
                       </div>
-                    );
-                  })()}
-                <label className="prompt-field prompt-result">
-                  <span>Result</span>
-                  <select
-                    className="in"
-                    aria-label="Result"
-                    value={selected.result}
-                    disabled={locked}
-                    onChange={(event) => updateResult(event.currentTarget.value as PromptResult)}
-                  >
-                    {PROMPT_RESULTS.map((result) => (
-                      <option key={result.id} value={result.id}>
-                        {result.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {verdict && verdict.missed > 0 && fixes && (
-                  <section className="prompt-fix" aria-label="Ask for the fix">
-                    <h3>Ask for the fix</h3>
-                    <pre>{fixes}</pre>
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() => void copyText(fixes, 'Fix request')}
-                    >
-                      Copy fix request
-                    </button>
-                  </section>
-                )}
-                {verdict && verdict.rows.length > 0 && (
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() => void copyText(selfCheckRequest(selected), 'Self-check request')}
-                  >
-                    Copy self-check request
-                  </button>
-                )}
-              </section>
-
-              {versions.length > 1 && (
-                <section className="prompt-versions" aria-label="Versions">
-                  <h3>Versions</h3>
-                  <ol>
-                    {versions.map((version) => {
-                      const meta = resultMeta(version.result);
-                      const change = changesFromParent(version, data.prompts);
-                      return (
-                        <li key={version.id}>
-                          <div className="r">
-                            <strong>
-                              Version {versions.indexOf(version) + 1} · {promptNumber(version)}
-                            </strong>
-                            <span className={`tag${meta.tag ? ` ${meta.tag}` : ''}`}>
-                              {meta.label}
-                            </span>
-                            <span className="sm mu">{formatDate(version.createdAt)}</span>
-                            <span className="sp" />
-                            <button
-                              className="bt sm"
-                              type="button"
-                              onClick={() => choosePrompt(version.id)}
-                            >
-                              Open
-                            </button>
-                          </div>
-                          {change && (
-                            <details open={version.id === selected.id}>
-                              <summary className="sm mu">
-                                Changed from {promptNumber(change.parent)}
-                              </summary>
-                              <pre
-                                className="prompt-diff"
-                                aria-label={`Diff from ${promptNumber(change.parent)}`}
-                              >
-                                {change.parts.map((part, index) =>
-                                  part.kind === 'added' ? (
-                                    <ins key={index}>{part.text}</ins>
-                                  ) : part.kind === 'removed' ? (
-                                    <del key={index}>{part.text}</del>
-                                  ) : (
-                                    <span key={index}>{part.text}</span>
-                                  ),
-                                )}
-                              </pre>
-                            </details>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
+                    )}
+                  </div>
+                  {!sent && (
+                    <PromptCoach
+                      text={deferredText}
+                      secretFindings={secretFindings}
+                      locked={locked}
+                      onOpenPart={goToPart}
+                    />
+                  )}
+                </div>
               )}
+              {step === 'test' && selected && (
+                <TestStep
+                  note={selected}
+                  locked={locked}
+                  onCopy={copySelected}
+                  onOutput={(output) => changeSelected((note) => setOutput(note, output))}
+                />
+              )}
+              {step === 'judge' && selected && verdict && (
+                <JudgeStep
+                  note={selected}
+                  verdict={verdict}
+                  locked={locked}
+                  onMark={updateMark}
+                  onResult={(result) => changeSelected((note) => ({ ...note, result }))}
+                  onCopySelfCheck={() =>
+                    void copyText(selfCheckRequest(selected), 'Self-check request')
+                  }
+                />
+              )}
+              {step === 'improve' && selected && verdict && (
+                <ImproveStep
+                  note={selected}
+                  verdict={verdict}
+                  versions={versions}
+                  isExample={isExample}
+                  locked={locked}
+                  onCopy={copySelected}
+                  onCopyFix={() => void copyText(fixRequest(selected), 'Fix request')}
+                  onVersion={writeVersion}
+                  onOpen={choosePrompt}
+                />
+              )}
+            </div>
 
-              <div className="prompt-editor-foot r">
-                {confirmDelete ? (
-                  <>
-                    <span className="sm">Delete this prompt?</span>
+            <footer className="np-foot">
+              {draft && (
+                <button
+                  className="np-link"
+                  type="button"
+                  onClick={() => choosePrompt(draft.parentId ?? START)}
+                >
+                  Discard draft
+                </button>
+              )}
+              {selected &&
+                !isExample &&
+                (confirmDelete ? (
+                  <span className="np-confirm">
+                    Delete this prompt?
                     <button
                       className="bt sm er"
                       type="button"
@@ -724,91 +653,56 @@ export const PromptNotepad = ({
                     >
                       Delete
                     </button>
-                    <button className="bt sm" type="button" onClick={() => setConfirmDelete(false)}>
+                    <button
+                      className="bt sm"
+                      type="button"
+                      autoFocus
+                      onClick={() => setConfirmDelete(false)}
+                    >
                       Keep
                     </button>
-                  </>
+                  </span>
                 ) : (
                   <button
-                    className="bt sm"
+                    className="np-link"
                     type="button"
-                    onClick={() => setConfirmDelete(true)}
                     disabled={locked}
+                    onClick={() => setConfirmDelete(true)}
                   >
                     Delete prompt
                   </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="mu sm prompt-empty">Choose a prompt on the left, or start a new one.</p>
-          )}
-        </section>
+                ))}
+              {step === 'write' && checkpoints.length > 0 && !isExample && (
+                <select
+                  className="in np-checkpoint"
+                  aria-label="Link a checkpoint"
+                  value={(draft ?? selected)?.checkpointId ?? ''}
+                  disabled={locked || sent}
+                  onChange={(event) =>
+                    updateWriting({ checkpointId: event.currentTarget.value || null })
+                  }
+                >
+                  <option value="">No checkpoint linked</option>
+                  {checkpoints.map((checkpoint) => (
+                    <option key={checkpoint.id} value={checkpoint.id}>
+                      Checkpoint {checkpoint.sequence} · {formatPromptDate(checkpoint.createdAt)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {draftNotice && (
+                <span className="er" role="alert">
+                  {draftNotice}
+                </span>
+              )}
+              <span className="np-status" role="status" aria-label="Copied status">
+                {copied}
+              </span>
+              {renderMainAction()}
+            </footer>
+          </section>
+        )}
       </div>
     </div>
   );
 };
-
-const PromptReview = ({
-  review,
-  criteriaCount,
-  secretFindings,
-}: {
-  review: ReturnType<typeof reviewPrompt>;
-  criteriaCount: number;
-  secretFindings: readonly ReturnType<typeof scanForSecrets>['findings'][number][];
-}) => (
-  <div className="prompt-review-card" aria-label="Live prompt review">
-    <h3>Live review</h3>
-    <ul>
-      {review.parts.map((part) => {
-        const label = PROMPT_PARTS.find((item) => item.id === part.part)?.label ?? part.part;
-        const tag =
-          part.status === 'good'
-            ? ['ok', 'Good']
-            : part.status === 'needs-work'
-              ? ['ac', 'Needs work']
-              : part.status === 'empty'
-                ? ['tu', 'Missing']
-                : ['er', 'Remove this'];
-        return (
-          <li key={part.part}>
-            <div className="prompt-review-row">
-              <strong>{label}</strong>
-              <span className={`tag ${tag[0]}`}>{tag[1]}</span>
-            </div>
-            {(part.status === 'needs-work' || part.status === 'unsafe') &&
-              part.reasons.map((reason) => (
-                <p className="sm mu" key={reason}>
-                  {reason}
-                </p>
-              ))}
-          </li>
-        );
-      })}
-    </ul>
-    {review.guesses.length > 0 && (
-      <div className="prompt-guesses">
-        <h3>What the AI would have to guess</h3>
-        <ul>
-          {review.guesses.map((guess) => (
-            <li className="sm mu" key={guess}>
-              {guess}
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-    <p className="sm">
-      {criteriaCount > 0
-        ? `${criteriaCount} acceptance ${criteriaCount === 1 ? 'check' : 'checks'} found`
-        : 'No acceptance checks yet. Add “Acceptance criteria:” with one bullet per check, so you can judge the reply.'}
-    </p>
-    {secretFindings.map((finding) => (
-      <p className="sm er prompt-secret" role="alert" key={finding.id}>
-        This looks like it holds a secret ({finding.label}, line {finding.line}). Replace it before
-        you send or save this prompt.
-      </p>
-    ))}
-  </div>
-);

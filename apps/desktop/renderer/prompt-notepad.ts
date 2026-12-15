@@ -1,6 +1,7 @@
 import type { PromptPart } from './anatomy-cases.js';
-import { checkOwnPrompt, type OwnPromptCheck } from './anatomy-own-checks.js';
+import { checkOwnPrompt, MISSING_GUESS, type OwnPromptCheck } from './anatomy-own-checks.js';
 import { diffWords, type DiffPart } from './manifesto-lint.js';
+import { hasBlank, promptBlanks, TEMPLATE_SECTIONS, type TextRange } from './prompt-starters.js';
 import type { PromptMark, PromptNote, PromptResult } from './tool-storage.js';
 
 /**
@@ -20,32 +21,15 @@ export const PROMPT_RESULTS: readonly { id: PromptResult; label: string; tag: st
   { id: 'failed', label: 'Failed', tag: 'er' },
 ];
 
-/** The Week 5 Day 3 template, ready to fill in. */
-export const PROMPT_TEMPLATE = `Role and goal:
-You are a [helpful role]. Help me [clear outcome].
+export const resultMeta = (result: PromptResult) =>
+  PROMPT_RESULTS.find((item) => item.id === result) ?? PROMPT_RESULTS[0]!;
 
-Relevant context:
-- Project: [name or short description]
-- Stack and tools: [languages, frameworks]
-- Relevant files: [file paths]
-
-One specific scoped task:
-[Do exactly one thing.]
-
-Constraints:
-- Do not touch: [files that must stay unchanged]
-- Avoid: [libraries, approaches]
-
-Concrete codebase examples:
-[A small snippet or a file to follow. No secrets.]
-
-Acceptance criteria:
-- [Observable outcome 1]
-- [Observable outcome 2]
-
-Requested output format:
-[For example: a short plan, then the changed code only.]
-`;
+export const formatPromptDate = (date: string): string => {
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.getTime())
+    ? 'Date unavailable'
+    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
+};
 
 const HEADINGS: readonly (readonly [PromptPart, RegExp])[] = [
   ['role', /^(role and goal|role|goal)$/i],
@@ -117,11 +101,8 @@ export const promptCriteria = (text: string): string[] => {
     lines.length === 1 && !BULLET.test(lines[0]!)
       ? items[0]!.split(';').map((item) => item.trim())
       : items;
-  return [...new Set(split.filter((item) => item && !PLACEHOLDER.test(item)))];
+  return [...new Set(split.filter((item) => item && !PLACEHOLDER.test(item) && !hasBlank(item)))];
 };
-
-/** Template lines still waiting for the learner's words: `- Project: [name or short description]`. */
-const UNFILLED = new Set(PROMPT_TEMPLATE.split('\n').filter((line) => line.includes('[')));
 
 /** Reads the prompt against the seven parts; text without headings counts as the task. */
 export const reviewPrompt = (text: string): OwnPromptCheck => {
@@ -131,14 +112,71 @@ export const reviewPrompt = (text: string): OwnPromptCheck => {
       part,
       value
         .split('\n')
-        .filter(
-          (line) =>
-            !UNFILLED.has(line.trim()) && !PLACEHOLDER.test(line.replace(BULLET, '').trim()),
-        )
+        .filter((line) => !hasBlank(line) && !PLACEHOLDER.test(line.replace(BULLET, '').trim()))
         .join('\n'),
     ]),
   );
   return checkOwnPrompt({ ...filled, task: filled.task || unlabelled });
+};
+
+/** The order in which a missing part costs the learner most. */
+const PART_PRIORITY: readonly PromptPart[] = [
+  'task',
+  'acceptance',
+  'context',
+  'constraints',
+  'examples',
+  'role',
+  'format',
+];
+
+export interface PromptAdvice {
+  readonly part: PromptPart;
+  readonly reason: string;
+}
+
+/** The one thing to improve next: a secret first, then a missing part, then a weak one. */
+export const nextAdvice = (review: OwnPromptCheck): PromptAdvice | null => {
+  for (const status of ['unsafe', 'empty', 'needs-work'] as const) {
+    const part = PART_PRIORITY.find((id) =>
+      review.parts.some((check) => check.part === id && check.status === status),
+    );
+    if (part) {
+      const check = review.parts.find((item) => item.part === part)!;
+      return { part, reason: check.reasons[0] ?? MISSING_GUESS[part] };
+    }
+  }
+  return null;
+};
+
+/**
+ * Takes the learner to a part: its first blank, or the end of its section. A part the prompt
+ * does not have yet is added at the end.
+ */
+export const openPart = (text: string, part: PromptPart): { text: string; range: TextRange } => {
+  const lines = text.split('\n');
+  const offsets: number[] = [];
+  lines.reduce((offset, line) => (offsets.push(offset), offset + line.length + 1), 0);
+  const first = lines.findIndex((line) => readHeading(line)?.part === part);
+  if (first >= 0) {
+    const after = lines.findIndex((line, index) => index > first && readHeading(line));
+    const from = offsets[first]!;
+    const section = text.slice(from, after < 0 ? text.length : offsets[after]!).trimEnd();
+    const blank = promptBlanks(section)[0];
+    const end = from + section.length;
+    return {
+      text,
+      range: blank ? { start: from + blank.start, end: from + blank.end } : { start: end, end },
+    };
+  }
+  const added = TEMPLATE_SECTIONS.find((section) => section.part === part)!.text;
+  const before = text.trimEnd();
+  const lead = before ? `${before}\n\n` : '';
+  const blank = promptBlanks(added)[0]!;
+  return {
+    text: `${lead}${added}\n`,
+    range: { start: lead.length + blank.start, end: lead.length + blank.end },
+  };
 };
 
 /** The learner's title, or the first real line of the task. */

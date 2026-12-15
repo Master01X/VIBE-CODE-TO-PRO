@@ -8,7 +8,8 @@ import {
   isPromptSent,
   judgePrompt,
   markCheck,
-  PROMPT_TEMPLATE,
+  nextAdvice,
+  openPart,
   promptCriteria,
   promptSections,
   promptTitle,
@@ -18,6 +19,13 @@ import {
   selfCheckRequest,
   setOutput,
 } from './prompt-notepad.js';
+import {
+  EXAMPLE_PROMPTS,
+  nextBlank,
+  promptBlanks,
+  PROMPT_STARTERS,
+  PROMPT_TEMPLATE,
+} from './prompt-starters.js';
 import { parseToolsData, emptyToolsData, type PromptNote } from './tool-storage.js';
 
 const LESSON = `Role and goal:
@@ -227,5 +235,72 @@ describe('saved data', () => {
     expect(parseToolsData(data)?.prompts[0]).toEqual(old);
     expect(judgePrompt(old as PromptNote).rows).toEqual([]);
     expect(parseToolsData({ ...data, prompts: [{ ...old, marks: { a: 'maybe' } }] })).toBeNull();
+  });
+});
+
+describe('starters, blanks and the next step', () => {
+  it('opens every starter with blanks and checks that only need the learner’s words', () => {
+    for (const { text } of PROMPT_STARTERS) {
+      expect(promptBlanks(text).length).toBeGreaterThan(3);
+      // With every blank filled in, all seven parts are there.
+      const filled = text.replace(/\[[^\]\n]+\]/g, (_, at) => `saved.js shows ${at} recipes`);
+      expect(reviewPrompt(filled).parts.filter((part) => part.status === 'empty')).toEqual([]);
+      expect(promptCriteria(filled).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('does not take code in square brackets for a blank', () => {
+    expect(promptBlanks('const first = items[index];')).toEqual([]);
+  });
+
+  it('goes to the next blank and starts again at the top', () => {
+    const text = 'Add [the one part] near [file path].';
+    const read = (from: number) => {
+      const range = nextBlank(text, from)!;
+      return text.slice(range.start, range.end);
+    };
+    expect(read(0)).toBe('[the one part]');
+    expect(read(10)).toBe('[file path]');
+    expect(read(text.length)).toBe('[the one part]');
+    expect(nextBlank('done', 0)).toBeNull();
+  });
+
+  it('advises one thing: a secret, then a missing part, then a weak one', () => {
+    expect(nextAdvice(reviewPrompt(''))?.part).toBe('task');
+    expect(nextAdvice(reviewPrompt('Add a counter.'))?.part).toBe('acceptance');
+    expect(nextAdvice(reviewPrompt(LESSON.replace('Do not touch app.js', 'Be brief')))?.part).toBe(
+      'constraints',
+    );
+    expect(nextAdvice(reviewPrompt(EXAMPLE_PROMPTS[0]!.text))).toBeNull();
+  });
+
+  it('opens a part at its blank, at its end, or adds it', () => {
+    const at = (text: string, part: Parameters<typeof openPart>[1]) => {
+      const next = openPart(text, part);
+      return [
+        next.text,
+        next.text.slice(next.range.start, next.range.end),
+        next.range.end,
+      ] as const;
+    };
+    expect(at(PROMPT_TEMPLATE, 'task').slice(0, 2)).toEqual([
+      PROMPT_TEMPLATE,
+      '[Do exactly one thing.]',
+    ]);
+    const [same, chosen, end] = at(LESSON, 'constraints');
+    expect(same).toBe(LESSON);
+    expect(chosen).toBe('');
+    expect(LESSON.slice(0, end).endsWith('- Do not touch app.js')).toBe(true);
+    expect(at('Add a counter.\n', 'format')[0]).toBe(
+      'Add a counter.\n\nRequested output format:\n[For example: a short plan, then the changed code only.]\n',
+    );
+  });
+
+  it('keeps the example honest: its rulings cover every check and match its results', () => {
+    for (const example of EXAMPLE_PROMPTS) {
+      const verdict = judgePrompt(example);
+      expect(verdict.open).toBe(0);
+      expect(verdict.suggested).toBe(example.result);
+    }
   });
 });

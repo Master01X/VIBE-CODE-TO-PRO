@@ -182,10 +182,11 @@ describe('cross-cutting course tools', () => {
   it('saves a Prompt Notepad entry locally', async () => {
     renderTools();
     openTab('Prompt Notepad');
+    fireEvent.click(screen.getByRole('button', { name: 'Write from scratch' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Prompt' }), {
       target: { value: 'Add a clear empty state.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Save and test/ }));
 
     await waitFor(() =>
       expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('Add a clear empty state.'),
