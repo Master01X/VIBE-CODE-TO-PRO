@@ -32,9 +32,13 @@ const DEFAULT_WINDOW_BOUNDS = { width: 1280, height: 800 } as const;
  * first frame is laid out at 1280x800 and then stretched when the window is
  * maximized, which shows as a layout glitch at startup.
  */
+/** Tells the preload script that this is the dev app, where no lesson or tool is locked. */
+export const OPEN_COURSE_ARGUMENT = '--vibely-open-course';
+
 export const createSecureWindowOptions = (
   preloadPath: string,
   initialBounds?: WindowBounds,
+  openCourse = false,
 ): BrowserWindowConstructorOptions => ({
   ...(initialBounds ?? DEFAULT_WINDOW_BOUNDS),
   minWidth: 960,
@@ -49,6 +53,7 @@ export const createSecureWindowOptions = (
     webSecurity: true,
     allowRunningInsecureContent: false,
     webviewTag: false,
+    ...(openCourse ? { additionalArguments: [OPEN_COURSE_ARGUMENT] } : {}),
   },
 });
 

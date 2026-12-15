@@ -141,3 +141,5 @@ const api: PreloadApi = Object.freeze({
 });
 
 contextBridge.exposeInMainWorld('learnToVibeCode', api);
+// The same text as OPEN_COURSE_ARGUMENT in main/security.ts: a sandboxed preload cannot import it.
+contextBridge.exposeInMainWorld('vibelyCourseOpen', process.argv.includes('--vibely-open-course'));

@@ -34,7 +34,11 @@ describe('preload API boundary', () => {
       },
       module: moduleRecord,
       exports: moduleRecord.exports,
+      process: { argv: ['Vibely.exe'] },
     });
+
+    // The installed app does not pass the argument that opens the whole course.
+    expect(exposedApis.get('vibelyCourseOpen')).toBe(false);
 
     const api = exposedApis.get('learnToVibeCode');
     expect(api).toBeDefined();

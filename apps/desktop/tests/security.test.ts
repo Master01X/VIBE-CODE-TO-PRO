@@ -3,6 +3,7 @@ import type { App, BrowserWindow, WebContents } from 'electron';
 import {
   acquireSingleInstance,
   createSecureWindowOptions,
+  OPEN_COURSE_ARGUMENT,
   denyUntrustedNavigation,
   isTrustedRendererUrl,
   restrictPermissions,
@@ -10,6 +11,13 @@ import {
 } from '../main/security.js';
 
 describe('Electron shell security', () => {
+  it('opens the whole course only when asked to', () => {
+    const argumentsFor = (open?: boolean) =>
+      createSecureWindowOptions('preload.cjs', undefined, open).webPreferences?.additionalArguments;
+    expect(argumentsFor()).toBeUndefined();
+    expect(argumentsFor(true)).toEqual([OPEN_COURSE_ARGUMENT]);
+  });
+
   it('accepts only the local renderer URL while allowing its hash-based lesson route', () => {
     const expected = 'file:///C:/app/renderer/index.html';
 

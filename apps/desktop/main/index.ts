@@ -128,7 +128,11 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
 
   const createWindow = (): void => {
     mainWindow = new BrowserWindow({
-      ...createSecureWindowOptions(preloadPath, screen.getPrimaryDisplay().workArea),
+      ...createSecureWindowOptions(
+        preloadPath,
+        screen.getPrimaryDisplay().workArea,
+        !app.isPackaged,
+      ),
       icon: appIconPath,
     });
     const window = mainWindow;

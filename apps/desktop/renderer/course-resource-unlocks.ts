@@ -9,6 +9,7 @@ import {
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { fieldTips } from './field-tips.js';
+import { isWholeCourseOpen } from './course-open.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 
 export interface CourseLessonTarget {
@@ -204,7 +205,7 @@ export const isCourseResourceUnlocked = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   target: CourseLessonTarget | null,
 ): boolean => {
-  if (target === null) return true;
+  if (target === null || isWholeCourseOpen()) return true;
   const lesson = findUnlockLesson(catalog, target);
   return (
     lesson !== undefined && progress.some((entry) => entry.lessonId === lesson.id && entry.passed)

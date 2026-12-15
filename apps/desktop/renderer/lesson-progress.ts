@@ -4,6 +4,7 @@ import {
   type LessonScoreSummary,
   type MarkdownLessonCatalogEntry,
 } from '@learn-to-vibe-code/shared';
+import { isWholeCourseOpen } from './course-open.js';
 
 export type LessonProgressMap = Readonly<Partial<Record<string, LessonScoreSummary>>>;
 
@@ -55,6 +56,7 @@ export const buildLessonProgress = (
   weeklyTestPasses: ReadonlySet<number> | Readonly<Record<number, boolean>> | null = null,
 ): LessonProgressEntry[] => {
   const flow = lessonFlow(catalog);
+  const courseOpen = isWholeCourseOpen();
 
   return flow.map((lesson, index) => {
     const scheduled = getScheduledLessonPosition(lesson.id);
@@ -69,6 +71,7 @@ export const buildLessonProgress = (
     const bestScore = summary?.bestScore ?? null;
     const passed = summary?.passed === true;
     const specPackLocked =
+      !courseOpen &&
       ((scheduledWeek === 9 && scheduledDay === 1) || (lesson.week === 5 && lesson.day === 1)) &&
       !specPackPassed;
     const earlierRequiredInWeek = flow.slice(0, index).some((candidate) => {
@@ -84,6 +87,7 @@ export const buildLessonProgress = (
         : (weeklyTestPasses as Readonly<Record<number, boolean>> | null)?.[scheduledWeek - 1] ===
           true;
     const weeklyTestLocked =
+      !courseOpen &&
       !isOptionalLesson(lesson) &&
       scheduledWeek > 1 &&
       weeklyTestPasses !== null &&
@@ -92,7 +96,7 @@ export const buildLessonProgress = (
     const locked =
       specPackLocked ||
       weeklyTestLocked ||
-      (previous !== null && progress[previous.id]?.passed !== true);
+      (!courseOpen && previous !== null && progress[previous.id]?.passed !== true);
 
     const note = specPackLocked
       ? 'Complete all eight Spec Pack outputs and pass the project review to unlock.'
