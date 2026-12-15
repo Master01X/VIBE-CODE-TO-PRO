@@ -138,7 +138,11 @@ const buildTutorMessages = (request: TutorSendRequest): NvidiaMessage[] => {
   for (const message of request.history) {
     messages.push({
       role: message.role,
-      content: `<conversation_history role="${message.role}">${escapeUntrustedText(message.content)}</conversation_history>`,
+      // Spoken replies started to copy the label from the model's own earlier answers.
+      content:
+        request.spoken && message.role === 'assistant'
+          ? escapeUntrustedText(message.content)
+          : `<conversation_history role="${message.role}">${escapeUntrustedText(message.content)}</conversation_history>`,
     });
   }
 

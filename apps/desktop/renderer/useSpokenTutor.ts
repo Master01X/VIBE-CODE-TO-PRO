@@ -5,6 +5,7 @@ import {
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
 import type { SpokenPractice } from './spoken-practice.js';
+import { arrivedTutorReply, removeTutorPromptEnvelopeTags } from './tutor-envelope.js';
 import {
   createTutorCancelRequest,
   createTutorLessonContext,
@@ -70,11 +71,11 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
         if (current?.id !== event.requestId) return;
         if (event.type === 'chunk') {
           current.text += event.chunk;
-          setReply({ id: current.id, text: current.text, ended: false });
-        } else if (event.type === 'done') end(event.message.content);
+          setReply({ id: current.id, text: arrivedTutorReply(current.text), ended: false });
+        } else if (event.type === 'done') end(removeTutorPromptEnvelopeTags(event.message.content));
         else
           end(
-            current.text,
+            arrivedTutorReply(current.text),
             event.type === 'error' ? SAFE_AI_ERROR_MESSAGES[event.error.code] : null,
           );
       }),
@@ -99,8 +100,9 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
         unanswered.current = true;
         return;
       }
-      unanswered.current = unheard || !current.text.trim();
-      end(unheard ? '' : current.text);
+      const text = arrivedTutorReply(current.text);
+      unanswered.current = unheard || !text.trim();
+      end(unheard ? '' : text);
       void api.cancelTutorRequest(createTutorCancelRequest(current.id)).catch(() => undefined);
     },
     [api, end],

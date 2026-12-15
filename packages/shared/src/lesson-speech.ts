@@ -78,7 +78,7 @@ const speakInline = (text: string): string =>
     .replace(/\s*(?:→|->|⇒)\s*/g, ', then ')
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/(\d)\s*%/g, '$1 percent')
-    .replace(/&/g, ' and ')
+    .replace(/&(?:amp;)?/g, ' and ')
     .replace(/[✓✔]/g, '')
     .replace(/[#*_|]/g, ' ')
     .replace(/\s+/g, ' ')

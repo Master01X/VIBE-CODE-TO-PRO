@@ -118,6 +118,35 @@ describe('Tutor streaming service', () => {
     expect(systemMessages.join(' ')).toContain('Do not rewrite the artifacts');
   });
 
+  it.each([
+    [true, 'Use a &lt;b&gt; tag.'],
+    [
+      undefined,
+      '<conversation_history role="assistant">Use a &lt;b&gt; tag.</conversation_history>',
+    ],
+  ])(
+    'labels its own earlier answers only in the message chat (spoken: %s)',
+    async (spoken, sent) => {
+      const harness = await createHarness({ tutorKey: TUTOR_KEY, responses: [successSse()] });
+      const turn = {
+        id: 'earlier',
+        role: 'assistant' as const,
+        mode: 'coach' as const,
+        content: 'Use a <b> tag.',
+        createdAt: '2026-12-16T00:00:00.000Z',
+      };
+      await harness.service.streamTutor(
+        { ...tutorRequest('req-history'), history: [turn], ...(spoken ? { spoken } : {}) },
+        () => {},
+        new AbortController().signal,
+      );
+      const earlier = messagesFrom(harness.mock.calls[0]!.body).filter(
+        (message) => message.role === 'assistant',
+      );
+      expect(earlier.map((message) => message.content)).toEqual([sent]);
+    },
+  );
+
   it('asks for a short, plain reply only when the learner is talking', async () => {
     const systemFor = async (extra: {
       readonly spoken?: true;

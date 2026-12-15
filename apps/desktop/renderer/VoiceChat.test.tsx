@@ -548,6 +548,28 @@ describe('voice chat with the Tutor', () => {
     expect(test.players).toHaveLength(spokenSoFar + 1);
   });
 
+  it('neither says nor sends back a prompt tag the Tutor copied', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    await test.talkAloud('What is it?');
+    const requestId = test.sentId();
+    const content =
+      '&lt;conversation_history role="assistant"&gt;It is a tool. Try it.&lt;/conversation_history&gt;';
+    for (const chunk of content.match(/.{1,9}/g)!) test.emit({ type: 'chunk', requestId, chunk });
+    const id = { id: requestId, createdAt: '2026-12-16T00:00:00.000Z' };
+    test.emit({
+      type: 'done',
+      requestId,
+      message: { ...id, role: 'assistant', mode: 'coach', content },
+    });
+    expect(test.players.at(-1)!.said.join(' ')).toBe('It is a tool. Try it.');
+    act(() => test.players.at(-1)!.options.onDone());
+    await test.talkAloud('And then?');
+    expect(
+      JSON.stringify(test.api.sendTutorMessage.mock.calls[1]![0].payload.history),
+    ).not.toContain('conversation_history');
+  });
+
   it('lets the learner interview a client, then hear what they never asked', async () => {
     const test = setup({ mode: 'free', lesson: { ...lesson, week: 4 } });
     await waitFor(() => expect(test.isHearing()).toBe(true));
