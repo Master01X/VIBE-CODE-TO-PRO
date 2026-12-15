@@ -1,4 +1,5 @@
 export type PromptResult = 'not-tested' | 'worked' | 'partly' | 'failed';
+export type PromptMark = 'met' | 'missed';
 export type RetirementChoice = 'keep' | 'archive' | 'delete';
 
 export interface PromptNote {
@@ -9,6 +10,12 @@ export interface PromptNote {
   result: PromptResult;
   checkpointId: string | null;
   output: string;
+  /** Short name for the prompt; older prompts have none. */
+  title?: string;
+  /** The learner's ruling on each acceptance check, keyed by the check's text. */
+  marks?: Record<string, PromptMark>;
+  /** The prompt this one revises, when it is a new version. */
+  parentId?: string | null;
 }
 
 export interface GraveyardFeature {
@@ -78,7 +85,12 @@ const isPromptNote = (value: unknown): value is PromptNote =>
     value.result === 'partly' ||
     value.result === 'failed') &&
   (typeof value.checkpointId === 'string' || value.checkpointId === null) &&
-  typeof value.output === 'string';
+  typeof value.output === 'string' &&
+  (value.title === undefined || typeof value.title === 'string') &&
+  (value.marks === undefined ||
+    (isRecord(value.marks) &&
+      Object.values(value.marks).every((mark) => mark === 'met' || mark === 'missed'))) &&
+  (value.parentId === undefined || value.parentId === null || typeof value.parentId === 'string');
 
 const isGraveyardFeature = (value: unknown): value is GraveyardFeature =>
   isRecord(value) &&

@@ -204,10 +204,9 @@ describe('cross-cutting course tools', () => {
     );
   });
 
-  it('opens the Spec Pack from its Tools tab', () => {
+  it('opens the Spec Pack straight from its card', () => {
     renderTools();
     openTab('Spec Pack');
-    fireEvent.click(screen.getByRole('button', { name: 'Open Spec Pack' }));
     expect(onOpenSpecPack).toHaveBeenCalledOnce();
   });
 

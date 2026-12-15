@@ -149,7 +149,7 @@ export const ToolsScreen = ({
                   aria-label={
                     unlocked ? tab.label : `${tab.label}, locked until its lesson is passed`
                   }
-                  onClick={() => chooseTab(tab.id)}
+                  onClick={() => (tab.id === 'spec-pack' ? onOpenSpecPack() : chooseTab(tab.id))}
                 >
                   <span className="tools-card-head">
                     <span className="tools-card-name">{tab.label}</span>
@@ -219,16 +219,6 @@ export const ToolsScreen = ({
                   )}
                   {activeTab === 'graveyard' && (
                     <BuildGraveyard data={data} setData={setData} storageError={storageError} />
-                  )}
-                  {activeTab === 'spec-pack' && (
-                    <div className="tools-intro-row">
-                      <p className="tools-intro">
-                        Your project decisions from every phase, kept in one place.
-                      </p>
-                      <button className="bt sm pr" type="button" onClick={onOpenSpecPack}>
-                        Open Spec Pack
-                      </button>
-                    </div>
                   )}
                   {activeTab === 'secrets' && <SecretsScanner />}
                   {activeTab === 'notes' && (
