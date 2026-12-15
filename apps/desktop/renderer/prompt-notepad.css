@@ -1,0 +1,263 @@
+.prompt-pad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  container: prompt-pad / inline-size;
+}
+
+.prompt-sidebar,
+.prompt-editor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.prompt-filters,
+.prompt-check-actions,
+.prompt-item-head,
+.prompt-copy-row,
+.prompt-editor-foot,
+.prompt-suggestion,
+.prompt-inline-confirm,
+.prompt-review-row,
+.prompt-versions .r {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-filter {
+  padding: 3px 9px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mu);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.prompt-filter.on {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  color: var(--tx);
+}
+
+.prompt-list,
+.prompt-checks,
+.prompt-versions ol,
+.prompt-review-card ul,
+.prompt-guesses ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prompt-item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--p1);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prompt-item:hover,
+.prompt-item.on {
+  border-color: var(--ac);
+}
+
+.prompt-item.on {
+  background: color-mix(in srgb, var(--ac) 7%, var(--p1));
+}
+
+.prompt-item-head {
+  justify-content: space-between;
+}
+
+.prompt-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prompt-empty,
+.prompt-field,
+.prompt-review-card p,
+.prompt-guesses p {
+  margin: 0;
+}
+
+.prompt-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.prompt-field .in {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.prompt-pad .prompt-text,
+.prompt-pad .prompt-output {
+  width: 100%;
+  max-width: 100%;
+  min-height: 320px;
+  resize: vertical;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.prompt-pad .prompt-output {
+  min-height: 180px;
+}
+
+.prompt-review,
+.prompt-testing,
+.prompt-versions,
+.prompt-fix,
+.prompt-inline-confirm,
+.prompt-review-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p1);
+}
+
+.prompt-review-card h3,
+.prompt-testing h3,
+.prompt-versions h3,
+.prompt-fix h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.prompt-review-row {
+  justify-content: space-between;
+}
+
+.prompt-review-card li {
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.prompt-guesses ul {
+  gap: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.prompt-secret,
+.prompt-sent-note {
+  margin: 0;
+}
+
+.prompt-testing {
+  background: var(--p2);
+}
+
+.prompt-checks li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.prompt-verdict {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--ac);
+  background: var(--p1);
+}
+
+.prompt-result {
+  max-width: 220px;
+}
+
+.prompt-fix pre,
+.prompt-diff {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--bg2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt-diff ins {
+  color: var(--ok);
+  text-decoration: none;
+}
+
+.prompt-diff del {
+  color: var(--er);
+}
+
+.prompt-versions li {
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.prompt-versions li p {
+  margin: 6px 0;
+}
+
+.prompt-inline-confirm {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 7%, var(--p2));
+}
+
+.prompt-item:focus-visible,
+.prompt-filter:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+@container prompt-pad (min-width: 900px) {
+  .prompt-pad {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  }
+}
