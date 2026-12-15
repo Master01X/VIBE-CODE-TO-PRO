@@ -5,6 +5,12 @@ import {
   type TutorMessage,
 } from '@learn-to-vibe-code/shared';
 import {
+  explainOpening,
+  FINISH_MESSAGE,
+  lessonReference,
+  type VoiceActivity,
+} from './explain-back.js';
+import {
   createTutorCancelRequest,
   createTutorLessonContext,
   createTutorTestRequest,
@@ -19,6 +25,10 @@ export interface SpokenReply {
   readonly ended: boolean;
 }
 
+const FINISH_ID = ':finish';
+/** The learner pressed Finish here: what follows is the review. */
+export const isFinishTurn = ({ id }: TutorMessage): boolean => id.endsWith(FINISH_ID);
+
 const message = (id: string, role: 'user' | 'assistant', content: string): TutorMessage => ({
   id,
   role,
@@ -31,7 +41,11 @@ const message = (id: string, role: 'user' | 'assistant', content: string): Tutor
  * The spoken conversation about one lesson. It is separate from the message chat in the Tutor
  * pane: it has its own turns, and they are kept only while the lesson is open.
  */
-export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent) => {
+export const useSpokenTutor = (
+  api: TutorTestApi,
+  lesson: MarkdownLessonContent,
+  activity: VoiceActivity = 'ask',
+) => {
   const [messages, setMessages] = useState<readonly TutorMessage[]>([]);
   const [reply, setReply] = useState<SpokenReply | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,13 +113,8 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
     [api, end],
   );
 
-  const ask = useCallback(
-    (said: string): void => {
-      interrupt();
-      const before = unanswered.current ? turns.current.at(-1) : undefined;
-      unanswered.current = false;
-      const text = before ? `${before.content} ${said}` : said;
-      if (before) turns.current = turns.current.slice(0, -1);
+  const send = useCallback(
+    (text: string, finishing: boolean): void => {
       const id = crypto.randomUUID();
       const request = createTutorTestRequest(
         id,
@@ -114,16 +123,65 @@ export const useSpokenTutor = (api: TutorTestApi, lesson: MarkdownLessonContent)
         createTutorLessonContext(lesson),
         true,
       );
-      add(message(`${id}:user`, 'user', text));
+      const reference = activity === 'explain' ? lessonReference(lesson) : '';
+      add(message(`${id}${finishing ? FINISH_ID : ':user'}`, 'user', text));
       active.current = { id, text: '' };
       setError(null);
       setReply({ id, text: '', ended: false });
-      api.sendTutorMessage(request).catch(() => {
-        if (active.current?.id === id) end('', TUTOR_TRANSPORT_ERROR);
-      });
+      api
+        .sendTutorMessage(
+          activity === 'ask'
+            ? request
+            : {
+                ...request,
+                payload: {
+                  ...request.payload,
+                  mode: finishing ? 'explain-back-review' : 'explain-back',
+                  ...(reference ? { workInProgress: reference } : {}),
+                },
+              },
+        )
+        .catch(() => {
+          if (active.current?.id === id) end('', TUTOR_TRANSPORT_ERROR);
+        });
     },
-    [add, api, end, interrupt, lesson],
+    [activity, add, api, end, lesson],
   );
 
-  return { messages, reply, error, ask, interrupt };
+  const ask = useCallback(
+    (said: string): void => {
+      interrupt();
+      const last = turns.current.at(-1);
+      // After an unanswered Finish the learner went on explaining, so that is no longer said.
+      const unfinished = last !== undefined && isFinishTurn(last);
+      const before = unanswered.current && !unfinished ? last : undefined;
+      unanswered.current = false;
+      if (before || unfinished) turns.current = turns.current.slice(0, -1);
+      send(before ? `${before.content} ${said}` : said, false);
+    },
+    [interrupt, send],
+  );
+
+  /** Explain it back: asks for the closing review. */
+  const finish = useCallback((): void => {
+    interrupt();
+    unanswered.current = false;
+    const last = turns.current.at(-1);
+    if (last && isFinishTurn(last)) turns.current = turns.current.slice(0, -1);
+    send(FINISH_MESSAGE, true);
+  }, [interrupt, send]);
+
+  /** Explain it back: starts again, with the Tutor asking to be taught. */
+  const begin = useCallback((): void => {
+    interrupt();
+    unanswered.current = false;
+    turns.current = [];
+    const id = crypto.randomUUID();
+    const text = explainOpening(lesson.title);
+    add(message(id, 'assistant', text));
+    setError(null);
+    setReply({ id, text, ended: true });
+  }, [add, interrupt, lesson.title]);
+
+  return { messages, reply, error, ask, interrupt, finish, begin };
 };

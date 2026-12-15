@@ -792,6 +792,15 @@ const AppFrame = ({
                   api={voiceApi}
                   tutorApi={tutorApi}
                   lesson={lessonWorkspace.lesson}
+                  onCopyToNotes={(note) => {
+                    const { playerState, updatePlayerState } = lessonWorkspace;
+                    if (!playerState) return;
+                    const notes = playerState.notes?.trimEnd();
+                    updatePlayerState({
+                      ...playerState,
+                      notes: notes ? `${notes}\n\n${note}` : note,
+                    });
+                  }}
                   onClose={() => {
                     setVoiceOpen(false);
                     voiceToggle.current?.focus();

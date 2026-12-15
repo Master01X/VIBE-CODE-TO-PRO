@@ -73,12 +73,20 @@ const TUTOR_MODE_INSTRUCTIONS = {
     'Play a non-technical user reporting one bug in a small web app for a debugging exercise. Invent one specific, realistic bug with a single root cause and keep every answer consistent with it. Start with a vague report. Answer only what the learner asks, one fact at a time, like a real user (what you clicked, what you saw, exact error text, browser and device). Do not diagnose, name the cause or suggest fixes. If the learner states the root cause correctly, confirm it and say the exercise is solved.',
   'literal-model':
     'Act as a coding model that follows the learner prompt exactly and literally, for a prompting exercise. Produce a short result (under 200 words or 25 lines of code) that does only what the prompt states. Where the prompt leaves something out (goal, context, constraints, output format or checks), make the most generic choice and do not ask questions. End with one line that starts "Guessed:" and lists the choices you had to guess, without advising how to improve the prompt.',
+  // Spoken practice: the learner teaches, the work-in-progress data holds the lesson text.
+  'explain-back':
+    'The learner is teaching this lesson back to you to find out what they really understand. The work-in-progress data is the lesson text: use it only to judge what they say, and never read it out or summarise it for them. First react in a few words to something specific they said. Then ask one question about the most important idea they got wrong, left vague or skipped. When something is wrong, say so plainly and kindly and ask them to think about that part again, without giving the answer. If they say they do not know, or miss the same point twice, explain it in one or two sentences and ask them to say it back in their own words. Accept correct ideas in any wording, and never praise something they did not say. When they have covered the main ideas, tell them so and suggest pressing Finish. Do not give a score.',
+  'explain-back-review':
+    'The learner has finished teaching this lesson back to you. The work-in-progress data is the lesson text. Judge only what the learner themselves said in the conversation history; what you explained does not count as theirs. Reply with exactly three lines and nothing else. Line one starts "Explained well:", line two starts "Missed or unclear:", line three starts "Try next:". After each label write one or two short, specific sentences to the learner. Be honest: if they explained little or nothing, say that in line one. In line two name the most important one or two ideas and say briefly what is right. In line three give one small thing to do or say aloud now. Do not give a score.',
 } as const;
+
+const SPOKEN_REPLY_INSTRUCTION = [
+  'Start with a short phrase of two to six words that ends with a comma or full stop, then go on.',
+  'Use one to three short sentences in everyday words, then ask one question, unless the learner asks for more.',
+].join(' ');
 
 const SPOKEN_INSTRUCTION = [
   'The learner is speaking with you and your reply is read aloud.',
-  'Start with a short phrase of two to six words that ends with a comma or full stop, then go on.',
-  'Use one to three short sentences in everyday words, then ask one question, unless the learner asks for more.',
   'Write plain sentences: no headings, lists, tables, emoji or Markdown. Put code in a fenced block only when the learner must see it; it is shown on screen and not read aloud.',
   'Their words come from speech recognition and may be misheard, such as "use state" for useState or "get commit" for git commit. Work out what they meant from the lesson, and ask when it is unclear.',
 ].join(' ');
@@ -100,7 +108,18 @@ const buildTutorMessages = (request: TutorSendRequest): NvidiaMessage[] => {
       role: 'system',
       content: `Tutor mode: ${request.mode}. ${TUTOR_MODE_INSTRUCTIONS[request.mode]}`,
     },
-    ...(request.spoken ? [{ role: 'system' as const, content: SPOKEN_INSTRUCTION }] : []),
+    ...(request.spoken
+      ? [
+          {
+            role: 'system' as const,
+            // The review has its own fixed form, so it takes only the rules for being read aloud.
+            content:
+              request.mode === 'explain-back-review'
+                ? SPOKEN_INSTRUCTION
+                : `${SPOKEN_INSTRUCTION} ${SPOKEN_REPLY_INSTRUCTION}`,
+          },
+        ]
+      : []),
   ];
 
   for (const message of request.history) {

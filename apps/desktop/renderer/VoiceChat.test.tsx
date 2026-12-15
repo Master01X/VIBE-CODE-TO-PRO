@@ -24,7 +24,7 @@ const lesson = {
   day: 1,
   title: 'First steps',
   learningObjectives: ['Write a goal'],
-  sections: [],
+  sections: [{ id: 'a', kind: 'lesson', title: 'Goals', markdown: 'A goal can be checked.' }],
 } as unknown as MarkdownLessonContent;
 const envelope = <T,>(payload: T) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
 const speech = new Float32Array(16_000).fill(0.2);
@@ -120,7 +120,7 @@ const setup = (options?: {
       };
     },
   };
-  let listener: Parameters<TutorTestApi['onTutorStream']>[0] = () => undefined;
+  const listeners = new Set<Parameters<TutorTestApi['onTutorStream']>[0]>();
   const api = {
     sendTutorMessage: vi.fn<TutorTestApi['sendTutorMessage']>(async ({ payload }) =>
       envelope({ requestId: payload.requestId }),
@@ -128,18 +128,20 @@ const setup = (options?: {
     cancelTutorRequest: vi.fn<TutorTestApi['cancelTutorRequest']>(async ({ payload }) =>
       envelope({ requestId: payload.requestId, cancelled: true }),
     ),
-    onTutorStream: (next: typeof listener) => {
-      listener = next;
-      return () => undefined;
+    onTutorStream: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
     },
   } satisfies TutorTestApi;
   const onClose = vi.fn();
   const onResize = vi.fn();
+  const onCopyToNotes = vi.fn();
   const element = (open: boolean, size: VoiceSize = 'full') => (
     <VoiceScreen
       open={open}
       size={size}
       onResize={onResize}
+      onCopyToNotes={onCopyToNotes}
       api={voiceApi}
       tutorApi={api}
       lesson={lesson}
@@ -149,7 +151,8 @@ const setup = (options?: {
   );
   const view = render(element(true));
   const show = (open: boolean, size?: VoiceSize) => view.rerender(element(open, size));
-  const emit = (event: TutorStreamEvent) => act(() => listener(envelope(event)));
+  const emit = (event: TutorStreamEvent) =>
+    act(() => listeners.forEach((listener) => listener(envelope(event))));
   /** Speaks for about a second, then is quiet long enough to end the turn. */
   const talkAloud = async (text: string) => {
     voiceApi.transcribeSpeech.mockResolvedValueOnce(envelope({ text }));
@@ -169,6 +172,7 @@ const setup = (options?: {
     show,
     onClose,
     onResize,
+    onCopyToNotes,
     voiceApi,
     voiceAudio,
     microphone,
@@ -487,6 +491,60 @@ describe('voice chat with the Tutor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hold to talk' }));
     expect(test.isHearing()).toBe(false);
     expect(window.localStorage.getItem('vibely.voice-chat.mode')).toBe('hold');
+  });
+
+  it('lets the learner explain the lesson back, and closes with a review for the notes', async () => {
+    const test = setup({ mode: 'free' });
+    await waitFor(() => expect(test.isHearing()).toBe(true));
+    const reply = (index: number, content: string) => {
+      const requestId = test.sentId(index);
+      const id = { id: requestId, createdAt: '2026-12-16T00:00:00.000Z' };
+      test.emit({
+        type: 'done',
+        requestId,
+        message: { ...id, role: 'assistant', mode: 'explain-back', content },
+      });
+      act(() => test.players.at(-1)!.options.onDone());
+    };
+    await test.talkAloud('What is a goal?');
+    reply(0, 'Good question, it is a result.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explain it back' }));
+    expect(test.players[1]!.said[0]).toBe('Okay, you are the teacher now.');
+    expect(test.api.sendTutorMessage).toHaveBeenCalledOnce();
+    expect(screen.queryByText('What is a goal?')).toBeNull();
+    const finish = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' });
+    expect(finish().disabled).toBe(true);
+    act(() => test.players[1]!.options.onDone());
+
+    await test.talkAloud('A goal is something you can check.');
+    const sent = test.api.sendTutorMessage.mock.calls[1]![0].payload;
+    expect(sent).toMatchObject({ mode: 'explain-back', spoken: true });
+    expect(sent.workInProgress).toContain('A goal can be checked.');
+    expect(sent.history).toHaveLength(1);
+    reply(1, 'Right, you can check it. How?');
+
+    await test.talkAloud("I'm done.");
+    expect(test.onResize).toHaveBeenLastCalledWith('full');
+    expect(test.api.sendTutorMessage.mock.calls[2]![0].payload.mode).toBe('explain-back-review');
+    reply(2, 'Explained well: Goals.\nMissed or unclear: The how.\nTry next: Write one.');
+    const review = screen.getByRole('region', { name: 'How you explained it' });
+    expect(review.textContent).toContain('The how.');
+    expect(finish().disabled).toBe(true);
+    expect(screen.queryByText(/I have finished explaining/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
+    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('- Missed or unclear: The how.');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Copied to Notes' }).disabled,
+    ).toBe(true);
+
+    const spokenSoFar = test.players.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Ask instead' }));
+    expect(screen.getByText('What is a goal?')).toBeTruthy();
+    expect(test.players).toHaveLength(spokenSoFar);
+    fireEvent.click(screen.getByRole('button', { name: 'Explain it back' }));
+    expect(screen.queryByRole('region', { name: 'How you explained it' })).toBeNull();
+    expect(test.players).toHaveLength(spokenSoFar + 1);
   });
 
   it('gives way when a lesson starts reading aloud', async () => {

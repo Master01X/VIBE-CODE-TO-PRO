@@ -148,13 +148,68 @@
   font-size: 16px;
 }
 
-.vc-start ul {
+.vc .vc-choice {
   display: grid;
-  margin: 20px 0 0;
-  padding: 0;
-  gap: 10px;
+  width: min(460px, 100%);
+  margin: 22px auto 0;
+  padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--ac) 50%, var(--ln));
+  border-radius: 14px;
+  background: var(--p1);
+  color: var(--mu);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  gap: 4px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.vc .vc-choice:hover {
+  background: var(--p2);
+}
+
+.vc .vc-choice b {
+  color: var(--tx);
   font-size: 17px;
-  list-style: none;
+}
+
+/* The closing review: three points, each with its own colour on the edge. */
+.vc-review dl {
+  display: grid;
+  margin: 0;
+  gap: 18px;
+}
+
+.vc-review dl > div {
+  padding-left: 16px;
+  border-left: 3px solid var(--ok);
+}
+
+.vc-review dl > .vc-review-missed {
+  border-color: var(--ac);
+}
+
+.vc-review dl > .vc-review-next {
+  border-color: var(--tu);
+}
+
+.vc-review dt {
+  color: var(--mu);
+  font-size: 13px;
+}
+
+.vc-review dd {
+  margin: 3px 0 0;
+  color: var(--tx);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.vc .vc-review-actions {
+  margin-top: 22px;
+  display: flex;
+  gap: 10px;
 }
 
 .vc-turn {
@@ -371,6 +426,7 @@
   grid-area: 1 / 3;
 }
 
+.vc-bar .vc-ask,
 .vc-bar .vc-mode,
 .vc-bar .vc-lesson,
 .vc-bar .vc-mic {
