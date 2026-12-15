@@ -1,9 +1,10 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import type { LessonTabId } from '@learn-to-vibe-code/shared';
-import type { LessonCheckpointSummary, LessonWorkspaceModel } from './useLessonWorkspace.js';
+import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { CheckpointPanel } from './CheckpointPanel.js';
 import { NotebookPanel } from './NotebookPanel.js';
+import { PromptNotepad } from './PromptNotepad.js';
 import { SecretsScanner } from './SecretsScanner.js';
 import { TOOLS_DATA_CHANGED_EVENT } from './QuickActions.js';
 import {
@@ -18,8 +19,6 @@ import {
   writeToolsData,
   type Flashcard,
   type GraveyardFeature,
-  type PromptNote,
-  type PromptResult,
   type RetirementChoice,
   type ToolsData,
 } from './tool-storage.js';
@@ -37,13 +36,6 @@ const TOOL_DESCRIPTIONS: Record<ToolTabId, string> = {
 };
 
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-const formatDate = (date: string): string => {
-  const parsed = new Date(date);
-  return Number.isNaN(parsed.getTime())
-    ? 'Date unavailable'
-    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
-};
 
 export const ToolsScreen = ({
   workspace,
@@ -215,6 +207,7 @@ export const ToolsScreen = ({
                       setData={setData}
                       checkpoints={workspace.checkpoints}
                       storageError={storageError}
+                      makeId={makeId}
                     />
                   )}
                   {activeTab === 'graveyard' && (
@@ -254,274 +247,6 @@ export const ToolsScreen = ({
         )}
       </div>
     </section>
-  );
-};
-
-const PromptNotepad = ({
-  data,
-  setData,
-  checkpoints,
-  storageError,
-}: {
-  data: ToolsData;
-  setData: Dispatch<SetStateAction<ToolsData>>;
-  checkpoints: LessonCheckpointSummary[];
-  storageError: string | null;
-}) => {
-  const [draft, setDraft] = useState('');
-  const [checkpointId, setCheckpointId] = useState('');
-  const [copyError, setCopyError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [accountabilityId, setAccountabilityId] = useState<string | null>(null);
-  const latestPrompt = data.prompts[0];
-
-  const addPrompt = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || storageError) return;
-    const number = Math.max(0, ...data.prompts.map((prompt) => prompt.number)) + 1;
-    const prompt: PromptNote = {
-      id: makeId(),
-      number,
-      createdAt: new Date().toISOString(),
-      text,
-      result: 'not-tested',
-      checkpointId: checkpointId || null,
-      output: '',
-    };
-    setData((current) => ({ ...current, prompts: [prompt, ...current.prompts] }));
-    setDraft('');
-    setCheckpointId('');
-  };
-
-  const copyText = async (text: string): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyError(null);
-    } catch {
-      setCopyError('Clipboard access was denied. Select and copy the text manually.');
-    }
-  };
-
-  const updatePrompt = (id: string, update: Partial<PromptNote>): void => {
-    setData((current) => ({
-      ...current,
-      prompts: current.prompts.map((prompt) =>
-        prompt.id === id ? { ...prompt, ...update } : prompt,
-      ),
-    }));
-  };
-
-  const parseChecklist = (text: string): string[] => {
-    const match = /done\s+when\s*:\s*([\s\S]*)/i.exec(text);
-    if (!match?.[1]) return [];
-    return match[1]
-      .split(/\r?\n|[,;]+/)
-      .map((item) => item.replace(/^[\s-*•]+/, '').trim())
-      .filter(Boolean);
-  };
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'c' && latestPrompt) {
-        event.preventDefault();
-        void navigator.clipboard
-          .writeText(latestPrompt.text)
-          .then(() => setCopyError(null))
-          .catch(() =>
-            setCopyError('Clipboard access was denied. Select and copy the text manually.'),
-          );
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [latestPrompt]);
-
-  return (
-    <div className="tools-column">
-      <p className="sm mu">
-        Draft prompts here, record the result, and compare the AI’s output with your “Done when”
-        list. Ctrl+Shift+C copies the newest prompt.
-      </p>
-      <form className="tool-form" onSubmit={addPrompt}>
-        <label>
-          New prompt
-          <textarea
-            className="in"
-            maxLength={10_000}
-            required
-            rows={4}
-            value={draft}
-            onChange={(event) => setDraft(event.currentTarget.value)}
-            placeholder="Describe one change. Add a Done when: checklist for important work."
-          />
-        </label>
-        {checkpoints.length > 0 && (
-          <label>
-            Link a checkpoint
-            <select
-              className="in"
-              value={checkpointId}
-              onChange={(event) => setCheckpointId(event.currentTarget.value)}
-            >
-              <option value="">No checkpoint</option>
-              {checkpoints.map((checkpoint) => (
-                <option key={checkpoint.id} value={checkpoint.id}>
-                  Checkpoint {checkpoint.sequence} · {formatDate(checkpoint.createdAt)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="r">
-          <span className="sm mu">Prompts stay on this device.</span>
-          <span className="sp" />
-          <button className="bt sm pr" type="submit" disabled={Boolean(storageError)}>
-            Save prompt
-          </button>
-        </div>
-      </form>
-      {copyError && (
-        <p className="sm er" role="alert">
-          {copyError}
-        </p>
-      )}
-      {data.prompts.length === 0 ? (
-        <p className="mu">Your prompt history will appear here.</p>
-      ) : (
-        <div className="prompt-list">
-          {data.prompts.map((prompt) => {
-            const criteria = parseChecklist(prompt.text);
-            const checkpoint = checkpoints.find((item) => item.id === prompt.checkpointId);
-            const checked = accountabilityId === prompt.id;
-            const results = criteria.map((criterion) => ({
-              criterion,
-              found: prompt.output.toLowerCase().includes(criterion.toLowerCase()),
-            }));
-            return (
-              <article className="prompt-entry" key={prompt.id}>
-                <div className="prompt-entry-heading">
-                  <strong>P-{String(prompt.number).padStart(3, '0')}</strong>
-                  <span className="sm mu">{formatDate(prompt.createdAt)}</span>
-                  <span className="sp" />
-                  <span
-                    className={`tag ${prompt.result === 'worked' ? 'ok' : prompt.result === 'failed' ? 'er' : 'ac'}`}
-                  >
-                    {prompt.result === 'partly'
-                      ? 'partly worked'
-                      : prompt.result === 'not-tested'
-                        ? 'not tested'
-                        : prompt.result}
-                  </span>
-                  {checkpoint && <span className="tag">Checkpoint {checkpoint.sequence}</span>}
-                </div>
-                <p className="prompt-entry-text">{prompt.text}</p>
-                <div className="r wr">
-                  <label>
-                    Result
-                    <select
-                      className="in"
-                      value={prompt.result}
-                      onChange={(event) =>
-                        updatePrompt(prompt.id, {
-                          result: event.currentTarget.value as PromptResult,
-                        })
-                      }
-                    >
-                      <option value="not-tested">Not tested</option>
-                      <option value="worked">Worked</option>
-                      <option value="partly">Partly worked</option>
-                      <option value="failed">Failed</option>
-                    </select>
-                  </label>
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() => void copyText(prompt.text)}
-                  >
-                    Copy prompt
-                  </button>
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() => setSelectedId(selectedId === prompt.id ? null : prompt.id)}
-                  >
-                    {selectedId === prompt.id ? 'Hide output' : 'Add AI output'}
-                  </button>
-                  <button
-                    className="bt sm pr"
-                    type="button"
-                    onClick={() => setAccountabilityId(checked ? null : prompt.id)}
-                  >
-                    Checklist check
-                  </button>
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() =>
-                      setData((current) => ({
-                        ...current,
-                        prompts: current.prompts.filter((item) => item.id !== prompt.id),
-                      }))
-                    }
-                  >
-                    Delete prompt
-                  </button>
-                </div>
-                {selectedId === prompt.id && (
-                  <label className="prompt-output">
-                    Paste the AI’s output here to check it
-                    <textarea
-                      className="in"
-                      rows={4}
-                      maxLength={20_000}
-                      value={prompt.output}
-                      onChange={(event) =>
-                        updatePrompt(prompt.id, { output: event.currentTarget.value })
-                      }
-                    />
-                  </label>
-                )}
-                {checked && (
-                  <div className="accountability-results" role="status">
-                    {criteria.length === 0 ? (
-                      <p className="sm mu">
-                        Add “Done when:” to the prompt to create checklist items.
-                      </p>
-                    ) : !prompt.output.trim() ? (
-                      <p className="sm mu">
-                        Paste the AI’s output above; matching is local and checks each item
-                        literally.
-                      </p>
-                    ) : (
-                      <>
-                        <p className="sm mu">Checklist matches in the pasted output</p>
-                        {results.map((result) => (
-                          <p className={`sm${result.found ? ' ok' : ' er'}`} key={result.criterion}>
-                            {result.found ? 'Found' : 'Not found'}: {result.criterion}
-                          </p>
-                        ))}
-                      </>
-                    )}
-                    <button
-                      className="bt sm"
-                      type="button"
-                      onClick={() =>
-                        void copyText(
-                          `Re-read this prompt and output. List each Done when item, say whether it was followed, and fix only items that were skipped.\n\nPrompt:\n${prompt.text}`,
-                        )
-                      }
-                    >
-                      Copy accountability request
-                    </button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
   );
 };
 

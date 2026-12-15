@@ -1,9 +1,16 @@
+/* Prompt Notepad: the prompt log beside the open prompt. The layout follows the tool's own width. */
+
 .prompt-pad {
+  min-width: 0;
+  container: prompt-pad / inline-size;
+}
+
+.prompt-layout,
+.prompt-write {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
-  container: prompt-pad / inline-size;
 }
 
 .prompt-sidebar,
@@ -257,7 +264,18 @@
 }
 
 @container prompt-pad (min-width: 900px) {
-  .prompt-pad {
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  .prompt-layout {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@container prompt-pad (min-width: 1200px) {
+  .prompt-write:has(> .prompt-review) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .prompt-pad .prompt-write:has(> .prompt-review) .prompt-text {
+    flex: 1 1 auto;
   }
 }
