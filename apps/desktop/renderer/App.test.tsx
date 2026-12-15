@@ -59,6 +59,12 @@ const unusedSettingsApi: SettingsScreenApi = {
   openUpdateUrl: async () => {
     throw new Error('Unexpected update URL API call.');
   },
+  getUpdateStatus: async () => {
+    throw new Error('Unexpected update URL API call.');
+  },
+  installUpdate: async () => {
+    throw new Error('Unexpected update URL API call.');
+  },
   getLessonAudioStatus: async () => {
     throw new Error('Unexpected lesson voice call.');
   },

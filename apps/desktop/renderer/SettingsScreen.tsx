@@ -29,10 +29,12 @@ import {
 import { fetchAppVersion } from './app-version.js';
 import {
   checkForUpdates,
+  DOWNLOAD_ERRORS,
   openUpdateUrl,
   updateCheckMessage,
   type UpdateCheckResult,
 } from './settings-updates.js';
+import { downloadPercent, InstallUpdateButton, useUpdateStatus } from './UpdateNotice.js';
 
 const roles: {
   readonly role: AiRole;
@@ -281,6 +283,7 @@ const UpdateSettings = ({
     | { readonly status: 'result'; readonly result: UpdateCheckResult }
   >({ status: 'idle' });
   const [downloadError, setDownloadError] = useState(false);
+  const { status: download, refresh: refreshDownload } = useUpdateStatus(active ? api : undefined);
 
   useEffect(() => {
     if (!active) return;
@@ -303,6 +306,7 @@ const UpdateSettings = ({
     setDownloadError(false);
     try {
       setCheckState({ status: 'result', result: await checkForUpdates(api) });
+      refreshDownload();
     } catch {
       setCheckState({ status: 'error' });
     }
@@ -323,7 +327,7 @@ const UpdateSettings = ({
       <section className="pn">
         <div className="ph">
           <span>Check for updates</span>
-          <span className="tag">Manual</span>
+          <span className="tag">Automatic</span>
         </div>
         <div className="pb settings-update-check">
           <p className="mu sm" role="status">
@@ -333,10 +337,13 @@ const UpdateSettings = ({
                 ? 'Current version could not be loaded.'
                 : 'Loading current version…'}
           </p>
-          <p className="mu sm">Checks GitHub releases only when you press the button.</p>
+          <p className="mu sm">
+            Vibely looks for a new version on GitHub when it starts, and downloads it while you
+            work. Nothing is installed until you say so.
+          </p>
           <button
             type="button"
-            className="bt pr"
+            className={`bt${download?.state === 'ready' ? '' : ' pr'}`}
             disabled={checkState.status === 'checking'}
             onClick={() => void checkUpdates()}
           >
@@ -355,16 +362,43 @@ const UpdateSettings = ({
               >
                 {updateCheckMessage(checkState.result)}
               </p>
-              {checkState.result.status === 'update_available' && (
-                <button
-                  type="button"
-                  className="bt"
-                  onClick={() => void downloadUpdate(checkState.result)}
-                >
-                  Download update
-                </button>
-              )}
+              {checkState.result.status === 'update_available' &&
+                (download?.state === 'idle' || download?.state === 'error') && (
+                  <button
+                    type="button"
+                    className="bt"
+                    onClick={() => void downloadUpdate(checkState.result)}
+                  >
+                    Download in the browser
+                  </button>
+                )}
             </div>
+          )}
+          {download?.state === 'downloading' && (
+            <div className="settings-update-download">
+              <span className="sm">
+                Downloading {download.version} in the background: {downloadPercent(download)}%
+              </span>
+              <progress
+                aria-label="Update download"
+                max={download.totalBytes}
+                value={download.downloadedBytes}
+              />
+            </div>
+          )}
+          {download?.state === 'ready' && (
+            <div className="settings-update-result">
+              <p className="sm" role="status">
+                Version {download.version} is downloaded and checked. Vibely saves your work, closes
+                and opens the installer.
+              </p>
+              <InstallUpdateButton api={api} version={download.version} className="bt pr" />
+            </div>
+          )}
+          {download?.state === 'error' && download.error && (
+            <p className="er sm" role="alert">
+              {DOWNLOAD_ERRORS[download.error]}
+            </p>
           )}
           {downloadError && (
             <p className="er sm" role="alert">

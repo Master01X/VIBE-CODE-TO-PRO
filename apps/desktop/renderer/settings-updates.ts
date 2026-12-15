@@ -3,6 +3,7 @@ import {
   validateIpcRequest,
   validateIpcResponse,
   type IpcResponse,
+  type UpdateDownloadStatus,
 } from '@learn-to-vibe-code/shared';
 import type { SettingsUpdatesApi } from './settings-preferences.js';
 
@@ -24,6 +25,33 @@ export const openUpdateUrl = async (api: SettingsUpdatesApi, url: string): Promi
   });
   const response = await api.openUpdateUrl(request);
   validateIpcResponse('updates:open-url', request, response);
+};
+
+export const fetchUpdateStatus = async (api: SettingsUpdatesApi): Promise<UpdateDownloadStatus> => {
+  const request = validateIpcRequest('updates:status', {
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: {},
+  });
+  const response = await api.getUpdateStatus(request);
+  return validateIpcResponse('updates:status', request, response).payload;
+};
+
+/** True when the installer was verified and will start as soon as the app has closed. */
+export const installUpdate = async (api: SettingsUpdatesApi): Promise<boolean> => {
+  const request = validateIpcRequest('updates:install', {
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: {},
+  });
+  const response = await api.installUpdate(request);
+  return validateIpcResponse('updates:install', request, response).payload.started;
+};
+
+export const DOWNLOAD_ERRORS: Record<NonNullable<UpdateDownloadStatus['error']>, string> = {
+  offline: 'The download stopped. Check your connection, then check for updates again.',
+  download_failed: 'The download failed. Check for updates to try again.',
+  checksum_mismatch:
+    'The downloaded file did not match the release, so it will not be used. Check for updates to try again.',
+  disk_error: 'The update could not be saved. Check that this PC has free space, then try again.',
 };
 
 export const updateCheckMessage = (result: UpdateCheckResult): string => {

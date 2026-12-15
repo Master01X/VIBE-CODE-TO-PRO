@@ -1,16 +1,26 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { IPC_SCHEMA_VERSION, type IpcResponse } from '@learn-to-vibe-code/shared';
+import {
+  IPC_SCHEMA_VERSION,
+  type IpcResponse,
+  type UpdateDownloadStatus,
+} from '@learn-to-vibe-code/shared';
 import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { checkForUpdates } from './settings-updates.js';
+import { UpdateNotice } from './UpdateNotice.js';
 
 afterEach(cleanup);
 
 const createApi = (
   result: IpcResponse<'updates:check'>['payload'],
-  options?: { readonly failCheck?: boolean; readonly failOpen?: boolean },
+  options?: {
+    readonly failCheck?: boolean;
+    readonly failOpen?: boolean;
+    readonly download?: Partial<UpdateDownloadStatus>;
+    readonly installStarts?: boolean;
+  },
 ) =>
   ({
     setKey: vi.fn<SettingsScreenApi['setKey']>(),
@@ -43,6 +53,21 @@ const createApi = (
           }
         : async () => ({ schemaVersion: IPC_SCHEMA_VERSION, payload: { opened: true } }),
     ),
+    getUpdateStatus: vi.fn<SettingsScreenApi['getUpdateStatus']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        state: 'idle' as const,
+        version: null,
+        downloadedBytes: 0,
+        totalBytes: 0,
+        error: null,
+        ...options?.download,
+      },
+    })),
+    installUpdate: vi.fn<SettingsScreenApi['installUpdate']>(async () => ({
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { started: options?.installStarts ?? true },
+    })),
     getLessonAudioStatus: vi.fn<SettingsScreenApi['getLessonAudioStatus']>(async () => ({
       schemaVersion: IPC_SCHEMA_VERSION,
       payload: {
@@ -106,7 +131,7 @@ describe('Settings update checks', () => {
     await expect(checkForUpdates(api)).resolves.toEqual(result);
   });
 
-  it('loads the current app version without checking for releases automatically', async () => {
+  it('loads the current app version, and leaves the automatic check to the main process', async () => {
     const api = createApi({ status: 'no_release', currentVersion: '1.0.0' });
     renderUpdates(api);
 
@@ -157,7 +182,7 @@ describe('Settings update checks', () => {
     expect(
       await screen.findByText('Update available: v1.1.0 — Vibely 1.1 (published 2026-11-30).'),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Download update' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Download in the browser' }));
 
     await waitFor(() =>
       expect(api.openUpdateUrl).toHaveBeenCalledExactlyOnceWith({
@@ -177,7 +202,57 @@ describe('Settings update checks', () => {
     const failedOpen = createApi(updateResult, { failOpen: true });
     renderUpdates(failedOpen);
     fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Download update' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Download in the browser' }));
     expect(await screen.findByText('The release page could not be opened.')).toBeTruthy();
+  });
+
+  it('shows the background download, without a second way to download', async () => {
+    const api = createApi(updateResult, {
+      download: { state: 'downloading', version: '1.1.0', downloadedBytes: 42, totalBytes: 100 },
+    });
+    renderUpdates(api);
+    expect(await screen.findByText('Downloading 1.1.0 in the background: 42%')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByText(/^Update available: v1.1.0/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download in the browser' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /install/ })).toBeNull();
+  });
+
+  it('offers the install button when the download is ready', async () => {
+    const api = createApi(updateResult, { download: { state: 'ready', version: '1.1.0' } });
+    renderUpdates(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Restart and install 1.1.0' }));
+    expect(await screen.findByRole('button', { name: 'Closing Vibely…' })).toBeTruthy();
+    expect(api.installUpdate).toHaveBeenCalledOnce();
+    expect(api.openUpdateUrl).not.toHaveBeenCalled();
+  });
+
+  it('explains a failed download and keeps the browser as a way out', async () => {
+    const api = createApi(updateResult, {
+      download: { state: 'error', version: '1.1.0', error: 'checksum_mismatch' },
+    });
+    renderUpdates(api);
+    expect(await screen.findByText(/did not match the release/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+    expect(await screen.findByRole('button', { name: 'Download in the browser' })).toBeTruthy();
+  });
+});
+
+describe('the update notice in the status bar', () => {
+  it('stays silent until there is something to say', async () => {
+    const api = createApi(updateResult);
+    const { container } = render(<UpdateNotice api={api} />);
+    await waitFor(() => expect(api.getUpdateStatus).toHaveBeenCalled());
+    expect(container.textContent).toBe('');
+  });
+
+  it('installs from any screen, and says so when the installer cannot start', async () => {
+    const api = createApi(updateResult, {
+      download: { state: 'ready', version: '1.1.0' },
+      installStarts: false,
+    });
+    render(<UpdateNotice api={api} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Restart and install 1.1.0' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be started');
   });
 });

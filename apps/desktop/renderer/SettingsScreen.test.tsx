@@ -38,6 +38,8 @@ const createApi = () =>
     getAppVersion: vi.fn<SettingsScreenApi['getAppVersion']>(),
     checkForUpdates: vi.fn<SettingsScreenApi['checkForUpdates']>(),
     openUpdateUrl: vi.fn<SettingsScreenApi['openUpdateUrl']>(),
+    getUpdateStatus: vi.fn<SettingsScreenApi['getUpdateStatus']>(),
+    installUpdate: vi.fn<SettingsScreenApi['installUpdate']>(),
     getLessonAudioStatus: vi.fn<SettingsScreenApi['getLessonAudioStatus']>(),
     downloadLessonAudio: vi.fn<SettingsScreenApi['downloadLessonAudio']>(),
     cancelLessonAudioDownload: vi.fn<SettingsScreenApi['cancelLessonAudioDownload']>(),

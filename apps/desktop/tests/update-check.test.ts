@@ -40,17 +40,33 @@ const createHarness = (
   options?: {
     readonly fetch?: typeof fetch;
     readonly openExternal?: (url: string) => Promise<void>;
+    readonly installerPath?: string | null;
   },
 ) => {
   const fetcher = options?.fetch ?? vi.fn(async () => response);
   const openExternal = options?.openExternal ?? vi.fn(async () => undefined);
+  const downloader = {
+    status: {
+      state: 'ready' as const,
+      version: '1.1.0',
+      downloadedBytes: 5,
+      totalBytes: 5,
+      error: null,
+    },
+    start: vi.fn(async () => undefined),
+    clear: vi.fn(async () => undefined),
+    verifiedInstaller: vi.fn(async () => options?.installerPath ?? null),
+  };
+  const install = vi.fn();
   const handlers = createUpdateCheckIpcHandlers({
     expectedRendererUrl: rendererUrl,
     currentVersion: '1.0.0',
     fetch: fetcher,
     openExternal,
+    downloader,
+    install,
   });
-  return { handlers, fetcher, openExternal };
+  return { handlers, fetcher, openExternal, downloader, install };
 };
 
 describe('update release checking', () => {
@@ -157,6 +173,70 @@ describe('update release checking', () => {
       status: 'could_not_check',
       reason: 'invalid_response',
     });
+  });
+});
+
+describe('background update', () => {
+  const sha256 = 'a'.repeat(64);
+  const asset = {
+    ...makeRelease().assets[0]!,
+    size: 5,
+    digest: `sha256:${sha256}`,
+  };
+
+  it('starts the download of a newer version with the size and hash GitHub gives', async () => {
+    const { handlers, downloader } = createHarness(
+      makeResponse(200, makeRelease({ assets: [asset] })),
+    );
+    await handlers.checkInBackground();
+    expect(downloader.start).toHaveBeenCalledExactlyOnceWith({
+      version: '1.1.0',
+      url: asset.browser_download_url,
+      size: 5,
+      sha256,
+    });
+    expect(downloader.clear).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no hash', { digest: null }],
+    ['another kind of hash', { digest: 'md5:abc' }],
+    ['no size', { size: undefined }],
+    ['an address outside the repository', { browser_download_url: 'https://example.com/a.exe' }],
+    ['a name for another version', { name: 'Vibely-Setup-9.9.9-x64.exe' }],
+  ])('downloads nothing when the release has %s', async (_, change) => {
+    const { handlers, downloader } = createHarness(
+      makeResponse(200, makeRelease({ assets: [{ ...asset, ...change }] })),
+    );
+    expect((await handlers.check(authorizedEvent, request)).payload.status).toBe(
+      'update_available',
+    );
+    expect(downloader.start).not.toHaveBeenCalled();
+  });
+
+  it('clears old installers once the app is up to date', async () => {
+    const { handlers, downloader } = createHarness(
+      makeResponse(200, makeRelease({ tag_name: 'v1.0.0', assets: [asset] })),
+    );
+    await handlers.check(authorizedEvent, request);
+    expect(downloader.clear).toHaveBeenCalledOnce();
+    expect(downloader.start).not.toHaveBeenCalled();
+  });
+
+  it('installs only a verified file, and only for the app’s own window', async () => {
+    const good = createHarness(makeResponse(404), { installerPath: 'C:/updates/setup.exe' });
+    expect(good.handlers.status(authorizedEvent, request).payload.state).toBe('ready');
+    expect((await good.handlers.install(authorizedEvent, request)).payload.started).toBe(true);
+    expect(good.install).toHaveBeenCalledExactlyOnceWith('C:/updates/setup.exe');
+
+    const bad = createHarness(makeResponse(404));
+    expect((await bad.handlers.install(authorizedEvent, request)).payload.started).toBe(false);
+    expect(bad.install).not.toHaveBeenCalled();
+
+    const stranger = { senderFrame: { url: 'https://untrusted.invalid' } };
+    await expect(good.handlers.install(stranger, request)).rejects.toThrow('Unauthorized');
+    expect(() => good.handlers.status(stranger, request)).toThrow('Unauthorized');
+    expect(good.install).toHaveBeenCalledOnce();
   });
 });
 

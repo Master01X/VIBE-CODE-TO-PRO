@@ -138,8 +138,9 @@ screenshots. Use only benign, non-sensitive test content.
   1. Publish a GitHub Release in the public repository with a tag above
      `v0.1.0` and attach the Windows `.exe` installer.
   2. Open **Settings** and select **Check for updates**.
-  3. Confirm the new version, release name/date, and installer download action
-     are shown; record only the outcome.
+  3. Confirm the new version downloads in the background, that **Restart and
+     install** appears in the status bar, and that it opens the installer after
+     the app has closed; record only the outcome.
 
 ## Owner decisions
 

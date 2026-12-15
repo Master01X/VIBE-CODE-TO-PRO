@@ -7,6 +7,7 @@ import {
   type IpcResponse,
 } from '@learn-to-vibe-code/shared';
 import { isTrustedRendererUrl } from './security.js';
+import type { UpdateDownloader, UpdateInstaller } from './update-download.js';
 
 export const UPDATE_RELEASES_API_URL =
   'https://api.github.com/repos/Master01X/VIBE-CODE-TO-PRO/releases/latest';
@@ -89,9 +90,24 @@ export const isAllowedUpdateUrl = (value: string): boolean => {
 
 type UpdateResult = IpcResponse<'updates:check'>['payload'];
 
+const MAX_INSTALLER_BYTES = 1_000_000_000;
+
+/** The release's installer, when GitHub gives what is needed to verify the download. */
+const verifiableInstaller = (
+  assets: GitHubLatestRelease['assets'],
+  version: string,
+): UpdateInstaller | null => {
+  const asset = assets.find(({ name }) => name === `Vibely-Setup-${version}-x64.exe`);
+  const sha256 = /^sha256:([0-9a-f]{64})$/.exec(asset?.digest ?? '')?.[1];
+  if (!asset?.size || asset.size > MAX_INSTALLER_BYTES || !sha256) return null;
+  if (!isAllowedUpdateUrl(asset.browser_download_url)) return null;
+  return { version, url: asset.browser_download_url, size: asset.size, sha256 };
+};
+
 const checkLatestRelease = async (
   currentVersion: string,
   fetcher: typeof fetch,
+  downloader: Pick<UpdateDownloader, 'start' | 'clear'>,
 ): Promise<UpdateResult> => {
   let response: Response;
   try {
@@ -130,7 +146,14 @@ const checkLatestRelease = async (
   } catch {
     return { status: 'could_not_check', currentVersion, reason: 'invalid_response' };
   }
-  if (comparison <= 0) return { status: 'up_to_date', currentVersion, latestVersion };
+  if (comparison <= 0) {
+    await downloader.clear();
+    return { status: 'up_to_date', currentVersion, latestVersion };
+  }
+
+  // Not awaited: the download goes on in the background, and its status is asked for separately.
+  const verifiable = verifiableInstaller(release.assets, latestVersion);
+  if (verifiable) void downloader.start(verifiable);
 
   const installer = release.assets.find(
     ({ name, browser_download_url }) =>
@@ -156,6 +179,9 @@ export interface UpdateCheckDependencies {
   readonly currentVersion: string;
   readonly fetch?: typeof fetch;
   readonly openExternal: (url: string) => Promise<void>;
+  readonly downloader: Pick<UpdateDownloader, 'start' | 'clear' | 'status' | 'verifiedInstaller'>;
+  /** Closes the app and then starts the installer at this path. */
+  readonly install: (installerPath: string) => void;
 }
 
 export const createUpdateCheckIpcHandlers = (dependencies: UpdateCheckDependencies) => {
@@ -165,17 +191,26 @@ export const createUpdateCheckIpcHandlers = (dependencies: UpdateCheckDependenci
     }
   };
 
+  const checkNow = (): Promise<UpdateResult> =>
+    checkLatestRelease(
+      dependencies.currentVersion,
+      dependencies.fetch ?? globalThis.fetch.bind(globalThis),
+      dependencies.downloader,
+    );
+
   return {
+    /** At startup: finds and downloads an update without a word when there is nothing to say. */
+    async checkInBackground(): Promise<void> {
+      await checkNow();
+    },
+
     async check(
       event: UpdateCheckSenderEvent,
       input: unknown,
     ): Promise<IpcResponse<'updates:check'>> {
       assertAuthorized(event);
       const request = validateIpcRequest('updates:check', input);
-      const payload = await checkLatestRelease(
-        dependencies.currentVersion,
-        dependencies.fetch ?? globalThis.fetch.bind(globalThis),
-      );
+      const payload = await checkNow();
       return validateIpcResponse('updates:check', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload,
@@ -195,6 +230,29 @@ export const createUpdateCheckIpcHandlers = (dependencies: UpdateCheckDependenci
       return validateIpcResponse('updates:open-url', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { opened: true },
+      });
+    },
+
+    status(event: UpdateCheckSenderEvent, input: unknown): IpcResponse<'updates:status'> {
+      assertAuthorized(event);
+      const request = validateIpcRequest('updates:status', input);
+      return validateIpcResponse('updates:status', request, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: dependencies.downloader.status,
+      });
+    },
+
+    async install(
+      event: UpdateCheckSenderEvent,
+      input: unknown,
+    ): Promise<IpcResponse<'updates:install'>> {
+      assertAuthorized(event);
+      const request = validateIpcRequest('updates:install', input);
+      const path = await dependencies.downloader.verifiedInstaller();
+      if (path) dependencies.install(path);
+      return validateIpcResponse('updates:install', request, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { started: path !== null },
       });
     },
   };

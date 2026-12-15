@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { AiRole, LessonTabId, SpecPackToolId } from '@learn-to-vibe-code/shared';
+import { UpdateNotice } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -915,6 +916,7 @@ const AppFrame = ({
           All data stays on this PC
         </span>
         <span className="sp" />
+        <UpdateNotice api={settingsApi} />
         {version.status === 'ready' ? (
           <span>Version {version.version}</span>
         ) : version.status === 'error' ? (

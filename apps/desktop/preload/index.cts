@@ -17,6 +17,10 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('updates:check', request) as Promise<IpcResponse<'updates:check'>>,
   openUpdateUrl: (request: IpcRequest<'updates:open-url'>) =>
     ipcRenderer.invoke('updates:open-url', request) as Promise<IpcResponse<'updates:open-url'>>,
+  getUpdateStatus: (request: IpcRequest<'updates:status'>) =>
+    ipcRenderer.invoke('updates:status', request) as Promise<IpcResponse<'updates:status'>>,
+  installUpdate: (request: IpcRequest<'updates:install'>) =>
+    ipcRenderer.invoke('updates:install', request) as Promise<IpcResponse<'updates:install'>>,
   getSpecPack: (request: IpcRequest<'spec-pack:get'>) =>
     ipcRenderer.invoke('spec-pack:get', request) as Promise<IpcResponse<'spec-pack:get'>>,
   saveSpecPack: (request: IpcRequest<'spec-pack:save'>) =>

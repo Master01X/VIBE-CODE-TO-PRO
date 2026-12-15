@@ -18,7 +18,7 @@ export type SettingsPreferencesApi = Pick<
 export type SettingsBackupApi = Pick<PreloadApi, 'exportBackup' | 'importBackup'>;
 export type SettingsUpdatesApi = Pick<
   PreloadApi,
-  'getAppVersion' | 'checkForUpdates' | 'openUpdateUrl'
+  'getAppVersion' | 'checkForUpdates' | 'openUpdateUrl' | 'getUpdateStatus' | 'installUpdate'
 >;
 export type WorkspaceSettingsApi = Pick<
   PreloadApi,

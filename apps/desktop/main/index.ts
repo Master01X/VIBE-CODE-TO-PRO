@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import {
   app,
   BrowserWindow,
@@ -43,6 +44,7 @@ import { loadLessonCatalog } from './lesson-content.js';
 import { writeSpecPackExport } from './spec-pack-export-writer.js';
 import { createSpecPackIpcHandlers } from './spec-pack-ipc.js';
 import { createUpdateCheckIpcHandlers } from './update-check.js';
+import { UpdateDownloader } from './update-download.js';
 import { createLessonAudioIpcHandlers } from './lesson-audio-ipc.js';
 import { LessonVoiceEngine } from './lesson-voice-engine.js';
 import { LESSON_VOICE_ID, LESSON_VOICE_MODEL_ID, LessonVoiceStore } from './lesson-voice-store.js';
@@ -58,6 +60,11 @@ let mainWindow: BrowserWindow | undefined;
 let database: DatabaseServices | undefined;
 let aiService: AiServicePort | undefined;
 let lessonVoiceEngine: LessonVoiceEngine | undefined;
+/** Set when the learner chose to install an update: it starts once the app has closed. */
+let installerToStart: string | undefined;
+
+/** Late enough not to slow the first screen down. */
+const BACKGROUND_UPDATE_DELAY_MS = 5_000;
 
 const hasSingleInstanceLock =
   process.env.LVC_DEMO_RUNNER === '1' ? false : acquireSingleInstance(app, () => mainWindow);
@@ -89,7 +96,22 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     currentVersion: app.getVersion(),
     fetch: globalThis.fetch.bind(globalThis),
     openExternal: (url) => shell.openExternal(url),
+    downloader: new UpdateDownloader({
+      directory: join(app.getPath('userData'), 'updates'),
+      fetch: globalThis.fetch.bind(globalThis),
+    }),
+    install: (installerPath) => {
+      installerToStart = installerPath;
+      // Closing the window, unlike quitting, lets the open screen save its last change first.
+      setImmediate(() => mainWindow?.close());
+    },
   });
+  ipcMain.handle('updates:status', (event, request: unknown) =>
+    updateCheckHandlers.status(event, request),
+  );
+  ipcMain.handle('updates:install', (event, request: unknown) =>
+    updateCheckHandlers.install(event, request),
+  );
   ipcMain.handle('updates:check', (event, request: unknown) =>
     updateCheckHandlers.check(event, request),
   );
@@ -352,6 +374,8 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
     );
     ipcMain.handle('usage:get', (event, request: unknown) => aiHandlers.usageGet(event, request));
     createWindow();
+    if (app.isPackaged)
+      setTimeout(() => void updateCheckHandlers.checkInBackground(), BACKGROUND_UPDATE_DELAY_MS);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -359,6 +383,18 @@ if (process.env.LVC_DEMO_RUNNER === '1') {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+  });
+
+  app.on('will-quit', () => {
+    if (!installerToStart) return;
+    // --updated: the installer keeps the folder and settings of the installed app.
+    try {
+      const installer = spawn(installerToStart, ['--updated'], { detached: true, stdio: 'ignore' });
+      installer.on('error', () => undefined);
+      installer.unref();
+    } catch {
+      // The app is already closing. The verified file stays, so the button is back next time.
+    }
   });
 
   app.on('before-quit', () => {

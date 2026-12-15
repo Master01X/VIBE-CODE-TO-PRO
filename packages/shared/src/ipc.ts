@@ -56,6 +56,9 @@ export const GitHubLatestReleaseSchema = z.object({
       z.object({
         name: z.string().min(1).max(255),
         browser_download_url: z.string().url().max(2_048),
+        size: z.number().int().positive().optional(),
+        /** "sha256:…", worked out by GitHub when the file was uploaded. */
+        digest: z.string().max(200).nullish(),
       }),
     )
     .max(1_000),
@@ -309,6 +312,16 @@ const UpdateOpenUrlRequestSchema = VersionedRequestSchema(
 const UpdateOpenUrlResponseSchema = VersionedRequestSchema(
   z.object({ opened: z.literal(true) }).strict(),
 );
+export const UpdateDownloadStatusSchema = z
+  .object({
+    state: z.enum(['idle', 'downloading', 'ready', 'error']),
+    version: z.string().min(1).max(100).nullable(),
+    downloadedBytes: z.number().int().nonnegative(),
+    totalBytes: z.number().int().nonnegative(),
+    error: z.enum(['offline', 'download_failed', 'checksum_mismatch', 'disk_error']).nullable(),
+  })
+  .strict();
+export type UpdateDownloadStatus = z.infer<typeof UpdateDownloadStatusSchema>;
 export const LessonAudioStatusSchema = z
   .object({
     state: z.enum(['not_installed', 'downloading', 'ready', 'error']),
@@ -532,6 +545,14 @@ export const IpcContracts = {
   'updates:open-url': {
     request: UpdateOpenUrlRequestSchema,
     response: staticResponse(UpdateOpenUrlResponseSchema),
+  },
+  'updates:status': {
+    request: UpdateCheckRequestSchema,
+    response: staticResponse(VersionedRequestSchema(UpdateDownloadStatusSchema)),
+  },
+  'updates:install': {
+    request: UpdateCheckRequestSchema,
+    response: staticResponse(VersionedRequestSchema(z.object({ started: z.boolean() }).strict())),
   },
   'lesson-audio:status': {
     request: LessonAudioEmptyRequestSchema,
@@ -782,6 +803,8 @@ export interface PreloadApi {
   getAppVersion(request: IpcRequest<'app:get-version'>): Promise<IpcResponse<'app:get-version'>>;
   checkForUpdates(request: IpcRequest<'updates:check'>): Promise<IpcResponse<'updates:check'>>;
   openUpdateUrl(request: IpcRequest<'updates:open-url'>): Promise<IpcResponse<'updates:open-url'>>;
+  getUpdateStatus(request: IpcRequest<'updates:status'>): Promise<IpcResponse<'updates:status'>>;
+  installUpdate(request: IpcRequest<'updates:install'>): Promise<IpcResponse<'updates:install'>>;
   getSpecPack(request: IpcRequest<'spec-pack:get'>): Promise<IpcResponse<'spec-pack:get'>>;
   saveSpecPack(request: IpcRequest<'spec-pack:save'>): Promise<IpcResponse<'spec-pack:save'>>;
   exportSpecPack(request: IpcRequest<'spec-pack:export'>): Promise<IpcResponse<'spec-pack:export'>>;
