@@ -3,11 +3,13 @@ import {
   COMPANION_LINK_PREFIX,
   QUIZ_THINKING_PAUSE_MS,
   buildWalkthrough,
+  type WalkthroughSource,
   decodeCompanionLink,
   encodeCompanionLink,
+  lessonOpening,
   parseWorkedSolution,
+  stepIntro,
 } from './companion.js';
-import type { MarkdownLessonContent } from './lesson-content.js';
 
 const solutionMarkdown = [
   '# Worked solution: Week 1 · Day 2: The Magic Wand Fallacy',
@@ -37,7 +39,7 @@ const lesson = {
     { id: 'notes', kind: 'notes', title: 'Your notes template', markdown: '- Today I learned:' },
   ],
   quizQuestions: [{ id: 'q1', prompt: 'What is a token?', modelAnswer: 'A chunk of text.' }],
-} as unknown as Pick<MarkdownLessonContent, 'sections' | 'quizQuestions'>;
+} satisfies WalkthroughSource;
 
 describe('parseWorkedSolution', () => {
   it('reads the title, intro and task sections, ignoring headings inside code', () => {
@@ -80,9 +82,33 @@ describe('buildWalkthrough', () => {
   it('reads the practice task itself until a worked solution exists', () => {
     const segments = buildWalkthrough(lesson, null);
     expect(segments.find((segment) => segment.kind === 'practice')?.sentences).toEqual([
-      'Practice (about 45 min).',
+      'Practice (about 45 minutes).',
       'Write ten questions.',
     ]);
+  });
+});
+
+describe('lesson opening', () => {
+  const lesson = {
+    week: 3,
+    day: 2,
+    optional: false,
+    title: 'HTML vs. CSS',
+    phase: 'Developer literacy',
+  };
+
+  it('names the week, the day and the lesson', () => {
+    expect(lessonOpening({ ...lesson, startsWeek: false })).toBe('Week 3, day 2: HTML versus CSS.');
+    expect(lessonOpening({ ...lesson, optional: true, startsWeek: false })).toBe(
+      'Week 3, optional lesson: HTML versus CSS.',
+    );
+  });
+
+  it('welcomes the listener to a new week and opens only the first step', () => {
+    const opening = lessonOpening({ ...lesson, day: 1, startsWeek: true });
+    expect(opening).toBe('Welcome to week 3, Developer literacy. Day 1: HTML versus CSS.');
+    expect(stepIntro(opening, 1, 8)).toBe(`${opening} Step 1 of 8.`);
+    expect(stepIntro(opening, 2, 8)).toBe('Step 2 of 8.');
   });
 });
 

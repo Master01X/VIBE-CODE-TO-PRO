@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { course } from '../course';
+import { course, type CourseSegment } from '../course';
 
 /**
  * Recorded "Michael" week packs. A pack is downloaded once, checked (size and SHA-256 from
@@ -17,7 +17,7 @@ import { course } from '../course';
  *   "VLP1" | uint32 LE header length | header JSON | clip bytes…
  */
 export const PACK_MANIFEST_URL =
-  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v1/manifest.json';
+  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v2/manifest.json';
 
 export interface PackManifestEntry {
   readonly week: number;
@@ -36,6 +36,8 @@ interface PackManifest {
 
 export interface RecordedChapter {
   readonly file: string;
+  /** Fingerprint of the words it says (CourseSegment.audio). */
+  readonly hash: string;
   readonly seconds: number;
   /** When each spoken sentence starts, in seconds (the first is the step intro on steps). */
   readonly starts: readonly number[];
@@ -51,7 +53,9 @@ interface WeekIndex {
   readonly lessons: Record<string, { chapters: Record<string, RecordedChapter> }>;
 }
 
-const listenRoot = () => new Directory(Paths.document, 'listen');
+const listenRoot = () => new Directory(Paths.document, 'listen-v2');
+/** Recordings of the 12-week course: their words and week numbers no longer match. */
+const oldListenRoot = () => new Directory(Paths.document, 'listen');
 const weekDirectory = (week: number) =>
   new Directory(listenRoot(), `week-${String(week).padStart(2, '0')}`);
 
@@ -108,6 +112,7 @@ const unpack = async (pack: File, week: number, sha256: string): Promise<WeekInd
       }
       chapters[segmentId] = {
         file: clip.uri,
+        hash: chapter.hash,
         seconds: chapter.seconds,
         starts: chapter.starts,
         ...(chapter.levels ? { levels: chapter.levels } : {}),
@@ -137,7 +142,8 @@ interface PacksValue {
   refreshManifest(): void;
   download(entry: PackManifestEntry): void;
   remove(week: number): void;
-  recordedChapter(week: number, lessonId: string, segmentId: string): RecordedChapter | null;
+  /** The recording of a chapter, if it is on the phone and still says what the screen shows. */
+  recordedChapter(week: number, lessonId: string, segment: CourseSegment): RecordedChapter | null;
 }
 
 const PacksContext = createContext<PacksValue | null>(null);
@@ -159,6 +165,12 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
   // Load the weeks already on the phone.
   useEffect(() => {
     void (async () => {
+      try {
+        const old = oldListenRoot();
+        if (old.exists) old.delete();
+      } catch {
+        // Only takes up space; tried again on the next start.
+      }
       const root = listenRoot();
       if (!root.exists) return;
       const found = new Map<number, WeekIndex>();
@@ -208,12 +220,16 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
         setManifest(latest);
         entry = latest.weeks.find((item) => item.week === listed.week) ?? listed;
         if (target.exists) target.delete();
+        let shown = 0;
         const task = File.createDownloadTask(packUrl(entry.file), target, {
-          onProgress: ({ bytesWritten, totalBytes }) =>
-            setDownload(entry.week, {
-              status: 'downloading',
-              progress: totalBytes > 0 ? bytesWritten / totalBytes : 0,
-            }),
+          onProgress: ({ bytesWritten, totalBytes }) => {
+            // Redraw once per percent, not for every piece that arrives.
+            const progress =
+              totalBytes > 0 ? Math.floor((bytesWritten / totalBytes) * 100) / 100 : 0;
+            if (progress === shown) return;
+            shown = progress;
+            setDownload(entry.week, { status: 'downloading', progress });
+          },
         });
         const file = await task.downloadAsync();
         if (!file) throw new Error('The download was cancelled.');
@@ -246,8 +262,10 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const recordedChapter = useCallback(
-    (week: number, lessonId: string, segmentId: string) =>
-      installed.get(week)?.lessons[lessonId]?.chapters[segmentId] ?? null,
+    (week: number, lessonId: string, segment: CourseSegment) => {
+      const chapter = installed.get(week)?.lessons[lessonId]?.chapters[segment.id];
+      return chapter?.hash === segment.audio ? chapter : null;
+    },
     [installed],
   );
 

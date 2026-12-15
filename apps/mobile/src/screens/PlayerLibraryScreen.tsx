@@ -4,8 +4,9 @@ import {
   course,
   dayLabel,
   formatMinutes,
+  lessonById,
   minutesFor,
-  segmentsFor,
+  chaptersFor,
   shortDayLabel,
   type CourseWeek,
 } from '../course';
@@ -13,19 +14,19 @@ import { Card, Chip, IconButton, ProgressBar, Title } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { useAppState } from '../state/AppState';
-import { usePlayer } from '../audio/PlayerProvider';
+import { usePlayerControls } from '../audio/PlayerProvider';
 import { usePacks } from '../audio/packs';
 import { useNavigation } from '../navigation';
 import { colors, fonts, radius } from '../theme';
 
 export const PlayerLibraryScreen = () => {
   const app = useAppState();
-  const player = usePlayer();
+  const player = usePlayerControls();
   const nav = useNavigation();
   const packs = usePacks();
   const [query, setQuery] = useState('');
   const [openWeek, setOpenWeek] = useState<number | null>(
-    player.lesson?.week ?? (app.lastLessonId ? Number(app.lastLessonId.split('-')[1]) : 1),
+    lessonById(player.lessonId ?? app.lastLessonId)?.week ?? 1,
   );
   const include = app.settings.include;
 
@@ -125,13 +126,12 @@ export const PlayerLibraryScreen = () => {
             </Pressable>
             {open &&
               week.lessons.map((lesson, index) => {
-                const isCurrent = player.lesson?.id === lesson.id;
+                const isCurrent = player.lessonId === lesson.id;
                 const position = app.positions[lesson.id] ?? 0;
+                const chapters = chaptersFor(lesson, include);
                 const played = app.finished.includes(lesson.id)
                   ? 1
-                  : lesson.segments.length > 0
-                    ? position / lesson.segments.length
-                    : 0;
+                  : Math.min(1, position / Math.max(1, chapters));
                 return (
                   <Pressable
                     key={lesson.id}
@@ -155,8 +155,7 @@ export const PlayerLibraryScreen = () => {
                         {lesson.title}
                       </Text>
                       <Text style={styles.meta}>
-                        {dayLabel(lesson)} · {minutesFor(lesson, include)} min ·{' '}
-                        {segmentsFor(lesson, include).length} chapters
+                        {dayLabel(lesson)} · {minutesFor(lesson, include)} min · {chapters} chapters
                       </Text>
                       <ProgressBar
                         value={played}

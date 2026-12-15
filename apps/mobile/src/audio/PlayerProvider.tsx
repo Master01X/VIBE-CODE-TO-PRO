@@ -18,8 +18,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { parsePlayerSession, type WalkthroughSegment } from '@learn-to-vibe-code/shared';
-import { lessonById, segmentsFor, type CourseLesson, type LessonPart } from '../course';
+import { parsePlayerSession, stepIntro } from '@learn-to-vibe-code/shared';
+import {
+  lessonById,
+  segmentsFor,
+  type CourseLesson,
+  type CourseSegment,
+  type LessonPart,
+} from '../course';
 import { useAppState } from '../state/AppState';
 import { usePacks, type RecordedChapter } from './packs';
 
@@ -68,7 +74,7 @@ export type ProgressListener = (levels: string | null, seconds: number) => void;
 export interface PlayerValue {
   readonly status: Status;
   readonly lesson: CourseLesson | undefined;
-  readonly segments: readonly WalkthroughSegment[];
+  readonly segments: readonly CourseSegment[];
   readonly segmentIndex: number;
   readonly sentenceIndex: number;
   readonly sentence: string;
@@ -111,6 +117,12 @@ export interface PlayerValue {
 
 const PlayerContext = createContext<PlayerValue | null>(null);
 
+/** The part of the player that lists need; it changes per lesson, not per sentence. */
+export interface PlayerControls extends Pick<PlayerValue, 'playQueue'> {
+  readonly lessonId: string | null;
+}
+const PlayerControlsContext = createContext<PlayerControls | null>(null);
+
 const KeepAwake = () => {
   useKeepAwake();
   return null;
@@ -138,7 +150,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const recorded = useRef<{
     run: number;
     at: Position;
-    segs: readonly WalkthroughSegment[];
+    segs: readonly CourseSegment[];
     chapter: RecordedChapter;
     offset: number;
     /** Set once the chapter has started, so a later stop can be told from loading. */
@@ -275,7 +287,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   }, [halt]);
 
   /** Moves on after a sentence or a recorded chapter, with any pause in between. */
-  const continueFrom = (run: number, at: Position, segs: readonly WalkthroughSegment[]) => {
+  const continueFrom = (run: number, at: Position, segs: readonly CourseSegment[]) => {
     const next = advance(at, segs);
     if (!next) return;
     if (next.pause > 0) {
@@ -397,11 +409,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       const stepNumber = steps.indexOf(segment) + 1;
       const intro =
         at.sentence === 0 && latest.current.settings.intros && stepNumber > 0
-          ? `Step ${stepNumber} of ${steps.length}. `
-          : '';
-      const chapter = latest.current.packs.recordedChapter(current.week, current.id, segment.id);
+          ? `${stepIntro(current.opening, stepNumber, steps.length)} `
+          : at.sentence === 0 && stepNumber === 1
+            ? `${current.opening} `
+            : '';
+      const chapter = latest.current.packs.recordedChapter(current.week, current.id, segment);
       if (chapter && audio.current) {
-        // Recorded steps start with a "Step N of M" sentence before the lesson text.
+        // Recorded steps start with one intro ("Week 3, day 2: … Step 1 of 8.") before the lesson text.
         const offset = stepNumber > 0 ? 1 : 0;
         const player = audio.current;
         void applyFocusFor(false);
@@ -451,7 +465,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   /** The next place to read, honouring chapter/lesson repeat, autoplay and the queue. */
   const advance = (
     at: Position,
-    segs: readonly WalkthroughSegment[],
+    segs: readonly CourseSegment[],
   ): { position: Position; pause: number } | null => {
     const { repeat: mode, settings: s, sleep: timer } = latest.current;
     const segment = segs[at.segment]!;
@@ -725,17 +739,28 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       setPosition((at) => ({ ...at, queue: at.queue.slice(0, at.lessonIndex + 1) })),
   };
 
+  const lessonId = lesson?.id ?? null;
+  const controls = useMemo(() => ({ lessonId, playQueue }), [lessonId, playQueue]);
+
   return (
-    <PlayerContext.Provider value={value}>
-      {status === 'playing' || status === 'thinking' ? <KeepAwake /> : null}
-      {children}
-    </PlayerContext.Provider>
+    <PlayerControlsContext.Provider value={controls}>
+      <PlayerContext.Provider value={value}>
+        {status === 'playing' || status === 'thinking' ? <KeepAwake /> : null}
+        {children}
+      </PlayerContext.Provider>
+    </PlayerControlsContext.Provider>
   );
 };
 
 export const usePlayer = (): PlayerValue => {
   const value = useContext(PlayerContext);
   if (!value) throw new Error('usePlayer must be used inside PlayerProvider.');
+  return value;
+};
+
+export const usePlayerControls = (): PlayerControls => {
+  const value = useContext(PlayerControlsContext);
+  if (!value) throw new Error('usePlayerControls must be used inside PlayerProvider.');
   return value;
 };
 

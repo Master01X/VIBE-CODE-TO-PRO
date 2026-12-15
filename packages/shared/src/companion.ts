@@ -6,7 +6,7 @@
  * - the offline PC → phone progress link carried by a QR code.
  */
 import type { MarkdownLessonContent } from './lesson-content.js';
-import { speakableSentences } from './lesson-speech.js';
+import { speakableSentences, speechSection, type SpeechBlock } from './lesson-speech.js';
 
 export interface WorkedSolutionSection {
   readonly title: string;
@@ -58,87 +58,140 @@ export interface WalkthroughSegment {
   readonly kind: WalkthroughSegmentKind;
   readonly title: string;
   readonly sentences: readonly string[];
+  /** How the screen shows those sentences: paragraphs, lists, tables and code. */
+  readonly blocks: readonly SpeechBlock[];
   /** Silence after the segment, e.g. thinking time after a quiz question. */
   readonly pauseAfterMs: number;
 }
 
 export const QUIZ_THINKING_PAUSE_MS = 5_000;
 
+/** The parts of a lesson that a walkthrough is made of. */
+export interface WalkthroughSource {
+  readonly sections: readonly Pick<
+    MarkdownLessonContent['sections'][number],
+    'id' | 'kind' | 'title' | 'markdown'
+  >[];
+  readonly quizQuestions?:
+    | readonly { readonly id: string; readonly prompt: string; readonly modelAnswer: string }[]
+    | undefined;
+}
+
 /**
  * The order the phone plays a lesson in: every lesson step, then the practice (as a worked
  * solution when one exists), then each quiz question with thinking time before its answer.
  */
 export const buildWalkthrough = (
-  lesson: Pick<MarkdownLessonContent, 'sections' | 'quizQuestions'>,
-  solution: WorkedSolution | null,
+  lesson: WalkthroughSource,
+  solution: Omit<WorkedSolution, 'title'> | null,
 ): WalkthroughSegment[] => {
   const segments: WalkthroughSegment[] = [];
   const add = (
     id: string,
     kind: WalkthroughSegmentKind,
     title: string,
-    sentences: string[],
+    sentences: readonly string[],
+    blocks: readonly SpeechBlock[],
     pauseAfterMs = 0,
   ): void => {
-    if (sentences.length > 0) segments.push({ id, kind, title, sentences, pauseAfterMs });
+    if (sentences.length > 0) segments.push({ id, kind, title, sentences, blocks, pauseAfterMs });
+  };
+
+  const addSection = (
+    id: string,
+    kind: WalkthroughSegmentKind,
+    section: WorkedSolutionSection,
+  ): void => {
+    const { sentences, blocks } = speechSection(section.title, section.markdown);
+    add(id, kind, section.title.replace(/^\d+\.\s*/, ''), sentences, blocks);
+  };
+  /** Text with a fixed spoken line before it, e.g. "Question 1." */
+  const addIntroduced = (
+    id: string,
+    kind: WalkthroughSegmentKind,
+    title: string,
+    before: string,
+    markdown: string,
+    after: readonly string[] = [],
+    pauseAfterMs = 0,
+  ): void => {
+    const { sentences, blocks } = speechSection('', markdown);
+    add(
+      id,
+      kind,
+      title,
+      [before, ...sentences, ...after],
+      blocks.map((block) => ({ ...block, s: block.s + 1 })),
+      pauseAfterMs,
+    );
   };
 
   for (const section of lesson.sections) {
-    if (section.kind !== 'lesson') continue;
-    add(
-      `step-${section.id}`,
-      'step',
-      section.title.replace(/^\d+\.\s*/, ''),
-      speakableSentences(section.title, section.markdown),
-    );
+    if (section.kind === 'lesson') addSection(`step-${section.id}`, 'step', section);
   }
 
   if (solution) {
-    add('solution-intro', 'solution', 'Worked solution', [
+    addIntroduced(
+      'solution-intro',
+      'solution',
+      'Worked solution',
       'Worked solution.',
-      ...speakableSentences('', solution.intro),
-    ]);
+      solution.intro,
+    );
     solution.sections.forEach((section, index) =>
-      add(
-        `solution-${index + 1}`,
-        'solution',
-        section.title,
-        speakableSentences(section.title, section.markdown),
-      ),
+      addSection(`solution-${index + 1}`, 'solution', section),
     );
   } else {
     for (const section of lesson.sections) {
-      if (section.kind !== 'practice') continue;
-      add(
-        `practice-${section.id}`,
-        'practice',
-        section.title,
-        speakableSentences(section.title, section.markdown),
-      );
+      if (section.kind === 'practice') addSection(`practice-${section.id}`, 'practice', section);
     }
   }
 
   lesson.quizQuestions?.forEach((question, index) => {
     const number = index + 1;
-    add(
+    addIntroduced(
       `quiz-${question.id}-question`,
       'question',
       `Question ${number}`,
-      [
-        `Question ${number}.`,
-        ...speakableSentences('', question.prompt),
-        'Think about your answer.',
-      ],
+      `Question ${number}.`,
+      question.prompt,
+      ['Think about your answer.'],
       QUIZ_THINKING_PAUSE_MS,
     );
-    add(`quiz-${question.id}-answer`, 'answer', `Answer ${number}`, [
+    addIntroduced(
+      `quiz-${question.id}-answer`,
+      'answer',
+      `Answer ${number}`,
       'Here is a model answer.',
-      ...speakableSentences('', question.modelAnswer),
-    ]);
+      question.modelAnswer,
+    );
   });
 
   return segments;
 };
+
+/**
+ * Said before a lesson's first step, so a listener always knows where the course is. The first
+ * lesson of a week also names the week's theme.
+ */
+export const lessonOpening = (lesson: {
+  readonly week: number;
+  readonly day: number;
+  readonly optional: boolean;
+  readonly title: string;
+  readonly phase: string;
+  readonly startsWeek: boolean;
+}): string => {
+  const title = speakableSentences(lesson.title, '').join(' ');
+  const day = lesson.optional ? 'Optional lesson' : `Day ${lesson.day}`;
+  return lesson.startsWeek
+    ? `Welcome to week ${lesson.week}, ${lesson.phase}. ${day}: ${title}`
+    : `Week ${lesson.week}, ${day.toLowerCase()}: ${title}`;
+};
+
+/** What is said before a lesson step; the first step also opens the lesson. */
+export const stepIntro = (opening: string, step: number, steps: number): string =>
+  `${step === 1 ? `${opening} ` : ''}Step ${step} of ${steps}.`;
 
 /* ------------------------------------------------------------------------------------------ */
 /* PC → phone progress link (shown as a QR code on the PC, scanned by the phone; no network). */

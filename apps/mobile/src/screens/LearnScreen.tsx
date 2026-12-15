@@ -4,7 +4,7 @@ import { Button, Card, ProgressBar, SectionLabel } from '../components/ui';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { lessonStatus, useAppState, type LessonStatus } from '../state/AppState';
 import { useNavigation } from '../navigation';
-import { usePlayer } from '../audio/PlayerProvider';
+import { usePlayerControls } from '../audio/PlayerProvider';
 import { colors, fonts, radius } from '../theme';
 
 const STATUS_LABEL: Record<LessonStatus, string> = {
@@ -39,7 +39,7 @@ export const StatusChip = ({ status }: { status: LessonStatus }) => (
 export const LearnScreen = () => {
   const app = useAppState();
   const nav = useNavigation();
-  const player = usePlayer();
+  const player = usePlayerControls();
   const current: CourseLesson =
     lessonById(app.lastLessonId) ??
     lessonById(app.pcLink?.currentLessonId) ??

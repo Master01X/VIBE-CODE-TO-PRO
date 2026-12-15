@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { SpeechBlock } from '@learn-to-vibe-code/shared';
 import { dayLabel, lessonById, partOf } from '../course';
 import { Icon } from '../components/Icon';
+import { LessonBlock } from '../components/LessonBlock';
 import { IconButton } from '../components/ui';
 import { weekPalette } from '../components/WeekCover';
 import { usePlayer } from '../audio/PlayerProvider';
@@ -13,6 +15,18 @@ const EVERYTHING = { lesson: true, solution: true, quiz: true } as const;
 const PART_COLOR = { lesson: colors.accent, solution: colors.blue, quiz: colors.green } as const;
 const PART_LABEL = { lesson: 'Lesson step', solution: 'Worked solution', quiz: 'Quiz' } as const;
 const SIZES = [15, 17, 20] as const;
+/** How long the page stays where the reader scrolled it while the voice goes on. */
+const SCROLL_PAUSE_MS = 6_000;
+
+/** A table names its columns on its first row only. */
+const columnsOf = (blocks: readonly SpeechBlock[], index: number): readonly string[] => {
+  for (let row = index; row >= 0 && blocks[row]!.k === 'row'; row -= 1) {
+    const { h } = blocks[row]!;
+    if (h) return h;
+  }
+  return NO_COLUMNS;
+};
+const NO_COLUMNS: readonly string[] = [];
 
 export const WalkthroughScreen = ({ lessonId }: { lessonId: string }) => {
   const lesson = lessonById(lessonId)!;
@@ -31,9 +45,29 @@ export const WalkthroughScreen = ({ lessonId }: { lessonId: string }) => {
   const palette = weekPalette(lesson.week);
   const stepNumber = lesson.segments.filter((s) => s.kind === 'step').indexOf(segment) + 1;
 
+  const sentence = isActive ? player.sentenceIndex : -1;
+  const activeBlock = segment.blocks.findIndex(
+    ({ s, n }) => sentence >= s && sentence < s + Math.max(1, n),
+  );
+  /** Where each block starts, to keep the one being read in view. */
+  const tops = useRef<number[]>([]);
+  const touchedAt = useRef(0);
+  const placeBlock = useCallback((index: number, y: number) => {
+    tops.current[index] = y;
+  }, []);
+
   useEffect(() => {
-    scroll.current?.scrollTo({ y: 0, animated: true });
-  }, [segmentIndex]);
+    tops.current = [];
+    touchedAt.current = 0;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [lessonId, segmentIndex]);
+
+  // Follow the voice, unless the reader scrolled a moment ago.
+  useEffect(() => {
+    const top = tops.current[activeBlock];
+    if (top === undefined || Date.now() - touchedAt.current < SCROLL_PAUSE_MS) return;
+    scroll.current?.scrollTo({ y: Math.max(0, top - 110), animated: true });
+  }, [activeBlock]);
 
   const start = (segmentAt: number) => {
     player.playQueue([lessonId], 0, segmentAt, EVERYTHING);
@@ -94,31 +128,33 @@ export const WalkthroughScreen = ({ lessonId }: { lessonId: string }) => {
         </View>
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={styles.article}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.article}
+        onScrollBeginDrag={() => {
+          touchedAt.current = Date.now();
+        }}
+      >
         <Text style={[styles.partLabel, { color: PART_COLOR[part] }]}>
           {part === 'lesson' && stepNumber > 0
             ? `Step ${stepNumber} of ${lesson.segments.filter((s) => s.kind === 'step').length}`
             : PART_LABEL[part]}
         </Text>
         <Text style={styles.segmentTitle}>{segment.title}</Text>
-        {segment.sentences.map((sentence, index) => {
-          if (index === 0 && segment.kind !== 'question' && segment.kind !== 'answer') return null;
-          const isNow = isActive && index === player.sentenceIndex;
-          const isPast = isActive && index < player.sentenceIndex;
-          return (
-            <Text
-              key={index}
-              style={[
-                styles.sentence,
-                { fontSize: size, lineHeight: size * 1.6 },
-                isPast && { color: '#7d8794' },
-                isNow && { backgroundColor: palette.ground, color: palette.ink, borderRadius: 6 },
-              ]}
-            >
-              {sentence}
-            </Text>
-          );
-        })}
+        {segment.blocks.map((block, index) => (
+          <LessonBlock
+            key={`${segment.id}-${index}`}
+            index={index}
+            block={block}
+            columns={columnsOf(segment.blocks, index)}
+            follows={segment.blocks[index - 1]?.k === block.k}
+            size={size}
+            ink={palette.ink}
+            ground={palette.ground}
+            now={sentence >= block.s && sentence < block.s + block.n ? sentence - block.s : -1}
+            onPlace={placeBlock}
+          />
+        ))}
         {player.status === 'thinking' && isActive ? (
           <View style={styles.thinking}>
             <Icon name="sparkle" size={16} color={colors.green} />
@@ -201,19 +237,25 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 2 },
   legendText: { color: colors.muted, fontFamily: fonts.regular, fontSize: 11 },
-  article: { padding: 20, gap: 12, paddingBottom: 30 },
+  article: { padding: 20, paddingBottom: 40 },
   partLabel: {
     fontFamily: fonts.bold,
     fontSize: 11,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  segmentTitle: { color: colors.text, fontFamily: fonts.heavy, fontSize: 22, lineHeight: 28 },
-  sentence: { color: colors.text, fontFamily: fonts.regular, paddingHorizontal: 2 },
+  segmentTitle: {
+    color: colors.text,
+    fontFamily: fonts.heavy,
+    fontSize: 24,
+    lineHeight: 31,
+    marginTop: 6,
+  },
   thinking: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginTop: 18,
     padding: 12,
     borderRadius: radius.md,
     backgroundColor: colors.greenSoft,

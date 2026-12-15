@@ -14,7 +14,7 @@ import { Icon } from '../components/Icon';
 import { WeekCover, weekPalette } from '../components/WeekCover';
 import { lessonStatus, useAppState } from '../state/AppState';
 import { useNavigation } from '../navigation';
-import { usePlayer } from '../audio/PlayerProvider';
+import { usePlayerControls } from '../audio/PlayerProvider';
 import { usePacks } from '../audio/packs';
 import { APP_VERSION, useUpdates, type UpdateState } from '../updates/AppUpdates';
 import { StatusChip } from './LearnScreen';
@@ -24,7 +24,7 @@ import { colors, fonts, radius } from '../theme';
 export const WeekScreen = ({ week: number }: { week: number }) => {
   const app = useAppState();
   const nav = useNavigation();
-  const player = usePlayer();
+  const player = usePlayerControls();
   const week = course.weeks.find((item) => item.week === number)!;
   const palette = weekPalette(week.week);
   return (
@@ -143,7 +143,7 @@ export const DownloadsScreen = () => {
                     : state?.status === 'error'
                       ? state.message
                       : outdated
-                        ? 'Michael · new version with a live waveform, tap to update'
+                        ? 'Michael · new recording, tap to update'
                         : installed
                           ? `Michael · ${entry ? `${entry.minutes} min · ${(entry.bytes / 1e6).toFixed(0)} MB` : 'on this phone'}`
                           : entry

@@ -30,7 +30,7 @@ describe('replySpeech', () => {
         'You are close. Use **one** goal, e.g. a login page, and say what done means.\n\n1. Name it.\n2. Test it. What would you test first?';
       expect(stream(reply, size)).toEqual([
         'You are close.',
-        'Use one goal, e.g. a login page, and say what done means.',
+        'Use one goal, for example a login page, and say what done means.',
         'Name it.',
         'Test it.',
         'What would you test first?',

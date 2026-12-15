@@ -2,18 +2,17 @@
   "expo": {
     "name": "Vibely Listen",
     "slug": "vibely-listen",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0f1115",
     "android": {
       "package": "com.master01x.vibely.listen",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
-        "backgroundColor": "#0f1115",
+        "backgroundColor": "#f8cb11",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": ["android.permission.CAMERA", "android.permission.REQUEST_INSTALL_PACKAGES"],
@@ -35,8 +34,23 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-font",
-      "./plugins/with-hermesc-override.js"
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf",
+              "./node_modules/@expo-google-fonts/inter/800ExtraBold/Inter_800ExtraBold.ttf",
+              "./node_modules/@expo-google-fonts/jetbrains-mono/600SemiBold/JetBrainsMono_600SemiBold.ttf"
+            ]
+          }
+        }
+      ],
+      "./plugins/with-hermesc-override.js",
+      "./plugins/with-vibely-android.js"
     ]
   }
 }

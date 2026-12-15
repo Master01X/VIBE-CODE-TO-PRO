@@ -26,9 +26,10 @@ import { argv, env as processEnv, exit } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { env } from '@huggingface/transformers';
-import { encodeLevels, LEVELS_PER_SECOND } from '@learn-to-vibe-code/shared';
+import { buildWalkthrough, encodeLevels, LEVELS_PER_SECOND } from '@learn-to-vibe-code/shared';
 import ffmpegPath from 'ffmpeg-static';
 import { KokoroTTS } from 'kokoro-js';
+import { MODEL, spokenSentences, textHash, VOICE } from './companion-audio-text.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,8 +37,6 @@ const repo = join(here, '..', '..', '..');
 const outputRoot = join(repo, 'companion-audio');
 const cacheRoot = join(outputRoot, 'cache');
 
-const VOICE = 'am_michael';
-const MODEL = 'kokoro-82m-v1.0-fp32';
 const SAMPLE_RATE = 24_000;
 const SENTENCE_GAP = 0.28;
 const LEAD_IN = 0.15;
@@ -66,6 +65,12 @@ if (!existsSync(join(voiceRoot, 'kokoro', 'onnx', 'model.onnx'))) {
 const course = JSON.parse(
   await readFile(join(repo, 'apps', 'mobile', 'assets', 'course.json'), 'utf8'),
 );
+
+for (const week of course.weeks) {
+  for (const lesson of week.lessons) {
+    lesson.segments = buildWalkthrough(lesson.source, lesson.source.solution);
+  }
+}
 
 env.allowRemoteModels = false;
 env.localModelPath = voiceRoot;
@@ -108,21 +113,6 @@ const levelsOf = async (clipPath) => {
   }
   return encodeLevels(rms);
 };
-
-/** What the clip says, including the step intro the phone plays for lesson steps. */
-const spokenSentences = (lesson, segment) => {
-  const steps = lesson.segments.filter((s) => s.kind === 'step');
-  const stepNumber = steps.indexOf(steps.find((s) => s.id === segment.id)) + 1;
-  return stepNumber > 0
-    ? [`Step ${stepNumber} of ${steps.length}.`, ...segment.sentences]
-    : [...segment.sentences];
-};
-
-const textHash = (sentences) =>
-  createHash('sha256')
-    .update(`${VOICE}|${MODEL}|${sentences.join('\n')}`)
-    .digest('hex')
-    .slice(0, 16);
 
 const wavBytes = (samples) => {
   const buffer = Buffer.alloc(44 + samples.length * 2);

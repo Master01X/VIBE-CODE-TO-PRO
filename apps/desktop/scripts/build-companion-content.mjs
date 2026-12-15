@@ -12,15 +12,21 @@ import { fileURLToPath } from 'node:url';
 import {
   buildWalkthrough,
   courseFingerprint,
+  getScheduledLessonPosition,
+  lessonOpening,
   parseWorkedSolution,
 } from '@learn-to-vibe-code/shared';
 import { loadLessonCatalog } from '../dist/main/lesson-content.js';
+import { spokenSentences, textHash } from './companion-audio-text.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const contentRoot = join(here, '..', '..', '..', 'packages', 'content');
 const output = join(here, '..', '..', 'mobile', 'assets', 'course.json');
 
-/** Course phases as the PC Course map names them (week → phase title). */
+/**
+ * Course phases as the PC Course map names them, by the lesson files' own week. The phone shows
+ * and says the Course map's 22 weeks.
+ */
 const PHASES = [
   [1, 'Mindset'],
   [2, 'Developer literacy'],
@@ -51,10 +57,9 @@ const minutesFor = (segments) =>
   );
 
 const lessons = await loadLessonCatalog(join(contentRoot, 'lessons'));
-const weeks = new Map();
+const entries = [];
 
 for (const lesson of lessons) {
-  const optional = lesson.id.endsWith('-optional');
   const file = `${String(lesson.week).padStart(2, '0')}/${lesson.id.replace(/^week-\d+-/, '')}.md`;
   let solution = null;
   try {
@@ -64,7 +69,19 @@ for (const lesson of lessons) {
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error;
   }
-  const segments = buildWalkthrough(lesson, solution);
+  // The phone builds a lesson's chapters from this when it is opened (same code as here).
+  const source = {
+    sections: lesson.sections
+      .filter(({ kind }) => kind === 'lesson' || (kind === 'practice' && !solution))
+      .map(({ id, kind, title, markdown }) => ({ id, kind, title, markdown })),
+    quizQuestions: (lesson.quizQuestions ?? []).map(({ id, prompt, modelAnswer }) => ({
+      id,
+      prompt,
+      modelAnswer,
+    })),
+    solution: solution && { intro: solution.intro, sections: solution.sections },
+  };
+  const segments = buildWalkthrough(source, source.solution);
   const parts = {
     lesson: segments.filter((s) => s.kind === 'step'),
     solution: segments.filter((s) => s.kind === 'solution' || s.kind === 'practice'),
@@ -72,40 +89,51 @@ for (const lesson of lessons) {
   };
   const entry = {
     id: lesson.id,
-    week: lesson.week,
-    day: lesson.day,
-    optional,
+    ...getScheduledLessonPosition(lesson.id),
+    theme: lesson.week,
     title: lesson.title,
     minutes: {
       lesson: minutesFor(parts.lesson),
       solution: minutesFor(parts.solution),
       quiz: minutesFor(parts.quiz),
     },
-    hasWorkedSolution: solution !== null,
+    chapters: {
+      lesson: parts.lesson.length,
+      solution: parts.solution.length,
+      quiz: parts.quiz.length,
+    },
+    source,
     segments,
   };
-  if (!weeks.has(lesson.week)) {
-    weeks.set(lesson.week, {
-      week: lesson.week,
-      phase: PHASES.find(([week]) => week === lesson.week)?.[1] ?? `Week ${lesson.week}`,
-      lessons: [],
-    });
-  }
-  weeks.get(lesson.week).lessons.push(entry);
+  entries.push(entry);
 }
 
+entries.sort((a, b) => a.week - b.week || a.day - b.day || Number(a.optional) - Number(b.optional));
+const weeks = new Map();
+for (const { theme, segments, ...lesson } of entries) {
+  const phase = PHASES.find(([week]) => week === theme)[1];
+  const startsWeek = !weeks.has(lesson.week);
+  if (startsWeek) weeks.set(lesson.week, { week: lesson.week, theme, phase, lessons: [] });
+  const opening = lessonOpening({ ...lesson, phase, startsWeek });
+  const audio = segments.map((segment) =>
+    textHash(spokenSentences({ opening, segments }, segment)),
+  );
+  weeks.get(lesson.week).lessons.push({ ...lesson, opening, audio });
+}
+
+// In the PC's order: the fingerprint is how the phone knows that both have the same course.
 const lessonIds = lessons.map((lesson) => lesson.id);
 const bundle = {
-  version: 1,
+  version: 2,
   fingerprint: courseFingerprint(lessonIds),
   lessonIds,
-  weeks: [...weeks.values()].sort((a, b) => a.week - b.week),
+  weeks: [...weeks.values()],
 };
 
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, `${JSON.stringify(bundle)}\n`);
 const segmentCount = bundle.weeks.reduce(
-  (sum, week) => sum + week.lessons.reduce((n, lesson) => n + lesson.segments.length, 0),
+  (sum, week) => sum + week.lessons.reduce((n, lesson) => n + lesson.audio.length, 0),
   0,
 );
 log(

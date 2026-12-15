@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SPOKEN_SENTENCE_CHARS, sectionSpeech, speakableSentences } from './lesson-speech.js';
+import {
+  MAX_SPOKEN_SENTENCE_CHARS,
+  sectionSpeech,
+  speakableSentences,
+  speechSection,
+} from './lesson-speech.js';
 
 describe('speakableSentences', () => {
   it('reads the title, then prose without Markdown symbols', () => {
@@ -15,7 +20,7 @@ describe('speakableSentences', () => {
     ]);
   });
 
-  it('reads list items as sentences and code line by line in words', () => {
+  it('reads short list items together and code line by line in words', () => {
     const sentences = speakableSentences(
       'Steps',
       [
@@ -31,8 +36,7 @@ describe('speakableSentences', () => {
     );
     expect(sentences).toEqual([
       'Steps.',
-      'Open the editor.',
-      'Run the app.',
+      'Open the editor and run the app.',
       'Code example, 2 lines.',
       'Line 1: function is Even n.',
       'Line 2: return n modulo 2 equals 0.',
@@ -73,7 +77,7 @@ describe('speakableSentences', () => {
     expect(sentences).toHaveLength(1 + 1 + 24 + 1);
   });
 
-  it('reads tables row by row, with headers when there are more than two columns', () => {
+  it('reads tables row by row, naming the columns when there are more than two', () => {
     const sentences = speakableSentences(
       'Key terms',
       ['| Term | Meaning |', '|---|---|', '| LLM | Large language model |'].join('\n'),
@@ -86,7 +90,7 @@ describe('speakableSentences', () => {
         '\n',
       ),
     );
-    expect(cases).toContain('Total 150, Day Tuesday, Expected 139.50.');
+    expect(cases.slice(1)).toEqual(['Row 1: 150.', 'Day: Tuesday.', 'Expected: 139.50.']);
   });
 
   it('keeps abbreviations, decimals and symbols readable', () => {
@@ -94,7 +98,7 @@ describe('speakableSentences', () => {
       speakableSentences('Time', 'Spend ≈45 min, e.g. on tests. Costs rose 7% → plan ahead.'),
     ).toEqual([
       'Time.',
-      'Spend about 45 min, e.g. on tests.',
+      'Spend about 45 minutes, for example on tests.',
       'Costs rose 7 percent, then plan ahead.',
     ]);
   });
@@ -109,9 +113,79 @@ describe('speakableSentences', () => {
       ),
     ).toEqual([
       'Done when.',
-      'Notes saved in folder.',
-      'Visit example dot org slash habits slash today.',
+      'First: Notes saved in folder.',
+      'Second: Visit example dot org slash habits slash today.',
     ]);
+  });
+
+  it('says how long a list or table is and where the listener is in it', () => {
+    expect(
+      speakableSentences(
+        '',
+        [
+          'Remember:',
+          '- The page shows things.',
+          '  - This is a detail.',
+          '- The server decides.',
+          '- The database keeps it.',
+          '',
+          '1. Open the project folder.',
+          '2. Step 2: read it',
+          '3. Run the app again.',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      'Remember:',
+      '3 points.',
+      'First: The page shows things.',
+      'This is a detail.',
+      'Second: The server decides.',
+      'And last: The database keeps it.',
+      '3 numbered points.',
+      'Number 1: Open the project folder.',
+      'Step 2: read it.',
+      'Number 3: Run the app again.',
+    ]);
+    expect(
+      speakableSentences(
+        '',
+        '| # | Guess | Right? | Note |\n|---|---|---|---|\n| 1 | Daily | No | |\n| 2 | Dark | ✅ | |',
+      ),
+    ).toEqual([
+      'A table with 2 rows.',
+      'Each row gives guess and right.',
+      'Number 1: Daily: No.',
+      'Number 2: Dark: yes.',
+    ]);
+  });
+
+  it('says short forms as words', () => {
+    expect(speakableSentences('', 'Chat vs agent vs. both, i.e. 1–3 tools, etc.')).toEqual([
+      'Chat versus agent versus both, that is 1 to 3 tools, and so on.',
+    ]);
+  });
+
+  it('tells the screen which sentences each paragraph, item, row and code block covers', () => {
+    const { sentences, blocks } = speechSection(
+      '1. Title',
+      'One **bold**. Two.\n\n- [ ] Do this thing now.\n- [ ] Do that thing now.\n\n| A | B |\n|--|--|\n| x | y |\n\n```js\nlet a;\n```',
+    );
+    expect(blocks.map(({ k, t, m }) => [k, t, m])).toEqual([
+      ['p', ['One **bold**.', 'Two.'], undefined],
+      ['li', ['Do this thing now.'], '☐'],
+      ['li', ['Do that thing now.'], '☐'],
+      ['row', ['x', 'y'], undefined],
+      ['code', ['let a;'], undefined],
+    ]);
+    expect(blocks[3]!.h).toEqual(['A', 'B']);
+    expect(blocks.map(({ s, n }) => sentences.slice(s, s + n)[0])).toEqual([
+      'One bold.',
+      'First: Do this thing now.',
+      'Second: Do that thing now.',
+      'x: y.',
+      'Code example, 1 line.',
+    ]);
+    expect(blocks.reduce((sum, { n }) => sum + n, 1)).toBe(sentences.length);
   });
 
   it('never returns a sentence longer than the model limit', () => {
