@@ -123,7 +123,8 @@ describe('FlashcardDeck', () => {
     render(<Harness initial={{ ...emptyToolsData(), flashcards: [first, second] }} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Start review' })[0]!);
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
-    expect(screen.getByText('Suggested')).toBeTruthy();
+    // Nothing typed, so there is nothing to base a suggestion on.
+    expect(screen.queryByText('Suggested')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Good/ }));
     expect(screen.getByText('Second?')).toBeTruthy();
     expect(latest().flashcards.find((item) => item.id === 'first')?.lastReviewedAt).toBeTruthy();
@@ -142,7 +143,7 @@ describe('FlashcardDeck', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
     fireEvent.click(screen.getByRole('button', { name: /Again/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop here' }));
-    expect(screen.getByText(/Review finished: 1 cards, 1 forgotten at least once/)).toBeTruthy();
+    expect(screen.getByText(/Review finished: 1 card, 1 forgotten at least\s+once/)).toBeTruthy();
   });
 
   it('adds a duplicate-free write-your-own card and can clear the status', () => {
@@ -178,7 +179,7 @@ describe('FlashcardDeck', () => {
   it('adds offered lesson cards and reports the count', () => {
     render(<Harness lessonValue={lesson} quizAnswers={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add cards' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add 1 cards' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }));
     expect(latest().flashcards).toHaveLength(1);
   });
 
@@ -223,7 +224,6 @@ describe('FlashcardDeck', () => {
         storageError="Saved tool data could not be read."
       />,
     );
-    expect(screen.getByRole('alert').textContent).toContain('Saved tool data');
     expect(screen.getAllByRole('button', { name: 'Start review' })[0]).toHaveProperty(
       'disabled',
       true,
@@ -241,5 +241,113 @@ describe('FlashcardDeck', () => {
     expect(screen.getByRole('alert').textContent).toContain(
       'That question is already in your deck.',
     );
+  });
+
+  const start = () => fireEvent.click(screen.getByRole('button', { name: 'Start review' }));
+  const show = (typed = '') => {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+  };
+  const deck = (...flashcards: Flashcard[]): ToolsData => ({ ...emptyToolsData(), flashcards });
+
+  it('grades with the number keys, only while the answer is on screen', () => {
+    render(<Harness initial={deck(card())} />);
+    start();
+    fireEvent.keyDown(window, { key: '3' });
+    expect(latest().flashcards[0]!.lastReviewedAt).toBeUndefined();
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^All cards/ }));
+    fireEvent.keyDown(window, { key: '3' });
+    expect(latest().flashcards[0]!.lastReviewedAt).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    fireEvent.keyDown(window, { key: '3', ctrlKey: true });
+    fireEvent.keyDown(window, { key: '3', repeat: true });
+    expect(latest().flashcards[0]!.lastReviewedAt).toBeUndefined();
+    fireEvent.keyDown(window, { key: '3' });
+    expect(latest().flashcards[0]).toMatchObject({ box: 1, reviewCount: 1 });
+    expect(screen.getByText(/Review finished: 1 card, 0 forgotten/)).toBeTruthy();
+  });
+
+  it('counts a card forgotten twice as one card', () => {
+    render(<Harness initial={deck(card())} />);
+    start();
+    for (const key of ['1', '1', '3']) {
+      show();
+      fireEvent.keyDown(window, { key });
+    }
+    expect(screen.getByText(/Review finished: 1 card, 1 forgotten/)).toBeTruthy();
+  });
+
+  it('names the missing words, suggests a grade and warns about a reversed meaning', () => {
+    render(<Harness initial={deck(card({ back: 'Never store a secret in code.' }))} />);
+    start();
+    show('store secret code');
+    expect(screen.getByRole('status', { name: 'Recall check' }).textContent).toContain('Careful:');
+    cleanup();
+    render(<Harness initial={deck(card({ back: 'Props pass data between components.' }))} />);
+    start();
+    show('data components');
+    expect(screen.getByRole('status', { name: 'Recall check' }).textContent).toMatch(
+      /You covered 2 of \d key words\. Missing: /,
+    );
+    expect(screen.getByRole('button', { name: /Suggested/ })).toBeTruthy();
+  });
+
+  it('skips a card deleted during the review', () => {
+    render(<Harness initial={deck(card(), card({ id: 'two', front: 'Second?' }))} />);
+    start();
+    fireEvent.click(screen.getByRole('button', { name: /^All cards/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(screen.getByText('Second?')).toBeTruthy();
+    expect(screen.getByText('1 left')).toBeTruthy();
+  });
+
+  it('says when the next review comes', () => {
+    const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    render(
+      <Harness
+        initial={deck(card({ box: 2, dueAt: later, lastReviewedAt: '2026-01-01', lapses: 1 }))}
+      />,
+    );
+    expect(screen.getByRole('status', { name: 'Deck status' }).textContent).toBe(
+      'All caught up. The next review is in 3 days.',
+    );
+    expect(screen.getByText('Next review: in 3 days')).toBeTruthy();
+    expect(screen.getByText('Forgotten 1 time')).toBeTruthy();
+  });
+
+  it('leaves out unticked cards and ticks the cards of the next lesson', () => {
+    const terms = (id: string, names: string[]) =>
+      ({
+        ...lesson,
+        id,
+        quizQuestions: [],
+        sections: [
+          {
+            title: 'Key terms',
+            kind: 'lesson',
+            markdown: names.map((name) => `| ${name} | Meaning of ${name} |`).join('\n'),
+          },
+        ],
+      }) as unknown as MarkdownLessonContent;
+    const { rerender } = render(<Harness lessonValue={terms('a', ['One', 'Two'])} />);
+    fireEvent.click(screen.getAllByRole('checkbox')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }));
+    expect(latest().flashcards.map(({ front }) => front)).toEqual(['What does “Two” mean?']);
+    rerender(<Harness lessonValue={terms('b', ['Three', 'Four'])} />);
+    expect(screen.getByRole('button', { name: 'Add 2 cards' })).toBeTruthy();
+    rerender(<Harness lessonValue={terms('c', [])} />);
+    expect(screen.getByText('This lesson has no key terms to add.')).toBeTruthy();
+  });
+
+  it('keeps the schedule when a card is edited', () => {
+    const seen = { box: 3, dueAt: '2099-01-01T00:00:00.000Z', lastReviewedAt: '2026-01-01' };
+    render(<Harness initial={deck(card(seen))} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Answer' }), { target: { value: 'New' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(latest().flashcards[0]).toMatchObject({ ...seen, back: 'New' });
   });
 });

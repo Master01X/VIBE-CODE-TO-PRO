@@ -1,14 +1,11 @@
+/* Flashcards: the deck at a glance, then review, add or browse. */
+
 .deck {
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 12px;
   container: deck / inline-size;
-}
-
-.deck-error {
-  margin: 0;
-  color: var(--er);
 }
 
 .deck-verdict {
@@ -196,6 +193,10 @@
   min-width: 0;
 }
 
+.deck-grades:focus {
+  outline: none;
+}
+
 .deck-grade {
   display: flex;
   min-width: 0;
@@ -248,6 +249,9 @@
   gap: 8px;
 }
 
+.deck-hint,
+.deck-add-column p,
+.deck-panel > p,
 .deck-hidden-quiz p,
 .deck-dupe {
   margin: 0;
@@ -286,6 +290,12 @@
   }
 
   .deck-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container deck (max-width: 560px) {
+  .deck-grades {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

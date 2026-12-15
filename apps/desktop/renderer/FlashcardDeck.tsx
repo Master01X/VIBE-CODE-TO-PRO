@@ -8,6 +8,7 @@ import {
   CARD_BACK_MAX,
   CARD_FRONT_MAX,
   CARD_GRADES,
+  NEW_CARDS_PER_SESSION,
   advanceQueue,
   cardsFromLesson,
   cardsToAdd,
@@ -27,19 +28,20 @@ import './flashcard-deck.css';
 
 type DeckView = 'review' | 'add' | 'all';
 
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const dayName = (now: Date, index: number): string =>
   new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() + index),
   );
 
 const nextReviewText = (card: Flashcard, now: Date): string => {
-  if (isNewCard(card)) return 'New';
   const due = card.dueAt ? new Date(card.dueAt) : null;
-  if (!due || Number.isNaN(due.getTime()) || due.getTime() <= now.getTime()) return 'Today';
+  if (!due || Number.isNaN(due.getTime()) || due.getTime() <= now.getTime()) return 'today';
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
   const days = Math.max(1, Math.round((dueDay - today) / 86_400_000));
-  return days === 1 ? 'Tomorrow' : `In ${days} days`;
+  return days === 1 ? 'tomorrow' : `in ${days} days`;
 };
 
 export const FlashcardDeck = ({
@@ -69,15 +71,16 @@ export const FlashcardDeck = ({
   const [queue, setQueue] = useState<string[]>([]);
   const [sessionActive, setSessionActive] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [finishedCount, setFinishedCount] = useState(0);
-  const [forgottenCount, setForgottenCount] = useState(0);
-  const [reviewedCount, setReviewedCount] = useState(0);
+  // Ids, not presses: a forgotten card comes back and is graded more than once.
+  const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set());
+  const [forgotten, setForgotten] = useState<ReadonlySet<string>>(new Set());
   const [step, setStep] = useState<'recall' | 'compare'>('recall');
   const [learnerAnswer, setLearnerAnswer] = useState('');
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [cardStatus, setCardStatus] = useState<string | null>(null);
-  const [selectedAddCards, setSelectedAddCards] = useState<Set<string> | null>(null);
+  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
+  const [lessonStatus, setLessonStatus] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [showCount, setShowCount] = useState(100);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -87,7 +90,14 @@ export const FlashcardDeck = ({
   const recallRef = useRef<HTMLTextAreaElement>(null);
   const questionRef = useRef<HTMLTextAreaElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const suggestedRef = useRef<HTMLButtonElement>(null);
+  const gradesRef = useRef<HTMLDivElement>(null);
+
+  // The app may stay open overnight: count again when the learner comes back to it.
+  useEffect(() => {
+    const refresh = (): void => setNow(new Date());
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
 
   const stats = useMemo(() => deckStats(data.flashcards, now), [data.flashcards, now]);
   const activeQueue = useMemo(
@@ -101,17 +111,15 @@ export const FlashcardDeck = ({
   const matches = useMemo(() => filterCards(data.flashcards, search), [data.flashcards, search]);
   const visibleCards = matches.slice(0, showCount);
   const locked = Boolean(storageError);
-  const offered = useMemo<NewCard[]>(() => {
-    if (!lesson) return [];
-    return cardsToAdd(cardsFromLesson(lesson, quizAnswers), data.flashcards);
-  }, [lesson, quizAnswers, data.flashcards]);
-  const selectedOffered = useMemo(
-    () =>
-      offered.filter((card) =>
-        selectedAddCards === null ? true : selectedAddCards.has(card.front),
-      ),
-    [offered, selectedAddCards],
+  const lessonCards = useMemo<NewCard[]>(
+    () => (lesson ? cardsFromLesson(lesson, quizAnswers) : []),
+    [lesson, quizAnswers],
   );
+  const offered = useMemo(
+    () => cardsToAdd(lessonCards, data.flashcards),
+    [lessonCards, data.flashcards],
+  );
+  const selectedOffered = offered.filter((card) => !unticked.has(card.front));
   const revealedQuizIds = new Set(
     (quizAnswers ?? [])
       .filter((answer) => answer.modelAnswerRevealed)
@@ -128,9 +136,8 @@ export const FlashcardDeck = ({
     setQueue(studyQueue(data.flashcards, started));
     setSessionActive(true);
     setFinished(false);
-    setFinishedCount(0);
-    setForgottenCount(0);
-    setReviewedCount(0);
+    setReviewed(new Set());
+    setForgotten(new Set());
     setStep('recall');
     setLearnerAnswer('');
     setView('review');
@@ -138,8 +145,7 @@ export const FlashcardDeck = ({
   };
 
   const stopReview = (): void => {
-    setFinished(true);
-    setFinishedCount(reviewedCount);
+    setFinished(reviewed.size > 0);
     setSessionActive(false);
     setNow(new Date());
   };
@@ -162,16 +168,13 @@ export const FlashcardDeck = ({
       ),
     }));
     const nextQueue = advanceQueue(activeQueue, grade);
-    const nextReviewed = reviewedCount + 1;
-    const nextForgotten = forgottenCount + (grade === 'again' ? 1 : 0);
     setQueue(nextQueue);
-    setReviewedCount(nextReviewed);
-    setForgottenCount(nextForgotten);
+    setReviewed((ids) => new Set(ids).add(currentCard.id));
+    if (grade === 'again') setForgotten((ids) => new Set(ids).add(currentCard.id));
     setNow(gradedAt);
     setLearnerAnswer('');
     setStep('recall');
     if (nextQueue.length === 0) {
-      setFinishedCount(nextReviewed);
       setFinished(true);
       setSessionActive(false);
     } else {
@@ -180,9 +183,9 @@ export const FlashcardDeck = ({
   };
 
   useEffect(() => {
-    if (!sessionActive || step !== 'compare' || !currentCard) return;
+    if (view !== 'review' || !sessionActive || step !== 'compare' || !currentCard) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -205,10 +208,11 @@ export const FlashcardDeck = ({
   const showAnswer = (): void => {
     if (!currentCard) return;
     setStep('compare');
-    requestAnimationFrame(() => suggestedRef.current?.focus());
+    requestAnimationFrame(() => gradesRef.current?.focus());
   };
 
-  const recallCheck = currentCard ? checkRecall(learnerAnswer, currentCard.back) : null;
+  const recallCheck =
+    currentCard && learnerAnswer.trim() ? checkRecall(learnerAnswer, currentCard.back) : null;
 
   const addOwnCard = (): void => {
     if (locked) return;
@@ -219,10 +223,8 @@ export const FlashcardDeck = ({
       setCardStatus('That question is already in your deck.');
       return;
     }
-    setData((current) => ({
-      ...current,
-      flashcards: [...current.flashcards, createCard(makeId(), { front: question, back: answer })],
-    }));
+    const card = createCard(makeId(), { front: question, back: answer });
+    setData((current) => ({ ...current, flashcards: [...current.flashcards, card] }));
     setFront('');
     setBack('');
     setCardStatus('Card added.');
@@ -231,25 +233,16 @@ export const FlashcardDeck = ({
 
   const addLessonCards = (): void => {
     if (locked || selectedOffered.length === 0) return;
-    setData((current) => ({
-      ...current,
-      flashcards: [
-        ...current.flashcards,
-        ...selectedOffered.map((card) => createCard(makeId(), card)),
-      ],
-    }));
-    setSelectedAddCards(new Set());
-    setCardStatus(
-      `${selectedOffered.length} ${selectedOffered.length === 1 ? 'card' : 'cards'} added.`,
-    );
+    const cards = selectedOffered.map((card) => createCard(makeId(), card));
+    setData((current) => ({ ...current, flashcards: [...current.flashcards, ...cards] }));
+    setLessonStatus(`${count(cards.length, 'card')} added.`);
   };
 
   const toggleLessonCard = (card: NewCard): void => {
-    const all = new Set(offered.map((item) => item.front));
-    const next = new Set(selectedAddCards === null ? all : selectedAddCards);
-    if (next.has(card.front)) next.delete(card.front);
-    else next.add(card.front);
-    setSelectedAddCards(next);
+    const next = new Set(unticked);
+    if (!next.delete(card.front)) next.add(card.front);
+    setUnticked(next);
+    setLessonStatus(null);
   };
 
   const startEdit = (card: Flashcard): void => {
@@ -284,40 +277,37 @@ export const FlashcardDeck = ({
     requestAnimationFrame(() => searchRef.current?.focus());
   };
 
-  const caughtUpNext = stats.week.findIndex((count) => count > 0);
+  const toStudy = stats.due > 0 || stats.fresh > 0;
+  const nextDay = stats.week.findIndex((reviews) => reviews > 0);
+  const busiestDay = Math.max(1, ...stats.week);
   const statusText =
     stats.total === 0
       ? 'No cards yet. Add this lesson’s key terms, or write your own.'
-      : stats.due > 0 || stats.fresh > 0
-        ? `${stats.due} to review · ${stats.fresh} new`
-        : `All caught up. The next review is ${caughtUpNext < 0 ? '' : caughtUpNext === 0 ? 'tomorrow' : `in ${caughtUpNext + 1} days`}.`;
-  const caughtUpWithNoWeek =
-    stats.total > 0 && stats.due === 0 && stats.fresh === 0 && caughtUpNext < 0;
+      : toStudy
+        ? `${stats.due} to review · ${Math.min(stats.fresh, NEW_CARDS_PER_SESSION)} new`
+        : nextDay < 0
+          ? 'All caught up.'
+          : `All caught up. The next review is ${nextDay === 0 ? 'tomorrow' : `in ${nextDay + 1} days`}.`;
 
   const keyTerms = offered.filter((card) => card.source?.endsWith('Key terms'));
   const quizCards = offered.filter((card) => card.source?.endsWith('Quiz'));
 
   return (
     <div className="deck">
-      {storageError && (
-        <p className="deck-error" role="alert">
-          {storageError}
-        </p>
-      )}
       <div
-        className={`deck-verdict ${stats.total === 0 ? 'idle' : stats.due > 0 || stats.fresh > 0 ? 'study' : 'good'}`}
+        className={`deck-verdict ${stats.total === 0 ? 'idle' : toStudy ? 'study' : 'good'}`}
         role="status"
         aria-label="Deck status"
       >
-        <strong>{caughtUpWithNoWeek ? 'All caught up.' : statusText}</strong>
-        {(stats.due > 0 || stats.fresh > 0) && (
+        <strong>{statusText}</strong>
+        {toStudy && !sessionActive && (
           <button className="bt sm pr" type="button" onClick={startReview} disabled={locked}>
             Start review
           </button>
         )}
       </div>
 
-      <div className="deck-counts" aria-label="Deck counts">
+      <div className="deck-counts" role="group" aria-label="Deck counts">
         <span>
           <span className="tag tu">New</span> {stats.fresh}
         </span>
@@ -327,14 +317,14 @@ export const FlashcardDeck = ({
         <span>
           <span className="tag ok">Solid</span> {stats.solid}
         </span>
-        <span className="deck-week" aria-label="Next 7 days">
-          {stats.week.map((count, index) => (
+        <span className="deck-week" role="group" aria-label="Reviews in the next 7 days">
+          {stats.week.map((reviews, index) => (
             <span className="deck-day" key={dayName(now, index + 1)}>
               <span className="deck-bar" aria-hidden="true">
-                <span style={{ height: `${Math.min(100, count * 20)}%` }} />
+                <span style={{ height: `${(reviews / busiestDay) * 100}%` }} />
               </span>
               <span>{dayName(now, index + 1)}</span>
-              <strong>{count}</strong>
+              <strong>{reviews}</strong>
             </span>
           ))}
         </span>
@@ -370,22 +360,18 @@ export const FlashcardDeck = ({
       {view === 'review' && (
         <section className="deck-panel" aria-label="Review cards">
           {!sessionActive && !finished ? (
-            stats.total === 0 ? (
-              <p className="mu">No cards yet.</p>
-            ) : stats.due === 0 && stats.fresh === 0 ? (
-              <p className="mu">No cards are due.</p>
-            ) : (
-              <button className="bt sm pr" type="button" onClick={startReview} disabled={locked}>
-                Start review
-              </button>
-            )
+            <p className="mu">
+              {toStudy
+                ? 'Answer each card before you look. The ones you know come back after longer and longer gaps.'
+                : 'Nothing to review now.'}
+            </p>
           ) : finished || (sessionActive && activeQueue.length === 0) ? (
             <div className="deck-finished">
               <strong>
-                Review finished: {finished ? finishedCount : reviewedCount} cards, {forgottenCount}{' '}
-                forgotten at least once.
+                Review finished: {count(reviewed.size, 'card')}, {forgotten.size} forgotten at least
+                once.
               </strong>
-              <button className="bt sm" type="button" onClick={backToDeck}>
+              <button className="bt sm" type="button" autoFocus onClick={backToDeck}>
                 Back to the deck
               </button>
             </div>
@@ -410,7 +396,7 @@ export const FlashcardDeck = ({
                       disabled={locked}
                       onChange={(event) => setLearnerAnswer(event.currentTarget.value)}
                       onKeyDown={(event) => {
-                        if (event.ctrlKey && event.key === 'Enter') {
+                        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                           event.preventDefault();
                           showAnswer();
                         }
@@ -444,7 +430,7 @@ export const FlashcardDeck = ({
                       <p>{currentCard.back}</p>
                     </div>
                   </div>
-                  {learnerAnswer.trim() && recallCheck && (
+                  {recallCheck && (recallCheck.exact || recallCheck.total > 0) && (
                     <p className="deck-recall-check" role="status" aria-label="Recall check">
                       {recallCheck.exact
                         ? 'Same answer.'
@@ -458,16 +444,19 @@ export const FlashcardDeck = ({
                         )}
                     </p>
                   )}
-                  <div className="deck-grades" aria-label="Grade recall">
+                  <p className="sm mu deck-hint">How well did you know it? Press 1 to 4.</p>
+                  <div
+                    ref={gradesRef}
+                    className="deck-grades"
+                    role="group"
+                    aria-label="Grade recall"
+                    tabIndex={-1}
+                  >
                     {CARD_GRADES.map((grade, index) => {
-                      const suggested =
-                        recallCheck?.suggested === grade.id ||
-                        (!learnerAnswer.trim() &&
-                          grade.id === checkRecall('', currentCard.back).suggested);
+                      const suggested = recallCheck?.suggested === grade.id;
                       return (
                         <button
                           key={grade.id}
-                          ref={suggested ? suggestedRef : undefined}
                           className="deck-grade bt"
                           type="button"
                           title={grade.meaning}
@@ -505,7 +494,11 @@ export const FlashcardDeck = ({
                   Week {lesson.week} · Day {lesson.day}: {lesson.title}
                 </p>
                 {offered.length === 0 ? (
-                  <p className="mu">Every card from this lesson is in your deck.</p>
+                  lessonCards.length > 0 ? (
+                    <p className="mu">Every card from this lesson is in your deck.</p>
+                  ) : (
+                    !hiddenQuiz && <p className="mu">This lesson has no key terms to add.</p>
+                  )
                 ) : (
                   <>
                     {[
@@ -520,11 +513,7 @@ export const FlashcardDeck = ({
                               <label key={card.front} className="deck-offered">
                                 <input
                                   type="checkbox"
-                                  checked={
-                                    selectedAddCards === null
-                                      ? true
-                                      : selectedAddCards.has(card.front)
-                                  }
+                                  checked={!unticked.has(card.front)}
                                   disabled={locked}
                                   onChange={() => toggleLessonCard(card)}
                                 />
@@ -543,9 +532,14 @@ export const FlashcardDeck = ({
                       disabled={locked || selectedOffered.length === 0}
                       onClick={addLessonCards}
                     >
-                      Add {selectedOffered.length} cards
+                      Add {count(selectedOffered.length, 'card')}
                     </button>
                   </>
+                )}
+                {lessonStatus && (
+                  <p role="status" aria-label="Lesson cards status">
+                    {lessonStatus}
+                  </p>
                 )}
                 {hiddenQuiz && (
                   <div className="deck-hidden-quiz">
@@ -643,6 +637,7 @@ export const FlashcardDeck = ({
                         <textarea
                           className="in deck-edit"
                           rows={2}
+                          autoFocus
                           maxLength={CARD_FRONT_MAX}
                           value={editFront}
                           disabled={locked}
@@ -684,11 +679,17 @@ export const FlashcardDeck = ({
                           {isNewCard(card) ? 'New' : `Next review: ${nextReviewText(card, now)}`}
                         </span>
                         {(card.lapses ?? 0) > 0 && (
-                          <span className="tag er">Forgotten {card.lapses} times</span>
+                          <span className="tag er">
+                            Forgotten {count(card.lapses ?? 0, 'time')}
+                          </span>
                         )}
                       </div>
                       {confirmDeleteId === card.id ? (
-                        <div className="deck-delete-confirm" role="alert">
+                        <div
+                          className="deck-delete-confirm"
+                          role="group"
+                          aria-label="Confirm delete"
+                        >
                           <span>Delete this card?</span>
                           <button
                             className="bt sm er"
@@ -701,6 +702,7 @@ export const FlashcardDeck = ({
                           <button
                             className="bt sm"
                             type="button"
+                            autoFocus
                             onClick={() => setConfirmDeleteId(null)}
                           >
                             Cancel
@@ -736,7 +738,7 @@ export const FlashcardDeck = ({
             <button
               className="bt sm"
               type="button"
-              onClick={() => setShowCount((count) => count + 100)}
+              onClick={() => setShowCount((shown) => shown + 100)}
             >
               Show {matches.length - visibleCards.length} more
             </button>

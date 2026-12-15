@@ -308,6 +308,7 @@ describe('cross-cutting course tools', () => {
     renderTools();
     expect(screen.queryByText('Saved tool data is invalid and was not loaded.')).toBeNull();
     openTab('Flashcards');
+    fireEvent.click(screen.getByRole('button', { name: 'All cards (1)' }));
     expect(screen.getByText('Old card')).toBeTruthy();
   });
 
@@ -332,19 +333,20 @@ describe('cross-cutting course tools', () => {
   it('creates and studies a Flashcards entry locally', async () => {
     renderTools();
     openTab('Flashcards');
-    const textareas = screen.getAllByRole('textbox');
-    fireEvent.change(textareas[0]!, { target: { value: 'What is a component?' } });
-    fireEvent.change(textareas[1]!, { target: { value: 'A reusable UI building block.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
-
-    expect(await screen.findByText('What is a component?')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Quick quiz · type the answer'), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Question' }), {
+      target: { value: 'What is a component?' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Answer' }), {
       target: { value: 'A reusable UI building block.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Check answer' }));
-    expect(screen.getByRole('status').textContent).toContain('Correct.');
+    fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start review' }));
+    expect(screen.getByText('What is a component?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+    expect(screen.getByText('A reusable UI building block.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Good/ }));
     await waitFor(() =>
-      expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('What is a component?'),
+      expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('"lastReviewedAt"'),
     );
   });
 

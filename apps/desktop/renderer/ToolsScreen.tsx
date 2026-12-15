@@ -3,6 +3,7 @@ import type { LessonTabId } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import { CheckpointPanel } from './CheckpointPanel.js';
+import { FlashcardDeck } from './FlashcardDeck.js';
 import { NotebookPanel } from './NotebookPanel.js';
 import { PromptNotepad } from './PromptNotepad.js';
 import { SecretsScanner } from './SecretsScanner.js';
@@ -17,7 +18,6 @@ import {
   readToolsData,
   TOOL_STORAGE_KEY,
   writeToolsData,
-  type Flashcard,
   type GraveyardFeature,
   type RetirementChoice,
   type ToolsData,
@@ -235,14 +235,13 @@ export const ToolsScreen = ({
                     />
                   )}
                   {activeTab === 'flashcards' && (
-                    <FlashcardPanel
+                    <FlashcardDeck
                       data={data}
                       setData={setData}
                       storageError={storageError}
-                      lessonHasQuiz={Boolean(
-                        workspace.lesson?.quizQuestions?.length ||
-                        workspace.lesson?.sections.some((section) => section.kind === 'quiz'),
-                      )}
+                      makeId={makeId}
+                      lesson={workspace.lesson}
+                      quizAnswers={workspace.playerState?.quizAnswers}
                       onOpenLessonTab={onOpenLessonTab}
                     />
                   )}
@@ -455,184 +454,6 @@ const BuildGraveyard = ({
           })}
         </div>
       )}
-    </div>
-  );
-};
-
-const FlashcardPanel = ({
-  data,
-  setData,
-  storageError,
-  lessonHasQuiz,
-  onOpenLessonTab,
-}: {
-  data: ToolsData;
-  setData: Dispatch<SetStateAction<ToolsData>>;
-  storageError: string | null;
-  lessonHasQuiz: boolean;
-  onOpenLessonTab: (tab: LessonTabId) => void;
-}) => {
-  const [front, setFront] = useState('');
-  const [back, setBack] = useState('');
-  const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
-  const [answer, setAnswer] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const current = data.flashcards[index];
-
-  useEffect(() => {
-    if (index >= data.flashcards.length) setIndex(Math.max(0, data.flashcards.length - 1));
-  }, [data.flashcards.length, index]);
-
-  const addCard = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (!front.trim() || !back.trim() || storageError) return;
-    const card: Flashcard = {
-      id: makeId(),
-      front: front.trim(),
-      back: back.trim(),
-      reviewCount: 0,
-    };
-    setData((currentData) => ({ ...currentData, flashcards: [...currentData.flashcards, card] }));
-    setFront('');
-    setBack('');
-    setIndex(data.flashcards.length);
-    setRevealed(false);
-    setAnswer('');
-    setFeedback(null);
-  };
-
-  const move = (offset: number): void => {
-    if (!data.flashcards.length) return;
-    setIndex(
-      (currentIndex) => (currentIndex + offset + data.flashcards.length) % data.flashcards.length,
-    );
-    setRevealed(false);
-    setAnswer('');
-    setFeedback(null);
-  };
-
-  const checkAnswer = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (!current) return;
-    const normalize = (value: string): string =>
-      value.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
-    const correct = normalize(answer) === normalize(current.back);
-    setFeedback(correct ? 'Correct.' : 'Not quite. Review the answer, then try again.');
-    if (correct) {
-      setData((currentData) => ({
-        ...currentData,
-        flashcards: currentData.flashcards.map((card) =>
-          card.id === current.id ? { ...card, reviewCount: card.reviewCount + 1 } : card,
-        ),
-      }));
-    }
-  };
-
-  const deleteCard = (card: Flashcard): void => {
-    setData((currentData) => ({
-      ...currentData,
-      flashcards: currentData.flashcards.filter((item) => item.id !== card.id),
-    }));
-    setRevealed(false);
-    setAnswer('');
-    setFeedback(null);
-  };
-
-  return (
-    <div className="tools-column flashcard-layout">
-      <form className="tool-form flashcard-form" onSubmit={addCard}>
-        <h3 className="h2">Make a quick card</h3>
-        <label>
-          Front · question or concept
-          <textarea
-            className="in"
-            rows={2}
-            maxLength={500}
-            required
-            value={front}
-            onChange={(event) => setFront(event.currentTarget.value)}
-          />
-        </label>
-        <label>
-          Back · answer or explanation
-          <textarea
-            className="in"
-            rows={2}
-            maxLength={1_000}
-            required
-            value={back}
-            onChange={(event) => setBack(event.currentTarget.value)}
-          />
-        </label>
-        <button className="bt sm pr" type="submit" disabled={Boolean(storageError)}>
-          Add card
-        </button>
-        {lessonHasQuiz && (
-          <button className="bt sm" type="button" onClick={() => onOpenLessonTab('quiz')}>
-            Open lesson quiz
-          </button>
-        )}
-      </form>
-      <section className="flashcard-study" aria-label="Study cards">
-        <div className="r">
-          <strong>Quick review</strong>
-          <span className="sp" />
-          {current && (
-            <span className="tag">
-              {index + 1} of {data.flashcards.length}
-            </span>
-          )}
-        </div>
-        {!current ? (
-          <p className="mu">Add at least one card to begin a review.</p>
-        ) : (
-          <>
-            <div className="flashcard-face">
-              <span className="lbl">{revealed ? 'Answer' : 'Question'}</span>
-              <p>{revealed ? current.back : current.front}</p>
-              <button
-                className="bt sm"
-                type="button"
-                onClick={() => setRevealed((value) => !value)}
-              >
-                {revealed ? 'Show question' : 'Flip card'}
-              </button>
-            </div>
-            <form className="flashcard-answer" onSubmit={checkAnswer}>
-              <label>
-                Quick quiz · type the answer
-                <input
-                  className="in"
-                  value={answer}
-                  onChange={(event) => setAnswer(event.currentTarget.value)}
-                />
-              </label>
-              <button className="bt sm pr" type="submit" disabled={!answer.trim()}>
-                Check answer
-              </button>
-            </form>
-            {feedback && (
-              <p className={`sm${feedback === 'Correct.' ? ' ok' : ' er'}`} role="status">
-                {feedback}
-              </p>
-            )}
-            <div className="r">
-              <span className="sm mu">Correct reviews: {current.reviewCount}</span>
-              <span className="sp" />
-              <button className="bt sm" type="button" onClick={() => move(-1)}>
-                Previous
-              </button>
-              <button className="bt sm" type="button" onClick={() => move(1)}>
-                Next
-              </button>
-              <button className="bt sm" type="button" onClick={() => deleteCard(current)}>
-                Delete card
-              </button>
-            </div>
-          </>
-        )}
-      </section>
     </div>
   );
 };
