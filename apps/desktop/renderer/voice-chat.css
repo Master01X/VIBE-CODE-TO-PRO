@@ -172,8 +172,13 @@
   text-align: left;
 }
 
-.vc .vc-choice:hover {
+.vc .vc-choice:enabled:hover {
   background: var(--p2);
+}
+
+.vc .vc-choice:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .vc .vc-choice b {
@@ -321,7 +326,7 @@
   text-align: center;
 }
 
-.vc-setup {
+.vc-install {
   display: grid;
   width: min(460px, 100%);
   justify-items: center;
@@ -330,7 +335,7 @@
   line-height: 1.55;
 }
 
-.vc-setup progress {
+.vc-install progress {
   width: 100%;
   accent-color: var(--tu);
 }
@@ -546,7 +551,7 @@
   font-size: 12px;
 }
 
-.vc-bar .vc-setup {
+.vc-bar .vc-install {
   justify-items: start;
   grid-column: 1 / -1;
 }

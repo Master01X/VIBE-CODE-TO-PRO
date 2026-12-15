@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -646,10 +647,24 @@ describe('voice chat with the Tutor', () => {
     expect(test.players[0]!.said).toEqual(['Good question.']);
   });
 
+  it('never styles a part of the screen with the name of a phase', async () => {
+    // The screen carries its phase as a class, so such a part would restyle the whole screen.
+    setup({ state: 'not_installed' });
+    const screenBox = document.querySelector('.vc')!;
+    await waitFor(() => expect(screenBox.classList.contains('vc-setup')).toBe(true));
+    const css = readFileSync('apps/desktop/renderer/voice-chat.css', 'utf8');
+    for (const phase of ['checking', 'setup', 'downloading', 'warming', 'ready', 'failed'])
+      expect(css).not.toMatch(new RegExp(`[\\s,>]\\.vc-${phase}\\b`));
+  });
+
   it('asks before downloading, and opens no microphone until then', async () => {
     const test = setup({ state: 'not_installed' });
     fireEvent.click(await screen.findByRole('button', { name: 'Download voice chat' }));
     expect(test.voiceApi.downloadVoiceChat).toHaveBeenCalledOnce();
+    // A practice would open a conversation without a voice.
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: /^Explain it back/ }).disabled,
+    ).toBe(true);
     expect(test.voiceAudio.openMicrophone).not.toHaveBeenCalled();
   });
 

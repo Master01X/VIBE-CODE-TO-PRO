@@ -193,8 +193,9 @@ export const VoiceScreen = ({
       }
       {...call}
     >
-      {({ change }) => (
+      {({ prepared, change }) => (
         <VoiceConversation
+          ready={prepared}
           messages={tutor.messages}
           reply={tutor.reply}
           practice={tutor.practice}
@@ -777,7 +778,7 @@ export const VoiceCall = ({
       {size === 'full' && children(controls)}
       <div className="vc-stage">
         {phase === 'setup' && download && (
-          <div className="vc-setup">
+          <div className="vc-install">
             <p>
               Talk with the Tutor out loud. Voice chat needs one download (
               {megabytes(download.totalBytes - download.downloadedBytes)}). Your voice is turned
@@ -794,7 +795,7 @@ export const VoiceCall = ({
           </div>
         )}
         {phase === 'downloading' && download && (
-          <div className="vc-setup">
+          <div className="vc-install">
             <progress
               aria-label="Voice chat download"
               max={download.totalBytes}

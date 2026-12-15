@@ -79,6 +79,7 @@ export const VoiceConversation = ({
   practice,
   client,
   hasClients = false,
+  ready = true,
   intro,
   onStart,
   onCopy,
@@ -89,6 +90,8 @@ export const VoiceConversation = ({
   readonly practice: SpokenPractice | null;
   readonly client: VoiceClient | null;
   readonly hasClients?: boolean;
+  /** Without the voice nobody can open a practice. */
+  readonly ready?: boolean;
   /** Stays above the conversation. */
   readonly intro?: ReactNode;
   /** Starts a practice. The one that is going on starts again, with the next client. */
@@ -125,7 +128,12 @@ export const VoiceConversation = ({
           <h2>What is on your mind?</h2>
           <p>Just start talking to ask anything about this lesson. Or practise:</p>
           <div className="vc-choices">
-            <button type="button" className="vc-choice" onClick={() => onStart('explain')}>
+            <button
+              type="button"
+              className="vc-choice"
+              disabled={!ready}
+              onClick={() => onStart('explain')}
+            >
               <b>Explain it back</b>
               <span>
                 Teach me the lesson in your own words. I listen, ask about the gaps, and tell you
@@ -133,7 +141,12 @@ export const VoiceConversation = ({
               </span>
             </button>
             {hasClients && (
-              <button type="button" className="vc-choice" onClick={() => onStart('client')}>
+              <button
+                type="button"
+                className="vc-choice"
+                disabled={!ready}
+                onClick={() => onStart('client')}
+              >
                 <b>Client interview</b>
                 <span>
                   Talk with a client who knows more than he says. Find out what he really needs,
