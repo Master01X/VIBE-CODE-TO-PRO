@@ -1,7 +1,8 @@
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useState } from 'react';
 import type { LessonTabId } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
+import { BuildGraveyard } from './BuildGraveyard.js';
 import { CheckpointPanel } from './CheckpointPanel.js';
 import { FlashcardDeck } from './FlashcardDeck.js';
 import { NotebookPanel } from './NotebookPanel.js';
@@ -13,26 +14,20 @@ import {
   isCourseResourceUnlocked,
   type ToolTabId,
 } from './course-resource-unlocks.js';
-import {
-  emptyToolsData,
-  readToolsData,
-  TOOL_STORAGE_KEY,
-  writeToolsData,
-  type GraveyardFeature,
-  type RetirementChoice,
-  type ToolsData,
-} from './tool-storage.js';
+import { emptyToolsData, readToolsData, TOOL_STORAGE_KEY, writeToolsData } from './tool-storage.js';
 import './tools-screen.css';
 
 /** One line on what each tool is for, shown beside its content or lock state. */
 const TOOL_DESCRIPTIONS: Record<ToolTabId, string> = {
-  checkpoints: 'Save known-good states of your lesson work and compare or restore them later.',
-  notepad: 'Draft prompts before sending them, with a done checklist for each one.',
-  graveyard: 'Plan the removal of retired builds and features so they stop costing you.',
+  checkpoints:
+    'Save your lesson work at a good moment, see what changed since, and go back safely.',
+  notepad:
+    'Write a prompt, judge the reply against its own checks, and improve it as a new version.',
+  graveyard: 'Retire a feature for good: find every mention, remove it, and prove it is gone.',
   'spec-pack': 'Explore the work areas. Each one opens after you pass the lesson that teaches it.',
   secrets: 'Scan text locally for keys and secrets before it goes into an AI prompt or a commit.',
   notes: 'Keep research logs, review exercises and any other notes, separate from lessons.',
-  flashcards: 'Turn key terms and quiz facts into cards you can review.',
+  flashcards: 'Remember what you learn: short reviews that come back just before you forget.',
 };
 
 const makeId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -217,7 +212,12 @@ export const ToolsScreen = ({
                     />
                   )}
                   {activeTab === 'graveyard' && (
-                    <BuildGraveyard data={data} setData={setData} storageError={storageError} />
+                    <BuildGraveyard
+                      data={data}
+                      setData={setData}
+                      storageError={storageError}
+                      makeId={makeId}
+                    />
                   )}
                   {activeTab === 'secrets' && <SecretsScanner />}
                   {activeTab === 'notes' && (
@@ -252,208 +252,5 @@ export const ToolsScreen = ({
         )}
       </div>
     </section>
-  );
-};
-
-const graveyardChecks = [
-  {
-    id: 'references',
-    label: 'Routes, imports, and references are removed or intentionally retained.',
-  },
-  { id: 'styles-dependencies', label: 'Styles, packages, and build configuration are checked.' },
-  {
-    id: 'data-secrets',
-    label: 'Database tables, stored data, and environment variables are checked.',
-  },
-  {
-    id: 'verify',
-    label: 'App runs, tests pass, diff is reviewed, and removal is committed alone.',
-  },
-];
-
-const retirementPrompt = (feature: GraveyardFeature): string => {
-  const action =
-    feature.decision === 'archive'
-      ? `Archive the feature outside the project at ${feature.archivePath || '[choose an archive location]'}.`
-      : feature.decision === 'delete'
-        ? 'Prepare a complete removal plan; do not delete anything until I approve the inventory.'
-        : 'Keep the feature. Do not remove or alter its behavior.';
-  return [
-    `I am retiring the "${feature.name}" feature.`,
-    'First inventory every related file, import, route, style, test, database table, dependency, and environment variable.',
-    action,
-    'Show the proposed changes and risks before applying them. Do not touch unrelated features or data.',
-    'After approval, update references and tests, run the relevant checks, and report any remaining references.',
-  ].join('\n');
-};
-
-const BuildGraveyard = ({
-  data,
-  setData,
-  storageError,
-}: {
-  data: ToolsData;
-  setData: Dispatch<SetStateAction<ToolsData>>;
-  storageError: string | null;
-}) => {
-  const [name, setName] = useState('');
-  const [decision, setDecision] = useState<RetirementChoice>('archive');
-  const [archivePath, setArchivePath] = useState('');
-  const [copyError, setCopyError] = useState<string | null>(null);
-
-  const addFeature = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const featureName = name.trim();
-    if (!featureName || storageError) return;
-    const feature: GraveyardFeature = {
-      id: makeId(),
-      name: featureName,
-      decision,
-      archivePath: decision === 'archive' ? archivePath.trim() : '',
-      checks: [],
-    };
-    setData((current) => ({ ...current, graveyard: [feature, ...current.graveyard] }));
-    setName('');
-    setArchivePath('');
-  };
-
-  const toggleCheck = (featureId: string, checkId: string): void => {
-    setData((current) => ({
-      ...current,
-      graveyard: current.graveyard.map((feature) => {
-        if (feature.id !== featureId) return feature;
-        const checks = feature.checks.includes(checkId)
-          ? feature.checks.filter((item) => item !== checkId)
-          : [...feature.checks, checkId];
-        return { ...feature, checks };
-      }),
-    }));
-  };
-
-  const copyPrompt = async (feature: GraveyardFeature): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(retirementPrompt(feature));
-      setCopyError(null);
-    } catch {
-      setCopyError('Clipboard access was denied. Select and copy the removal prompt manually.');
-    }
-  };
-
-  return (
-    <div className="tools-column">
-      <p className="sm mu">
-        Plan a safe retirement; this tool does not delete or move project files.
-      </p>
-      <form className="tool-form graveyard-form" onSubmit={addFeature}>
-        <label>
-          Feature to retire
-          <input
-            className="in"
-            maxLength={120}
-            required
-            value={name}
-            onChange={(event) => setName(event.currentTarget.value)}
-          />
-        </label>
-        <label>
-          Decision
-          <select
-            className="in"
-            value={decision}
-            onChange={(event) => setDecision(event.currentTarget.value as RetirementChoice)}
-          >
-            <option value="archive">Archive</option>
-            <option value="delete">Delete after approval</option>
-            <option value="keep">Keep</option>
-          </select>
-        </label>
-        {decision === 'archive' && (
-          <label>
-            Archive location
-            <input
-              className="in"
-              maxLength={300}
-              required
-              value={archivePath}
-              onChange={(event) => setArchivePath(event.currentTarget.value)}
-              placeholder="Outside the project folder"
-            />
-          </label>
-        )}
-        <button className="bt sm pr" type="submit" disabled={Boolean(storageError)}>
-          Add retirement plan
-        </button>
-      </form>
-      {copyError && (
-        <p className="sm er" role="alert">
-          {copyError}
-        </p>
-      )}
-      {data.graveyard.length === 0 ? (
-        <p className="mu">Retired features and cleanup checks will appear here.</p>
-      ) : (
-        <div className="graveyard-list">
-          {data.graveyard.map((feature) => {
-            const ready =
-              feature.decision === 'keep' ||
-              graveyardChecks.every((item) => feature.checks.includes(item.id));
-            return (
-              <article className="graveyard-entry" key={feature.id}>
-                <div className="graveyard-heading">
-                  <span className={`tag${ready ? ' ok' : ' er'}`}>
-                    {ready ? 'Reviewed' : feature.decision}
-                  </span>
-                  <strong>{feature.name}</strong>
-                  {feature.decision === 'archive' && feature.archivePath && (
-                    <span className="sm mu">{feature.archivePath}</span>
-                  )}
-                  <span className="sp" />
-                  <button
-                    className="bt sm"
-                    type="button"
-                    onClick={() =>
-                      setData((current) => ({
-                        ...current,
-                        graveyard: current.graveyard.filter((item) => item.id !== feature.id),
-                      }))
-                    }
-                  >
-                    Remove plan
-                  </button>
-                </div>
-                <div className="r">
-                  <button
-                    className="bt sm pr"
-                    type="button"
-                    onClick={() => void copyPrompt(feature)}
-                  >
-                    Copy removal prompt
-                  </button>
-                  <span className="sm mu">
-                    {feature.decision === 'keep'
-                      ? 'Feature retained; no cleanup required.'
-                      : `${feature.checks.length} of ${graveyardChecks.length} checks complete.`}
-                  </span>
-                </div>
-                {feature.decision !== 'keep' && (
-                  <div className="graveyard-checks">
-                    {graveyardChecks.map((item) => (
-                      <label key={item.id}>
-                        <input
-                          type="checkbox"
-                          checked={feature.checks.includes(item.id)}
-                          onChange={() => toggleCheck(feature.id, item.id)}
-                        />
-                        {item.label}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
   );
 };

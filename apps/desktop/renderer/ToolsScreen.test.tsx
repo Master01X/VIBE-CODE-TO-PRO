@@ -199,15 +199,13 @@ describe('cross-cutting course tools', () => {
     fireEvent.change(screen.getByLabelText('Feature to retire'), {
       target: { value: 'Old reminder flow' },
     });
-    fireEvent.change(screen.getByLabelText('Archive location'), {
-      target: { value: 'outside-project/archive' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Add retirement plan' }));
-
-    expect(await screen.findByText('Old reminder flow')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add feature' }));
+    fireEvent.click(screen.getByRole('button', { name: /Decide/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Delete/ }));
     await waitFor(() =>
-      expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('Old reminder flow'),
+      expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('"decision":"delete"'),
     );
+    expect(localStorage.getItem(TOOL_STORAGE_KEY)).toContain('Old reminder flow');
   });
 
   it('opens the Spec Pack straight from its card', () => {

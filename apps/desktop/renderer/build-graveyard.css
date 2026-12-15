@@ -1,9 +1,16 @@
+/* Build Graveyard: the features beside the open plan. The layout follows the tool's own width. */
+
 .grave {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
   min-width: 0;
   container: graveyard / inline-size;
+}
+
+.grave-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
 }
 
 .grave-sidebar,
@@ -238,9 +245,19 @@
 }
 
 .grave-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
   padding: 8px;
   background: var(--p1);
+}
+
+.grave-file details {
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .grave-file summary {
@@ -251,10 +268,6 @@
 .grave-lines {
   margin-top: 8px;
   white-space: pre-wrap;
-}
-
-.grave-kept {
-  margin-top: 8px;
 }
 
 .grave-decisions {
@@ -302,6 +315,10 @@
   border-left-color: var(--ok);
 }
 
+.grave-verdict.left {
+  border-left-color: var(--er);
+}
+
 .grave-todo ul {
   display: flex;
   flex-direction: column;
@@ -315,7 +332,7 @@
 }
 
 @container graveyard (min-width: 900px) {
-  .grave {
-    grid-template-columns: minmax(220px, 0.32fr) minmax(0, 1fr);
+  .grave-layout {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   }
 }

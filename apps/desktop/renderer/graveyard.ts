@@ -61,7 +61,9 @@ const wordsOf = (name: string): string[] =>
 /** The ways a feature's name is usually written in code. The search ignores case. */
 export const defaultTerms = (name: string): string[] => {
   const words = wordsOf(name);
-  return words.length ? [...new Set([' ', '-', '_', ''].map((join) => words.join(join)))] : [];
+  if (words.length) return [...new Set([' ', '-', '_', ''].map((join) => words.join(join)))];
+  // A name without Latin letters is searched for as it is.
+  return /[\p{L}\p{N}]/u.test(name) ? [name.trim()] : [];
 };
 
 /** The names searched for: the learner's own, or the ones made from the feature's name. */
@@ -141,11 +143,18 @@ export const VERIFY_CHECK = {
   label: 'The app runs, tests pass, the diff is reviewed, and the removal is its own commit.',
 } as const;
 
-/** Files still mentioning the feature after the removal, except those kept on purpose. */
-export const leftovers = (feature: GraveyardFeature): ReferenceFile[] => {
+const splitFinalScan = (feature: GraveyardFeature) => {
   const kept = new Set(feature.keptFiles ?? []);
-  return parseScan(feature.finalScan ?? '').files.filter((file) => !kept.has(file.path));
+  const { files } = parseScan(feature.finalScan ?? '');
+  return {
+    kept: files.filter((file) => kept.has(file.path)),
+    left: files.filter((file) => !kept.has(file.path)),
+  };
 };
+
+/** Files still mentioning the feature after the removal, except those kept on purpose. */
+export const leftovers = (feature: GraveyardFeature): ReferenceFile[] =>
+  splitFinalScan(feature).left;
 
 export type GraveyardStageId = 'find' | 'decide' | 'remove' | 'verify';
 
@@ -162,6 +171,26 @@ const has = (text: string | undefined): boolean => Boolean(text?.trim());
 /** A search counts when it was run, and what was pasted (if anything) reads as results. */
 const isSearched = (done: boolean | undefined, output: string | undefined): boolean =>
   done === true && (!has(output) || parseScan(output!).mentions > 0);
+
+/** What the second search proves; null until it was run and can be read. */
+export const removalVerdict = (
+  feature: GraveyardFeature,
+): { readonly clean: boolean; readonly text: string } | null => {
+  if (!isSearched(feature.finalScanDone, feature.finalScan)) return null;
+  const { kept, left } = splitFinalScan(feature);
+  if (left.length)
+    return {
+      clean: false,
+      text:
+        left.length === 1 ? '1 file still mentions it.' : `${left.length} files still mention it.`,
+    };
+  return {
+    clean: true,
+    text: kept.length
+      ? `Clean, apart from ${kept.length} ${kept.length === 1 ? 'file' : 'files'} you kept on purpose.`
+      : 'Clean: nothing mentions it any more.',
+  };
+};
 
 /** Plans saved before searches existed, with every box ticked, stay finished. */
 const isOldRetired = (feature: GraveyardFeature): boolean =>
@@ -281,7 +310,7 @@ export const retirementPrompt = (feature: GraveyardFeature): string => {
 
 /** The record of a retired (or kept) feature, for the project's notes. */
 export const retirementRecord = (feature: GraveyardFeature): string => {
-  const kept = feature.keptFiles ?? [];
+  const kept = splitFinalScan(feature).kept.map(({ path }) => path);
   const removed = feature.decision !== 'keep';
   const line = (label: string, text: string | undefined, show = true): string[] =>
     show && has(text) ? [`- ${label}: ${text!.trim()}`] : [];

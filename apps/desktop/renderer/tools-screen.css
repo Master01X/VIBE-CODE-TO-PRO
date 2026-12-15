@@ -247,151 +247,10 @@
   gap: 10px;
 }
 
-.tool-form {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.tool-form label,
-.prompt-entry label,
-.flashcard-answer label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
-}
-
-.tool-form .in,
 .tools-column .in {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-}
-
-.prompt-list,
-.graveyard-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.prompt-entry,
-.graveyard-entry,
-.flashcard-study {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p2);
-}
-
-.prompt-entry-heading,
-.graveyard-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.prompt-entry-text {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.prompt-output {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.accountability-results {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border-left: 2px solid var(--tu);
-  background: var(--p1);
-}
-
-.accountability-results p {
-  margin: 0;
-}
-
-.graveyard-checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
-}
-
-.graveyard-checks label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  line-height: 1.4;
-}
-
-.graveyard-checks input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-}
-
-.flashcard-layout {
-  display: grid;
-  grid-template-columns: minmax(230px, 0.85fr) minmax(0, 1.15fr);
-  align-items: start;
-}
-
-.flashcard-form {
-  align-content: start;
-}
-
-.flashcard-form h3 {
-  margin: 0;
-}
-
-.flashcard-face {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 150px;
-  padding: 14px;
-  border: 1px solid var(--ln);
-  border-radius: 8px;
-  background: var(--p1);
-}
-
-.flashcard-face p {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.flashcard-answer {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.flashcard-answer label {
-  flex: 1 1 220px;
 }
 
 /* Notebook: entry list on the left, the open note on the right. */
@@ -550,9 +409,7 @@
     min-height: 44px;
   }
 
-  .flashcard-layout,
-  .notebook-layout,
-  .graveyard-checks {
+  .notebook-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

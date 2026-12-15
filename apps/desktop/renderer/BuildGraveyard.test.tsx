@@ -113,6 +113,8 @@ describe('BuildGraveyard', () => {
     renderHarness({ ...emptyToolsData(), graveyard: [feature()] });
     const name = screen.getByRole('textbox', { name: 'Feature name' }) as HTMLInputElement;
     fireEvent.change(name, { target: { value: '   ' } });
+    expect(name.value).toBe('   ');
+    fireEvent.blur(name);
     expect(name.value).toBe('Old Search');
     expect(latest.graveyard[0]!.name).toBe('Old Search');
   });
@@ -142,7 +144,7 @@ describe('BuildGraveyard', () => {
     expect(screen.getByText('2 mentions in 2 files')).toBeTruthy();
     expect(screen.getByText('Database and data')).toBeTruthy();
     expect(screen.getByText(/Git cannot bring stored data back/)).toBeTruthy();
-    expect(screen.getByText(/pasted lines were not search results/)).toBeTruthy();
+    expect(screen.getByText(/1 pasted line was not a search result/)).toBeTruthy();
   });
 
   it('handles no first search, unreadable paste, and pasted secrets without showing values', () => {
@@ -214,12 +216,12 @@ describe('BuildGraveyard', () => {
     const scan = screen.getByRole('textbox', { name: 'What the search finds now' });
     fireEvent.change(scan, { target: { value: 'src/app.ts:4:Old Search' } });
     expect(screen.getByRole('status', { name: 'Removal check' }).textContent).toContain(
-      '1 files still mention it',
+      '1 file still mentions it',
     );
-    fireEvent.click(screen.getByText('src/app.ts').closest('details')!.querySelector('input')!);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kept on purpose: src/app.ts' }));
     expect(latest.graveyard[0]!.keptFiles).toContain('src/app.ts');
     expect(screen.getByRole('status', { name: 'Removal check' }).textContent).toContain(
-      'Clean, apart from 1 files',
+      'Clean, apart from 1 file you kept',
     );
   });
 
@@ -291,5 +293,94 @@ describe('BuildGraveyard', () => {
       'maxLength',
       SCAN_MAX,
     );
+  });
+
+  const planned = (): GraveyardFeature => ({
+    ...feature(),
+    reason: 'No users',
+    mustKeep: 'Navigation',
+    restorePoint: 'v1',
+    archivePath: 'D:/old',
+    scanDone: true,
+    scan: 'src/app.ts:4:Old Search',
+    checks: ['references', 'styles-dependencies', 'data-secrets'],
+  });
+
+  it('never calls a removal clean on a paste it cannot read', () => {
+    renderHarness({ ...emptyToolsData(), graveyard: [planned()] });
+    const now = screen.getByRole('textbox', { name: 'What the search finds now' });
+    fireEvent.change(now, { target: { value: 'fatal: not a git repository' } });
+    expect(screen.queryByRole('status', { name: 'Removal check' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('does not look like');
+    fireEvent.change(now, { target: { value: '  \n ' } });
+    expect(latest.graveyard[0]!.finalScanDone).toBe(false);
+    expect(screen.queryByRole('status', { name: 'Removal check' })).toBeNull();
+  });
+
+  it('goes from the last stage to Retired, with a record that names only real leftovers', () => {
+    renderHarness({
+      ...emptyToolsData(),
+      graveyard: [{ ...planned(), keptFiles: ['gone.md'] }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'The search found nothing' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /The app runs/ }));
+    expect(screen.getByRole('status', { name: 'Removal check' }).textContent).toBe(
+      'Clean: nothing mentions it any more.',
+    );
+    const record = screen.getByLabelText('Retirement record').textContent;
+    expect(record).toContain('- Bring it back from: v1');
+    expect(record).not.toContain('gone.md');
+  });
+
+  it('lets the learner type spaces and new lines in the names', () => {
+    renderHarness({ ...emptyToolsData(), graveyard: [feature()] });
+    const terms = screen.getByRole('textbox', { name: 'Names to search for' });
+    fireEvent.change(terms, { target: { value: 'Old \n' } });
+    expect(terms).toHaveProperty('value', 'Old \n');
+    expect(screen.getByLabelText('Search command').textContent).toBe('git grep -n -i -F -e "Old"');
+  });
+
+  it('opens the first feature of the list, and moves on only when asked', () => {
+    const keptFirst = {
+      ...feature('Kept'),
+      decision: 'keep' as const,
+      reason: 'x',
+      scanDone: true,
+    };
+    renderHarness({ ...emptyToolsData(), graveyard: [keptFirst, feature('Working')] });
+    expect(screen.getByRole('textbox', { name: 'Feature name' })).toHaveProperty(
+      'value',
+      'Working',
+    );
+    expect(screen.getByRole('region', { name: 'Still to do' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'The search found nothing' }));
+    expect(screen.getByRole('region', { name: 'Find it' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Decide' }));
+    expect(screen.getByRole('region', { name: 'Decide' })).toBeTruthy();
+  });
+
+  it('takes back a file that was kept on purpose', () => {
+    renderHarness({
+      ...emptyToolsData(),
+      graveyard: [
+        {
+          ...planned(),
+          finalScanDone: true,
+          finalScan: 'README.md:3:Old Search\na.md:1:Old Search',
+          keptFiles: ['README.md', 'a.md'],
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kept on purpose: README.md' }));
+    expect(latest.graveyard[0]!.keptFiles).toEqual(['a.md']);
+    expect(screen.getByRole('status', { name: 'Removal check' }).textContent).toBe(
+      '1 file still mentions it.',
+    );
+  });
+
+  it('says when a long paste was cut off', () => {
+    const scan = 'a.ts:1:x\n'.repeat(SCAN_MAX).slice(0, SCAN_MAX);
+    renderHarness({ ...emptyToolsData(), graveyard: [{ ...feature(), scan, scanDone: false }] });
+    expect(screen.getByRole('alert').textContent).toContain('The paste was cut off');
   });
 });

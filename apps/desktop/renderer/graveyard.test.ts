@@ -169,7 +169,13 @@ describe('what it writes', () => {
   });
 
   it('writes a record for the project notes', () => {
-    expect(retirementRecord({ ...removed, keptFiles: ['README.md'] })).toBe(
+    expect(
+      retirementRecord({
+        ...removed,
+        finalScan: 'README.md:3:Old reminder',
+        keptFiles: ['README.md', 'gone.md'],
+      }),
+    ).toBe(
       [
         '## Old reminder',
         '',
