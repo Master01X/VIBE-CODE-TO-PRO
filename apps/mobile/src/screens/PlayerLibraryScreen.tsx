@@ -111,7 +111,8 @@ export const PlayerLibraryScreen = () => {
                 <Text style={[styles.weekKicker, { color: palette.ink }]}>Week {week.week}</Text>
                 <Text style={styles.weekTitle}>{week.phase}</Text>
                 <Text style={styles.meta}>
-                  {week.lessons.length} lessons · {formatMinutes(minutes)} ·{' '}
+                  {week.lessons.length} {week.lessons.length === 1 ? 'lesson' : 'lessons'} ·{' '}
+                  {formatMinutes(minutes)} ·{' '}
                   {packs.installed.has(week.week) ? 'Michael' : 'phone voice'}
                 </Text>
               </View>

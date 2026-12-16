@@ -42,7 +42,7 @@ export const WeekScreen = ({ week: number }: { week: number }) => {
         <Text style={[styles.kicker, { color: palette.ink }]}>Week {week.week}</Text>
         <Text style={styles.big}>{week.phase}</Text>
         <Text style={styles.meta}>
-          {week.lessons.length} lessons ·{' '}
+          {week.lessons.length} {week.lessons.length === 1 ? 'lesson' : 'lessons'} ·{' '}
           {formatMinutes(
             week.lessons.reduce((sum, lesson) => sum + minutesFor(lesson, app.settings.include), 0),
           )}{' '}
