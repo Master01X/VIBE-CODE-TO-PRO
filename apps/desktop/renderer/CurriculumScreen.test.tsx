@@ -59,7 +59,6 @@ const catalog: MarkdownLessonCatalogEntry[] = [
 const renderCurriculum = (
   lessonProgress: LessonWorkspaceModel['lessonProgress'] = [],
   selectedLessonId: string | null = 'week-1-day-1',
-  previewHtmlCssCourse = false,
 ): string => {
   const workspace: LessonWorkspaceModel = {
     catalog,
@@ -94,7 +93,6 @@ const renderCurriculum = (
       selectedPhase={null}
       onOpenWorkspace={vi.fn()}
       onOpenSettings={vi.fn()}
-      previewHtmlCssCourse={previewHtmlCssCourse}
     />,
   );
 };
@@ -128,108 +126,11 @@ describe('Curriculum screen lesson access', () => {
     expect(markup).not.toMatch(/W\d+ · D\d/);
   });
 
-  it('keeps each bonus field tip locked until its related lesson is passed', () => {
+  it('holds only the course: the bonus cards are gone', () => {
     const markup = renderCurriculum();
 
-    expect(markup).toContain('Bonus · Field tips');
-    expect(markup).toContain('0 of 15 taught · add your own');
-    expect(markup).toContain('aria-expanded="false"');
-    // The closed card lists every tip; untaught ones say so and cannot be opened.
-    expect(markup.match(/Not yet taught/g)).toHaveLength(15);
-  });
-
-  it('shows the bonus course as a square card listing its lessons', () => {
-    const markup = renderCurriculum();
-    const card = markup.slice(markup.indexOf('id="bonus-html-css"'));
-    expect(card).toContain('curriculum-square');
-    for (let lesson = 1; lesson <= 11; lesson += 1)
-      expect(card).toContain(`aria-label="Lesson ${lesson} · `);
-  });
-
-  it('unlocks only the bonus field tips covered by a passed lesson', () => {
-    const markup = renderCurriculum([
-      {
-        lessonId: 'week-5-day-5',
-        locked: false,
-        passed: true,
-        bestScore: 80,
-        attempts: 1,
-        note: 'Passed with 80 / 100.',
-      },
-    ]);
-
-    expect(markup).toContain('1 of 15 taught · add your own');
-    expect(markup).toContain('Open tips');
-    expect(markup).not.toContain('field-tips-layout');
-  });
-
-  it('groups the bonus course and field tips under one Bonus resources section after the phase grid', () => {
-    const markup = renderCurriculum();
-    const phaseGridStart = markup.indexOf('class="curriculum-phase-list"');
-    const bonusGroupStart = markup.indexOf('class="curriculum-bonus-group"');
-    const phaseGrid = markup.slice(phaseGridStart, bonusGroupStart);
-    const bonusGroup = markup.slice(bonusGroupStart);
-
-    expect(phaseGridStart).toBeGreaterThan(-1);
-    expect(bonusGroupStart).toBeGreaterThan(phaseGridStart);
-    expect(bonusGroup).toContain('Bonus resources');
-    expect(bonusGroup).toContain('Bonus · HTML &amp; CSS field guide');
-    expect(bonusGroup).toContain('Bonus · Field tips');
-    expect(phaseGrid).not.toContain('Bonus course');
-    expect(phaseGrid).not.toContain('Field tips');
-  });
-
-  it('keeps the HTML and CSS bonus course locked until Week 2 Day 3 is passed', () => {
-    const markup = renderCurriculum();
-
-    expect(markup).toContain('Bonus · HTML &amp; CSS field guide');
-    expect(markup).toContain('3 units · 11 lessons');
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain('Locked');
-    expect(markup).toContain('Open course');
-    expect(markup).not.toContain('14 practical building blocks');
-  });
-
-  it('opens the HTML and CSS reference and prompt guide after the unlock lesson passes', () => {
-    const markup = renderCurriculum(
-      [
-        {
-          lessonId: 'week-2-day-3',
-          locked: false,
-          passed: true,
-          bestScore: 80,
-          attempts: 1,
-          note: 'Passed with 80 / 100.',
-        },
-      ],
-      'week-1-day-1',
-      true,
-    );
-
-    expect(markup).toContain('3 units · 11 lessons');
-    expect(markup).toContain('Unit 1 · HTML building blocks');
-    expect(markup).toContain('Lesson 1 · Page layout');
-    expect(markup).toContain('Unit 2 · CSS styling');
-    expect(markup).toContain('Unit 3 · Prompting styling agents');
-    expect(markup).toContain('11 lessons');
-  });
-
-  it('opens the HTML and CSS course in preview mode without changing lesson progress', () => {
-    const markup = renderCurriculum([], 'week-1-day-1', true);
-
-    expect(markup).toContain('3 units · 11 lessons');
-    expect(markup).not.toContain('Bonus course · HTML &amp; CSS style field guide locked');
-  });
-
-  it('keeps the HTML and CSS course separate from field tips and the Prompt Notepad', () => {
-    const markup = renderCurriculum([], 'week-1-day-1', true);
-    const courseSection = markup.indexOf('aria-label="HTML and CSS bonus course"');
-    const fieldTipsSection = markup.indexOf('aria-label="Field tips"');
-
-    expect(courseSection).toBeGreaterThan(-1);
-    expect(fieldTipsSection).toBeGreaterThan(courseSection);
-    expect(markup).toContain('Bonus · Field tips');
-    expect(markup).not.toContain('bonus-html-css-field-tips');
+    expect(markup).not.toMatch(/bonus/i);
+    expect(markup).not.toContain('Field tips');
   });
 
   it('keeps the first course day available while locking later days', () => {

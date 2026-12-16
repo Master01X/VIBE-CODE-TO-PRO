@@ -32,6 +32,7 @@ import {
 } from './CurriculumScreen.js';
 import { ToolsScreen } from './ToolsScreen.js';
 import { SpecPackScreen } from './SpecPackScreen.js';
+import { ResourcesScreen } from './ResourcesScreen.js';
 import { QuickActions, QuickActionsButton } from './QuickActions.js';
 import type { SpecPackApi } from './spec-pack-api.js';
 import { ScorerScreen } from './ScorerScreen.js';
@@ -69,6 +70,7 @@ const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[
   { item: 'curriculum', label: 'Course', icon: 'curriculum' },
   { item: 'tools', label: 'Tools', icon: 'tools' },
   { item: 'spec-pack', label: 'Spec Pack', icon: 'spec-pack' },
+  { item: 'resources', label: 'Resources', icon: 'resources' },
   { item: 'interview', label: 'Final interview', icon: 'interview' },
   { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -85,6 +87,7 @@ const railNavigation: {
   { label: 'Lesson', icon: 'lesson', item: 'workspace' },
   { label: 'Tools', icon: 'tools', item: 'tools' },
   { label: 'Spec Pack', icon: 'spec', item: 'spec-pack' },
+  { label: 'Resources', icon: 'resources', item: 'resources' },
   { label: 'Interview', icon: 'interview', item: 'interview' },
 ];
 
@@ -124,6 +127,7 @@ const sideMenuGroups: {
     entries: [
       { label: 'Tools', item: 'tools' },
       { label: 'Spec Pack', item: 'spec-pack' },
+      { label: 'Resources', item: 'resources' },
       { label: 'Final interview', item: 'interview' },
     ],
   },
@@ -144,6 +148,7 @@ const NavigationIcon = ({ item }: { item: NavigationIconItem }) => {
     spec: 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
     interview:
       'M5 7.5h14A1.5 1.5 0 0 1 20.5 9v9.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 5 7.5zM8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3.5 13h17M12 11.8v2.4',
+    resources: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
     'spec-pack': 'M12 3 21 8v8l-9 5-9-5V8zM12 12 3 8M12 12l9-4M12 12v9',
   };
   return (
@@ -954,6 +959,12 @@ const AppFrame = ({
               onOpenLesson={openCourseLesson}
               onReturnToLesson={returnToLesson}
               {...(specPackFocus === undefined ? {} : { focusTool: specPackFocus })}
+            />
+          ) : state.activeNavigation === 'resources' ? (
+            <ResourcesScreen
+              catalog={lessonWorkspace.catalog}
+              lessonProgress={lessonWorkspace.lessonProgress}
+              onOpenLesson={openCourseLesson}
             />
           ) : state.activeNavigation === 'interview' && voiceApi ? (
             <FinalInterviewScreen

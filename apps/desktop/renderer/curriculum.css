@@ -121,42 +121,6 @@
   border-color: #6b5320;
 }
 
-.curriculum-bonus-group {
-  display: grid;
-  /* Same columns as the week grid, so the bonus squares match the week squares. */
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  align-items: start;
-  gap: 14px;
-  margin-top: 20px;
-  min-width: 0;
-}
-
-.curriculum-bonus-heading {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.curriculum-bonus-explanation {
-  margin: 0 0 8px;
-  color: var(--mu);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.curriculum-bonus-parts {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding-left: 18px;
-  color: var(--mu);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.curriculum-bonus-parts li {
-  min-width: 0;
-}
-
 .curriculum-lessons {
   gap: 0;
 }
@@ -295,8 +259,7 @@
     flex-direction: column;
   }
 
-  .curriculum-phase-list,
-  .curriculum-bonus-group {
+  .curriculum-phase-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -424,7 +387,7 @@
   font-size: 15px;
 }
 
-/* Square cards (each week, and the closed bonus cards): all the same size, each showing
+/* Square cards (one per week): all the same size, each showing
    its progress and its topics as a single list; a week ends with its review and test row. */
 .curriculum-phase.curriculum-square {
   display: flex;
@@ -486,14 +449,4 @@
 /* The review and test row sits at the bottom of every card. */
 .curriculum-square .curriculum-week-review {
   margin-top: auto;
-}
-
-/* A closed bonus card's progress sits between its header and its topics. */
-.curriculum-square > .curriculum-phase-progress {
-  padding: 0 16px 10px;
-}
-
-/* An opened bonus course or tips panel needs the room: it takes the whole row. */
-.curriculum-phase.curriculum-bonus-open {
-  grid-column: 1 / -1;
 }

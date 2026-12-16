@@ -15,8 +15,6 @@ export type PromptingToolTabId = (typeof PROMPTING_TOOL_TABS)[number];
 export interface UiMemory {
   lastLessonId: string | null;
   curriculumPhase: CurriculumPhaseId | null;
-  expandedHtmlCssBonus: boolean;
-  expandedFieldTipsBonus: boolean;
   specPackPhase: SpecPackPhaseId;
   promptingToolTab: PromptingToolTabId;
 }
@@ -30,8 +28,6 @@ const storageKey = 'learn-to-vibe-code:ui-memory:v1';
 export const defaultUiMemory: UiMemory = {
   lastLessonId: null,
   curriculumPhase: null,
-  expandedHtmlCssBonus: false,
-  expandedFieldTipsBonus: false,
   specPackPhase: 'pipeline',
   promptingToolTab: 'phase-four-anatomy',
 };
@@ -53,9 +49,6 @@ const isUiMemory = (value: unknown): value is UiMemory =>
   (value.lastLessonId === null ||
     (typeof value.lastLessonId === 'string' && value.lastLessonId.length <= 256)) &&
   isCurriculumPhase(value.curriculumPhase) &&
-  (value.expandedHtmlCssBonus === undefined || typeof value.expandedHtmlCssBonus === 'boolean') &&
-  (value.expandedFieldTipsBonus === undefined ||
-    typeof value.expandedFieldTipsBonus === 'boolean') &&
   SPEC_PACK_PHASES.some(({ id }) => id === value.specPackPhase) &&
   PROMPTING_TOOL_TABS.some((tab) => tab === value.promptingToolTab);
 
@@ -80,11 +73,9 @@ export const loadUiMemory = (storage?: Pick<Storage, 'getItem'> | null): UiMemor
     const parsed: unknown = JSON.parse(stored);
     return isUiMemory(parsed)
       ? createSnapshot({
-          // Pick the known fields: data saved by 0.3.1 and earlier also holds the last screen.
+          // Pick the known fields: older saves also hold the last screen and the bonus cards.
           lastLessonId: parsed.lastLessonId,
           curriculumPhase: parsed.curriculumPhase,
-          expandedHtmlCssBonus: parsed.expandedHtmlCssBonus ?? false,
-          expandedFieldTipsBonus: parsed.expandedFieldTipsBonus ?? false,
           specPackPhase: parsed.specPackPhase,
           promptingToolTab: parsed.promptingToolTab,
         })

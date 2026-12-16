@@ -1,25 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import {
-  bonusCourseLessons,
-  bonusCourseUnits,
-  bonusPromptSections,
-  getBonusCssEntries,
-  getBonusHtmlEntries,
-  getBonusPromptTemplate,
-  type BonusCourseLesson,
-} from './bonus-course-plan.js';
-import {
-  readBonusCourseProgress,
-  writeBonusCourseProgress,
-  type BonusCourseProgress,
-} from './bonus-course-storage.js';
-import './bonus-html-css-course.css';
+import type { ReactNode } from 'react';
+import './html-element-preview.css';
 
-const CSS_PREVIEW_IMAGE = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" fill="#24364a"/><circle cx="184" cy="48" r="24" fill="#f2b544"/><path d="M0 145 70 62l48 54 34-36 88 65v15H0z" fill="#7db7ff"/><path d="m0 145 70-52 48 53 34-36 88 65v-30l-88-65-34 36-48-54L0 145z" fill="#4384b8"/></svg>',
-)}`;
+/** Drawn in the page: the app's content policy blocks data: pictures. */
+const ExamplePicture = ({ label }: { label: string }) => (
+  <svg className="html-demo-image" viewBox="0 0 240 160" role="img" aria-label={label}>
+    <rect width="240" height="160" fill="#24364a" />
+    <circle cx="184" cy="48" r="24" fill="#f2b544" />
+    <path d="M0 145 70 62l48 54 34-36 88 65v15H0z" fill="#7db7ff" />
+    <path d="m0 145 70-52 48 53 34-36 88 65v-30l-88-65-34 36-48-54L0 145z" fill="#4384b8" />
+  </svg>
+);
 
-const renderHtmlElementPreview = (id: string): ReactNode => {
+/** A small working example of an HTML element. */
+export const HtmlElementPreview = ({ id }: { id: string }): ReactNode => {
   switch (id) {
     case 'doctype':
     case 'head':
@@ -260,13 +253,7 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
       );
     case 'img':
     case 'picture':
-      return (
-        <img
-          className="html-demo-image"
-          src={CSS_PREVIEW_IMAGE}
-          alt="Mountain illustration with a bright sun"
-        />
-      );
+      return <ExamplePicture label="Mountain illustration with a bright sun" />;
     case 'source':
       return (
         <div className="html-demo-source">
@@ -277,7 +264,7 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
     case 'figure-caption':
       return (
         <figure className="html-demo-figure">
-          <img src={CSS_PREVIEW_IMAGE} alt="A steady upward trend" />
+          <ExamplePicture label="A steady upward trend" />
           <figcaption>Weekly signups</figcaption>
         </figure>
       );
@@ -312,12 +299,10 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
       );
     case 'iframe':
       return (
-        <iframe
-          className="html-demo-iframe"
-          title="Embedded studio map example"
-          sandbox=""
-          srcDoc="<main style='font:14px system-ui;color:#17283a;padding:20px;background:#e7f0eb'><strong>Northstar Studio</strong><p>Map content is displayed inside its own frame.</p></main>"
-        />
+        <div className="html-demo-iframe">
+          <strong>Northstar Studio</strong>
+          <span>This map comes from another site, inside its own frame.</span>
+        </div>
       );
     case 'form':
       return (
@@ -518,286 +503,4 @@ const renderHtmlElementPreview = (id: string): ReactNode => {
         </p>
       );
   }
-};
-
-/** Lessons of the bonus course marked done, of those that still exist in the plan. */
-export const bonusDoneCount = (progress: BonusCourseProgress): number =>
-  bonusCourseLessons.filter((lesson) => progress.completedLessonIds.includes(lesson.id)).length;
-
-export const BonusHtmlCssCourse = ({
-  onDoneCountChange,
-  initialLessonId,
-}: {
-  /** Lets the card header show the same progress as the lessons. */
-  onDoneCountChange?: (count: number) => void;
-  /** Opens on this lesson (picked on the course map card) instead of the lesson list. */
-  initialLessonId?: string;
-} = {}) => {
-  const [loaded] = useState(readBonusCourseProgress);
-  const [progress, setProgress] = useState<BonusCourseProgress>(loaded.progress);
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(initialLessonId ?? null);
-  const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState('');
-
-  useEffect(() => {
-    onDoneCountChange?.(bonusDoneCount(progress));
-    if (loaded.error) return;
-    writeBonusCourseProgress(progress);
-  }, [loaded.error, onDoneCountChange, progress]);
-
-  const activeLesson = bonusCourseLessons.find((lesson) => lesson.id === activeLessonId) ?? null;
-  const activeIndex = activeLesson
-    ? bonusCourseLessons.findIndex((lesson) => lesson.id === activeLesson.id)
-    : -1;
-
-  const toggleDone = (lesson: BonusCourseLesson): void => {
-    setProgress((current) => {
-      const completed = current.completedLessonIds.includes(lesson.id);
-      return {
-        completedLessonIds: completed
-          ? current.completedLessonIds.filter((id) => id !== lesson.id)
-          : [...current.completedLessonIds, lesson.id],
-      };
-    });
-  };
-
-  const openLesson = (lesson: BonusCourseLesson): void => {
-    setActiveLessonId(lesson.id);
-    setSearch('');
-    setSelectedId('');
-  };
-
-  if (!activeLesson) {
-    return (
-      <section className="bonus-html-css-course" aria-label="HTML and CSS style field guide">
-        {bonusCourseUnits.map((unit) => (
-          <section
-            className="curriculum-scheduled-week"
-            aria-label={`Unit ${unit.number}`}
-            key={unit.number}
-          >
-            <h3 className="h3 curriculum-week-heading">
-              Unit {unit.number} · {unit.title}
-            </h3>
-            <div className="curriculum-lesson-list">
-              {unit.lessons.map((lesson, lessonIndex) => {
-                const lessonNumber =
-                  bonusCourseUnits
-                    .slice(0, unit.number - 1)
-                    .reduce((count, priorUnit) => count + priorUnit.lessons.length, 0) +
-                  lessonIndex +
-                  1;
-                const entriesCount = lesson.htmlCategories
-                  ? getBonusHtmlEntries(lesson).length
-                  : lesson.cssCategories
-                    ? getBonusCssEntries(lesson).length
-                    : 0;
-                const done = progress.completedLessonIds.includes(lesson.id);
-                return (
-                  <button
-                    type="button"
-                    className="t curriculum-lesson"
-                    key={lesson.id}
-                    onClick={() => openLesson(lesson)}
-                  >
-                    <span className={`dot${done ? ' ac' : ' tu'}`} aria-hidden="true" />
-                    <span>
-                      Lesson {lessonNumber} · {lesson.title}
-                      <small className="mu">
-                        {' '}
-                        (
-                        {lesson.promptSection !== undefined
-                          ? '1 section'
-                          : `${entriesCount} entries`}
-                        )
-                      </small>
-                    </span>
-                    <span className={`tag${done ? ' ac' : ''}`}>{done ? 'Done' : 'Open'}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-      </section>
-    );
-  }
-
-  const htmlEntries = getBonusHtmlEntries(activeLesson).filter((entry) =>
-    `${entry.tag} ${entry.category} ${entry.purpose}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
-  const cssEntries = getBonusCssEntries(activeLesson).filter((entry) =>
-    `${entry.property} ${entry.category} ${entry.purpose}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
-  const isHtml = htmlEntries.length > 0 || activeLesson.htmlCategories !== undefined;
-  const entries = isHtml ? htmlEntries : cssEntries;
-  const selectedEntry = entries.find((entry) => entry.id === selectedId) ?? entries[0];
-  const selected = selectedEntry
-    ? isHtml
-      ? { ...selectedEntry, label: 'tag' in selectedEntry ? selectedEntry.tag : '' }
-      : { ...selectedEntry, label: 'property' in selectedEntry ? selectedEntry.property : '' }
-    : null;
-
-  return (
-    <section className="bonus-html-css-course" aria-label="HTML and CSS style field guide">
-      <div className="bonus-lesson-toolbar">
-        <button className="bt sm" type="button" onClick={() => setActiveLessonId(null)}>
-          ← All lessons
-        </button>
-        <button
-          className="bt sm"
-          type="button"
-          disabled={activeIndex === 0}
-          onClick={() => openLesson(bonusCourseLessons[activeIndex - 1]!)}
-        >
-          Previous
-        </button>
-        <button
-          className="bt sm"
-          type="button"
-          disabled={activeIndex === bonusCourseLessons.length - 1}
-          onClick={() => openLesson(bonusCourseLessons[activeIndex + 1]!)}
-        >
-          Next lesson
-        </button>
-        <button className="bt sm pr" type="button" onClick={() => toggleDone(activeLesson)}>
-          {progress.completedLessonIds.includes(activeLesson.id) ? 'Done ✓' : 'Mark lesson done'}
-        </button>
-      </div>
-
-      <h3 className="h2">
-        Lesson {activeIndex + 1} · {activeLesson.title}
-      </h3>
-
-      {activeLesson.promptSection !== undefined ? (
-        <section className="frontend-prompt-course">
-          <article>
-            <h4>
-              {activeLesson.promptSection + 1}.{' '}
-              {bonusPromptSections[activeLesson.promptSection]?.title}
-            </h4>
-            <p>{bonusPromptSections[activeLesson.promptSection]?.body}</p>
-          </article>
-          {activeLesson.promptSection === 3 && (
-            <div className="frontend-prompt-template">
-              <h4>Copy-ready style request</h4>
-              <pre>
-                <code>{getBonusPromptTemplate()}</code>
-              </pre>
-            </div>
-          )}
-        </section>
-      ) : (
-        <>
-          {entries.length > 0 && (
-            <label className="frontend-reference-search">
-              <span>Search entries</span>
-              <input
-                className="in"
-                type="search"
-                value={search}
-                placeholder="Try “button” or “grid”"
-                onChange={(event) => {
-                  setSearch(event.currentTarget.value);
-                  setSelectedId('');
-                }}
-              />
-            </label>
-          )}
-          {selected && (
-            <div className="frontend-reference-browser">
-              <aside className="frontend-reference-index" aria-label="Reference entries">
-                <p className="sm mu">{entries.length} entries</p>
-                <div className="frontend-reference-entry-list">
-                  {entries.map((entry) => (
-                    <button
-                      className={`frontend-reference-entry${selected.id === entry.id ? ' selected' : ''}`}
-                      key={entry.id}
-                      type="button"
-                      aria-current={selected.id === entry.id ? 'true' : undefined}
-                      onClick={() => setSelectedId(entry.id)}
-                    >
-                      <code>
-                        {isHtml
-                          ? 'tag' in entry
-                            ? entry.tag
-                            : ''
-                          : 'property' in entry
-                            ? entry.property
-                            : ''}
-                      </code>
-                      <span>{entry.category}</span>
-                    </button>
-                  ))}
-                </div>
-              </aside>
-              <article className="frontend-reference-detail" aria-live="polite">
-                <header className="frontend-reference-heading">
-                  <span className="tag">{selected.category}</span>
-                  <h4>{selected.label}</h4>
-                  <p>{selected.purpose}</p>
-                </header>
-                <div className="frontend-reference-content">
-                  <div className="frontend-reference-notes">
-                    <section>
-                      <h5>What it does</h5>
-                      <p>{selected.purpose}</p>
-                    </section>
-                    <section>
-                      <h5>When to use it</h5>
-                      <p>{selected.useWhen}</p>
-                    </section>
-                    <section className="frontend-reference-example">
-                      <h5>Example</h5>
-                      <pre>
-                        <code>{selected.example}</code>
-                      </pre>
-                    </section>
-                  </div>
-                  <section className="frontend-reference-preview">
-                    <h5>Rendered result</h5>
-                    {isHtml ? (
-                      <div className="frontend-html-preview">
-                        <div className="html-focused-preview">
-                          <code className="html-focused-tag">{selected.label}</code>
-                          {renderHtmlElementPreview(selected.id)}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="frontend-css-preview">
-                        <div className="css-preview-stage">
-                          <div
-                            className={`css-preview-surface${selected.id === 'transition' ? ' transition-demo' : ''}`}
-                            style={
-                              selected.id === 'transition'
-                                ? { transition: 'transform 180ms ease' }
-                                : 'demoStyle' in selected
-                                  ? (selected.demoStyle ?? {})
-                                  : {}
-                            }
-                          >
-                            <span className="css-preview-chip">Plan</span>
-                            <span className="css-preview-chip">Build</span>
-                            <span className="css-preview-chip">Review</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </section>
-                </div>
-                <aside className="frontend-reference-prompt">
-                  <h5>Tell an agent</h5>
-                  <p>{selected.promptTip}</p>
-                </aside>
-              </article>
-            </div>
-          )}
-        </>
-      )}
-    </section>
-  );
 };

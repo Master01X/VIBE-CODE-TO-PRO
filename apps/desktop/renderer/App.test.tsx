@@ -282,6 +282,11 @@ describe('app frame presentation', () => {
     expect(sideMenu).toContain('data-go="tools"');
     expect(sideMenu).toContain('data-go="scorer"');
     expect(sideMenu).toContain('data-go="spec-pack"');
+    // Resources sits directly under Spec Pack, in the icon rail and in the full menu.
+    for (const menu of [rail, sideMenu])
+      expect([...menu.matchAll(/data-go="([^"]+)"/g)].map((match) => match[1]).join(' ')).toContain(
+        'spec-pack resources',
+      );
     // One entry per phase, and nothing that leads nowhere.
     expect(sideMenu.match(/· Developer literacy/g)).toHaveLength(1);
     expect(sideMenu).not.toContain('Coming later');
@@ -339,6 +344,12 @@ describe('app frame presentation', () => {
     expect(markup).toContain('Test lesson: Build a safe file path');
     expect(markup).toContain('Public rubric');
     expect(markup).toContain('Prompt injection');
+  });
+
+  it('opens Resources as its own screen', () => {
+    const markup = renderFrame({ ...initialFrameState, activeNavigation: 'resources' });
+    expect(markup).toContain('id="v-resources"');
+    expect(markup).not.toContain('id="v-curriculum"');
   });
 
   it('routes Spec Pack to its project work areas without roadmap labels', () => {

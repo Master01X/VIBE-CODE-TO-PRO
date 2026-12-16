@@ -179,11 +179,6 @@ export const specPackToolsForLesson = (
   return [...taught, ...named].map(({ id }) => id);
 };
 
-export const HTML_CSS_REFERENCE_UNLOCK: CourseLessonTarget = remapLegacyCourseTarget({
-  week: 2,
-  day: 3,
-});
-
 export const findUnlockLesson = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   target: CourseLessonTarget,
@@ -229,11 +224,8 @@ export const getCourseUnlocksForLesson = (
   }
   for (const tip of fieldTips) {
     if (findUnlockLesson(catalog, tip.unlock)?.id === lessonId) {
-      unlocks.push(`Bonus · ${tip.title}`);
+      unlocks.push(`Resources · ${tip.title}`);
     }
-  }
-  if (findUnlockLesson(catalog, HTML_CSS_REFERENCE_UNLOCK)?.id === lessonId) {
-    unlocks.push('Bonus course · HTML & CSS style field guide');
   }
   return unlocks;
 };

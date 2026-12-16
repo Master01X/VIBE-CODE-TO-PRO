@@ -28,7 +28,7 @@ const html = (
   promptTip,
 });
 
-const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
+export const HTML_ELEMENTS: HtmlElementGuide[] = [
   html(
     'doctype',
     '<!doctype html>',
@@ -140,7 +140,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'article',
     'Blog post · <article>',
-    'Blog & content',
+    'Page layout',
     'Builds a self-contained story with a title, author or date, summary, and reading link.',
     'Use for a blog post or news story that still makes sense when shared on its own.',
     '<article>\\n  <h2>Make room for better ideas</h2>\\n  <p>By Maya Chen · 5 min read</p>\\n  <p>A practical guide to calmer planning.</p>\\n  <a href="/stories/planning">Read the story</a>\\n</article>',
@@ -167,7 +167,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'address',
     '<address>',
-    'Page structure',
+    'Page layout',
     'Provides contact information for the nearest page or article owner.',
     'Use for author or organization contact details, not for any postal-looking text.',
     '<address><a href="mailto:team@example.com">Contact the team</a></address>',
@@ -185,7 +185,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'div',
     '<div>',
-    'Page structure',
+    'Page layout',
     'A generic block container with no built-in meaning.',
     'Use when no semantic element describes the group and a container is needed for layout or styling.',
     '<div class="toolbar">…</div>',
@@ -194,7 +194,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'span',
     '<span>',
-    'Page structure',
+    'Page layout',
     'A generic inline container with no built-in meaning.',
     'Use to target a small inline phrase or icon when no semantic element fits.',
     '<p>Status: <span class="status">Ready</span></p>',
@@ -392,7 +392,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'picture',
     '<picture>',
-    'Links and media',
+    'Media & links',
     'Offers alternate image sources for art direction or supported file formats.',
     'Use with source elements and a fallback img when the image should change by viewport or format.',
     '<picture>\\n  <source srcset="wide.webp" type="image/webp">\\n  <img src="wide.jpg" alt="Workspace">\\n</picture>',
@@ -401,7 +401,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'source',
     '<source>',
-    'Links and media',
+    'Media & links',
     'Provides a media resource candidate inside picture, audio, or video.',
     'Use only inside its supported parent element.',
     '<picture><source media="(max-width: 600px)" srcset="mobile.jpg">…</picture>',
@@ -410,7 +410,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'figure-caption',
     '<figure> / <figcaption>',
-    'Links and media',
+    'Media & links',
     'Groups self-contained media or an example with its caption.',
     'Use when a caption belongs to a chart, image, code sample, or illustration.',
     '<figure>\\n  <img src="chart.png" alt="A steady upward trend">\\n  <figcaption>Weekly signups</figcaption>\\n</figure>',
@@ -419,7 +419,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'video',
     '<video>',
-    'Links and media',
+    'Media & links',
     'Embeds video playback with optional controls and fallback content.',
     'Use when video is primary content; provide captions and avoid unexpected autoplay.',
     '<video controls poster="preview.jpg">\\n  <source src="intro.mp4" type="video/mp4">\\n</video>',
@@ -428,7 +428,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'audio',
     '<audio>',
-    'Links and media',
+    'Media & links',
     'Embeds audio playback with optional controls and fallback content.',
     'Use for sound recordings, narration, or music that the user chooses to play.',
     '<audio controls src="announcement.mp3">Audio playback is unavailable.</audio>',
@@ -437,7 +437,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'track',
     '<track>',
-    'Links and media',
+    'Media & links',
     'Adds timed text such as captions or subtitles to audio or video.',
     'Place it inside video or audio with a suitable kind and language.',
     '<track kind="captions" src="captions-en.vtt" srclang="en" label="English">',
@@ -455,7 +455,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'form',
     'Contact form · <form>',
-    'Interactive features',
+    'Forms & buttons',
     'Collects related details such as a name, email, and message, then submits them together.',
     'Use for contact, signup, search, or feedback flows with a clear outcome.',
     '<form action="/contact" method="post">\\n  <label for="email">Email</label>\\n  <input id="email" name="email" type="email" required>\\n  <label for="message">Message</label>\\n  <textarea id="message" name="message"></textarea>\\n  <button type="submit">Send message</button>\\n</form>',
@@ -464,7 +464,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'label',
     '<label>',
-    'Forms',
+    'Forms & buttons',
     'Gives a form control an accessible name and a larger click target.',
     'Associate it with a control using for/id or by wrapping the control.',
     '<label for="project-name">Project name</label>\\n<input id="project-name">',
@@ -473,7 +473,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'input',
     '<input>',
-    'Forms',
+    'Forms & buttons',
     'Collects a single value; its type determines behavior such as email, checkbox, or date.',
     'Choose the most specific suitable type and provide a label and validation message.',
     '<label>Email <input type="email" name="email" required></label>',
@@ -482,7 +482,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'textarea',
     '<textarea>',
-    'Forms',
+    'Forms & buttons',
     'Collects multi-line plain text.',
     'Use for comments, descriptions, or notes where line breaks are useful.',
     '<label for="summary">Summary</label>\\n<textarea id="summary" rows="4"></textarea>',
@@ -491,7 +491,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'select-option',
     '<select> / <option>',
-    'Forms',
+    'Forms & buttons',
     'Provides a native menu for choosing one or more options.',
     'Use for a short, known set of choices; use a different pattern for complex searchable selection.',
     '<label for="region">Region</label>\\n<select id="region"><option>North</option></select>',
@@ -500,7 +500,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'button',
     'Action button · <button>',
-    'Interactive features',
+    'Forms & buttons',
     'Creates an action control that can be activated by pointer or keyboard.',
     'Use for actions such as save, open, submit, or toggle; choose type="button" outside a submit flow.',
     '<button type="button">Save draft</button>',
@@ -509,7 +509,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'fieldset-legend',
     '<fieldset> / <legend>',
-    'Forms',
+    'Forms & buttons',
     'Groups related controls and provides a shared label for the group.',
     'Use for related radio buttons, checkboxes, or a coherent set of inputs.',
     '<fieldset>\\n  <legend>Notification preference</legend>\\n  …\\n</fieldset>',
@@ -518,7 +518,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'datalist',
     '<datalist>',
-    'Forms',
+    'Forms & buttons',
     'Provides suggested values for an associated input while allowing other values.',
     'Use for suggestions, not a strict list of allowed choices.',
     '<input list="cities"><datalist id="cities"><option value="Oslo"></datalist>',
@@ -527,7 +527,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'output',
     '<output>',
-    'Forms',
+    'Forms & buttons',
     'Represents a calculated result associated with a form.',
     'Use for a result such as a total or live calculation.',
     '<output name="total" for="quantity price">$24.00</output>',
@@ -536,7 +536,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'progress-meter',
     '<progress> / <meter>',
-    'Forms',
+    'Forms & buttons',
     'Shows task completion (progress) or a known measurement within a range (meter).',
     'Use progress for an operation and meter for a value such as storage capacity.',
     '<progress value="3" max="5">3 of 5</progress>',
@@ -599,7 +599,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'details-summary',
     'FAQ accordion · <details>',
-    'Interactive features',
+    'Forms & buttons',
     'Creates an accessible, built-in disclosure that opens to reveal an answer.',
     'Use for FAQs or optional details that should not occupy space until opened.',
     '<details>\\n  <summary>Why is this required?</summary>\\n  <p>It keeps the project recoverable.</p>\\n</details>',
@@ -608,7 +608,7 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'dialog',
     '<dialog>',
-    'Disclosure',
+    'Show & hide',
     'Represents a dialog window; scripts control its modal behavior.',
     'Use for focused tasks that need a dialog, and provide a clear close action and focus handling.',
     '<dialog aria-labelledby="confirm-title">…</dialog>',
@@ -617,34 +617,13 @@ const HTML_ELEMENT_GUIDES: HtmlElementGuide[] = [
   html(
     'template',
     '<template>',
-    'Disclosure',
+    'Show & hide',
     'Stores inert HTML that is not rendered until code explicitly uses it.',
     'Use when a script needs a reusable markup fragment; it is not a visible content wrapper.',
     '<template id="empty-state"><p>No projects yet.</p></template>',
     'A template needs code to instantiate it; do not use it to hide content with CSS.',
   ),
 ];
-
-const PRACTICAL_HTML_GUIDE_IDS = new Set([
-  'header',
-  'nav',
-  'main',
-  'section',
-  'article',
-  'aside',
-  'footer',
-  'headings',
-  'a',
-  'img',
-  'iframe',
-  'form',
-  'button',
-  'details-summary',
-]);
-
-export const HTML_ELEMENTS = HTML_ELEMENT_GUIDES.filter((entry) =>
-  PRACTICAL_HTML_GUIDE_IDS.has(entry.id),
-);
 
 export interface CssPropertyGuide {
   id: string;
@@ -1242,9 +1221,6 @@ export const CSS_PROPERTIES: CssPropertyGuide[] = [
     { filter: 'grayscale(1)' },
   ),
 ];
-
-export const HTML_CATEGORIES = [...new Set(HTML_ELEMENTS.map((entry) => entry.category))];
-export const CSS_CATEGORIES = [...new Set(CSS_PROPERTIES.map((entry) => entry.category))];
 
 export const STYLE_PROMPT_TEMPLATE = `Goal: [what the user should notice or do]
 Target: [exact page, component, or selector]

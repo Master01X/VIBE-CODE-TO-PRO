@@ -241,3 +241,15 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   not changed, so existing learners keep theirs until they change them in Settings.
 - Why: a spoken conversation sends many short requests, and Explain it back sends the lesson
   text each time. The owner reached the old daily limit while testing.
+
+## 2026-12-16: Resources replaces the bonus course
+
+- Task: bonus course
+- Decided by: owner
+- Decision: The bonus course and the Bonus resources section on the course map are removed. A
+  Resources menu under Spec Pack holds what they held (HTML elements, CSS properties, how to ask
+  for a style, field tips) plus the names of screen parts, page sections, layouts, style words,
+  states and icons. Each has a drawing, other names for it and a sentence to give an AI.
+- Why: learners should get familiar with designs and know how to name and describe them to an AI.
+- Details chosen by the agent: Resources is open from the first day, with no lessons, scores or
+  progress. Field tips still open with the lesson that teaches them.

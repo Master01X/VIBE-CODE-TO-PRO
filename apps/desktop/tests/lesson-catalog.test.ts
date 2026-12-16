@@ -9,7 +9,6 @@ import {
 } from '@learn-to-vibe-code/shared';
 import {
   COURSE_TOOL_TABS,
-  HTML_CSS_REFERENCE_UNLOCK,
   SPEC_PACK_PHASE_UNLOCKS,
   SPEC_PACK_TOOL_UNLOCKS,
   findUnlockLesson,
@@ -169,7 +168,6 @@ const main1630b69SpecPackUnlocks = [
   ['workflow', { week: 6, day: 5 }],
   ['full-stack', { week: 8, day: 7 }],
 ];
-const main1630b69HtmlCssUnlock = { week: 2, day: 3 };
 const approvedBridges = [
   { id: 'BRIDGE-1', lessonId: 'week-5-day-3', tool: 'Prompt Notepad' },
   { id: 'BRIDGE-2', lessonId: 'week-1-day-7', tool: 'Assumption Hunter' },
@@ -321,7 +319,6 @@ describe('real lesson catalog', () => {
         remapTarget(target as { week: number; day: number } | null),
       ]),
     );
-    expect(HTML_CSS_REFERENCE_UNLOCK).toEqual(remapTarget(main1630b69HtmlCssUnlock));
     // Owner decision 2026-12-03: each Spec Pack tool opens on the day it is taught. A tool
     // may open earlier than its work area used to, never later, so nobody loses access.
     const before = new Map(main1630b69SpecPackUnlocks as [string, { week: number; day: number }][]);
@@ -371,7 +368,6 @@ describe('real lesson catalog', () => {
       ['workflow', 'week-6-day-1'],
       ['full-stack', 'week-7-day-1'],
     ]);
-    expect(findUnlockLesson(catalog, HTML_CSS_REFERENCE_UNLOCK)?.id).toBe('week-2-day-3');
   });
 
   it('keeps every original locked and passed state for progress through W8D3', async () => {

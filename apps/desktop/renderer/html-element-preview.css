@@ -1,232 +1,4 @@
-.bonus-html-css-course {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-  color: var(--tx);
-}
-
-.bonus-lesson-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.frontend-course-intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 20px;
-  border: 1px solid var(--bd);
-  border-radius: 12px;
-  background: linear-gradient(118deg, rgba(242, 181, 68, 0.075), transparent 54%), var(--p1);
-}
-
-.frontend-course-intro h3 {
-  margin: 10px 0 8px;
-}
-
-.frontend-course-intro > div > p {
-  max-width: 720px;
-  margin: 0;
-  color: var(--mu);
-  line-height: 1.65;
-}
-
-.frontend-course-count {
-  flex: 0 0 auto;
-  max-width: 190px;
-  margin: 0 0 2px;
-  color: var(--tu);
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: right;
-}
-
-.frontend-course-tabs,
-.frontend-reference-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-width: 0;
-}
-
-.frontend-reference-controls {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
-.frontend-reference-search {
-  display: grid;
-  gap: 6px;
-  max-width: 620px;
-  color: var(--mu);
-  font-size: 12px;
-}
-
-.frontend-reference-search .in {
-  width: 100%;
-}
-
-.frontend-reference-browser {
-  display: grid;
-  grid-template-columns: minmax(200px, 0.32fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  min-width: 0;
-}
-
-.frontend-reference-index,
-.frontend-reference-detail,
-.frontend-prompt-template,
-.frontend-prompt-example {
-  min-width: 0;
-  border: 1px solid var(--bd);
-  border-radius: 12px;
-  background: var(--p1);
-}
-
-.frontend-reference-index {
-  position: sticky;
-  top: 12px;
-  max-height: min(68vh, 760px);
-  overflow: auto;
-  padding: 12px;
-}
-
-.frontend-reference-index > p {
-  margin: 0 0 10px;
-}
-
-.frontend-reference-entry-list {
-  display: grid;
-  gap: 4px;
-}
-
-.frontend-reference-entry {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--tx);
-  cursor: pointer;
-  text-align: left;
-}
-
-.frontend-reference-entry:hover {
-  background: var(--p2);
-}
-
-.frontend-reference-entry.selected {
-  border-color: rgba(242, 181, 68, 0.34);
-  background: rgba(242, 181, 68, 0.09);
-}
-
-.frontend-reference-entry code {
-  overflow-wrap: anywhere;
-  color: var(--ac);
-  font-size: 13px;
-}
-
-.frontend-reference-entry span {
-  color: var(--mu);
-  font-size: 11px;
-}
-
-.frontend-reference-detail {
-  display: grid;
-  gap: 18px;
-  padding: clamp(16px, 3vw, 26px);
-}
-
-.frontend-reference-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
-  align-items: start;
-  gap: 18px;
-  min-width: 0;
-}
-
-.frontend-reference-notes {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-}
-
-.frontend-reference-heading h4 {
-  margin: 10px 0 6px;
-  color: var(--ac);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: clamp(20px, 3vw, 28px);
-  overflow-wrap: anywhere;
-}
-
-.frontend-reference-heading p,
-.frontend-reference-explanation p {
-  margin: 0;
-  color: var(--mu);
-  line-height: 1.65;
-}
-
-.frontend-reference-explanation {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.frontend-reference-detail h5,
-.frontend-prompt-course h4 {
-  margin: 0 0 7px;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.frontend-reference-example pre,
-.frontend-prompt-template pre {
-  max-width: 100%;
-  margin: 0;
-  overflow: auto;
-  padding: 14px;
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-  background: var(--bg2);
-  color: var(--tx);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.frontend-reference-preview,
-.frontend-reference-example {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.frontend-reference-preview {
-  position: sticky;
-  top: 12px;
-}
-
-.frontend-html-preview,
-.frontend-css-preview {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--bd);
-  border-radius: 9px;
-  background: var(--bg2);
-}
-
-.frontend-html-preview > p,
-.frontend-css-preview > p {
-  margin: 0 0 10px;
-}
+/* Working examples of HTML elements and CSS properties, shown in Resources. */
 
 .html-focused-preview {
   display: grid;
@@ -234,18 +6,9 @@
   gap: 12px;
   min-height: 112px;
   padding: 16px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   background: var(--p1);
-}
-
-.html-focused-tag {
-  padding: 4px 8px;
-  border: 1px solid rgba(242, 181, 68, 0.35);
-  border-radius: 6px;
-  background: rgba(242, 181, 68, 0.1);
-  color: var(--ac);
-  font-size: 12px;
 }
 
 .html-focused-preview p {
@@ -271,13 +34,12 @@
 .html-demo-style,
 .html-demo-form,
 .html-demo-output,
-.html-demo-measure,
-.html-demo-embed {
+.html-demo-measure {
   display: grid;
   gap: 8px;
   width: min(100%, 440px);
   padding: 14px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   background: var(--p2);
 }
@@ -384,7 +146,7 @@
   align-items: center;
   width: min(100%, 440px);
   padding-top: 14px;
-  border-top: 1px solid var(--bd);
+  border-top: 1px solid var(--ln);
   color: var(--mu);
   font-size: 12px;
 }
@@ -540,13 +302,9 @@
   margin: 0;
 }
 
-.html-demo-image,
-.html-demo-figure img {
+.html-demo-image {
   display: block;
-  width: min(100%, 300px);
-  height: 150px;
-  object-fit: cover;
-  border: 1px solid var(--bd);
+  width: min(100%, 225px);
   border-radius: 8px;
 }
 
@@ -561,7 +319,7 @@
 .html-demo-source-image {
   width: 92px;
   height: 62px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 6px;
   background: linear-gradient(135deg, var(--p2), var(--bg2));
 }
@@ -585,7 +343,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   background: var(--bg2);
 }
@@ -614,32 +372,17 @@
   border-bottom: 3px solid var(--tu);
 }
 
-.html-demo-embed {
-  grid-template-columns: 84px 1fr;
-  align-items: center;
-}
-
 .html-demo-iframe {
+  display: grid;
   width: min(100%, 440px);
-  min-height: 150px;
-  border: 1px solid var(--bd);
+  min-height: 110px;
+  align-content: start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--ln);
   border-radius: 8px;
   background: #e7f0eb;
-}
-
-.html-demo-embed > span:last-child {
-  grid-column: 2;
-  color: var(--mu);
-  font-size: 12px;
-}
-
-.html-demo-map {
-  grid-row: span 2;
-  min-height: 68px;
-  border-radius: 5px;
-  background:
-    linear-gradient(35deg, transparent 47%, var(--tu) 48% 51%, transparent 52%),
-    linear-gradient(-25deg, transparent 45%, var(--ac) 46% 49%, transparent 50%), var(--bg);
+  color: #17283a;
 }
 
 .html-demo-form label {
@@ -774,7 +517,7 @@
   overflow: hidden;
   align-items: center;
   padding: 18px;
-  border: 1px dashed var(--bd);
+  border: 1px dashed var(--ln);
   border-radius: 8px;
   background-color: var(--bg);
   background-image:
@@ -797,7 +540,7 @@
   align-items: center;
   gap: 9px;
   padding: 12px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 8px;
   background: var(--p1);
   color: var(--tx);
@@ -808,13 +551,6 @@
   transform: translateX(12px);
 }
 
-.css-preview-image {
-  display: block;
-  max-width: 100%;
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-}
-
 .css-preview-chip {
   display: inline-flex;
   min-width: 68px;
@@ -822,133 +558,15 @@
   align-items: center;
   justify-content: center;
   padding: 5px 9px;
-  border: 1px solid var(--bd);
+  border: 1px solid var(--ln);
   border-radius: 6px;
   background: var(--p2);
   font-size: 12px;
 }
 
-.frontend-reference-prompt {
-  padding: 14px;
-  border-left: 2px solid var(--tu);
-  background: rgba(125, 183, 255, 0.07);
-}
-
-.frontend-reference-prompt p {
-  margin: 0;
-  color: var(--tx);
-  line-height: 1.6;
-}
-
-.frontend-prompt-course {
-  display: grid;
-  gap: 14px;
-}
-
-.frontend-prompt-principles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.frontend-prompt-principles article {
-  padding: 16px;
-  border: 1px solid var(--bd);
-  border-radius: 10px;
-  background: var(--p1);
-}
-
-.frontend-prompt-principles p,
-.frontend-prompt-example p,
-.frontend-prompt-template > p {
-  margin: 0;
-  color: var(--mu);
-  line-height: 1.65;
-}
-
-.frontend-prompt-template,
-.frontend-prompt-example {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-
-.frontend-prompt-template pre {
-  white-space: pre-wrap;
-}
-
-.frontend-prompt-compare {
-  display: grid;
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: 12px;
-}
-
-.frontend-prompt-compare > div {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 9px;
-  padding: 13px;
-  border-radius: 8px;
-  background: var(--bg2);
-}
-
-.frontend-prompt-compare p {
-  color: var(--tx);
-}
-
-.bonus-html-css-course button:focus-visible,
-.bonus-html-css-course input:focus-visible,
-.bonus-html-css-course select:focus-visible,
-.bonus-html-css-course textarea:focus-visible,
 .html-focused-preview a:focus-visible {
   outline: 2px solid var(--tu);
   outline-offset: 3px;
-}
-
-@media (max-width: 760px) {
-  .frontend-course-intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .frontend-course-count {
-    text-align: left;
-  }
-
-  .frontend-reference-browser {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .frontend-reference-index {
-    position: static;
-    max-height: 220px;
-  }
-}
-
-@media (max-width: 1080px) {
-  .frontend-reference-content {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .frontend-reference-preview {
-    position: static;
-  }
-}
-
-@media (max-width: 520px) {
-  .frontend-reference-explanation,
-  .frontend-prompt-principles,
-  .frontend-prompt-compare {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .frontend-course-tabs > .tab,
-  .frontend-reference-categories > .tab {
-    max-width: 100%;
-    white-space: normal;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

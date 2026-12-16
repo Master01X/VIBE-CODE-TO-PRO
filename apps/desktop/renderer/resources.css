@@ -1,0 +1,236 @@
+/* Resources: a gallery of design names on the left, the chosen one explained on the right. */
+
+.res .res-head {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.res-head .h1 {
+  margin: 2px 0 4px;
+}
+
+.res-search {
+  display: grid;
+  width: min(100%, 360px);
+  gap: 6px;
+  font-weight: 600;
+}
+
+.res-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 28px 14px;
+}
+
+.res-tabs button {
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  background: var(--p1);
+  color: var(--mu);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.res-tabs button:hover {
+  color: var(--tx);
+}
+
+.res-tabs button.on {
+  border-color: var(--ac);
+  color: var(--ac);
+  font-weight: 600;
+}
+
+.res-tabs button:focus-visible,
+.res-card:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+}
+
+.res-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 28px 24px;
+}
+
+.res-body h2:not(.h1, .h2) {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.res-split {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 20px;
+}
+
+.res-gallery {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.res-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.res-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--p1);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease;
+}
+
+.res-card:hover {
+  border-color: var(--mu);
+}
+
+.res-card.on {
+  border-color: var(--ac);
+  box-shadow: 0 0 0 1px var(--ac);
+}
+
+.res-name {
+  padding: 10px 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.res-card.is-code .res-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+
+/* The explanation stays in view while the gallery scrolls. */
+.res-side {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scroll-margin: 12px;
+}
+
+.res-detail {
+  gap: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.res-detail h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.res-detail .h1 {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.res-code {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--bg2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.res-say {
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ac) 9%, var(--p1));
+}
+
+.res .tk-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.res-asking {
+  display: grid;
+  gap: 26px;
+}
+
+.res-rewrites {
+  display: grid;
+  gap: 10px;
+}
+
+.res-rewrites > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  padding: 14px 16px;
+  line-height: 1.5;
+}
+
+.res-clear {
+  display: grid;
+  gap: 4px;
+}
+
+.res-rules {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.res-rules > li {
+  gap: 6px;
+  padding: 14px 16px;
+  line-height: 1.5;
+}
+
+@container (max-width: 900px) {
+  .res-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .res-side {
+    position: static;
+    max-height: none;
+    order: -1;
+  }
+
+  .res-rewrites > article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .res-tabs,
+  .res-body {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
