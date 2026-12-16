@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourcePreview } from './ResourcePreview.js';
 import { EXAMPLE_SCREENS } from './example-screens.js';
 import { findDesignName, RESOURCE_SHELVES, searchResources } from './resources-library.js';
+import { WrongPreview } from './WrongPreview.js';
 import { ResourcesScreen } from './ResourcesScreen.js';
 
 const renderScreen = () => render(<ResourcesScreen />);
@@ -33,6 +34,21 @@ describe('resource library', () => {
         expect(entry.useWhen, entry.id).not.toBe('');
         expect(entry.say ?? entry.tip, entry.id).toBeTruthy();
         if (shelf.id === 'html' || shelf.id === 'css') continue;
+        if (shelf.id === 'errors') {
+          expect(entry.message, entry.id).toBeTruthy();
+          expect(entry.tryFirst, entry.id).toBeTruthy();
+          continue;
+        }
+        if (shelf.id === 'wrong') {
+          const faulty = render(<WrongPreview id={entry.id} />);
+          const fixed = render(<WrongPreview id={entry.id} fixed />);
+          const [before, after] = [faulty, fixed].map((item) => item.container.innerHTML);
+          expect(faulty.container.querySelector('.rp > *'), entry.id).not.toBeNull();
+          expect(after, entry.id).not.toBe(before);
+          faulty.unmount();
+          fixed.unmount();
+          continue;
+        }
         const { container, unmount } = render(<ResourcePreview id={entry.id} />);
         expect(container.querySelector('.rp > *'), entry.id).not.toBeNull();
         expect(container.querySelector('path[d=""]'), entry.id).toBeNull();
@@ -47,6 +63,12 @@ describe('resource library', () => {
     expect(firstNames('three lines')).toContain('Hamburger menu');
     expect(firstNames('grey loading')).toContain('Skeleton screen');
     expect(firstNames('frosted glass')).toContain('Glassmorphism');
+    expect(firstNames('squashed', 1)).toEqual(['Distorted image']);
+    expect(firstNames('page jumps', 1)).toEqual(['Layout shift']);
+    expect(firstNames('cannot read properties', 1)).toEqual([
+      'Reading something that is not there',
+    ]);
+    expect(firstNames('EADDRINUSE', 1)).toEqual(['Port already in use']);
     expect(searchResources('   ')).toEqual([]);
     expect(searchResources('zzzz')).toEqual([]);
   });
@@ -107,6 +129,22 @@ describe('ResourcesScreen', () => {
     const detail = screen.getByRole('article', { name: 'Toast' });
     expect(detail.textContent).toContain('snackbar');
     expect(within(detail).getByRole('button', { name: 'Copy sentence' })).toBeTruthy();
+  });
+
+  it('shows a fault beside its fix, and an error with the first thing to try', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'What looks wrong' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Overlap/ }));
+    const fault = within(screen.getByRole('article', { name: 'Overlap' }));
+    expect(fault.getByText('Wrong')).toBeTruthy();
+    expect(fault.getByText('Fixed')).toBeTruthy();
+    expect(fault.getByText('Why it happens')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Error messages' }));
+    const error = within(screen.getByRole('article', { name: '404 Not Found' }));
+    expect(error.getByText('GET /api/orders 404 (Not Found)')).toBeTruthy();
+    expect(error.getByText('Try this first')).toBeTruthy();
+    expect(error.getByRole('button', { name: 'Copy sentence' })).toBeTruthy();
   });
 
   it('searches all shelves, says when nothing is found, and returns to a shelf', () => {

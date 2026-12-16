@@ -3,6 +3,8 @@ import { CopyButton } from './CopyButton.js';
 import { ExampleScreens } from './ExampleScreens.js';
 import { STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
 import { ResourceDetail } from './ResourceDetail.js';
+import { ERROR_REPORT_TEMPLATE } from './resource-problems.js';
+import { WrongPreview } from './WrongPreview.js';
 import { ResourcePreview } from './ResourcePreview.js';
 import {
   PROMPT_REWRITES,
@@ -25,6 +27,13 @@ const TABS: readonly { readonly id: ResourceTab; readonly title: string }[] = [
 const isCodeShelf = (id: ResourceShelfId): boolean => id === 'html' || id === 'css';
 
 const matchKey = ({ shelf, entry }: ResourceMatch): string => `${shelf.id}:${entry.id}`;
+
+const CardPicture = ({ match: { shelf, entry } }: { match: ResourceMatch }) => {
+  if (isCodeShelf(shelf.id)) return null;
+  if (shelf.id === 'wrong') return <WrongPreview id={entry.id} />;
+  if (entry.message) return <span className="res-message">{entry.message}</span>;
+  return <ResourcePreview id={entry.id} />;
+};
 
 const AskingGuide = () => (
   <div className="res-asking">
@@ -63,6 +72,14 @@ const AskingGuide = () => (
         <code>{STYLE_PROMPT_TEMPLATE}</code>
       </pre>
       <CopyButton text={STYLE_PROMPT_TEMPLATE} label="Copy template" primary />
+    </section>
+    <section aria-labelledby="res-error-template">
+      <h2 id="res-error-template">Error report to fill in</h2>
+      <p className="mu">Take out keys, passwords and personal details before you paste.</p>
+      <pre className="res-code">
+        <code>{ERROR_REPORT_TEMPLATE}</code>
+      </pre>
+      <CopyButton text={ERROR_REPORT_TEMPLATE} label="Copy error report" primary />
     </section>
   </div>
 );
@@ -165,10 +182,11 @@ export const ResourcesScreen = () => {
                             aria-pressed={match === selected}
                             onClick={() => pick(match)}
                           >
-                            {!isCodeShelf(match.shelf.id) && (
-                              <ResourcePreview id={match.entry.id} />
-                            )}
+                            <CardPicture match={match} />
                             <span className="res-name">{match.entry.name}</span>
+                            {match.entry.symptom && (
+                              <span className="res-symptom">“{match.entry.symptom}”</span>
+                            )}
                           </button>
                         ))}
                       </div>

@@ -2,7 +2,14 @@ import { CopyButton } from './CopyButton.js';
 import { CSS_PROPERTIES } from './frontend-reference-content.js';
 import { HtmlElementPreview } from './HtmlElementPreview.js';
 import { ResourcePreview } from './ResourcePreview.js';
-import type { ResourceMatch } from './resources-library.js';
+import type { ResourceMatch, ResourceShelfId } from './resources-library.js';
+import { WrongPreview } from './WrongPreview.js';
+
+const USE_TITLES: Partial<Record<ResourceShelfId, string>> = {
+  icons: 'What it means',
+  wrong: 'Why it happens',
+  errors: 'Usual cause',
+};
 
 const CssPropertyPreview = ({ id }: { id: string }) => (
   <div className="css-preview-stage">
@@ -32,6 +39,19 @@ export const ResourceDetail = ({
       </div>
     ) : shelf.id === 'css' ? (
       <CssPropertyPreview id={entry.id} />
+    ) : shelf.id === 'wrong' ? (
+      <div className="wr-pair">
+        <figure>
+          <WrongPreview id={entry.id} />
+          <figcaption>Wrong</figcaption>
+        </figure>
+        <figure>
+          <WrongPreview id={entry.id} fixed />
+          <figcaption>Fixed</figcaption>
+        </figure>
+      </div>
+    ) : entry.message ? (
+      <pre className="res-message">{entry.message}</pre>
     ) : (
       <ResourcePreview id={entry.id} large />
     )}
@@ -40,13 +60,20 @@ export const ResourceDetail = ({
         {shelf.title} · {entry.group}
       </span>
       <h2 className="h1">{entry.name}</h2>
+      {entry.symptom && <p>“{entry.symptom}”</p>}
       {entry.aka.length > 0 && <p className="mu">Also called: {entry.aka.join(', ')}</p>}
     </header>
     <p>{entry.what}</p>
     <section>
-      <h3>{shelf.id === 'icons' ? 'What it means' : 'Use it when'}</h3>
+      <h3>{USE_TITLES[shelf.id] ?? 'Use it when'}</h3>
       <p>{entry.useWhen}</p>
     </section>
+    {entry.tryFirst && (
+      <section>
+        <h3>Try this first</h3>
+        <p>{entry.tryFirst}</p>
+      </section>
+    )}
     {entry.mixUp && (
       <section>
         <h3>Easy to mix up</h3>

@@ -1,0 +1,515 @@
+/* Drawings of design faults in Resources: each one wrong and fixed. Sized to fit half the
+   explanation card. The faults in here are on purpose. */
+
+.wr {
+  padding: 8px;
+}
+
+.wr-words {
+  color: var(--tx);
+  font-size: 12px;
+}
+
+.wr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid var(--mu);
+  border-radius: 7px;
+  background: var(--p1);
+}
+
+.wr-slot {
+  display: flex;
+}
+
+.rp-wrongscene {
+  position: relative;
+  width: 130px;
+  height: 100px;
+}
+
+.wr-at {
+  position: absolute;
+}
+
+.wr-guide {
+  display: block;
+  height: 84px;
+  border-left: 1px dashed var(--tu);
+}
+
+.wr-button {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: #3f7fd6;
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wr-button:not(.wr-tight) {
+  color: #fff;
+}
+
+.wr-button.wr-tight {
+  width: 76px;
+}
+
+.wr-clip {
+  display: flex;
+  width: 120px;
+  height: 58px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid var(--mu);
+  border-radius: 7px;
+}
+
+.wr-clip:not([style*='hidden']) {
+  margin-bottom: 38px;
+}
+
+.wr-frame {
+  display: grid;
+  width: 130px;
+  height: 74px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 7px;
+  background: #24364a;
+}
+
+.wr-face {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #f2c48a;
+}
+
+.wr-squashed {
+  transform: scale(2, 0.7);
+}
+
+.wr-face i {
+  position: absolute;
+  top: 19px;
+  left: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #24364a;
+}
+
+.wr-face i + i {
+  left: 35px;
+}
+
+.wr-face b {
+  position: absolute;
+  top: 31px;
+  left: 18px;
+  width: 22px;
+  height: 11px;
+  border-radius: 0 0 22px 22px;
+  background: #24364a;
+}
+
+.wr-phone {
+  position: relative;
+  display: flex;
+  width: 68px;
+  height: 104px;
+  flex-direction: column;
+  gap: 9px;
+  margin-right: 24px;
+  padding: 12px 7px;
+  border: 2px solid var(--mu);
+  border-radius: 11px;
+}
+
+.wr:has(.wr-wide[style*='100%']) .wr-phone {
+  margin-right: 0;
+}
+
+.wr-wide {
+  display: block;
+  height: 24px;
+  flex: none;
+  border-radius: 4px;
+  background: #3f7fd6;
+}
+
+.wr-scrollbar {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  width: 4px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--er);
+}
+
+.wr-scrollbar.wr-flat {
+  top: auto;
+  right: auto;
+  bottom: 4px;
+  left: 8px;
+  width: 30px;
+  height: 4px;
+}
+
+.wr-round {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ac);
+  color: var(--oa);
+}
+
+.wr-round .rp-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.wr-card {
+  position: relative;
+  display: flex;
+  width: 138px;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid var(--mu);
+  border-radius: 7px;
+  background: var(--p1);
+}
+
+.wr-new {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #c93c3c;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.wr-new.wr-over {
+  position: absolute;
+  top: 13px;
+  right: 20px;
+}
+
+.wr-cover {
+  display: block;
+  width: 92px;
+  height: 44px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #3f7fd6;
+  color: #fff;
+  font-weight: 600;
+  text-align: right;
+}
+
+.wr-three {
+  display: grid;
+  width: 146px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.wr-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--mu);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+.wr-mini i {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--mu);
+  opacity: 0.6;
+}
+
+.wr-mini b {
+  height: 12px;
+  margin-top: auto;
+  border-radius: 4px;
+  background: var(--ac);
+}
+
+.wr-paper {
+  padding: 18px 10px;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.wr-photo {
+  width: 118px;
+}
+
+.wr-photo .rp-picture {
+  height: 72px;
+}
+
+.wr-choice {
+  display: block;
+  min-width: 70px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: var(--ac);
+  color: var(--oa);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.wr-missing {
+  display: flex;
+  width: 118px;
+  height: 72px;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--mu);
+  color: var(--mu);
+}
+
+.wr-torn {
+  width: 16px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--mu);
+  background: linear-gradient(135deg, #7db7ff 45%, transparent 46% 56%, #5fd38d 57%);
+}
+
+.wr-loading {
+  display: flex;
+  width: 110px;
+  height: 108px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.wr-loading .rp-btn {
+  padding: 3px 10px;
+}
+
+.wr-late {
+  display: block;
+  width: 100%;
+  height: 44px;
+  flex: none;
+  overflow: hidden;
+  animation: wr-arrive 3.2s steps(1) infinite;
+  border-radius: 5px;
+}
+
+.wr-late.wr-kept {
+  animation: none;
+  background: var(--p2);
+}
+
+.wr-kept .rp-picture {
+  animation: wr-show 3.2s steps(1) infinite;
+}
+
+.wr-night {
+  display: grid;
+  width: 138px;
+  height: 76px;
+  place-items: center;
+  border: 1px solid #3b4655;
+  border-radius: 7px;
+  background: #15181d;
+  color: #e7eaee;
+  font-weight: 600;
+}
+
+.wr-night.wr-flash {
+  animation: wr-flash 4s steps(1) infinite;
+}
+
+.wr-ball {
+  width: 26px;
+  height: 26px;
+  animation: wr-roll 1.8s ease-in-out infinite alternate;
+  border-radius: 50%;
+  background: var(--tu);
+}
+
+.wr-ball.wr-choppy {
+  animation-timing-function: steps(5);
+}
+
+.wr-target {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1.5px dashed var(--er);
+}
+
+.wr-target.wr-roomy {
+  width: 56px;
+  height: 56px;
+  border-color: var(--ok);
+  border-radius: 8px;
+}
+
+.wr-window {
+  position: relative;
+  display: flex;
+  width: 130px;
+  height: 100px;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--mu);
+  border-radius: 7px;
+  background: var(--p1);
+}
+
+.wr-window > .wr-scrollbar {
+  background: var(--mu);
+}
+
+.wr-inner {
+  position: relative;
+  display: flex;
+  height: 50px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid var(--mu);
+  border-radius: 5px;
+}
+
+.wr-inner.wr-open {
+  height: auto;
+  border-color: transparent;
+  padding: 2px 0;
+}
+
+@keyframes wr-arrive {
+  0% {
+    height: 0;
+  }
+
+  40%,
+  100% {
+    height: 44px;
+  }
+}
+
+@keyframes wr-show {
+  0% {
+    opacity: 0;
+  }
+
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* One short light moment every four seconds: far below the three flashes a second that can
+   cause harm. */
+@keyframes wr-flash {
+  0% {
+    background: #fff;
+    color: #1b2430;
+  }
+
+  12%,
+  100% {
+    background: #15181d;
+    color: #e7eaee;
+  }
+}
+
+@keyframes wr-roll {
+  from {
+    transform: translateX(-48px);
+  }
+
+  to {
+    transform: translateX(48px);
+  }
+}
+
+/* Wrong and fixed, side by side in the explanation */
+.wr-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wr-pair figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--er);
+  border-radius: 8px;
+}
+
+.wr-pair figure + figure {
+  border-color: var(--ok);
+}
+
+.wr-pair figcaption {
+  padding: 5px 10px;
+  color: var(--er);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wr-pair figure + figure figcaption {
+  color: var(--ok);
+}
+
+/* Error messages */
+.res-message {
+  margin: 0;
+  padding: 12px;
+  border-left: 3px solid var(--er);
+  border-radius: 6px;
+  background: var(--bg2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.res-card .res-message {
+  display: -webkit-box;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 0;
+  font-size: 11px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  padding-block: 8px 0;
+}
+
+.res-symptom {
+  padding: 0 12px 11px;
+  margin-top: -6px;
+  color: var(--mu);
+  font-size: 12px;
+}

@@ -1,4 +1,5 @@
 import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
+import { ERROR_ENTRIES, WRONG_ENTRIES } from './resource-problems.js';
 
 export interface ResourceEntry {
   readonly id: string;
@@ -15,10 +16,25 @@ export interface ResourceEntry {
   /** A similar thing, and how to tell them apart. */
   readonly mixUp?: string;
   readonly code?: string;
+  /** A design fault in the words people use for it. Searched too. */
+  readonly symptom?: string;
+  /** What an error looks like on the screen. Searched too. */
+  readonly message?: string;
+  /** The first thing to check before asking an AI. */
+  readonly tryFirst?: string;
 }
 
 export type ResourceShelfId =
-  'parts' | 'sections' | 'layout' | 'style' | 'states' | 'icons' | 'html' | 'css';
+  | 'parts'
+  | 'sections'
+  | 'layout'
+  | 'style'
+  | 'states'
+  | 'icons'
+  | 'wrong'
+  | 'errors'
+  | 'html'
+  | 'css';
 
 export interface ResourceShelf {
   readonly id: ResourceShelfId;
@@ -1239,6 +1255,18 @@ export const RESOURCE_SHELVES: readonly ResourceShelf[] = [
     entries: icons,
   },
   {
+    id: 'wrong',
+    title: 'What looks wrong',
+    summary: 'The real name for “it looks weird”, with the fault and the fix side by side.',
+    entries: WRONG_ENTRIES,
+  },
+  {
+    id: 'errors',
+    title: 'Error messages',
+    summary: 'What common errors mean, and what to check first. Never paste keys or passwords.',
+    entries: ERROR_ENTRIES,
+  },
+  {
     id: 'html',
     title: 'HTML elements',
     summary: 'The tags a page is built from, with an example of each.',
@@ -1276,7 +1304,7 @@ export const searchResources = (query: string): readonly ResourceMatch[] => {
   const rank = (entry: ResourceEntry): number => {
     const fields = [
       entry.name,
-      entry.aka.join(' '),
+      `${entry.aka.join(' ')} ${entry.symptom ?? ''} ${entry.message ?? ''}`,
       `${entry.what} ${entry.useWhen} ${entry.group}`,
     ];
     let text = '';
