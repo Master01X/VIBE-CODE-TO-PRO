@@ -57,6 +57,8 @@ const ICON_PATHS: Readonly<Record<string, string>> = {
 };
 const glyph = (name: string): ReactNode => icon(ICON_PATHS[name] ?? '');
 
+export const ResourceIcon = ({ name }: { name: string }) => <>{glyph(name)}</>;
+
 const picture = (): ReactNode => b('picture');
 const person = (initials = 'MK'): ReactNode => b('avatar', initials);
 const menuRows = (): ReactNode =>

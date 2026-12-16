@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourcePreview } from './ResourcePreview.js';
-import { RESOURCE_SHELVES, searchResources } from './resources-library.js';
+import { EXAMPLE_SCREENS } from './example-screens.js';
+import { findDesignName, RESOURCE_SHELVES, searchResources } from './resources-library.js';
 import { ResourcesScreen } from './ResourcesScreen.js';
 
 const renderScreen = () => render(<ResourcesScreen />);
@@ -56,8 +57,49 @@ describe('resource library', () => {
 });
 
 describe('ResourcesScreen', () => {
-  it('shows the first shelf and explains the design that is picked', () => {
+  it('opens on a real screen and names the part that is clicked', () => {
+    const { container } = renderScreen();
+    expect(screen.getByRole('article', { name: 'Navigation bar' })).toBeTruthy();
+
+    const badge = container.querySelector('.ex-stage [data-part="badge"]');
+    fireEvent.mouseOver(badge!);
+    expect(container.querySelector('.ex-label')?.textContent).toBe('Badge');
+    fireEvent.click(badge!);
+    expect(screen.getByRole('article', { name: 'Badge' })).toBeTruthy();
+
+    // A part inside another part wins; the space around it names the bigger part.
+    fireEvent.click(container.querySelector('.ex-plant')!);
+    expect(screen.getByRole('article', { name: 'Hero section' })).toBeTruthy();
+  });
+
+  it('finds the part on the screen when its name is picked', () => {
+    const { container } = renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'App on a phone' }));
+    const names = within(screen.getByRole('navigation', { name: 'Names on this screen' }));
+    fireEvent.click(names.getByRole('button', { name: 'Bottom sheet' }));
+
+    expect(container.querySelector('.ex-chosen')?.getAttribute('data-part')).toBe('bottom-sheet');
+    expect(screen.getByRole('article', { name: 'Bottom sheet' })).toBeTruthy();
+  });
+
+  it('numbers every listed name once on its screen, and knows every part', () => {
+    const { container } = renderScreen();
+    for (const example of EXAMPLE_SCREENS) {
+      fireEvent.click(screen.getByRole('button', { name: example.title }));
+      const pins = [...container.querySelectorAll('.ex-pin')].map((pin) => pin.textContent);
+      expect(
+        pins.map(Number).sort((a, b) => a - b),
+        example.id,
+      ).toEqual(example.parts.map((_, index) => index + 1));
+      for (const part of container.querySelectorAll('.ex-stage [data-part]')) {
+        expect(findDesignName(part.getAttribute('data-part') ?? '')).toBeTruthy();
+      }
+    }
+  });
+
+  it('shows a shelf and explains the design that is picked', () => {
     renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Screen parts' }));
     expect(screen.getByRole('article', { name: 'Navigation bar' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Toast' }));

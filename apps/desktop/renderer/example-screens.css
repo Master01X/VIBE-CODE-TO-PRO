@@ -1,0 +1,924 @@
+/* Example screens in Resources. The screens keep their own fixed colours in both themes,
+   because they show other people's products, not this app. */
+
+.ex-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.ex-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ex-choices {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--ln);
+  border-radius: 9px;
+  background: var(--p1);
+}
+
+.ex-choices button {
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mu);
+  cursor: pointer;
+}
+
+.ex-choices button[aria-pressed='true'] {
+  background: var(--p2);
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.ex-choices button:focus-visible,
+.ex-names button:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+}
+
+.ex-left {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  line-height: 1.5;
+}
+
+.ex-stage {
+  position: relative;
+  overflow-x: auto;
+  border-radius: 12px;
+  color: #1f2a33;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.45;
+  user-select: none;
+}
+
+/* Names beside the screen */
+.ex-side-pane {
+  display: grid;
+  gap: 12px;
+}
+
+.ex-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ex-names button {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 5px;
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  background: var(--p1);
+  color: var(--tx);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ex-names button:not(:has(i)) {
+  padding-left: 10px;
+}
+
+.ex-names button:hover {
+  border-color: var(--mu);
+}
+
+.ex-names button.on {
+  border-color: #8b6cff;
+  box-shadow: 0 0 0 1px #8b6cff;
+  font-weight: 600;
+}
+
+.ex-names i,
+.ex-pin {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #6a45e8;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Marks on the screen */
+:where(.ex-stage [data-part]) {
+  position: relative;
+}
+
+.ex-pin {
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  left: -9px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.ex-edge > .ex-pin {
+  top: 4px;
+  left: 4px;
+}
+
+/* Small things and text: the number stands beside them, not on top. */
+.ex-beside > .ex-pin {
+  top: calc(50% - 9px);
+  left: -23px;
+}
+
+.ex-besidetop > .ex-pin {
+  top: 0;
+  left: -22px;
+}
+
+.ex-plain .ex-pin {
+  display: none;
+}
+
+.ex-stage [data-part]:hover:not(:has([data-part]:hover)) {
+  outline: 2px dashed #8b6cff;
+  outline-offset: 2px;
+}
+
+.ex-stage .ex-chosen {
+  outline: 2px solid #6a45e8;
+  outline-offset: 2px;
+}
+
+.ex-stage .ex-edge:hover:not(:has([data-part]:hover)),
+.ex-stage .ex-edge.ex-chosen {
+  outline-offset: -2px;
+}
+
+.ex-label {
+  position: absolute;
+  z-index: 5;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #6a45e8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.ex-fromright {
+  transform: translateX(-100%);
+}
+
+/* Shared pieces of the screens */
+.ex-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #cdd5dd;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ex-frame p {
+  margin: 0;
+}
+
+.ex-frame .rp-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.ex-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ex-push {
+  margin-left: auto;
+}
+
+.ex-brand {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.ex-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ex-subtitle {
+  font-size: 16px;
+}
+
+.ex-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ex-main);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ex-button.ex-quiet {
+  border-color: #a9b8ad;
+  background: #fff;
+  color: #1f2a33;
+}
+
+.ex-button.ex-full {
+  display: flex;
+  min-height: 44px;
+}
+
+.ex-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid #dde3e8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ex-card > .rp-icon {
+  margin-bottom: 6px;
+  color: var(--ex-main);
+}
+
+.ex-card > span,
+.ex-quote span,
+.ex-listrow span {
+  color: #55636f;
+}
+
+.ex-card > .ex-price {
+  color: #1f2a33;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.ex-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #dcebdc;
+  color: #205238;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ex-badge.due {
+  background: #fdeec8;
+  color: #6f4a00;
+}
+
+.ex-badge.late {
+  background: #fbdcdc;
+  color: #8d2323;
+}
+
+.ex-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #d9d2f5;
+  color: #37286f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ex-field {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border: 1px solid #b9c4ce;
+  border-radius: 8px;
+  background: #fff;
+  color: #55636f;
+}
+
+/* Website */
+.ex-site {
+  --ex-main: #2f6b49;
+
+  min-width: 660px;
+}
+
+.ex-browser {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #e6eaee;
+  color: #55636f;
+  font-size: 11.5px;
+}
+
+.ex-browser i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b6c0c9;
+}
+
+.ex-browser span {
+  flex: 1;
+  margin: 0 45px 0 6px;
+  padding: 2px 12px;
+  border-radius: 99px;
+  background: #fff;
+  text-align: center;
+}
+
+.ex-nav,
+.ex-footer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 32px;
+}
+
+.ex-hero {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 32px;
+  padding: 36px 32px;
+  background: #f3f8f2;
+}
+
+.ex-hero > div {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.ex-hero .ex-title {
+  font-size: clamp(26px, 3cqw, 36px);
+}
+
+.ex-eyebrow {
+  color: #2f6b49;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-lead {
+  margin-top: 10px;
+  color: #45535e;
+  font-size: 15px;
+}
+
+.ex-plant {
+  display: block;
+  width: 100%;
+}
+
+.ex-logos {
+  display: flex;
+  justify-content: space-around;
+  padding: 18px 32px;
+  border-bottom: 1px solid #e4e9ed;
+  color: #7a8792;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.ex-block {
+  margin: 28px 32px;
+}
+
+.ex-quote {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #f6f4ee;
+}
+
+.ex-quote > b {
+  font-size: 18px;
+}
+
+.ex-featured {
+  border: 2px solid #2f6b49;
+}
+
+.ex-folds {
+  margin-top: 12px;
+  border: 1px solid #dde3e8;
+  border-radius: 10px;
+}
+
+.ex-folds > div {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+
+.ex-folds > div + div {
+  border-top: 1px solid #dde3e8;
+}
+
+.ex-folds p {
+  width: 100%;
+  padding-top: 6px;
+  color: #55636f;
+}
+
+.ex-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 30px 32px;
+  background: #dcebdc;
+  font-size: 18px;
+}
+
+.ex-cta .ex-button {
+  font-size: 13px;
+}
+
+.ex-footer {
+  padding: 20px 32px;
+  background: #1d2f26;
+  color: #dbe6df;
+}
+
+/* App on a computer */
+.ex-app {
+  --ex-main: #2456c9;
+
+  display: grid;
+  min-width: 700px;
+  grid-template-columns: 170px minmax(0, 1fr);
+  background: #f6f8fa;
+}
+
+.ex-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 12px;
+  background: #17233a;
+  color: #c9d3e4;
+}
+
+.ex-side > .ex-brand {
+  padding: 4px 12px 14px;
+  color: #fff;
+}
+
+.ex-side > span,
+.ex-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.ex-current {
+  background: #2c3f63;
+  color: #fff;
+  font-weight: 600;
+}
+
+.ex-main {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 18px;
+  padding: 16px 24px 64px;
+}
+
+.ex-topline .ex-field {
+  width: 250px;
+}
+
+.ex-crumbs {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #55636f;
+  font-size: 12px;
+}
+
+.ex-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #cdd5dd;
+}
+
+.ex-tabs > :not(.ex-pin) {
+  padding: 8px 12px;
+}
+
+.ex-tabs b {
+  margin-bottom: -1px;
+  border-bottom: 2px solid #2456c9;
+  color: #2456c9;
+}
+
+.ex-select {
+  gap: 14px;
+  color: #1f2a33;
+}
+
+.ex-table {
+  border: 1px solid #dde3e8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ex-table > div:not(.ex-menu) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 18px 70px minmax(0, 1fr) 80px 90px 20px;
+  gap: 14px;
+  padding: 11px 16px;
+  border-top: 1px solid #e6ebef;
+}
+
+.ex-table > .ex-tablehead:not(.ex-menu) {
+  border-top: 0;
+  color: #55636f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ex-box {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border: 1.5px solid #8a97a3;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ex-box.on {
+  border-color: #2456c9;
+  background: #2456c9;
+  color: #fff;
+}
+
+.ex-menu {
+  position: absolute;
+  z-index: 2;
+  top: 78px;
+  right: 12px;
+  display: grid;
+  width: 130px;
+  padding: 5px;
+  border: 1px solid #cdd5dd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgb(20 30 45 / 22%);
+}
+
+.ex-menu span {
+  padding: 6px 10px;
+}
+
+.ex-menu .late {
+  color: #b02a2a;
+}
+
+.ex-pages {
+  display: flex;
+  gap: 4px;
+  justify-self: center;
+}
+
+.ex-pages > :not(.ex-pin) {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 7px;
+}
+
+.ex-pages b {
+  background: #2456c9;
+  color: #fff;
+}
+
+.ex-toast {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #1f2a33;
+  box-shadow: 0 8px 20px rgb(20 30 45 / 28%);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* App on a phone */
+.ex-phones {
+  --ex-main: #a3441f;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 36px;
+  padding: 28px 16px;
+  border-radius: 12px;
+  background: #e9e3da;
+}
+
+.ex-phone {
+  width: 300px;
+  height: 610px;
+  flex: none;
+  border: 7px solid #22272c;
+  border-radius: 34px;
+}
+
+.ex-phonehead {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid #e6dfd5;
+  background: #fffaf3;
+  font-size: 15px;
+}
+
+.ex-phonehead > .ex-pin {
+  top: 18px;
+  right: 18px;
+  left: auto;
+}
+
+.ex-burger {
+  position: absolute;
+  left: 20px;
+}
+
+.ex-burger > .ex-pin {
+  top: 0;
+  left: 24px;
+}
+
+.ex-phonebody {
+  display: grid;
+  gap: 18px;
+  padding: 16px 24px;
+}
+
+.ex-slide {
+  display: grid;
+  height: 118px;
+  align-content: end;
+  padding: 14px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 80% 34%, #e9b678 0 26px, #c98445 27px 34px, transparent 35px), #6d2f17;
+  color: #fff;
+}
+
+.ex-slide b {
+  font-size: 17px;
+}
+
+.ex-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 8px;
+}
+
+.ex-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d3c9bb;
+}
+
+.ex-dots .on {
+  background: #a3441f;
+}
+
+.ex-chip {
+  padding: 5px 13px;
+  border: 1px solid #cfc5b7;
+  border-radius: 99px;
+}
+
+.ex-chip.on {
+  border-color: #a3441f;
+  background: #fbe6dc;
+  color: #7d3013;
+  font-weight: 600;
+}
+
+.ex-listrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid #ece6dd;
+}
+
+.ex-listrow > div {
+  display: grid;
+  line-height: 1.3;
+}
+
+.ex-loaf {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 55%, #d59a58 0 13px, #f3e3cd 14px);
+}
+
+.ex-fab {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: #a3441f;
+  box-shadow: 0 8px 18px rgb(60 30 10 / 35%);
+  color: #fff;
+}
+
+.ex-fab > .ex-pin {
+  top: -4px;
+  left: -4px;
+}
+
+.ex-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ex-steps b {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1.5px solid #b9ab99;
+  border-radius: 50%;
+}
+
+.ex-steps .on {
+  border-color: #a3441f;
+  color: #a3441f;
+}
+
+.ex-steps .done {
+  border-color: #2f6b49;
+  background: #2f6b49;
+  color: #fff;
+}
+
+.ex-steps i:not(.ex-pin) {
+  width: 40px;
+  height: 2px;
+  background: #d3c9bb;
+}
+
+.ex-labelled {
+  display: grid;
+  gap: 6px;
+}
+
+.ex-labelled .ex-field {
+  color: #1f2a33;
+}
+
+.ex-options {
+  display: grid;
+  gap: 10px;
+}
+
+.ex-options span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ex-options span i {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #8a7d6d;
+  border-radius: 50%;
+}
+
+.ex-options span .on {
+  border: 5.5px solid #a3441f;
+}
+
+.ex-switch {
+  display: flex;
+  width: 44px;
+  justify-content: flex-end;
+  padding: 3px;
+  border-radius: 99px;
+  background: #2f6b49;
+}
+
+.ex-switch > i:not(.ex-pin) {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.ex-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(30 20 10 / 22%);
+  pointer-events: none;
+}
+
+.ex-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 14px;
+  padding: 10px 20px 22px;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  box-shadow: 0 -8px 24px rgb(60 30 10 / 22%);
+}
+
+.ex-sheet > .ex-pin {
+  top: 10px;
+  left: 14px;
+}
+
+.ex-grab {
+  width: 38px;
+  height: 4px;
+  border-radius: 4px;
+  background: #cfc5b7;
+  justify-self: center;
+}
+
+.ex-slider {
+  height: 22px;
+  background: linear-gradient(90deg, #a3441f 40%, #ddd3c6 40%) center / 100% 5px no-repeat;
+}
+
+.ex-slider > i:not(.ex-pin) {
+  position: absolute;
+  top: 0;
+  left: calc(40% - 11px);
+  width: 22px;
+  height: 22px;
+  border: 3px solid #a3441f;
+  border-radius: 50%;
+  background: #fff;
+}

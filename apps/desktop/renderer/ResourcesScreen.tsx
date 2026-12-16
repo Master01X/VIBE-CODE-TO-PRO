@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { CopyButton } from './CopyButton.js';
-import { CSS_PROPERTIES, STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
-import { HtmlElementPreview } from './HtmlElementPreview.js';
+import { ExampleScreens } from './ExampleScreens.js';
+import { STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
+import { ResourceDetail } from './ResourceDetail.js';
 import { ResourcePreview } from './ResourcePreview.js';
 import {
   PROMPT_REWRITES,
@@ -13,9 +14,10 @@ import {
 } from './resources-library.js';
 import './resources.css';
 
-type ResourceTab = ResourceShelfId | 'asking';
+type ResourceTab = 'screens' | ResourceShelfId | 'asking';
 
 const TABS: readonly { readonly id: ResourceTab; readonly title: string }[] = [
+  { id: 'screens', title: 'Real screens' },
   ...RESOURCE_SHELVES.map(({ id, title }) => ({ id, title })),
   { id: 'asking', title: 'How to ask' },
 ];
@@ -23,73 +25,6 @@ const TABS: readonly { readonly id: ResourceTab; readonly title: string }[] = [
 const isCodeShelf = (id: ResourceShelfId): boolean => id === 'html' || id === 'css';
 
 const matchKey = ({ shelf, entry }: ResourceMatch): string => `${shelf.id}:${entry.id}`;
-
-const CssPropertyPreview = ({ id }: { id: string }) => (
-  <div className="css-preview-stage">
-    <div
-      className={`css-preview-surface${id === 'transition' ? ' transition-demo' : ''}`}
-      style={CSS_PROPERTIES.find((entry) => entry.id === id)?.demoStyle}
-    >
-      <span className="css-preview-chip">Plan</span>
-      <span className="css-preview-chip">Build</span>
-      <span className="css-preview-chip">Review</span>
-    </div>
-  </div>
-);
-
-const ResourceDetail = ({ match: { shelf, entry } }: { match: ResourceMatch }) => (
-  <article className="pn res-detail" aria-label={entry.name}>
-    {shelf.id === 'html' ? (
-      <div className="html-focused-preview">
-        <HtmlElementPreview id={entry.id} />
-      </div>
-    ) : shelf.id === 'css' ? (
-      <CssPropertyPreview id={entry.id} />
-    ) : (
-      <ResourcePreview id={entry.id} large />
-    )}
-    <header>
-      <span className="lbl">
-        {shelf.title} · {entry.group}
-      </span>
-      <h2 className="h1">{entry.name}</h2>
-      {entry.aka.length > 0 && <p className="mu">Also called: {entry.aka.join(', ')}</p>}
-    </header>
-    <p>{entry.what}</p>
-    <section>
-      <h3>{shelf.id === 'icons' ? 'What it means' : 'Use it when'}</h3>
-      <p>{entry.useWhen}</p>
-    </section>
-    {entry.mixUp && (
-      <section>
-        <h3>Easy to mix up</h3>
-        <p>{entry.mixUp}</p>
-      </section>
-    )}
-    {entry.code && (
-      <section>
-        <h3>Example</h3>
-        <pre className="res-code">
-          <code>{entry.code}</code>
-        </pre>
-        <CopyButton key={entry.code} text={entry.code} label="Copy example" />
-      </section>
-    )}
-    {entry.say && (
-      <section className="res-say">
-        <h3>Say it to an AI</h3>
-        <p>{entry.say}</p>
-        <CopyButton key={entry.say} text={entry.say} label="Copy sentence" primary />
-      </section>
-    )}
-    {entry.tip && (
-      <section className="res-say">
-        <h3>When you ask an AI</h3>
-        <p>{entry.tip}</p>
-      </section>
-    )}
-  </article>
-);
 
 const AskingGuide = () => (
   <div className="res-asking">
@@ -133,7 +68,7 @@ const AskingGuide = () => (
 );
 
 export const ResourcesScreen = () => {
-  const [tab, setTab] = useState<ResourceTab>('parts');
+  const [tab, setTab] = useState<ResourceTab>('screens');
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const detail = useRef<HTMLDivElement>(null);
@@ -246,6 +181,8 @@ export const ResourcesScreen = () => {
               </div>
             )}
           </>
+        ) : tab === 'screens' ? (
+          <ExampleScreens />
         ) : (
           <AskingGuide />
         )}

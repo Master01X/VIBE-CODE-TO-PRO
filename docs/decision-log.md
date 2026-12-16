@@ -255,3 +255,6 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   progress. Field tips still open with the lesson that teaches them.
 - Change the same day, decided by owner: the field tips are removed from Resources and from Home,
   because the lessons already teach them.
+- Added the same day, approved by owner: three more parts of Resources, one at a time. First "Real
+  screens" (click a part of a complete example screen to learn its name), then words for what looks
+  wrong, then error messages.

@@ -1257,6 +1257,15 @@ export interface ResourceMatch {
   readonly entry: ResourceEntry;
 }
 
+const designNames: ReadonlyMap<string, ResourceMatch> = new Map(
+  RESOURCE_SHELVES.filter(({ id }) => id !== 'html' && id !== 'css').flatMap((shelf) =>
+    shelf.entries.map((entry) => [entry.id, { shelf, entry }] as const),
+  ),
+);
+
+/** A design name by its id. HTML and CSS entries are left out: some share an id with these. */
+export const findDesignName = (id: string): ResourceMatch | undefined => designNames.get(id);
+
 /**
  * Every entry that holds all the typed words. Matches in the name come first, then in the
  * other names, then in the explanation.
