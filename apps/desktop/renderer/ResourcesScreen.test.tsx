@@ -6,8 +6,7 @@ import { ResourcePreview } from './ResourcePreview.js';
 import { RESOURCE_SHELVES, searchResources } from './resources-library.js';
 import { ResourcesScreen } from './ResourcesScreen.js';
 
-const renderScreen = () =>
-  render(<ResourcesScreen catalog={[]} lessonProgress={[]} onOpenLesson={vi.fn()} />);
+const renderScreen = () => render(<ResourcesScreen />);
 
 const firstNames = (query: string, count = 3): string[] =>
   searchResources(query)
@@ -83,7 +82,7 @@ describe('ResourcesScreen', () => {
     expect((search as HTMLInputElement).value).toBe('');
   });
 
-  it('keeps everything the bonus held: HTML, CSS, how to ask, and field tips', () => {
+  it('holds the HTML, CSS and how-to-ask guides, without field tips', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('button', { name: 'HTML elements' }));
     expect(screen.getByRole('button', { name: /<dialog>/ })).toBeTruthy();
@@ -92,7 +91,6 @@ describe('ResourcesScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'How to ask' }));
     expect(screen.getByText('Point to the exact target')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy template' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Field tips' }));
-    expect(screen.getByRole('navigation', { name: 'Field tips' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Field tips' })).toBeNull();
   });
 });

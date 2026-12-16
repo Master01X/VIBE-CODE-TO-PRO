@@ -8,7 +8,6 @@ import {
   type SpecPackPhaseId,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import { fieldTips } from './field-tips.js';
 import { isWholeCourseOpen } from './course-open.js';
 import type { LessonProgressEntry } from './lesson-progress.js';
 
@@ -220,11 +219,6 @@ export const getCourseUnlocksForLesson = (
   for (const tool of SPEC_PACK_TOOLS) {
     if (findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[tool.id])?.id === lessonId) {
       unlocks.push(`Spec Pack · ${tool.title}`);
-    }
-  }
-  for (const tip of fieldTips) {
-    if (findUnlockLesson(catalog, tip.unlock)?.id === lessonId) {
-      unlocks.push(`Resources · ${tip.title}`);
     }
   }
   return unlocks;

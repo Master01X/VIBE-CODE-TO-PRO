@@ -187,7 +187,7 @@
   grid-column: 1 / -1;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -356,17 +356,13 @@
   }
 
   .home-screen .home-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 760px) {
   .home-screen .home-grid > * {
     grid-column: 1 / -1;
-  }
-
-  .home-screen .home-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home-screen .home-head {

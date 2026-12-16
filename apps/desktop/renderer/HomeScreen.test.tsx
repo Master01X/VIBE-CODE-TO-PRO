@@ -162,11 +162,10 @@ describe('Home dashboard', () => {
 
     expect(screen.getByText('0 / 4')).toBeTruthy();
     expect(screen.getByText('0 / 6')).toBeTruthy();
-    expect(screen.getByText('0 / 0')).toBeTruthy();
     expect(screen.getByText('0 / 10')).toBeTruthy();
     expect(screen.getByText('Your first passed lesson starts the ring.')).toBeTruthy();
     expect(screen.getByText('Pass your first lesson to unlock a tool.')).toBeTruthy();
-    expect(screen.getByText('Pass a linked lesson to unlock field tips.')).toBeTruthy();
+    expect(screen.queryByText(/field tips/i)).toBeNull();
     expect(screen.getByText('Save your first phase output in Spec Pack.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open Start with a clear question' })).toBeTruthy();
     expect(screen.getByRole('img', { name: /Progress by week/ })).toBeTruthy();

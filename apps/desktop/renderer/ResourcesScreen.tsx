@@ -1,10 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import { CopyButton } from './CopyButton.js';
-import { FieldTipsPanel } from './FieldTipsPanel.js';
 import { CSS_PROPERTIES, STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
 import { HtmlElementPreview } from './HtmlElementPreview.js';
-import type { LessonProgressEntry } from './lesson-progress.js';
 import { ResourcePreview } from './ResourcePreview.js';
 import {
   PROMPT_REWRITES,
@@ -16,12 +13,11 @@ import {
 } from './resources-library.js';
 import './resources.css';
 
-type ResourceTab = ResourceShelfId | 'asking' | 'field-tips';
+type ResourceTab = ResourceShelfId | 'asking';
 
 const TABS: readonly { readonly id: ResourceTab; readonly title: string }[] = [
   ...RESOURCE_SHELVES.map(({ id, title }) => ({ id, title })),
   { id: 'asking', title: 'How to ask' },
-  { id: 'field-tips', title: 'Field tips' },
 ];
 
 const isCodeShelf = (id: ResourceShelfId): boolean => id === 'html' || id === 'css';
@@ -136,15 +132,7 @@ const AskingGuide = () => (
   </div>
 );
 
-export const ResourcesScreen = ({
-  catalog,
-  lessonProgress,
-  onOpenLesson,
-}: {
-  catalog: readonly MarkdownLessonCatalogEntry[];
-  lessonProgress: readonly LessonProgressEntry[];
-  onOpenLesson: (lessonId: string) => void;
-}) => {
+export const ResourcesScreen = () => {
   const [tab, setTab] = useState<ResourceTab>('parts');
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -258,14 +246,8 @@ export const ResourcesScreen = ({
               </div>
             )}
           </>
-        ) : tab === 'asking' ? (
-          <AskingGuide />
         ) : (
-          <FieldTipsPanel
-            catalog={catalog}
-            lessonProgress={lessonProgress}
-            onOpenLesson={onOpenLesson}
-          />
+          <AskingGuide />
         )}
       </div>
     </section>

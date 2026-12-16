@@ -48,14 +48,12 @@ const derive = (
   catalog: readonly MarkdownLessonCatalogEntry[],
   lessonProgress: readonly LessonProgressEntry[],
   selectedLessonId: string | null = null,
-  completedTipIds: readonly string[] = [],
   specPackContent: SpecPackContent | null = null,
 ) =>
   deriveHomeDashboardStats({
     catalog,
     lessonProgress,
     selectedLessonId,
-    completedTipIds,
     specPackContent,
   });
 
@@ -75,8 +73,6 @@ describe('deriveHomeDashboardStats', () => {
       courseProgressPercent: 0,
       toolsUnlocked: 0,
       toolsTotal: 6,
-      fieldTipsPracticed: 0,
-      fieldTipsUnlocked: 0,
       specPackPhasesCompleted: 0,
       specPackPhasesTotal: 10,
       recentlyUnlockedTools: [],
@@ -99,7 +95,6 @@ describe('deriveHomeDashboardStats', () => {
         makeProgress(dayThree, { locked: true }),
       ],
       dayTwo.id,
-      ['acceptance-criteria'],
     );
 
     expect(stats).toMatchObject({
@@ -114,8 +109,6 @@ describe('deriveHomeDashboardStats', () => {
       currentWeek: 1,
       courseProgressPercent: 33,
       toolsUnlocked: 1,
-      fieldTipsPracticed: 0,
-      fieldTipsUnlocked: 0,
       recentlyUnlockedTools: [{ tab: 'notes', label: 'Notebook', week: 1, day: 1 }],
     });
     expect(stats.weeks).toEqual([
@@ -152,7 +145,6 @@ describe('deriveHomeDashboardStats', () => {
       targets,
       targets.map((lesson) => makeProgress(lesson, { passed: true, bestScore: 100, attempts: 1 })),
       null,
-      ['acceptance-criteria'],
       completedSpecPack,
     );
 
@@ -163,8 +155,6 @@ describe('deriveHomeDashboardStats', () => {
       optionalLessonsTotal: 1,
       courseProgressPercent: 100,
       toolsUnlocked: 6,
-      fieldTipsPracticed: 1,
-      fieldTipsUnlocked: 5,
       specPackPhasesCompleted: 10,
       specPackPhasesTotal: 10,
     });

@@ -5,7 +5,6 @@ import {
   type SpecPackContent,
   type SpecPackPhaseId,
 } from '@learn-to-vibe-code/shared';
-import { fieldTips } from './field-tips.js';
 import {
   COURSE_TOOL_TABS,
   isCourseResourceUnlocked,
@@ -56,8 +55,6 @@ export interface HomeDashboardStats {
   courseProgressPercent: number;
   toolsUnlocked: number;
   toolsTotal: number;
-  fieldTipsPracticed: number;
-  fieldTipsUnlocked: number;
   specPackPhasesCompleted: number;
   specPackPhasesTotal: number;
   recentlyUnlockedTools: readonly HomeUnlockedTool[];
@@ -67,7 +64,6 @@ export interface HomeDashboardInput {
   catalog: readonly MarkdownLessonCatalogEntry[];
   lessonProgress: readonly LessonProgressEntry[];
   selectedLessonId: string | null;
-  completedTipIds: readonly string[];
   specPackContent: SpecPackContent | null;
 }
 
@@ -108,7 +104,6 @@ export const deriveHomeDashboardStats = ({
   catalog,
   lessonProgress,
   selectedLessonId,
-  completedTipIds,
   specPackContent,
 }: HomeDashboardInput): HomeDashboardStats => {
   const orderedLessons = lessonFlow(catalog);
@@ -175,10 +170,6 @@ export const deriveHomeDashboardStats = ({
   const toolsUnlocked = eligibleTools.filter((tool) =>
     isCourseResourceUnlocked(lessonProgress, catalog, tool.unlock),
   ).length;
-  const unlockedTips = fieldTips.filter((tip) =>
-    isCourseResourceUnlocked(lessonProgress, catalog, tip.unlock),
-  );
-  const practicedTipSet = new Set(completedTipIds);
   const recentlyUnlockedTools = eligibleTools
     .filter((tool) => isCourseResourceUnlocked(lessonProgress, catalog, tool.unlock))
     .sort(
@@ -214,8 +205,6 @@ export const deriveHomeDashboardStats = ({
         : Math.round((requiredLessonsPassed / requiredLessons.length) * 100),
     toolsUnlocked,
     toolsTotal: eligibleTools.length,
-    fieldTipsPracticed: unlockedTips.filter((tip) => practicedTipSet.has(tip.id)).length,
-    fieldTipsUnlocked: unlockedTips.length,
     specPackPhasesCompleted,
     specPackPhasesTotal: SPEC_PACK_PHASES.length,
     recentlyUnlockedTools,

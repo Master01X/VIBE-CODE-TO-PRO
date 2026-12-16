@@ -961,11 +961,7 @@ const AppFrame = ({
               {...(specPackFocus === undefined ? {} : { focusTool: specPackFocus })}
             />
           ) : state.activeNavigation === 'resources' ? (
-            <ResourcesScreen
-              catalog={lessonWorkspace.catalog}
-              lessonProgress={lessonWorkspace.lessonProgress}
-              onOpenLesson={openCourseLesson}
-            />
+            <ResourcesScreen />
           ) : state.activeNavigation === 'interview' && voiceApi ? (
             <FinalInterviewScreen
               voiceApi={voiceApi}

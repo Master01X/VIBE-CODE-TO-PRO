@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { PASS_MARK } from '@learn-to-vibe-code/shared';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
-import { readFieldTipProgress } from './field-tip-storage.js';
 import { deriveHomeDashboardStats } from './home-dashboard.js';
 import type { ToolTabId } from './course-resource-unlocks.js';
 import { CourseProgressRing, LessonScoresChart, WeekProgressChart } from './HomeDashboardCharts.js';
@@ -23,12 +21,10 @@ export const HomeScreen = ({
   onOpenTool,
   onOpenLesson,
 }: HomeScreenProps) => {
-  const [fieldTipProgress] = useState(readFieldTipProgress);
   const stats = deriveHomeDashboardStats({
     catalog: workspace.catalog,
     lessonProgress: workspace.lessonProgress,
     selectedLessonId: workspace.selectedLessonId,
-    completedTipIds: fieldTipProgress.progress.completedIds,
     specPackContent: workspace.specPackContent,
   });
   const lessonReady = workspace.lesson !== null && workspace.loadStatus === 'ready';
@@ -69,9 +65,6 @@ export const HomeScreen = ({
     ? `${stats.requiredLessonsPassed} / ${stats.requiredLessonsTotal}`
     : '—';
   const toolCountValue = progressReady ? `${stats.toolsUnlocked} / ${stats.toolsTotal}` : '—';
-  const fieldTipCountValue = progressReady
-    ? `${stats.fieldTipsPracticed} / ${stats.fieldTipsUnlocked}`
-    : '—';
   const specPackCountValue = progressReady
     ? `${stats.specPackPhasesCompleted} / ${stats.specPackPhasesTotal}`
     : '—';
@@ -105,15 +98,6 @@ export const HomeScreen = ({
           : 'Pass your first lesson to unlock a tool.',
     },
     {
-      label: 'Field tips practiced',
-      value: fieldTipCountValue,
-      note: !progressReady
-        ? 'Loading field-tip progress…'
-        : stats.fieldTipsUnlocked > 0
-          ? 'Practice a tip after its lesson unlocks it.'
-          : 'Pass a linked lesson to unlock field tips.',
-    },
-    {
       label: 'Spec Pack phases',
       value: specPackCountValue,
       note: !progressReady
@@ -141,11 +125,6 @@ export const HomeScreen = ({
             {workspace.lessonProgressError && (
               <p className="sm er" role="alert">
                 {workspace.lessonProgressError}
-              </p>
-            )}
-            {fieldTipProgress.error && (
-              <p className="sm er" role="alert">
-                {fieldTipProgress.error}
               </p>
             )}
           </div>

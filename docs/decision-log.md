@@ -253,3 +253,5 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
 - Why: learners should get familiar with designs and know how to name and describe them to an AI.
 - Details chosen by the agent: Resources is open from the first day, with no lessons, scores or
   progress. Field tips still open with the lesson that teaches them.
+- Change the same day, decided by owner: the field tips are removed from Resources and from Home,
+  because the lessons already teach them.
