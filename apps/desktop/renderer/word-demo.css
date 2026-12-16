@@ -1,0 +1,194 @@
+/* Small things to try in Tech words, and the text cards of Tech words and App features. */
+
+.wd {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--bg2);
+}
+
+.wd-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+}
+
+.wd-blocky {
+  image-rendering: pixelated;
+}
+
+.wd-slider {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+
+.wd-slider span {
+  font-weight: 600;
+}
+
+.wd-slider b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-slider input {
+  width: 100%;
+  grid-column: 1 / -1;
+  accent-color: var(--ac);
+  cursor: pointer;
+}
+
+.wd-track {
+  position: relative;
+  width: 100%;
+  height: 64px;
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.wd-track span {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ac);
+}
+
+.wd-answer {
+  display: grid;
+  width: 100%;
+  height: 64px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--p2);
+  font-weight: 600;
+}
+
+.wd-shape {
+  display: grid;
+  width: 100%;
+  height: 190px;
+  place-items: center;
+}
+
+.wd-shape canvas {
+  max-width: 100%;
+  height: 100%;
+  max-height: 190px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.wd-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wd-choices [aria-pressed='true'] {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.wd-pair {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wd-pair figure {
+  margin: 0;
+  text-align: center;
+}
+
+.wd-pair figure > div {
+  display: grid;
+  height: 150px;
+  overflow: hidden;
+  margin-bottom: 6px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.wd-glass {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--p2);
+  font-size: 17px;
+}
+
+.wd-glass span {
+  position: absolute;
+  width: 130px;
+  height: 70px;
+  border-radius: 8px;
+  background: var(--tu);
+}
+
+/* Cards that show the meaning instead of a drawing */
+.res-card.is-text {
+  padding-bottom: 12px;
+}
+
+.res-brief {
+  padding: 0 12px;
+  margin-top: -4px;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.res-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px 12px 0;
+}
+
+.res-mark {
+  padding: 1px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 99px;
+  color: var(--mu);
+  font-size: 11px;
+}
+
+.res-mark.small {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.res-mark.medium {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.res-mark.large {
+  border-color: var(--er);
+  color: var(--er);
+}
+
+.res-size {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.res-size .res-mark {
+  flex: none;
+}

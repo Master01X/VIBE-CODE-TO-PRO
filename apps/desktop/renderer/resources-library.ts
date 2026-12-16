@@ -1,5 +1,11 @@
 import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
+import { FEATURE_ENTRIES } from './resource-app-features.js';
 import { ERROR_ENTRIES, WRONG_ENTRIES } from './resource-problems.js';
+import { AI_ENTRIES, EDITOR_ENTRIES, GAME_ENTRIES, SOLANA_ENTRIES } from './resource-settings.js';
+import { WORD_ENTRIES } from './resource-tech-words.js';
+
+/** How big the job is: one part of an app, several parts, or a whole new service with rules. */
+export type FeatureSize = 'small' | 'medium' | 'large';
 
 export interface ResourceEntry {
   readonly id: string;
@@ -20,7 +26,14 @@ export interface ResourceEntry {
   readonly symptom?: string;
   /** What an error looks like on the screen. Searched too. */
   readonly message?: string;
-  /** The first thing to check before asking an AI. */
+  /** An everyday comparison. */
+  readonly like?: string;
+  readonly size?: FeatureSize;
+  /** What a feature needs behind the scenes. */
+  readonly needs?: string;
+  /** What people often forget about a feature. */
+  readonly forget?: string;
+  /** The first thing to check for an error, or a good value for a setting. */
   readonly tryFirst?: string;
 }
 
@@ -32,9 +45,15 @@ export type ResourceShelfId =
   | 'states'
   | 'icons'
   | 'wrong'
+  | 'words'
+  | 'features'
   | 'errors'
   | 'html'
-  | 'css';
+  | 'css'
+  | 'ai'
+  | 'editors'
+  | 'games'
+  | 'solana';
 
 export interface ResourceShelf {
   readonly id: ResourceShelfId;
@@ -1261,6 +1280,19 @@ export const RESOURCE_SHELVES: readonly ResourceShelf[] = [
     entries: WRONG_ENTRIES,
   },
   {
+    id: 'words',
+    title: 'Tech words',
+    summary: 'Words that programs and AI answers use without explaining them.',
+    entries: WORD_ENTRIES,
+  },
+  {
+    id: 'features',
+    title: 'App features',
+    summary:
+      'What you can ask for. Small is one part of an app, medium is several parts, large needs a new service or strict rules.',
+    entries: FEATURE_ENTRIES,
+  },
+  {
     id: 'errors',
     title: 'Error messages',
     summary: 'What common errors mean, and what to check first. Never paste keys or passwords.',
@@ -1278,7 +1310,46 @@ export const RESOURCE_SHELVES: readonly ResourceShelf[] = [
     summary: 'The settings that control how those tags look.',
     entries: css,
   },
+  {
+    id: 'ai',
+    title: 'AI chat and agents',
+    summary: 'What the settings of an AI chat or coding agent do.',
+    entries: AI_ENTRIES,
+  },
+  {
+    id: 'editors',
+    title: 'Code editors',
+    summary: 'Words and settings from editors such as VS Code and Cursor.',
+    entries: EDITOR_ENTRIES,
+  },
+  {
+    id: 'games',
+    title: 'Games',
+    summary: 'What the choices in the options menu of a game do.',
+    entries: GAME_ENTRIES,
+  },
+  {
+    id: 'solana',
+    title: 'Solana',
+    summary:
+      'Words from wallets, swap pages and services such as Helius. Not advice on what to buy.',
+    entries: SOLANA_ENTRIES,
+  },
 ];
+
+const PICTURE_SHELVES: readonly ResourceShelfId[] = [
+  'parts',
+  'sections',
+  'layout',
+  'style',
+  'states',
+  'icons',
+  'wrong',
+];
+
+/** Shelves whose cards show the meaning in words, because there is nothing to draw. */
+export const isTextShelf = (id: ResourceShelfId): boolean =>
+  !PICTURE_SHELVES.includes(id) && id !== 'errors' && id !== 'html' && id !== 'css';
 
 export interface ResourceMatch {
   readonly shelf: ResourceShelf;

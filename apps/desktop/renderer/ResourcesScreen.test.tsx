@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourcePreview } from './ResourcePreview.js';
 import { EXAMPLE_SCREENS } from './example-screens.js';
-import { findDesignName, RESOURCE_SHELVES, searchResources } from './resources-library.js';
+import {
+  findDesignName,
+  isTextShelf,
+  RESOURCE_SHELVES,
+  searchResources,
+} from './resources-library.js';
+import { hasWordDemo, WordDemo } from './WordDemo.js';
 import { WrongPreview } from './WrongPreview.js';
 import { ResourcesScreen } from './ResourcesScreen.js';
 
@@ -34,6 +40,15 @@ describe('resource library', () => {
         expect(entry.useWhen, entry.id).not.toBe('');
         expect(entry.say ?? entry.tip, entry.id).toBeTruthy();
         if (shelf.id === 'html' || shelf.id === 'css') continue;
+        if (shelf.id === 'features') {
+          expect(entry.size && entry.needs && entry.forget, entry.id).toBeTruthy();
+          continue;
+        }
+        if (isTextShelf(shelf.id)) {
+          expect(entry.like, entry.id).toBeTruthy();
+          if (shelf.id !== 'words') expect(entry.tryFirst, entry.id).toBeTruthy();
+          continue;
+        }
         if (shelf.id === 'errors') {
           expect(entry.message, entry.id).toBeTruthy();
           expect(entry.tryFirst, entry.id).toBeTruthy();
@@ -68,6 +83,11 @@ describe('resource library', () => {
     expect(firstNames('cannot read properties', 1)).toEqual([
       'Reading something that is not there',
     ]);
+    expect(firstNames('1080p', 1)).toEqual(['Resolution']);
+    expect(firstNames('config file', 1)).toEqual(['Configuration']);
+    expect(firstNames('forgets the beginning', 1)).toEqual(['Context window']);
+    expect(firstNames('finalized', 1)).toEqual(['Commitment']);
+    expect(firstNames('forgot password', 1)).toEqual(['Password reset']);
     expect(firstNames('EADDRINUSE', 1)).toEqual(['Port already in use']);
     expect(searchResources('   ')).toEqual([]);
     expect(searchResources('zzzz')).toEqual([]);
@@ -145,6 +165,48 @@ describe('ResourcesScreen', () => {
     expect(error.getByText('GET /api/orders 404 (Not Found)')).toBeTruthy();
     expect(error.getByText('Try this first')).toBeTruthy();
     expect(error.getByRole('button', { name: 'Copy sentence' })).toBeTruthy();
+  });
+
+  it('explains a word, a feature and a setting, each with what matters for it', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Tech words' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Configuration/ }));
+    const word = within(screen.getByRole('article', { name: 'Configuration' }));
+    expect(word.getByText('Think of it like this')).toBeTruthy();
+    expect(word.getByText('Easy to mix up')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'App features' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Payments/ }));
+    const feature = within(screen.getByRole('article', { name: 'Payments' }));
+    expect(feature.getByText('Large job')).toBeTruthy();
+    expect(feature.getByText('What it needs behind the scenes')).toBeTruthy();
+    expect(feature.getByText('Easy to forget')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Solana' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Slippage/ }));
+    const setting = within(screen.getByRole('article', { name: 'Slippage' }));
+    expect(setting.getByText('A good starting point')).toBeTruthy();
+  });
+
+  it('lets people try the words that are easier to see', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const ids = RESOURCE_SHELVES.flatMap((shelf) => shelf.entries.map((entry) => entry.id));
+    expect(ids.filter(hasWordDemo)).toHaveLength(7);
+
+    const resolution = render(<WordDemo id="word-resolution" />);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '320' } });
+    expect(screen.getByText('320 × 180 pixels')).toBeTruthy();
+    expect(resolution.container.querySelector('canvas')?.width).toBe(320);
+    resolution.unmount();
+
+    vi.useFakeTimers();
+    render(<WordDemo id="word-latency" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByRole('status').textContent).toBe('Waiting…');
+    act(() => vi.advanceTimersByTime(1500));
+    expect(screen.getByRole('status').textContent).toContain('Answer received');
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('searches all shelves, says when nothing is found, and returns to a shelf', () => {

@@ -23,8 +23,19 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px 22px;
   padding: 0 28px 14px;
+}
+
+.res-tabs > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.res-tabs .lbl {
+  margin-right: 4px;
 }
 
 .res-tabs button {

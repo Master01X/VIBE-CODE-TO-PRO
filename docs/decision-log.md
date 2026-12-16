@@ -258,3 +258,7 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
 - Added the same day, approved by owner: three more parts of Resources, one at a time. First "Real
   screens" (click a part of a complete example screen to learn its name), then words for what looks
   wrong, then error messages.
+- Added the same day, approved by owner: Tech words (with seven small things to try) and App features
+  (with the size of each job). The owner then named Helius, Solana tools, AI chats and agents,
+  editors and games as places where they met unknown settings, so each has its own tab. The tabs are
+  in four groups: Design, Tech, Settings in, and Asking an AI.

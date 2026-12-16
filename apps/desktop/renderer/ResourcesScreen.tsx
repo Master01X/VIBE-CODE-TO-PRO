@@ -2,13 +2,15 @@ import { useMemo, useRef, useState } from 'react';
 import { CopyButton } from './CopyButton.js';
 import { ExampleScreens } from './ExampleScreens.js';
 import { STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
-import { ResourceDetail } from './ResourceDetail.js';
+import { ResourceDetail, SizeMark } from './ResourceDetail.js';
 import { ERROR_REPORT_TEMPLATE } from './resource-problems.js';
+import { hasWordDemo } from './WordDemo.js';
 import { WrongPreview } from './WrongPreview.js';
 import { ResourcePreview } from './ResourcePreview.js';
 import {
   PROMPT_REWRITES,
   PROMPT_RULES,
+  isTextShelf,
   RESOURCE_SHELVES,
   searchResources,
   type ResourceMatch,
@@ -18,18 +20,28 @@ import './resources.css';
 
 type ResourceTab = 'screens' | ResourceShelfId | 'asking';
 
-const TABS: readonly { readonly id: ResourceTab; readonly title: string }[] = [
-  { id: 'screens', title: 'Real screens' },
-  ...RESOURCE_SHELVES.map(({ id, title }) => ({ id, title })),
-  { id: 'asking', title: 'How to ask' },
+const TAB_GROUPS: readonly { readonly title: string; readonly tabs: readonly ResourceTab[] }[] = [
+  {
+    title: 'Design',
+    tabs: ['screens', 'parts', 'sections', 'layout', 'style', 'states', 'icons', 'wrong'],
+  },
+  { title: 'Tech', tabs: ['words', 'features', 'errors', 'html', 'css'] },
+  { title: 'Settings in', tabs: ['ai', 'editors', 'games', 'solana'] },
+  { title: 'Asking an AI', tabs: ['asking'] },
 ];
+
+const tabTitle = (id: ResourceTab): string => {
+  if (id === 'screens') return 'Real screens';
+  if (id === 'asking') return 'How to ask';
+  return RESOURCE_SHELVES.find((shelf) => shelf.id === id)?.title ?? id;
+};
 
 const isCodeShelf = (id: ResourceShelfId): boolean => id === 'html' || id === 'css';
 
 const matchKey = ({ shelf, entry }: ResourceMatch): string => `${shelf.id}:${entry.id}`;
 
 const CardPicture = ({ match: { shelf, entry } }: { match: ResourceMatch }) => {
-  if (isCodeShelf(shelf.id)) return null;
+  if (isCodeShelf(shelf.id) || isTextShelf(shelf.id)) return null;
   if (shelf.id === 'wrong') return <WrongPreview id={entry.id} />;
   if (entry.message) return <span className="res-message">{entry.message}</span>;
   return <ResourcePreview id={entry.id} />;
@@ -121,10 +133,10 @@ export const ResourcesScreen = () => {
     <section className="view res" id="v-resources" aria-label="Resources">
       <header className="hd res-head">
         <div>
-          <span className="lbl">Design names for better prompts</span>
+          <span className="lbl">The right words for better prompts</span>
           <h1 className="h1">Resources</h1>
           <p className="mu">
-            See what things are called, then use the name when you describe your design to an AI.
+            See what things are called and what they do, then use the right word when you ask an AI.
           </p>
         </div>
         <label className="res-search">
@@ -133,7 +145,7 @@ export const ResourcesScreen = () => {
             className="in"
             type="search"
             value={query}
-            placeholder="Try “three dots” or “popup”"
+            placeholder="Try “three dots” or “slow to answer”"
             onChange={(event) => {
               setQuery(event.currentTarget.value);
               setSelectedKey(null);
@@ -142,20 +154,25 @@ export const ResourcesScreen = () => {
         </label>
       </header>
       <nav className="res-tabs" aria-label="Resource shelves">
-        {TABS.map((item) => {
-          const active = !searching && item.id === tab;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={active ? 'on' : ''}
-              aria-current={active ? 'true' : undefined}
-              onClick={() => openTab(item.id)}
-            >
-              {item.title}
-            </button>
-          );
-        })}
+        {TAB_GROUPS.map((group) => (
+          <div key={group.title} role="group" aria-label={group.title}>
+            <span className="lbl">{group.title}</span>
+            {group.tabs.map((id) => {
+              const active = !searching && id === tab;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={active ? 'on' : ''}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => openTab(id)}
+                >
+                  {tabTitle(id)}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="res-body">
         {searching || shelf ? (
@@ -178,12 +195,23 @@ export const ResourcesScreen = () => {
                           <button
                             key={matchKey(match)}
                             type="button"
-                            className={`res-card${isCodeShelf(match.shelf.id) ? ' is-code' : ''}${match === selected ? ' on' : ''}`}
+                            className={`res-card${isCodeShelf(match.shelf.id) ? ' is-code' : ''}${isTextShelf(match.shelf.id) ? ' is-text' : ''}${match === selected ? ' on' : ''}`}
                             aria-pressed={match === selected}
                             onClick={() => pick(match)}
                           >
                             <CardPicture match={match} />
                             <span className="res-name">{match.entry.name}</span>
+                            {isTextShelf(match.shelf.id) && (
+                              <span className="res-brief">{match.entry.what}</span>
+                            )}
+                            {(match.entry.size || hasWordDemo(match.entry.id)) && (
+                              <span className="res-marks">
+                                {match.entry.size && <SizeMark size={match.entry.size} />}
+                                {hasWordDemo(match.entry.id) && (
+                                  <span className="res-mark">Try it</span>
+                                )}
+                              </span>
+                            )}
                             {match.entry.symptom && (
                               <span className="res-symptom">“{match.entry.symptom}”</span>
                             )}

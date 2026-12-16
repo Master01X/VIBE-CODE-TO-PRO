@@ -2,14 +2,35 @@ import { CopyButton } from './CopyButton.js';
 import { CSS_PROPERTIES } from './frontend-reference-content.js';
 import { HtmlElementPreview } from './HtmlElementPreview.js';
 import { ResourcePreview } from './ResourcePreview.js';
-import type { ResourceMatch, ResourceShelfId } from './resources-library.js';
+import {
+  isTextShelf,
+  type FeatureSize,
+  type ResourceMatch,
+  type ResourceShelfId,
+} from './resources-library.js';
+import { hasWordDemo, WordDemo } from './WordDemo.js';
 import { WrongPreview } from './WrongPreview.js';
 
 const USE_TITLES: Partial<Record<ResourceShelfId, string>> = {
   icons: 'What it means',
   wrong: 'Why it happens',
   errors: 'Usual cause',
+  words: 'Where you meet it',
+  ai: 'Where you meet it',
+  editors: 'Where you meet it',
+  games: 'Where you meet it',
+  solana: 'Where you meet it',
 };
+
+const SIZE_MEANINGS: Record<FeatureSize, string> = {
+  small: 'One part of the app. Often one request to an AI.',
+  medium: 'Several parts that must work together. Plan it in steps.',
+  large: 'Needs a new service, or strict rules. Start with a plan and test it well.',
+};
+
+export const SizeMark = ({ size }: { size: FeatureSize }) => (
+  <span className={`res-mark ${size}`}>{size[0]?.toUpperCase() + size.slice(1)} job</span>
+);
 
 const CssPropertyPreview = ({ id }: { id: string }) => (
   <div className="css-preview-stage">
@@ -52,6 +73,8 @@ export const ResourceDetail = ({
       </div>
     ) : entry.message ? (
       <pre className="res-message">{entry.message}</pre>
+    ) : isTextShelf(shelf.id) ? (
+      hasWordDemo(entry.id) && <WordDemo id={entry.id} />
     ) : (
       <ResourcePreview id={entry.id} large />
     )}
@@ -61,16 +84,47 @@ export const ResourceDetail = ({
       </span>
       <h2 className="h1">{entry.name}</h2>
       {entry.symptom && <p>“{entry.symptom}”</p>}
-      {entry.aka.length > 0 && <p className="mu">Also called: {entry.aka.join(', ')}</p>}
+      {entry.aka.length > 0 && (
+        <p className="mu">
+          {isTextShelf(shelf.id) ? 'Related words' : 'Also called'}: {entry.aka.join(', ')}
+        </p>
+      )}
     </header>
     <p>{entry.what}</p>
+    {entry.like && (
+      <section>
+        <h3>Think of it like this</h3>
+        <p>{entry.like}</p>
+      </section>
+    )}
     <section>
       <h3>{USE_TITLES[shelf.id] ?? 'Use it when'}</h3>
       <p>{entry.useWhen}</p>
     </section>
+    {entry.size && (
+      <section>
+        <h3>Size of the job</h3>
+        <p className="res-size">
+          <SizeMark size={entry.size} />
+          {SIZE_MEANINGS[entry.size]}
+        </p>
+      </section>
+    )}
+    {entry.needs && (
+      <section>
+        <h3>What it needs behind the scenes</h3>
+        <p>{entry.needs}</p>
+      </section>
+    )}
+    {entry.forget && (
+      <section>
+        <h3>Easy to forget</h3>
+        <p>{entry.forget}</p>
+      </section>
+    )}
     {entry.tryFirst && (
       <section>
-        <h3>Try this first</h3>
+        <h3>{shelf.id === 'errors' ? 'Try this first' : 'A good starting point'}</h3>
         <p>{entry.tryFirst}</p>
       </section>
     )}
