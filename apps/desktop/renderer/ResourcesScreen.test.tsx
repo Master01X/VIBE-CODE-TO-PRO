@@ -86,6 +86,7 @@ describe('resource library', () => {
     expect(firstNames('1080p', 1)).toEqual(['Resolution']);
     expect(firstNames('config file', 1)).toEqual(['Configuration']);
     expect(firstNames('forgets the beginning', 1)).toEqual(['Context window']);
+    expect(firstNames('etherscan', 1)).toEqual(['Block explorer']);
     expect(firstNames('finalized', 1)).toEqual(['Commitment']);
     expect(firstNames('forgot password', 1)).toEqual(['Password reset']);
     expect(firstNames('EADDRINUSE', 1)).toEqual(['Port already in use']);
@@ -182,7 +183,7 @@ describe('ResourcesScreen', () => {
     expect(feature.getByText('What it needs behind the scenes')).toBeTruthy();
     expect(feature.getByText('Easy to forget')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Solana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crypto' }));
     fireEvent.click(screen.getByRole('button', { name: /^Slippage/ }));
     const setting = within(screen.getByRole('article', { name: 'Slippage' }));
     expect(setting.getByText('A good starting point')).toBeTruthy();

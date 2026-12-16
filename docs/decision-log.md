@@ -262,3 +262,5 @@ Newest entry first. Past entries are never edited; a changed decision is a new e
   (with the size of each job). The owner then named Helius, Solana tools, AI chats and agents,
   editors and games as places where they met unknown settings, so each has its own tab. The tabs are
   in four groups: Design, Tech, Settings in, and Asking an AI.
+- Changed the same day, decided by owner: the Solana tab became Crypto, with general crypto words and
+  a group for the Solana words.

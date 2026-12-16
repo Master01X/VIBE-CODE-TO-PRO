@@ -19,7 +19,7 @@ const USE_TITLES: Partial<Record<ResourceShelfId, string>> = {
   ai: 'Where you meet it',
   editors: 'Where you meet it',
   games: 'Where you meet it',
-  solana: 'Where you meet it',
+  crypto: 'Where you meet it',
 };
 
 const SIZE_MEANINGS: Record<FeatureSize, string> = {

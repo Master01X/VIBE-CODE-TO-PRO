@@ -1,7 +1,7 @@
 import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
 import { FEATURE_ENTRIES } from './resource-app-features.js';
 import { ERROR_ENTRIES, WRONG_ENTRIES } from './resource-problems.js';
-import { AI_ENTRIES, EDITOR_ENTRIES, GAME_ENTRIES, SOLANA_ENTRIES } from './resource-settings.js';
+import { AI_ENTRIES, EDITOR_ENTRIES, GAME_ENTRIES, CRYPTO_ENTRIES } from './resource-settings.js';
 import { WORD_ENTRIES } from './resource-tech-words.js';
 
 /** How big the job is: one part of an app, several parts, or a whole new service with rules. */
@@ -53,7 +53,7 @@ export type ResourceShelfId =
   | 'ai'
   | 'editors'
   | 'games'
-  | 'solana';
+  | 'crypto';
 
 export interface ResourceShelf {
   readonly id: ResourceShelfId;
@@ -1329,11 +1329,11 @@ export const RESOURCE_SHELVES: readonly ResourceShelf[] = [
     entries: GAME_ENTRIES,
   },
   {
-    id: 'solana',
-    title: 'Solana',
+    id: 'crypto',
+    title: 'Crypto',
     summary:
       'Words from wallets, swap pages and services such as Helius. Not advice on what to buy.',
-    entries: SOLANA_ENTRIES,
+    entries: CRYPTO_ENTRIES,
   },
 ];
 

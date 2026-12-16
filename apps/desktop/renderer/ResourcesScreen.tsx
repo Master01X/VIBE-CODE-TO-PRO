@@ -26,7 +26,7 @@ const TAB_GROUPS: readonly { readonly title: string; readonly tabs: readonly Res
     tabs: ['screens', 'parts', 'sections', 'layout', 'style', 'states', 'icons', 'wrong'],
   },
   { title: 'Tech', tabs: ['words', 'features', 'errors', 'html', 'css'] },
-  { title: 'Settings in', tabs: ['ai', 'editors', 'games', 'solana'] },
+  { title: 'Settings in', tabs: ['ai', 'editors', 'games', 'crypto'] },
   { title: 'Asking an AI', tabs: ['asking'] },
 ];
 
