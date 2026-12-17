@@ -276,6 +276,50 @@ describe('the final interview', () => {
     expect(test.tutorApi.sendTutorMessage).toHaveBeenCalledTimes(8);
   });
 
+  it('repeats the last answer of the client instead of sending him away', async () => {
+    const test = setup();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[1]!);
+    await test.begin();
+    test.click('Type instead');
+    for (let question = 0; question < 8; question += 1) {
+      test.answer('And then?');
+      test.follow('Then I drive on.');
+    }
+    test.said.length = 0;
+    test.answer('Can you repeat that?');
+    expect(test.said.join(' ')).toContain('Then I drive on.');
+    expect(test.said.join(' ')).not.toContain('The client has left');
+  });
+
+  it('keeps the answers when the learner leaves a finished round', async () => {
+    const test = setup();
+    await startBroken(test);
+    test.finishRound();
+    test.click('Leave round');
+    expect(screen.getByRole('heading', { name: 'Check your answers' })).toBeTruthy();
+  });
+
+  it('keeps the result when the learner leaves while it is being marked', async () => {
+    const test = setup();
+    await startBroken(test);
+    test.finishRound();
+    test.click('Check my answers');
+    let mark = (): void => undefined;
+    const marked = test.submitForScore.getMockImplementation()!;
+    test.submitForScore.mockImplementationOnce(async (request) => {
+      await new Promise<void>((resolve) => (mark = resolve));
+      return marked(request);
+    });
+    test.click('Send for marking');
+    test.unmount();
+
+    render(test.element);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Marking/ }).disabled).toBe(true);
+    await act(async () => mark());
+    expect(await screen.findByText(/^1 of 5 rounds passed/)).toBeTruthy();
+    expect(test.submitForScore).toHaveBeenCalledOnce();
+  });
+
   it('can be read, but not started, before the course is complete', () => {
     setup(false);
     const notice = screen.getByRole('region', { name: 'When it opens' }).textContent;

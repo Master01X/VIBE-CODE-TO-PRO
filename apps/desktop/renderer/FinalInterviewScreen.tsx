@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MarkdownLessonCatalogEntry } from '@learn-to-vibe-code/shared';
 import {
   answersIn,
+  currentMarking,
   interviewAnswers,
   interviewPractice,
   isReadyForWork,
   loadFinalInterview,
-  markRound,
+  markWaiting,
   saveFinalInterview,
   saysNoMoreQuestions,
   wantsQuestionAgain,
   type FinalInterviewState,
   type InterviewAccess,
   type InterviewAnswer,
+  type MarkedInterview,
   type RoundResult,
   type SkillLevel,
   type WaitingAnswers,
@@ -111,17 +113,25 @@ const RoundCall = ({
   }, [begin, given, round, set]);
   const ask = useCallback(
     (said: string): void => {
-      if (client && given > 0 && (lastQuestion || saysNoMoreQuestions(said))) sayGoodbye();
-      else if (wantsQuestionAgain(said)) repeat();
+      // Until the client has answered the last question, more words still belong to it.
+      const noneLeft = lastQuestion && messages.at(-1)?.role === 'assistant';
+      if (wantsQuestionAgain(said)) repeat();
+      else if (client && given > 0 && (noneLeft || saysNoMoreQuestions(said))) sayGoodbye();
       else askTutor(said);
     },
-    [askTutor, client, given, lastQuestion, repeat, sayGoodbye],
+    [askTutor, client, given, lastQuestion, messages, repeat, sayGoodbye],
   );
   const answered = given - (toClient ?? 0);
   const over = !client && answered >= answersIn(set) && messages.at(-1)?.role === 'assistant';
   const question = Math.min(set.questions.length, Math.floor(answered / 2) + 1);
 
-  const leave = (): void => (given > 0 && !leaving ? setLeaving(true) : onLeave());
+  const keepAnswers = (): void => onAnswered(interviewAnswers(messages, toClient ?? 0));
+  const leave = (): void => {
+    // A finished round is never lost: its answers wait to be checked.
+    if (over) keepAnswers();
+    else if (given > 0 && !leaving) setLeaving(true);
+    else onLeave();
+  };
   const intro = started ? (
     <section className="vc-client" aria-label="This round">
       <p>
@@ -220,11 +230,7 @@ const RoundCall = ({
             </button>
           )}
           {over && (
-            <button
-              type="button"
-              className="bt sm pr"
-              onClick={() => onAnswered(interviewAnswers(messages, toClient ?? 0))}
-            >
+            <button type="button" className="bt sm pr" onClick={keepAnswers}>
               Check my answers
             </button>
           )}
@@ -257,6 +263,7 @@ const RoundCall = ({
 const CheckAnswers = ({
   round,
   waiting,
+  rounds,
   scorerApi,
   onChange,
   onMarked,
@@ -264,25 +271,34 @@ const CheckAnswers = ({
 }: {
   readonly round: InterviewRound;
   readonly waiting: WaitingAnswers;
+  readonly rounds: FinalInterviewState['rounds'];
   readonly scorerApi: ScorerTestApi;
   readonly onChange: (answers: readonly InterviewAnswer[]) => void;
-  readonly onMarked: (result: RoundResult) => void;
+  readonly onMarked: (marked: MarkedInterview) => void;
   readonly onClose: () => void;
 }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { answers } = waiting;
   const clientName = setAt(round, waiting.setIndex).client?.name;
-  const send = async (): Promise<void> => {
+  const follow = async (marking: Promise<MarkedInterview>): Promise<void> => {
     setBusy(true);
     setError('');
     try {
-      onMarked(await markRound(scorerApi, round, setAt(round, waiting.setIndex), answers));
+      onMarked(await marking);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'The round could not be marked.');
       setBusy(false);
     }
   };
+  // The learner left while the answers were being marked, and is back.
+  const resume = useRef(follow);
+  useEffect(() => {
+    const going = currentMarking();
+    if (going) void resume.current(going);
+  }, []);
+  const send = (): void =>
+    void follow(markWaiting(scorerApi, round, setAt(round, waiting.setIndex), waiting, rounds));
   return (
     <section className="fi-page" aria-label="Check your answers">
       <h1>Check your answers</h1>
@@ -327,7 +343,7 @@ const CheckAnswers = ({
           type="button"
           className="bt pr"
           disabled={busy || !answers.some(({ answer }) => answer.trim())}
-          onClick={() => void send()}
+          onClick={send}
         >
           {busy ? 'Marking… this can take a minute' : 'Send for marking'}
         </button>
@@ -405,7 +421,7 @@ export const FinalInterviewScreen = ({
   const [state, setState] = useState(loadFinalInterview);
   const [saveFailed, setSaveFailed] = useState(false);
   const [talking, setTalking] = useState<InterviewRound | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState(() => currentMarking() !== null);
   const [openReport, setOpenReport] = useState<string | null>(null);
   const keep = (next: FinalInterviewState): void => {
     setState(next);
@@ -440,16 +456,12 @@ export const FinalInterviewScreen = ({
         <CheckAnswers
           round={roundById(waiting.roundId)}
           waiting={waiting}
+          rounds={state.rounds}
           scorerApi={scorerApi}
           onChange={(answers) => keep({ ...state, waiting: { ...waiting, answers } })}
-          onMarked={(result) => {
-            keep({
-              waiting: null,
-              rounds: {
-                ...state.rounds,
-                [waiting.roundId]: { attempts: waiting.setIndex + 1, result },
-              },
-            });
+          onMarked={(marked) => {
+            setState(marked.state);
+            setSaveFailed(!marked.saved);
             setOpenReport(waiting.roundId);
             setChecking(false);
           }}

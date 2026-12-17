@@ -270,6 +270,40 @@ export const saveFinalInterview = (state: FinalInterviewState): boolean => {
   }
 };
 
+export interface MarkedInterview {
+  readonly state: FinalInterviewState;
+  /** False when this PC could not keep it. */
+  readonly saved: boolean;
+}
+
+// Outside the screen, so a result is kept, and not asked for twice, when the learner leaves.
+let marking: Promise<MarkedInterview> | null = null;
+
+/** The marking that is still going on, if any. */
+export const currentMarking = (): Promise<MarkedInterview> | null => marking;
+
+/** Marks the waiting answers and saves the result. */
+export const markWaiting = (
+  api: ScorerTestApi,
+  round: InterviewRound,
+  set: InterviewSet,
+  waiting: WaitingAnswers,
+  rounds: FinalInterviewState['rounds'],
+): Promise<MarkedInterview> => {
+  marking ??= markRound(api, round, set, waiting.answers)
+    .then((result) => {
+      const state: FinalInterviewState = {
+        waiting: null,
+        rounds: { ...rounds, [waiting.roundId]: { attempts: waiting.setIndex + 1, result } },
+      };
+      return { state, saved: saveFinalInterview(state) };
+    })
+    .finally(() => {
+      marking = null;
+    });
+  return marking;
+};
+
 /** The interview opens when every required lesson and every weekly test is passed. */
 export interface InterviewAccess {
   readonly open: boolean;
