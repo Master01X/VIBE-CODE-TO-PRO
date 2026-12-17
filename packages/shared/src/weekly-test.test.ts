@@ -31,6 +31,19 @@ describe('weekly tests', () => {
     ).toBe(true);
   });
 
+  it('never asks for a wrong option, as only the right one is accepted', () => {
+    for (let week = 1; week <= 22; week += 1)
+      for (let number = 1; number <= 3; number += 1)
+        for (const { prompt, conceptId, options, correctOptionId } of drawWeeklyTestAttempt(
+          week,
+          number,
+        ).questions) {
+          expect(prompt).not.toMatch(/\bnot\b|n't\b/);
+          const item = WEEKLY_TEST_CONCEPTS[week]!.find(({ id }) => id === conceptId)!;
+          expect(options.find(({ id }) => id === correctOptionId)?.text).toBe(item.correct);
+        }
+  });
+
   it('shuffles options and grades locally at 80 percent', () => {
     const attempt = drawWeeklyTestAttempt(1, 1);
     const perfect = Object.fromEntries(

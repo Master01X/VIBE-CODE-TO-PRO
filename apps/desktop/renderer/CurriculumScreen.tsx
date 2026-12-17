@@ -147,14 +147,14 @@ export const CurriculumScreen = ({
         <div className="curriculum-phase-list">
           {testWeek !== null ? (
             <WeeklyTestScreen
+              key={testWeek}
               week={testWeek}
               attemptNumber={(weeklyPasses[testWeek]?.attemptNumber ?? 0) + 1}
               previousAttempt={null}
               onClose={() => setTestWeek(null)}
-              onPassed={(record) => {
-                setWeeklyPasses((current) => ({ ...current, [record.week]: record }));
-                setTestWeek(null);
-              }}
+              onPassed={(record) =>
+                setWeeklyPasses((current) => ({ ...current, [record.week]: record }))
+              }
             />
           ) : (
             <OrientationCard onOpenSettings={onOpenSettings} />

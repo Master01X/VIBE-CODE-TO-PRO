@@ -928,7 +928,7 @@ export const drawWeeklyTestAttempt = (
     const prompts = [
       `Which choice best applies ${item.label.toLowerCase()}?`,
       `A learner is deciding how to handle ${item.label.toLowerCase()}. Which action is most consistent with the course?`,
-      `Spot the mistake: which option is not consistent with ${item.label.toLowerCase()}?`,
+      `Spot the mistakes: three of these options are wrong. Which one fits “${item.label}”?`,
     ];
     const allOptions = [item.correct, ...item.distractors];
     const shuffled = rotate(allOptions, (baseHash + conceptIndex + variant) % allOptions.length);

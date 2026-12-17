@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   drawWeeklyTestAttempt,
+  getScheduledLessonPosition,
   gradeWeeklyTestAttempt,
   WEEKLY_TEST_PASS_MARK,
   type WeeklyTestAttempt,
   type WeeklyTestResult,
 } from '@learn-to-vibe-code/shared';
 import { saveWeeklyTestPass, type WeeklyTestPassRecord } from './weekly-test-storage.js';
+
+/** Where the learner finds the lesson on the course map; its id holds the older file numbers. */
+const lessonLabel = (lessonId: string): string => {
+  const place = getScheduledLessonPosition(lessonId);
+  return place ? `Week ${place.week} Day ${place.day}` : lessonId;
+};
 
 export const WeeklyTestScreen = ({
   week,
@@ -28,6 +35,12 @@ export const WeeklyTestScreen = ({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<WeeklyTestResult | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const section = useRef<HTMLElement>(null);
+  // The test opens at the top of the map, which can be far above the button that opened it.
+  useEffect(() => {
+    section.current?.focus({ preventScroll: true });
+    section.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
   const complete = attempt.questions.every((question) => answers[question.id]);
 
   const submit = (): void => {
@@ -47,7 +60,12 @@ export const WeeklyTestScreen = ({
   };
 
   return (
-    <section className="pn weekly-test" aria-label={`Week ${week} mandatory test`}>
+    <section
+      ref={section}
+      tabIndex={-1}
+      className="pn weekly-test"
+      aria-label={`Week ${week} mandatory test`}
+    >
       <div className="ph">
         <span>Week {week} · Mandatory end-of-week test</span>
         <span className="tag ac">Pass mark {WEEKLY_TEST_PASS_MARK}%</span>
@@ -86,8 +104,9 @@ export const WeeklyTestScreen = ({
             </strong>
             {!result.passed && (
               <p>
-                Revisit: {result.missedLessonIds.join(', ') || `Week ${week} lessons`}. Correct
-                answers are hidden. Return to the listed lessons before retaking.
+                Revisit:{' '}
+                {result.missedLessonIds.map(lessonLabel).join(', ') || `Week ${week} lessons`}.
+                Correct answers are hidden. Return to the listed lessons before retaking.
               </p>
             )}
             {saveError && <p role="alert">{saveError}</p>}
