@@ -42,12 +42,8 @@ export const COURSE_TOOL_TABS = [
 
 export type ToolTabId = (typeof COURSE_TOOL_TABS)[number]['id'];
 
-/**
- * The lesson that teaches each Spec Pack tool. A tool opens when that lesson is passed, so
- * learners use it while they learn it. Every tool opens on or before the day its work area
- * used to open (the last day of the week), so nobody loses access to a tool they had.
- */
-const LEGACY_SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> = {
+/** The lesson that teaches each Spec Pack tool. */
+const LEGACY_SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> = {
   'hallucination-spotter': { week: 1, day: 4 },
   'assumption-hunter': { week: 1, day: 6 },
   'manifesto-editor': { week: 1, day: 7 },
@@ -85,13 +81,34 @@ const LEGACY_SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> 
   'payment-sandbox': { week: 8, day: 5 },
 };
 
-export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> =
+export const SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> =
   Object.fromEntries(
-    Object.entries(LEGACY_SPEC_PACK_TOOL_UNLOCKS).map(([toolId, target]) => [
+    Object.entries(LEGACY_SPEC_PACK_TOOL_LESSONS).map(([toolId, target]) => [
       toolId,
       remapLegacyCourseTarget(target),
     ]),
   ) as Record<SpecPackToolId, CourseLessonTarget>;
+
+/** The last planning lesson. The next one, Week 9 Day 1, needs the project review passed. */
+const LAST_PLANNING_LESSON = remapLegacyCourseTarget({ week: 4, day: 7 });
+
+/**
+ * The lesson to pass before a tool opens: the one that teaches it, so learners use it while they
+ * learn it. The tools needed to finish the project review open before the lessons that teach them,
+ * because those lessons stay locked until the review is passed. Every tool opens on or before the
+ * day its work area used to open, so nobody loses access to a tool they had.
+ */
+export const SPEC_PACK_TOOL_UNLOCKS: Record<SpecPackToolId, CourseLessonTarget> = {
+  ...SPEC_PACK_TOOL_LESSONS,
+  'tutor-interview': LAST_PLANNING_LESSON,
+  'client-interview': LAST_PLANNING_LESSON,
+  'final-spec-summary': LAST_PLANNING_LESSON,
+  'spec-pack-review': LAST_PLANNING_LESSON,
+};
+
+/** The lesson to show beside a tool: the one that opens it while locked, then the one teaching it. */
+export const specPackToolLesson = (toolId: SpecPackToolId, unlocked: boolean): CourseLessonTarget =>
+  (unlocked ? SPEC_PACK_TOOL_LESSONS : SPEC_PACK_TOOL_UNLOCKS)[toolId];
 
 const isEarlier = (left: CourseLessonTarget, right: CourseLessonTarget): boolean =>
   left.week < right.week || (left.week === right.week && left.day < right.day);
@@ -166,7 +183,7 @@ export const specPackToolsForLesson = (
 ): SpecPackToolId[] => {
   const text = lesson.sections.map((section) => section.markdown).join(' ');
   const taught = SPEC_PACK_TOOLS.filter(({ id }) => {
-    const target = SPEC_PACK_TOOL_UNLOCKS[id];
+    const target = SPEC_PACK_TOOL_LESSONS[id];
     const scheduled =
       (lesson.id ? getScheduledLessonPosition(lesson.id) : undefined) ??
       getScheduledLessonPosition(`week-${String(lesson.week).padStart(2, '0')}-day-${lesson.day}`);

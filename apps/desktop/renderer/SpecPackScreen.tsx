@@ -34,6 +34,7 @@ import {
   SPEC_PACK_STAGES,
   specPackStageWeeks,
   SPEC_PACK_TOOL_UNLOCKS,
+  specPackToolLesson,
 } from './course-resource-unlocks.js';
 import {
   specPackToolAnchor,
@@ -195,9 +196,9 @@ export const SpecPackScreen = ({
       isUnlocked: toolUnlocked,
       isReached: (target) => isCourseResourceUnlocked(lessonProgress, catalog, target),
       lessonTitle: (toolId) =>
-        findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[toolId])?.title ?? null,
+        findUnlockLesson(catalog, specPackToolLesson(toolId, toolUnlocked(toolId)))?.title ?? null,
       openLesson: (toolId) => {
-        const lesson = findUnlockLesson(catalog, SPEC_PACK_TOOL_UNLOCKS[toolId]);
+        const lesson = findUnlockLesson(catalog, specPackToolLesson(toolId, toolUnlocked(toolId)));
         if (lesson) onOpenLesson(lesson.id);
       },
     }),

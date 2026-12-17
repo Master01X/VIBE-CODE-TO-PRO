@@ -1,10 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { SPEC_PACK_TOOLS, type SpecPackToolId } from '@learn-to-vibe-code/shared';
-import { SPEC_PACK_TOOL_UNLOCKS, type CourseLessonTarget } from './course-resource-unlocks.js';
+import { specPackToolLesson, type CourseLessonTarget } from './course-resource-unlocks.js';
 
 export interface SpecPackToolAccess {
   isUnlocked: (toolId: SpecPackToolId) => boolean;
-  /** Title of the lesson that teaches the tool, or null when the course has no such lesson. */
+  /** Title of the lesson from `specPackToolLesson`, or null when the course has no such lesson. */
   lessonTitle: (toolId: SpecPackToolId) => string | null;
   openLesson: (toolId: SpecPackToolId) => void;
   /** Whether the learner has passed the lesson at this point of the course. */
@@ -49,10 +49,10 @@ export const SpecPackTool = ({
       </div>
     ) : null;
   }
-  const target = SPEC_PACK_TOOL_UNLOCKS[toolId];
   const title = SPEC_PACK_TOOLS.find(({ id }) => id === toolId)?.title ?? toolId;
   const lessonTitle = access.lessonTitle(toolId);
   const unlocked = access.isUnlocked(toolId);
+  const target = specPackToolLesson(toolId, unlocked);
   const where = `Week ${target.week} · Day ${target.day}${lessonTitle ? `: ${lessonTitle}` : ''}`;
 
   return (

@@ -141,6 +141,30 @@ describe('Curriculum screen lesson access', () => {
     expect(lessonButton(markup, 'Day 2 · Optional · Optional practice')).toContain('disabled=""');
   });
 
+  it('keeps the weekly test closed until every lesson of that week is passed', () => {
+    const score = (lessonId: string): LessonScoreSummary => ({
+      lessonId,
+      bestScore: 80,
+      passed: true,
+      attempts: 1,
+      lastSubmittedAt: '2026-12-18T10:00:00.000Z',
+    });
+    const testButton = (...lessonIds: string[]): string => {
+      const markup = renderCurriculum(
+        buildLessonProgress(catalog, lessonProgressMap(lessonIds.map(score))),
+      );
+      const end = markup.indexOf('Week 1 review and test');
+      return markup.slice(markup.lastIndexOf('<button', end), end);
+    };
+
+    const required = catalog
+      .filter(({ week }) => week === 1)
+      .map(({ id }) => id);
+    expect(required.length).toBeGreaterThan(1);
+    expect(testButton(...required.slice(0, -1))).toContain('disabled=""');
+    expect(testButton(...required)).not.toContain('disabled=""');
+  });
+
   it('unlocks the current day when its prerequisite passes, even before the current day passes', () => {
     const previousDay: LessonScoreSummary = {
       lessonId: 'week-1-day-1',

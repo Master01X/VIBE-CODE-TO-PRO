@@ -4,7 +4,7 @@ import {
   type SpecPackPhaseId,
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
-import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
+import { specPackToolLesson } from './course-resource-unlocks.js';
 import { labBestScore, labFor, readLabAttempts } from './spec-pack-labs.js';
 import type { SpecPackToolAccess } from './SpecPackToolFrame.js';
 
@@ -27,7 +27,7 @@ export const SpecPackToolList = ({
       const rounds = readLabAttempts(session).length;
       const best = labBestScore(session);
       const unlocked = access.isUnlocked(tool.id);
-      const target = SPEC_PACK_TOOL_UNLOCKS[tool.id];
+      const target = specPackToolLesson(tool.id, unlocked);
       const lessonTitle = access.lessonTitle(tool.id);
       return (
         <div role="listitem" key={tool.id} className="lab-tool-card-wrap">

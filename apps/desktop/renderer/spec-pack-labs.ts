@@ -7,7 +7,7 @@ import {
   type SpecPackToolId,
   type TutorLessonContext,
 } from '@learn-to-vibe-code/shared';
-import { SPEC_PACK_TOOL_UNLOCKS } from './course-resource-unlocks.js';
+import { SPEC_PACK_TOOL_LESSONS } from './course-resource-unlocks.js';
 import { ASSUMPTION_CASES } from './assumption-cases.js';
 import { SPOT_CASES } from './hallucination-cases.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
@@ -289,7 +289,7 @@ const toolTitle = (toolId: SpecPackToolId): string =>
 
 /** The Tutor context for a lab: the lesson that teaches the tool, framed as this lab. */
 export const labLessonContext = (lab: SpecPackLab): TutorLessonContext => {
-  const target = SPEC_PACK_TOOL_UNLOCKS[lab.toolId];
+  const target = SPEC_PACK_TOOL_LESSONS[lab.toolId];
   return {
     id: `spec-pack-lab-${lab.toolId}`,
     week: target.week,

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SPEC_PACK_TOOLS } from '@learn-to-vibe-code/shared';
-import type { LessonProgressEntry } from './lesson-progress.js';
+import {
+  buildLessonProgress,
+  lessonProgressMap,
+  type LessonProgressEntry,
+} from './lesson-progress.js';
 import {
   specPackStageWeeks,
   SPEC_PACK_STAGES,
@@ -9,6 +13,7 @@ import {
   SPEC_PACK_PHASE_UNLOCKS,
   SPEC_PACK_TOOL_UNLOCKS,
   isCourseResourceUnlocked,
+  specPackToolLesson,
   specPackToolsForLesson,
 } from './course-resource-unlocks.js';
 
@@ -75,6 +80,33 @@ describe('course resource unlocks', () => {
     expect(getCourseUnlocksForLesson('week-4-day-2', catalog)).toContain(
       'Spec Pack · One-page PRD Builder',
     );
+  });
+
+  it('opens everything the project review needs before the lesson that waits for the review', () => {
+    const weekNine = { ...catalog[2]!, id: 'week-5-day-1', week: 5, day: 1 };
+    const course = [...catalog, weekNine];
+    const passedWeekEight = {
+      lessonId: 'week-4-day-7',
+      bestScore: 80,
+      passed: true,
+      attempts: 1,
+      lastSubmittedAt: '2026-12-18T10:00:00.000Z',
+    };
+    const progress = buildLessonProgress(course, lessonProgressMap([passedWeekEight]), false);
+
+    expect(progress.find(({ lessonId }) => lessonId === weekNine.id)?.locked).toBe(true);
+    for (const tool of SPEC_PACK_TOOLS.filter(({ phase }) => phase === 'interview'))
+      expect(
+        isCourseResourceUnlocked(progress, course, SPEC_PACK_TOOL_UNLOCKS[tool.id]),
+        tool.id,
+      ).toBe(true);
+    // The lessons that teach them still show them.
+    expect(specPackToolsForLesson({ week: 5, day: 1, sections: [] })).toEqual([
+      'tutor-interview',
+      'client-interview',
+    ]);
+    expect(specPackToolLesson('spec-pack-review', false)).toEqual({ week: 8, day: 1 });
+    expect(specPackToolLesson('spec-pack-review', true)).toEqual({ week: 9, day: 2 });
   });
 
   it('lists the Spec Pack tools a lesson teaches, then the ones it names', () => {

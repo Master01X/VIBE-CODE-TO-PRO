@@ -363,7 +363,8 @@ describe('real lesson catalog', () => {
       ['pipeline', 'week-4-day-1'],
       ['data-wireframes', 'week-4-day-5'],
       ['stack', 'week-4-day-6'],
-      ['interview', 'week-5-day-1'],
+      // Before Week 9 Day 1 (week-5-day-1), which needs the project review passed.
+      ['interview', 'week-4-day-7'],
       ['prompting', 'week-5-day-3'],
       ['workflow', 'week-6-day-1'],
       ['full-stack', 'week-7-day-1'],
