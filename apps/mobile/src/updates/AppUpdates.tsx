@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as Notifications from 'expo-notifications';
 import {
   createContext,
   useCallback,
@@ -14,6 +15,7 @@ import {
 import { AppState as SystemAppState } from 'react-native';
 import {
   pickListenUpdate,
+  updateNotificationText,
   type GithubRelease,
   type ListenAppUpdate,
 } from '@learn-to-vibe-code/shared';
@@ -31,6 +33,48 @@ const SETTINGS_KEY = 'vibely-listen:updates:v1';
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 /** Intent.FLAG_GRANT_READ_URI_PERMISSION: lets the installer read the downloaded file. */
 const GRANT_READ = 1;
+/** The last version the learner was told about, so each version is announced once. */
+const NOTIFIED_KEY = 'vibely-listen:updates:notified:v1';
+const UPDATE_CHANNEL = 'app-updates';
+/** Set in the notification's data; tapping it opens Settings › App updates. */
+export const UPDATE_NOTIFICATION_TARGET = 'app-updates';
+
+// Shown also while the app is open: the check runs when the app is opened.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+
+/** Tells the learner once per version, after Android's permission (asked the first time only). */
+const notifyOnce = async (update: ListenAppUpdate): Promise<void> => {
+  if ((await AsyncStorage.getItem(NOTIFIED_KEY)) === update.version) return;
+  let permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted && permission.canAskAgain) {
+    permission = await Notifications.requestPermissionsAsync();
+  }
+  // Counts as told: a refused permission is not asked for again with every version.
+  await AsyncStorage.setItem(NOTIFIED_KEY, update.version);
+  if (!permission.granted) return;
+  await Notifications.setNotificationChannelAsync(UPDATE_CHANNEL, {
+    name: 'App updates',
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+  await Notifications.scheduleNotificationAsync({
+    content: { ...updateNotificationText(update), data: { open: UPDATE_NOTIFICATION_TARGET } },
+    trigger: { channelId: UPDATE_CHANNEL },
+  });
+};
+
+/** True while a new version is found, downloading or waiting to be installed. */
+export const isUpdateLive = (state: UpdateState): boolean =>
+  state.status === 'available' ||
+  state.status === 'downloading' ||
+  state.status === 'ready' ||
+  (state.status === 'error' && state.update !== undefined);
 
 export type UpdateState =
   | { readonly status: 'idle' }
@@ -165,6 +209,8 @@ export const UpdatesProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
           setState({ status: 'available', update });
+          // Found when the app was opened: say so. A manual check already shows it in Settings.
+          if (automatic) notifyOnce(update).catch(() => undefined);
           if (latest.current.autoDownload) fetchApk(update);
         })
         .catch((error: unknown) =>

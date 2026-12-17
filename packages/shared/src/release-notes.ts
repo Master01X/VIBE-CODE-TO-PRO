@@ -63,10 +63,12 @@ export const summarizeReleaseNotes = (
     if (heading) {
       if (current && current.items.length > 0) sections.push(current);
       const title = plain(heading[1]!);
-      const skipping = SKIPPED_SECTION.test(title) || /^#{2}\s/.test(line.trim());
-      current = skipping
-        ? null
-        : { title: shorten(title, RELEASE_SUMMARY_LIMITS.titleLength), items: [] };
+      // "## Vibely 0.9.0" is the title of the whole notes: points under it are what changed.
+      current = /^#{2}\s/.test(line.trim())
+        ? { title: 'What changed', items: [] }
+        : SKIPPED_SECTION.test(title)
+          ? null
+          : { title: shorten(title, RELEASE_SUMMARY_LIMITS.titleLength), items: [] };
       continue;
     }
     const bullet = BULLET.exec(line);

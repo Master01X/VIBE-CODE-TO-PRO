@@ -1,5 +1,6 @@
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { dayLabel, shortDayLabel } from './src/course';
@@ -17,7 +18,12 @@ import { PlaybackSettingsScreen } from './src/screens/PlaybackSettingsScreen';
 import { WalkthroughScreen } from './src/screens/WalkthroughScreen';
 import { LinkPcScreen } from './src/screens/LinkPcScreen';
 import { DownloadsScreen, SettingsScreen, WeekScreen } from './src/screens/OtherScreens';
-import { UpdatesProvider, useUpdates } from './src/updates/AppUpdates';
+import {
+  isUpdateLive,
+  UPDATE_NOTIFICATION_TARGET,
+  UpdatesProvider,
+  useUpdates,
+} from './src/updates/AppUpdates';
 import { colors, fonts } from './src/theme';
 
 const TABS: { tab: Tab; label: string; icon: IconName }[] = [
@@ -29,6 +35,7 @@ const TABS: { tab: Tab; label: string; icon: IconName }[] = [
 
 const TabBar = () => {
   const nav = useNavigation();
+  const updateLive = isUpdateLive(useUpdates().state);
   return (
     <View style={styles.tabBar} accessibilityRole="tablist">
       {TABS.map(({ tab, label, icon }) => {
@@ -38,10 +45,16 @@ const TabBar = () => {
             key={tab}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
+            accessibilityLabel={
+              tab === 'settings' && updateLive ? `${label}, a new version is available` : label
+            }
             onPress={() => nav.setTab(tab)}
             style={styles.tab}
           >
-            <Icon name={icon} size={22} color={on ? colors.accent : colors.muted} />
+            <View>
+              <Icon name={icon} size={22} color={on ? colors.accent : colors.muted} />
+              {tab === 'settings' && updateLive ? <View style={styles.updateDot} /> : null}
+            </View>
             <Text
               style={[
                 styles.tabLabel,
@@ -143,10 +156,24 @@ const RouteScreen = ({ route }: { route: Route }) => {
   }
 };
 
+/** Tapping the update notification opens Settings, where the update and its summary are. */
+const useOpenUpdateNotification = (setTab: (tab: Tab) => void) => {
+  const response = Notifications.useLastNotificationResponse();
+  const id = response?.notification.request.identifier;
+  const target = response?.notification.request.content.data?.open;
+  useEffect(() => {
+    if (id && target === UPDATE_NOTIFICATION_TARGET) {
+      setTab('settings');
+      Notifications.clearLastNotificationResponse();
+    }
+  }, [id, target, setTab]);
+};
+
 const Shell = () => {
   const nav = useNavigation();
   const app = useAppState();
   const top = nav.stack.at(-1);
+  useOpenUpdateNotification(nav.setTab);
   if (!app.ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   const fullScreen =
     top?.name === 'nowPlaying' || top?.name === 'walkthrough' || top?.name === 'linkPc';
@@ -204,6 +231,17 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   tabLabel: { fontSize: 11 },
+  updateDot: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.bg2,
+    backgroundColor: colors.green,
+  },
   mini: {
     marginHorizontal: 12,
     marginBottom: 8,

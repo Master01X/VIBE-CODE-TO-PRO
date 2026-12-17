@@ -2,6 +2,7 @@
  * Vibely Listen (phone app) logic that needs no React Native, so it can be tested here:
  * picking an app update from the GitHub releases, and reading back a saved player session.
  */
+import { summarizeReleaseNotes, type ReleaseSummarySection } from './release-notes.js';
 
 /** Release asset name of the phone app, e.g. `Vibely-Listen-0.2.0-arm64.apk`. */
 export const LISTEN_APK_PATTERN = /^Vibely-Listen-(\d+\.\d+\.\d+)-arm64\.apk$/;
@@ -32,6 +33,10 @@ export interface GithubRelease {
   readonly draft: boolean;
   readonly prerelease: boolean;
   readonly html_url: string;
+  /** `listen-v0.3.1` for the phone app's own release; the PC release carries the APK too. */
+  readonly tag_name?: string;
+  /** The release notes in Markdown. */
+  readonly body?: string | null;
   readonly assets: readonly GithubReleaseAsset[];
 }
 
@@ -43,6 +48,8 @@ export interface ListenAppUpdate {
   /** Lower-case hex SHA-256 of the APK, when GitHub reports one. */
   readonly sha256: string | null;
   readonly releaseUrl: string;
+  /** What changed, in short, from the release notes. */
+  readonly summary: readonly ReleaseSummarySection[];
 }
 
 /** The newest published phone app newer than `currentVersion`, or null when up to date. */
@@ -51,12 +58,17 @@ export const pickListenUpdate = (
   currentVersion: string,
 ): ListenAppUpdate | null => {
   let best: ListenAppUpdate | null = null;
+  let ownNotes = false;
   for (const release of releases) {
     if (release.draft || release.prerelease) continue;
     for (const asset of release.assets) {
       const version = LISTEN_APK_PATTERN.exec(asset.name)?.[1];
       if (!version || compareVersions(version, currentVersion) <= 0) continue;
-      if (best && compareVersions(version, best.version) <= 0) continue;
+      // The same APK is attached to the PC release: the phone app's own notes describe it best.
+      const own = release.tag_name?.startsWith('listen-') === true;
+      const order = best ? compareVersions(version, best.version) : 1;
+      if (order < 0 || (order === 0 && (!own || ownNotes))) continue;
+      ownNotes = own;
       const digest = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest ?? '')?.[1];
       best = {
         version,
@@ -65,10 +77,25 @@ export const pickListenUpdate = (
         bytes: asset.size,
         sha256: digest ? digest.toLowerCase() : null,
         releaseUrl: release.html_url,
+        summary: summarizeReleaseNotes(release.body),
       };
     }
   }
   return best;
+};
+
+/** The phone notification for a new version: its points, or a plain line when there are none. */
+export const updateNotificationText = (
+  update: Pick<ListenAppUpdate, 'version' | 'summary'>,
+): { title: string; body: string } => {
+  const points = update.summary.flatMap(({ items }) => items);
+  const shown = points.slice(0, 2).join(' ');
+  return {
+    title: `Vibely Listen ${update.version} is available`,
+    body: shown
+      ? `${shown}${points.length > 2 ? ` And ${points.length - 2} more.` : ''} Tap to update.`
+      : 'Tap to see what is new and update.',
+  };
 };
 
 export type ListenRepeatMode = 'off' | 'lesson' | 'chapter' | 'week';

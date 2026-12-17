@@ -59,6 +59,11 @@ describe('release note summary', () => {
     expect(summarizeReleaseNotes('- Plain point without a heading.')).toEqual([
       { title: 'What changed', items: ['Plain point without a heading.'] },
     ]);
+    expect(
+      summarizeReleaseNotes(
+        '## Vibely Listen 0.3.1 (Android)\n\n- Weeks say "1 lesson".\n\nInstall: open Settings.',
+      ),
+    ).toEqual([{ title: 'What changed', items: ['Weeks say "1 lesson".'] }]);
     expect(summarizeReleaseNotes(null)).toEqual([]);
     expect(summarizeReleaseNotes('Just a paragraph.')).toEqual([]);
   });

@@ -49,6 +49,13 @@
           }
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#f2b544"
+        }
+      ],
       "./plugins/with-hermesc-override.js",
       "./plugins/with-vibely-android.js"
     ]

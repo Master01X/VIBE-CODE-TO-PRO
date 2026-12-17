@@ -308,6 +308,26 @@ const AppUpdatesCard = () => {
             </Text>
           </View>
         </View>
+        {'update' in state && state.update && state.update.summary.length > 0 ? (
+          <View
+            style={styles.whatsNew}
+            accessibilityLabel={`What's new in ${state.update.version}`}
+          >
+            <Text style={styles.kickerMuted}>What's new in {state.update.version}</Text>
+            {state.update.summary.map((section) => (
+              <View key={section.title} style={{ gap: 3 }}>
+                {state.update?.summary.length === 1 && section.title === 'What changed' ? null : (
+                  <Text style={styles.whatsNewTitle}>{section.title}</Text>
+                )}
+                {section.items.map((item) => (
+                  <Text key={item} style={styles.whatsNewItem}>
+                    • {item}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
         {state.status === 'downloading' ? (
           <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
             <ProgressBar value={state.progress} />
@@ -337,6 +357,23 @@ const styles = StyleSheet.create({
   page: { padding: 16, gap: 14, paddingBottom: 30 },
   row: { flexDirection: 'row', marginLeft: -8 },
   kicker: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  kickerMuted: {
+    color: colors.muted,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  whatsNew: {
+    marginHorizontal: 14,
+    marginBottom: 10,
+    padding: 12,
+    gap: 8,
+    borderRadius: 10,
+    backgroundColor: colors.panel2,
+  },
+  whatsNewTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 13 },
+  whatsNewItem: { color: colors.text, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19 },
   big: { color: colors.text, fontFamily: fonts.heavy, fontSize: 24 },
   meta: { color: colors.muted, fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
   lessonRow: {

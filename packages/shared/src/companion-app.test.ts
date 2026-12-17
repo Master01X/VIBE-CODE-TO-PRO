@@ -6,6 +6,7 @@ import {
   LEVELS_PER_SECOND,
   parsePlayerSession,
   pickListenUpdate,
+  updateNotificationText,
   type GithubRelease,
 } from './companion-app.js';
 
@@ -61,6 +62,40 @@ describe('pickListenUpdate', () => {
         '0.2.0',
       ),
     ).toBeNull();
+  });
+
+  it("summarises the phone app's own notes, also when the PC release lists the APK first", () => {
+    const update = pickListenUpdate(
+      [
+        release([apk('0.3.1')], { tag_name: 'v0.9.0', body: '### New\n- A PC screen.' }),
+        release([apk('0.3.1')], {
+          tag_name: 'listen-v0.3.1',
+          body: '## Vibely Listen 0.3.1\n\n- Weeks say "1 lesson".',
+        }),
+        release([apk('0.3.0')], { tag_name: 'listen-v0.3.0', body: '- Older.' }),
+      ],
+      '0.3.0',
+    );
+    expect(update).toMatchObject({
+      version: '0.3.1',
+      summary: [{ title: 'What changed', items: ['Weeks say "1 lesson".'] }],
+    });
+  });
+
+  it('writes a short notification from the summary', () => {
+    expect(updateNotificationText({ version: '0.4.0', summary: [] })).toEqual({
+      title: 'Vibely Listen 0.4.0 is available',
+      body: 'Tap to see what is new and update.',
+    });
+    expect(
+      updateNotificationText({
+        version: '0.4.0',
+        summary: [
+          { title: 'New', items: ['Sleep timer.', 'Faster start.'] },
+          { title: 'Fixed', items: ['Week names.'] },
+        ],
+      }).body,
+    ).toBe('Sleep timer. Faster start. And 1 more. Tap to update.');
   });
 
   it('reports no checksum when GitHub gives none', () => {
