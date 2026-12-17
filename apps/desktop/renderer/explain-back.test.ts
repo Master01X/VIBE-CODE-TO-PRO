@@ -7,6 +7,38 @@ import {
   reviewedLessonIds,
 } from './explain-back.js';
 import { parseReview, reviewNote, saysFinished } from './spoken-practice.js';
+import { withoutEarlierReviews } from './useSpokenTutor.js';
+import type { TutorMessage } from '@learn-to-vibe-code/shared';
+
+const turn = (id: string, role: 'user' | 'assistant'): TutorMessage => ({
+  id,
+  role,
+  mode: 'coach',
+  content: id,
+  createdAt: '2026-12-18T00:00:00.000Z',
+});
+
+describe('a second review after the learner explained again', () => {
+  it('judges the new explanation, not the first verdict', () => {
+    const turns = [
+      turn('opening', 'assistant'),
+      turn('a:user', 'user'),
+      turn('reply-a', 'assistant'),
+      turn('b:finish', 'user'),
+      turn('review-1', 'assistant'),
+      turn('c:user', 'user'),
+      turn('reply-c', 'assistant'),
+    ];
+    expect(withoutEarlierReviews(turns).map(({ id }) => id)).toEqual([
+      'opening',
+      'a:user',
+      'reply-a',
+      'c:user',
+      'reply-c',
+    ]);
+    expect(withoutEarlierReviews([turn('x:finish', 'user')])).toEqual([]);
+  });
+});
 
 const lessonWith = (...sections: readonly (readonly [string, string, string])[]) =>
   ({
@@ -39,6 +71,24 @@ describe('explain it back', () => {
     expect(opening).toContain('one step at a time');
     expect(opening).toContain('Step one: “Tokens: what AI reads”.');
     expect(opening).not.toContain('Context');
+  });
+
+  it('asks from a new angle each time, and starts with what was missed last time', () => {
+    const lesson = lessonWith(
+      ['lesson', '1. Tokens', 'Chunks of text.'],
+      ['lesson', '2. Context', 'The desk.'],
+    );
+    const second = explainPractice(lesson, [], { attempts: 1, missed: [] });
+    expect(second.opening).toContain('teacher again');
+    expect(second.opening).toContain('“Tokens”. Can you give me an everyday example of it?');
+    expect(second.reference(1, false)).toMatch(/^ATTEMPT 2\n\nSTEPS/);
+
+    const retry = explainPractice(lesson, [], { attempts: 2, missed: [1] });
+    expect(retry.opening).toContain('Last time, “Context” needed more work, so we start there');
+    expect(retry.opening).toContain('What would go wrong if someone ignored it?');
+    expect(retry.reference(1, false)).toMatch(/^ATTEMPT 3\nSTART WITH: 2\. Context\n\nSTEPS/);
+
+    expect(explainPractice(lesson).reference(1, false)).toMatch(/^STEPS/);
   });
 
   it('asks for one idea on a review day, which has no numbered steps', () => {

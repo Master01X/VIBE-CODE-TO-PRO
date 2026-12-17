@@ -4,6 +4,7 @@ import {
   type MarkdownLessonContent,
 } from '@learn-to-vibe-code/shared';
 import { isOptionalLesson } from './lesson-progress.js';
+import type { ExplainHistory } from './explain-history.js';
 import type { SpokenPractice } from './spoken-practice.js';
 
 /** A whole week of lessons fits; a request takes at most 100,000. */
@@ -56,6 +57,34 @@ const lessonText = ({ sections }: LessonSections): string =>
     .map(({ title, markdown }) => `## ${title}\n${markdown}`)
     .join('\n\n');
 
+/** What the learner goes through: the ideas of the lesson, or the lessons of the week. */
+export const explainStepTitles = (
+  lesson: LessonSections,
+  week: readonly Pick<MarkdownLessonContent, 'title'>[] = [],
+): readonly string[] => (week.length > 0 ? week.map(({ title }) => title) : explainSteps(lesson));
+
+/** Each attempt asks from another side, so the learner has to think about it again. */
+const ANGLES = [
+  (idea: string) => `“${idea}”. What would you tell me about that?`,
+  (idea: string) => `“${idea}”. Can you give me an everyday example of it?`,
+  (idea: string) => `“${idea}”. What would go wrong if someone ignored it?`,
+  (idea: string) => `“${idea}”. How would you explain it to a friend who has never coded?`,
+  (idea: string) => `“${idea}”. Why does it matter when you build with AI?`,
+] as const;
+
+const NEW_START = { attempts: 0, missed: [] } satisfies ExplainHistory;
+
+/** Earlier attempts: ask from new angles, and start with what the last review found missing. */
+const practiceNotes = (steps: readonly string[], { attempts, missed }: ExplainHistory): string => {
+  const first = missed.filter((index) => index < steps.length);
+  return [
+    ...(attempts > 0 ? [`ATTEMPT ${attempts + 1}`] : []),
+    ...(first.length > 0
+      ? [`START WITH: ${first.map((index) => `${index + 1}. ${steps[index]}`).join('; ')}`]
+      : []),
+  ].join('\n');
+};
+
 /**
  * What the Tutor checks the explanation against, with the steps to go through first: the ideas of
  * the lesson, or every lesson of the `week` in a review.
@@ -63,27 +92,46 @@ const lessonText = ({ sections }: LessonSections): string =>
 export const lessonReference = (
   lesson: LessonSections,
   week: readonly MarkdownLessonContent[] = [],
+  history: ExplainHistory = NEW_START,
 ): string => {
-  const steps = week.length > 0 ? week.map(({ title }) => title) : explainSteps(lesson);
+  const steps = explainStepTitles(lesson, week);
+  const notes = practiceNotes(steps, history);
   const text =
     week.length > 0
       ? week.map((each) => `# ${each.title}\n${lessonText(each)}`).join('\n\n')
       : lessonText(lesson);
   const list = steps.map((step, index) => `${index + 1}. ${step}`).join('\n');
-  return `${list && `STEPS\n${list}\n\n`}${text}`.slice(0, MAX_REFERENCE_CHARS);
+  return `${notes && `${notes}\n\n`}${list && `STEPS\n${list}\n\n`}${text}`.slice(
+    0,
+    MAX_REFERENCE_CHARS,
+  );
 };
 
 const explainOpening = (
   lesson: MarkdownLessonContent,
   week: readonly MarkdownLessonContent[],
+  { attempts, missed }: ExplainHistory,
 ): string => {
+  const angle = ANGLES[attempts % ANGLES.length]!;
+  const steps = explainStepTitles(lesson, week);
+  const retry = missed.find((index) => index < steps.length);
+  if (retry !== undefined) {
+    const idea = steps[retry]!;
+    return [
+      'Okay, you are the teacher again.',
+      `Last time, “${idea}” needed more work, so we start there, then go through the rest.`,
+      week.length > 0
+        ? `What would you tell me about “${idea}”? Start with the idea that matters most.`
+        : angle(idea),
+    ].join(' ');
+  }
   const [firstLesson] = week;
   const [idea] = explainSteps(firstLesson ?? lesson);
   const question = idea
-    ? `“${idea}”. What would you tell me about that?`
+    ? angle(idea)
     : 'tell me just one idea from it. Which one matters most to you?';
   return [
-    'Okay, you are the teacher now.',
+    attempts > 0 ? 'Okay, you are the teacher again.' : 'Okay, you are the teacher now.',
     ...(firstLesson
       ? [
           'This is a review, so we will go through the lessons of this week one at a time, as if I have never heard of them.',
@@ -96,13 +144,17 @@ const explainOpening = (
   ].join(' ');
 };
 
+/** The Tutor says every step is explained and points at Finish: the button shows below it. */
+export const offersFinish = (text: string): boolean => /\bFinish\b/.test(text);
+
 /** The learner teaches the lesson back to the Tutor; in a review, the lessons of that `week`. */
 export const explainPractice = (
   lesson: MarkdownLessonContent,
   week: readonly MarkdownLessonContent[] = [],
+  history: ExplainHistory = NEW_START,
 ): SpokenPractice => ({
   title: 'Explain it back',
-  opening: explainOpening(lesson, week),
+  opening: explainOpening(lesson, week, history),
   speaker: 'The Tutor',
   mode: 'explain-back',
   review: {
@@ -117,5 +169,5 @@ export const explainPractice = (
     ],
     again: true,
   },
-  reference: () => lessonReference(lesson, week),
+  reference: () => lessonReference(lesson, week, history),
 });

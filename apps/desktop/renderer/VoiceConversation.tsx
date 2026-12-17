@@ -8,6 +8,7 @@ import {
   type VoiceActivity,
 } from './spoken-practice.js';
 import { TutorMessageContent } from './TutorPanel.js';
+import { offersFinish } from './explain-back.js';
 import { isFinishTurn, type SpokenReply } from './useSpokenTutor.js';
 import type { VoiceClient } from './voice-clients.js';
 
@@ -83,6 +84,7 @@ export const VoiceConversation = ({
   intro,
   onStart,
   onCopy,
+  onFinish,
 }: {
   readonly messages: readonly TutorMessage[];
   readonly reply: SpokenReply | null;
@@ -97,6 +99,11 @@ export const VoiceConversation = ({
   /** Starts a practice. The one that is going on starts again, with the next client. */
   readonly onStart?: (activity: Exclude<VoiceActivity, 'ask'>) => void;
   readonly onCopy?: ((note: string) => void) | undefined;
+  /**
+   * Explaining: asks for the review, shown below the Tutor's last words once they say every step
+   * is explained. Null while it cannot be pressed, such as while the learner is speaking.
+   */
+  readonly onFinish?: (() => void) | null | undefined;
 }) => {
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -120,6 +127,13 @@ export const VoiceConversation = ({
     ...(arriving ? [{ id: arriving.id, role: 'assistant' as const, content: arriving.text }] : []),
   ];
   const finishedAt = messages.findIndex(isFinishTurn);
+  const last = messages.at(-1);
+  const showFinish =
+    onFinish !== undefined &&
+    !arriving &&
+    last?.role === 'assistant' &&
+    !(messages.length > 1 && isFinishTurn(messages.at(-2)!)) &&
+    offersFinish(last.content);
   return (
     <div className="vc-log" ref={log} role="log" aria-label="Spoken conversation" tabIndex={0}>
       {intro}
@@ -209,6 +223,19 @@ export const VoiceConversation = ({
           </article>
         );
       })}
+      {showFinish && (
+        <p className="vc-finish">
+          <button
+            type="button"
+            className="bt pr"
+            disabled={!onFinish}
+            onClick={onFinish ?? undefined}
+          >
+            Finish
+          </button>
+          <span>See what you explained well and what to look at again.</span>
+        </p>
+      )}
     </div>
   );
 };

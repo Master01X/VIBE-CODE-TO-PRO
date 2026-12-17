@@ -616,7 +616,7 @@ const AppFrame = ({
                 onClick={() => setVoiceOpen(!voiceShown)}
               >
                 <i aria-hidden="true" />
-                Voice
+                Talk to Tutor
               </button>
             )}
           </div>

@@ -270,6 +270,17 @@
   gap: 10px;
 }
 
+/* Below the Tutor's last words once every step is explained. */
+.vc .vc-finish {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--mu);
+  font-size: 13px;
+}
+
 .vc-turn {
   color: var(--mu);
   font-size: 15px;

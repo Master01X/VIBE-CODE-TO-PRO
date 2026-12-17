@@ -30,8 +30,9 @@ import type { TutorTestApi } from './tutor-test.js';
 import { createHandsFree, isEcho, LONG_ANSWER_SECONDS, readInterruption } from './hands-free.js';
 import { readVoiceMode, saveVoiceMode, type VoiceMode } from './voice-mode.js';
 import { useBarPlace } from './useBarPlace.js';
-import { explainPractice } from './explain-back.js';
-import { saysFinished, type VoiceActivity } from './spoken-practice.js';
+import { explainPractice, explainStepTitles } from './explain-back.js';
+import { loadExplainHistory, missedSteps, saveExplainHistory } from './explain-history.js';
+import { parseReview, saysFinished, type VoiceActivity } from './spoken-practice.js';
 import {
   clientPractice,
   firstClientIndex,
@@ -140,11 +141,30 @@ export const VoiceScreen = ({
     const { messages, begin } = next === 'explain' ? explaining : interviewing;
     // A practice that was left in the middle goes on; a reviewed one starts again.
     if (!again && messages.length > 0 && !messages.some(isFinishTurn)) return;
-    if (next === 'explain') return begin(explainPractice(lesson, weekLessons));
+    if (next === 'explain') {
+      const history = loadExplainHistory(lesson.id);
+      saveExplainHistory(lesson.id, { ...history, attempts: history.attempts + 1 });
+      return begin(explainPractice(lesson, weekLessons, history));
+    }
     const index = messages.length === 0 ? clientIndex : (clientIndex + 1) % VOICE_CLIENTS.length;
     setClientIndex(index);
     begin(clientPractice(VOICE_CLIENTS[index]!));
   };
+  // A review names what was missed: the next attempt starts there.
+  const explained = explaining.messages;
+  useEffect(() => {
+    const review = explained.at(-1);
+    const asked = explained.at(-2);
+    const labels = explaining.practice?.review?.labels;
+    if (!review || !asked || !labels || review.role !== 'assistant' || !isFinishTurn(asked)) return;
+    const gap = parseReview(review.content, labels).find(({ tone }) => tone === 'gap');
+    if (!gap) return;
+    const steps = explainStepTitles(lesson, weekLessons);
+    saveExplainHistory(lesson.id, {
+      ...loadExplainHistory(lesson.id),
+      missed: missedSteps(steps, gap.text),
+    });
+  }, [explained, explaining.practice, lesson, weekLessons]);
   const heard = useRef(new Set<string>());
   const { interrupt } = tutor;
   useEffect(() => {
@@ -171,9 +191,12 @@ export const VoiceScreen = ({
             >
               Ask instead
             </button>
-            <button type="button" className="bt sm pr" disabled={!finish} onClick={finish}>
-              Finish
-            </button>
+            {/* Explaining in full size: Finish shows below the Tutor's last words instead. */}
+            {(activity === 'client' || call.size === 'bar') && (
+              <button type="button" className="bt sm pr" disabled={!finish} onClick={finish}>
+                Finish
+              </button>
+            )}
           </>
         ) : (
           tutor.messages.length > 0 && (
@@ -200,7 +223,7 @@ export const VoiceScreen = ({
       }
       {...call}
     >
-      {({ prepared, change }) => (
+      {({ prepared, change, finish }) => (
         <VoiceConversation
           ready={prepared}
           messages={tutor.messages}
@@ -210,6 +233,7 @@ export const VoiceScreen = ({
           hasClients={hasClientInterview(lesson)}
           onStart={(next) => change(() => start(next))}
           onCopy={onCopyToNotes}
+          onFinish={activity === 'explain' ? (finish ?? null) : undefined}
         />
       )}
     </VoiceCall>
@@ -240,7 +264,7 @@ export const VoiceCall = ({
   onResize,
   patient = false,
   paused = false,
-  closeLabel = 'End voice',
+  closeLabel = 'End talk',
   heard,
   audio = browserVoiceAudio,
 }: {

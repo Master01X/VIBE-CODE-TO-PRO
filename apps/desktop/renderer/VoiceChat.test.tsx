@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -515,8 +515,8 @@ describe('voice chat with the Tutor', () => {
     expect(test.players[1]!.said[0]).toBe('Okay, you are the teacher now.');
     expect(test.api.sendTutorMessage).toHaveBeenCalledOnce();
     expect(screen.queryByText('What is a goal?')).toBeNull();
-    const finish = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' });
-    expect(finish().disabled).toBe(true);
+    const finish = () => screen.queryByRole<HTMLButtonElement>('button', { name: 'Finish' });
+    expect(finish()).toBeNull();
     act(() => test.players[1]!.options.onDone());
 
     await test.talkAloud('A goal is something you can check.');
@@ -525,6 +525,7 @@ describe('voice chat with the Tutor', () => {
     expect(sent.workInProgress).toContain('A goal can be checked.');
     expect(sent.history).toHaveLength(1);
     reply(1, 'Right, you can check it. How?');
+    expect(finish()).toBeNull();
 
     await test.talkAloud("I'm done.");
     expect(test.onResize).toHaveBeenLastCalledWith('full');
@@ -532,13 +533,31 @@ describe('voice chat with the Tutor', () => {
     reply(2, 'Explained well: Goals.\nMissed or unclear: The how.\nTry next: Write one.');
     const review = screen.getByRole('region', { name: 'Your review' });
     expect(review.textContent).toContain('The how.');
-    expect(finish().disabled).toBe(true);
+    expect(finish()).toBeNull();
     expect(screen.queryByText(/I have finished explaining/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
     expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('- Missed or unclear: The how.');
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Copied to Notes' }).disabled,
     ).toBe(true);
+
+    // Explained again: the Tutor says all is explained, and Finish shows below its words.
+    await test.talkAloud('You check it by trying it.');
+    reply(3, 'Right. You have explained every step. Press Finish to see how you did.');
+    const log = within(screen.getByRole('log', { name: 'Spoken conversation' }));
+    fireEvent.click(log.getByRole('button', { name: 'Finish' }));
+    const again = test.api.sendTutorMessage.mock.calls[4]![0].payload;
+    expect(again.mode).toBe('explain-back-review');
+    // The first review is left out, so the Tutor judges the new explanation.
+    expect(JSON.stringify(again.history)).not.toContain('Missed or unclear');
+    expect(JSON.stringify(again.history)).toContain('You check it by trying it.');
+    reply(
+      4,
+      'Explained well: All steps.\nMissed or unclear: Nothing is missing.\nTry next: Go on.',
+    );
+    expect(screen.getAllByRole('region', { name: 'Your review' }).at(-1)!.textContent).toContain(
+      'Nothing is missing.',
+    );
 
     const spokenSoFar = test.players.length;
     fireEvent.click(screen.getByRole('button', { name: 'Ask instead' }));
@@ -691,7 +710,7 @@ describe('voice chat with the Tutor', () => {
 
     const test = setup();
     await openChat();
-    fireEvent.click(screen.getByRole('button', { name: 'End voice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End talk' }));
     fireEvent.keyDown(talkButton(), { key: 'Escape' });
     expect(test.onClose).toHaveBeenCalledTimes(2);
     test.unmount();
