@@ -10,11 +10,22 @@ import {
   RESOURCE_SHELVES,
   searchResources,
 } from './resources-library.js';
+import { hasMotionDemo, MotionDemo } from './MotionDemo.js';
 import { hasWordDemo, WordDemo } from './WordDemo.js';
 import { WrongPreview } from './WrongPreview.js';
 import { ResourcesScreen } from './ResourcesScreen.js';
 
-const renderScreen = () => render(<ResourcesScreen />);
+const renderScreen = (shelf?: string) => {
+  const view = render(<ResourcesScreen />);
+  if (shelf) openShelf(shelf);
+  return view;
+};
+const openShelf = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole('navigation', { name: 'Resource shelves' })).getByRole('button', {
+      name,
+    }),
+  );
 
 const firstNames = (query: string, count = 3): string[] =>
   searchResources(query)
@@ -64,6 +75,10 @@ describe('resource library', () => {
           fixed.unmount();
           continue;
         }
+        if (shelf.id === 'motion') {
+          expect(hasMotionDemo(entry.id), entry.id).toBe(true);
+          continue;
+        }
         const { container, unmount } = render(<ResourcePreview id={entry.id} />);
         expect(container.querySelector('.rp > *'), entry.id).not.toBeNull();
         expect(container.querySelector('path[d=""]'), entry.id).toBeNull();
@@ -100,8 +115,36 @@ describe('resource library', () => {
 });
 
 describe('ResourcesScreen', () => {
-  it('opens on a real screen and names the part that is clicked', () => {
-    const { container } = renderScreen();
+  it('starts from what the learner needs, and leads to every shelf', () => {
+    renderScreen();
+    expect(screen.getByRole('heading', { name: 'What do you need?' })).toBeTruthy();
+    const needs = screen.getAllByRole('region').filter((item) => item.matches('.res-needs > *'));
+    expect(needs.flatMap((need) => within(need).getAllByRole('button'))).toHaveLength(
+      RESOURCE_SHELVES.length + 2,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Error messages What/ }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Error messages' })).toBeTruthy();
+
+    openShelf('Start');
+    fireEvent.click(screen.getByRole('button', { name: '“three dots”' }));
+    expect(screen.getByRole('article', { name: 'Kebab' })).toBeTruthy();
+  });
+
+  it('jumps to a part of a long shelf', () => {
+    const { container } = renderScreen('Screen parts');
+    const jump = within(screen.getByRole('navigation', { name: 'Jump to' }));
+    expect(jump.getAllByRole('button')).toHaveLength(
+      container.querySelectorAll('.res-gallery > section').length,
+    );
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    fireEvent.click(jump.getByRole('button', { name: 'Jump to Buttons and choices' }));
+    expect((scroll.mock.contexts[0] as Element).getAttribute('aria-label')).toBe(
+      'Buttons and choices',
+    );
+  });
+
+  it('names the part of a real screen that is clicked', () => {
+    const { container } = renderScreen('Real screens');
     expect(screen.getByRole('article', { name: 'Navigation bar' })).toBeTruthy();
 
     const badge = container.querySelector('.ex-stage [data-part="badge"]');
@@ -116,7 +159,7 @@ describe('ResourcesScreen', () => {
   });
 
   it('finds the part on the screen when its name is picked', () => {
-    const { container } = renderScreen();
+    const { container } = renderScreen('Real screens');
     fireEvent.click(screen.getByRole('button', { name: 'App on a phone' }));
     const names = within(screen.getByRole('navigation', { name: 'Names on this screen' }));
     fireEvent.click(names.getByRole('button', { name: 'Bottom sheet' }));
@@ -126,7 +169,7 @@ describe('ResourcesScreen', () => {
   });
 
   it('numbers every listed name once on its screen, and knows every part', () => {
-    const { container } = renderScreen();
+    const { container } = renderScreen('Real screens');
     for (const example of EXAMPLE_SCREENS) {
       fireEvent.click(screen.getByRole('button', { name: example.title }));
       const pins = [...container.querySelectorAll('.ex-pin')].map((pin) => pin.textContent);
@@ -142,7 +185,7 @@ describe('ResourcesScreen', () => {
 
   it('shows a shelf and explains the design that is picked', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Screen parts' }));
+    openShelf('Screen parts');
     expect(screen.getByRole('article', { name: 'Navigation bar' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Toast' }));
@@ -154,14 +197,14 @@ describe('ResourcesScreen', () => {
 
   it('shows a fault beside its fix, and an error with the first thing to try', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'What looks wrong' }));
+    openShelf('What looks wrong');
     fireEvent.click(screen.getByRole('button', { name: /^Overlap/ }));
     const fault = within(screen.getByRole('article', { name: 'Overlap' }));
     expect(fault.getByText('Wrong')).toBeTruthy();
     expect(fault.getByText('Fixed')).toBeTruthy();
     expect(fault.getByText('Why it happens')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Error messages' }));
+    openShelf('Error messages');
     const error = within(screen.getByRole('article', { name: '404 Not Found' }));
     expect(error.getByText('GET /api/orders 404 (Not Found)')).toBeTruthy();
     expect(error.getByText('Try this first')).toBeTruthy();
@@ -170,20 +213,20 @@ describe('ResourcesScreen', () => {
 
   it('explains a word, a feature and a setting, each with what matters for it', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Tech words' }));
+    openShelf('Tech words');
     fireEvent.click(screen.getByRole('button', { name: /^Configuration/ }));
     const word = within(screen.getByRole('article', { name: 'Configuration' }));
     expect(word.getByText('Think of it like this')).toBeTruthy();
     expect(word.getByText('Easy to mix up')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'App features' }));
+    openShelf('App features');
     fireEvent.click(screen.getByRole('button', { name: /^Payments/ }));
     const feature = within(screen.getByRole('article', { name: 'Payments' }));
     expect(feature.getByText('Large job')).toBeTruthy();
     expect(feature.getByText('What it needs behind the scenes')).toBeTruthy();
     expect(feature.getByText('Easy to forget')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Crypto' }));
+    openShelf('Crypto');
     fireEvent.click(screen.getByRole('button', { name: /^Slippage/ }));
     const setting = within(screen.getByRole('article', { name: 'Slippage' }));
     expect(setting.getByText('A good starting point')).toBeTruthy();
@@ -210,6 +253,38 @@ describe('ResourcesScreen', () => {
     vi.restoreAllMocks();
   });
 
+  it('plays a movement on its card, and lets people try it beside the gallery', () => {
+    const { container } = renderScreen('Transitions');
+    const card = screen.getByRole('button', { name: 'Icon cross-fade' });
+    const drawing = card.querySelector('.mo')!;
+    fireEvent(card, new Event('pointerenter'));
+    expect(drawing.classList.contains('mo-on')).toBe(true);
+    fireEvent(card, new Event('pointerleave'));
+    expect(drawing.classList.contains('mo-on')).toBe(false);
+
+    fireEvent.click(card);
+    const detail = within(screen.getByRole('article', { name: 'Icon cross-fade' }));
+    fireEvent.click(detail.getByRole('button', { name: 'Copy' }));
+    expect(container.querySelector('.mo-live.mo-on')).not.toBeNull();
+    // A button inside a button is not allowed, so the cards only hold drawings.
+    expect(container.querySelector('.res-card button')).toBeNull();
+  });
+
+  it('confirms only after the button was held long enough', () => {
+    vi.useFakeTimers();
+    render(<MotionDemo id="hold-to-confirm" live />);
+    const button = screen.getByRole('button', { name: 'Hold to delete' });
+    fireEvent.pointerDown(button);
+    act(() => vi.advanceTimersByTime(600));
+    fireEvent.pointerUp(button);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(button.textContent).toBe('Hold to delete');
+    fireEvent.pointerDown(button);
+    act(() => vi.advanceTimersByTime(1300));
+    expect(button.textContent).toBe('Deleted');
+    vi.useRealTimers();
+  });
+
   it('searches all shelves, says when nothing is found, and returns to a shelf', () => {
     renderScreen();
     const search = screen.getByRole('searchbox');
@@ -220,18 +295,18 @@ describe('ResourcesScreen', () => {
     fireEvent.change(search, { target: { value: 'zzzz' } });
     expect(screen.getByRole('status').textContent).toContain('Nothing found');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Page sections' }));
+    openShelf('Page sections');
     expect(screen.getByRole('article', { name: 'Hero section' })).toBeTruthy();
     expect((search as HTMLInputElement).value).toBe('');
   });
 
   it('holds the HTML, CSS and how-to-ask guides, without field tips', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'HTML elements' }));
+    openShelf('HTML elements');
     expect(screen.getByRole('button', { name: /<dialog>/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'CSS properties' }));
+    openShelf('CSS properties');
     expect(screen.getByRole('button', { name: 'border-radius' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'How to ask' }));
+    openShelf('How to ask');
     expect(screen.getByText('Point to the exact target')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy template' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Field tips' })).toBeNull();

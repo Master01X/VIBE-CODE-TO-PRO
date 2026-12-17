@@ -10,8 +10,7 @@ const miniCard = (): ReactNode => b('card', picture(), line(80), line(50, 'faint
 const tableRow = (name: string, amount: string): ReactNode => b('trow', text(name), text(amount));
 
 const previews: Readonly<Record<string, () => ReactNode>> = {
-  navbar: () =>
-    b('bar', b('logo'), b('grow'), text('Features'), text('Pricing'), button('Sign up')),
+  navbar: () => b('bar', b('logo'), b('grow'), text('Shop'), text('Help'), button('Log in')),
   sidebar: () =>
     miniPage(
       b('side', line(80, 'accent'), line(70), line(60), line(75)),

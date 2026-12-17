@@ -1,87 +1,192 @@
 /* Resources: a gallery of design names on the left, the chosen one explained on the right. */
 
-.res .res-head {
-  flex-direction: row;
-  align-items: flex-end;
+/* The shelf list stays put; only the shelf beside it scrolls. */
+.view.res {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+
+.res-nav {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 12px 18px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--ln);
+}
+
+.res-search {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.res-nav nav,
+.res-nav nav > div {
+  display: grid;
+}
+
+.res-nav .lbl {
+  padding: 10px 10px 4px;
+}
+
+.res-nav nav button {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 28px;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mu);
+  cursor: pointer;
+  text-align: left;
+}
+
+.res-nav nav button:hover {
+  background: var(--p1);
+  color: var(--tx);
+}
+
+.res-nav nav button.on {
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: var(--tx);
+  font-weight: 600;
+  box-shadow: inset 2px 0 var(--ac);
+}
+
+.res-count {
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-nav button:focus-visible,
+.res-jump button:focus-visible,
+.res-start button:focus-visible,
+.res-card:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+}
+
+/* A size container, so the explanation can fit the height that is really there. */
+.res-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 28px 28px;
+  overflow-y: auto;
+  container-type: size;
+}
+
+.res-main > * {
+  flex: none;
 }
 
 .res-head .h1 {
   margin: 2px 0 4px;
 }
 
-.res-search {
-  display: grid;
-  width: min(100%, 360px);
-  gap: 6px;
-  font-weight: 600;
-}
-
-.res-tabs {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  padding: 0 28px 14px;
-}
-
-.res-tabs > div {
+.res-jump,
+.res-examples {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  margin: 12px 0 0;
 }
 
-.res-tabs .lbl {
-  margin-right: 4px;
-}
-
-.res-tabs button {
-  min-height: 30px;
-  padding: 4px 12px;
+.res-jump button,
+.res-examples button {
+  padding: 3px 10px;
   border: 1px solid var(--ln);
   border-radius: 99px;
-  background: var(--p1);
+  background: none;
   color: var(--mu);
   cursor: pointer;
   font-size: 12px;
 }
 
-.res-tabs button:hover {
+.res-jump button:hover,
+.res-examples button:hover {
+  border-color: var(--mu);
   color: var(--tx);
 }
 
-.res-tabs button.on {
-  border-color: var(--ac);
-  color: var(--ac);
-  font-weight: 600;
+.res-start {
+  display: grid;
+  gap: 18px;
 }
 
-.res-tabs button:focus-visible,
-.res-card:focus-visible {
-  outline: 2px solid var(--tu);
-  outline-offset: 2px;
+.res-examples {
+  margin: 0;
 }
 
-.res-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 0 28px 24px;
+/* Columns, as the needs have very different numbers of shelves. */
+.res-needs {
+  columns: 320px 3;
+  column-gap: 14px;
 }
 
-.res-body h2:not(.h1, .h2) {
+.res-needs > section {
+  display: block;
+  padding: 16px;
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+
+.res-needs ul {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  margin: 10px -8px -6px;
+  list-style: none;
+}
+
+.res-needs li button {
+  display: grid;
+  width: 100%;
+  gap: 1px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--tx);
+  cursor: pointer;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.res-needs li button:hover {
+  background: var(--p2);
+}
+
+.res-needs li span {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.res-main h2:not(.h1, .h2) {
   margin: 0 0 10px;
   font-size: 15px;
   font-weight: 700;
 }
 
+.res-needs > section > h2:not(.h1, .h2) {
+  margin-bottom: 2px;
+}
+
 .res-split {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
   gap: 20px;
 }
 
@@ -93,7 +198,7 @@
 
 .res-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
   gap: 12px;
 }
 
@@ -135,8 +240,7 @@
 .res-side {
   position: sticky;
   top: 0;
-  /* Leaves room for the large text size, which zooms the app but not `vh`. */
-  max-height: calc(100vh - 180px);
+  max-height: calc(100cqh - 40px);
   overflow-y: auto;
   scroll-margin: 12px;
 }
@@ -224,7 +328,14 @@
   line-height: 1.5;
 }
 
-@container (max-width: 900px) {
+/* The example screens are drawn for a wide place: shrink them instead of cutting them off. */
+@container (max-width: 1080px) {
+  .ex-stage > :not(.ex-label) {
+    zoom: 0.8;
+  }
+}
+
+@container (max-width: 720px) {
   .res-split {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -238,11 +349,5 @@
   .res-rewrites > article {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-  }
-
-  .res-tabs,
-  .res-body {
-    padding-right: 16px;
-    padding-left: 16px;
   }
 }

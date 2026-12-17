@@ -1,5 +1,6 @@
 import { CSS_PROPERTIES, HTML_ELEMENTS } from './frontend-reference-content.js';
 import { FEATURE_ENTRIES } from './resource-app-features.js';
+import { MOTION_ENTRIES } from './resource-motion.js';
 import { ERROR_ENTRIES, WRONG_ENTRIES } from './resource-problems.js';
 import { AI_ENTRIES, EDITOR_ENTRIES, GAME_ENTRIES, CRYPTO_ENTRIES } from './resource-settings.js';
 import { WORD_ENTRIES } from './resource-tech-words.js';
@@ -43,6 +44,7 @@ export type ResourceShelfId =
   | 'layout'
   | 'style'
   | 'states'
+  | 'motion'
   | 'icons'
   | 'wrong'
   | 'words'
@@ -1263,9 +1265,15 @@ export const RESOURCE_SHELVES: readonly ResourceShelf[] = [
   },
   {
     id: 'states',
-    title: 'States and motion',
+    title: 'States',
     summary: 'How things look while they are used, loading, empty or wrong.',
     entries: states,
+  },
+  {
+    id: 'motion',
+    title: 'Transitions',
+    summary: 'How things move. Point at a card to watch it, then try it yourself beside it.',
+    entries: MOTION_ENTRIES,
   },
   {
     id: 'icons',
@@ -1343,6 +1351,7 @@ const PICTURE_SHELVES: readonly ResourceShelfId[] = [
   'layout',
   'style',
   'states',
+  'motion',
   'icons',
   'wrong',
 ];

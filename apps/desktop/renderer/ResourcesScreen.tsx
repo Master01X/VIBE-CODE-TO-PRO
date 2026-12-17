@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { CopyButton } from './CopyButton.js';
+import { EXAMPLE_SCREENS } from './example-screens.js';
 import { ExampleScreens } from './ExampleScreens.js';
 import { STYLE_PROMPT_TEMPLATE } from './frontend-reference-content.js';
 import { ResourceDetail, SizeMark } from './ResourceDetail.js';
 import { ERROR_REPORT_TEMPLATE } from './resource-problems.js';
+import { MotionDemo } from './MotionDemo.js';
 import { hasWordDemo } from './WordDemo.js';
 import { WrongPreview } from './WrongPreview.js';
 import { ResourcePreview } from './ResourcePreview.js';
@@ -18,23 +20,69 @@ import {
 } from './resources-library.js';
 import './resources.css';
 
-type ResourceTab = 'screens' | ResourceShelfId | 'asking';
+type ShelfTab = 'screens' | ResourceShelfId | 'asking';
+type ResourceTab = 'start' | ShelfTab;
 
-const TAB_GROUPS: readonly { readonly title: string; readonly tabs: readonly ResourceTab[] }[] = [
+/** The shelves by what the learner needs. `need` says it in their own words on the start page. */
+const SHELF_GROUPS: readonly {
+  readonly title: string;
+  readonly need: string;
+  readonly help: string;
+  readonly tabs: readonly ShelfTab[];
+}[] = [
   {
-    title: 'Design',
-    tabs: ['screens', 'parts', 'sections', 'layout', 'style', 'states', 'icons', 'wrong'],
+    title: 'Describe a design',
+    need: 'I want to describe a design',
+    help: 'Find the name of anything you see on a screen.',
+    tabs: ['screens', 'parts', 'sections', 'layout', 'style', 'states', 'motion', 'icons'],
   },
-  { title: 'Tech', tabs: ['words', 'features', 'errors', 'html', 'css'] },
-  { title: 'Settings in', tabs: ['ai', 'editors', 'games', 'crypto'] },
-  { title: 'Asking an AI', tabs: ['asking'] },
+  {
+    title: 'Fix a problem',
+    need: 'Something looks wrong or broke',
+    help: 'Name the fault, then ask for the right fix.',
+    tabs: ['wrong', 'errors'],
+  },
+  {
+    title: 'Understand the tech',
+    need: 'I do not know this word',
+    help: 'Plain meanings for what programs and AI answers say.',
+    tabs: ['words', 'features', 'html', 'css'],
+  },
+  {
+    title: 'Choose settings',
+    need: 'Which setting should I pick?',
+    help: 'What each choice does, and a good value to start with.',
+    tabs: ['ai', 'editors', 'games', 'crypto'],
+  },
+  {
+    title: 'Ask an AI',
+    need: 'I want a better answer',
+    help: 'Clear requests, with templates to copy.',
+    tabs: ['asking'],
+  },
 ];
 
-const tabTitle = (id: ResourceTab): string => {
-  if (id === 'screens') return 'Real screens';
-  if (id === 'asking') return 'How to ask';
-  return RESOURCE_SHELVES.find((shelf) => shelf.id === id)?.title ?? id;
-};
+const EXAMPLE_SEARCHES = [
+  'three dots',
+  'looks squashed',
+  'slow to answer',
+  'forgets the beginning',
+];
+
+const shelfOf = (id: ResourceTab) => RESOURCE_SHELVES.find((shelf) => shelf.id === id);
+
+const tabTitle = (id: ShelfTab): string =>
+  id === 'screens' ? 'Real screens' : id === 'asking' ? 'How to ask' : (shelfOf(id)?.title ?? id);
+
+const tabSummary = (id: ShelfTab): string =>
+  id === 'screens'
+    ? 'A website and two apps, with a name for every part.'
+    : id === 'asking'
+      ? 'Turn an unclear request into a clear one.'
+      : (shelfOf(id)?.summary ?? '');
+
+const tabCount = (id: ShelfTab): number | undefined =>
+  id === 'screens' ? EXAMPLE_SCREENS.length : shelfOf(id)?.entries.length;
 
 const isCodeShelf = (id: ResourceShelfId): boolean => id === 'html' || id === 'css';
 
@@ -42,6 +90,7 @@ const matchKey = ({ shelf, entry }: ResourceMatch): string => `${shelf.id}:${ent
 
 const CardPicture = ({ match: { shelf, entry } }: { match: ResourceMatch }) => {
   if (isCodeShelf(shelf.id) || isTextShelf(shelf.id)) return null;
+  if (shelf.id === 'motion') return <MotionDemo id={entry.id} />;
   if (shelf.id === 'wrong') return <WrongPreview id={entry.id} />;
   if (entry.message) return <span className="res-message">{entry.message}</span>;
   return <ResourcePreview id={entry.id} />;
@@ -96,14 +145,51 @@ const AskingGuide = () => (
   </div>
 );
 
+const StartPage = ({
+  onOpen,
+  onSearch,
+}: {
+  readonly onOpen: (tab: ShelfTab) => void;
+  readonly onSearch: (words: string) => void;
+}) => (
+  <div className="res-start">
+    <p className="res-examples">
+      <span className="mu">Do not know the name? Describe it, such as</span>
+      {EXAMPLE_SEARCHES.map((words) => (
+        <button key={words} type="button" onClick={() => onSearch(words)}>
+          “{words}”
+        </button>
+      ))}
+    </p>
+    <div className="res-needs">
+      {SHELF_GROUPS.map((group) => (
+        <section className="pn" key={group.title} aria-label={group.need}>
+          <h2>{group.need}</h2>
+          <p className="mu">{group.help}</p>
+          <ul>
+            {group.tabs.map((id) => (
+              <li key={id}>
+                <button type="button" onClick={() => onOpen(id)}>
+                  <b>{tabTitle(id)}</b> <span>{tabSummary(id)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+);
+
 export const ResourcesScreen = () => {
-  const [tab, setTab] = useState<ResourceTab>('screens');
+  const [tab, setTab] = useState<ResourceTab>('start');
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const detail = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLDivElement>(null);
 
   const searching = query.trim() !== '';
-  const shelf = RESOURCE_SHELVES.find((item) => item.id === tab);
+  const shelf = shelfOf(tab);
   const matches = useMemo<readonly ResourceMatch[]>(
     () =>
       searching
@@ -129,64 +215,107 @@ export const ResourcesScreen = () => {
     detail.current?.scrollIntoView({ block: 'nearest' });
   };
 
+  const search = (words: string): void => {
+    setQuery(words);
+    setSelectedKey(null);
+  };
+  const title = searching
+    ? 'Search results'
+    : tab === 'start'
+      ? 'What do you need?'
+      : tabTitle(tab);
+
   return (
     <section className="view res" id="v-resources" aria-label="Resources">
-      <header className="hd res-head">
-        <div>
-          <span className="lbl">The right words for better prompts</span>
-          <h1 className="h1">Resources</h1>
-          <p className="mu">
-            See what things are called and what they do, then use the right word when you ask an AI.
-          </p>
-        </div>
+      <aside className="res-nav">
         <label className="res-search">
-          <span>Don’t know the name? Describe it</span>
+          <span>Describe what you mean</span>
           <input
             className="in"
             type="search"
             value={query}
-            placeholder="Try “three dots” or “slow to answer”"
-            onChange={(event) => {
-              setQuery(event.currentTarget.value);
-              setSelectedKey(null);
-            }}
+            placeholder="three dots"
+            onChange={(event) => search(event.currentTarget.value)}
           />
         </label>
-      </header>
-      <nav className="res-tabs" aria-label="Resource shelves">
-        {TAB_GROUPS.map((group) => (
-          <div key={group.title} role="group" aria-label={group.title}>
-            <span className="lbl">{group.title}</span>
-            {group.tabs.map((id) => {
-              const active = !searching && id === tab;
-              return (
+        <nav aria-label="Resource shelves">
+          <button
+            type="button"
+            className={!searching && tab === 'start' ? 'on' : ''}
+            aria-current={!searching && tab === 'start' ? 'true' : undefined}
+            onClick={() => openTab('start')}
+          >
+            Start
+          </button>
+          {SHELF_GROUPS.map((group) => (
+            <div key={group.title} role="group" aria-label={group.title}>
+              <span className="lbl">{group.title}</span>
+              {group.tabs.map((id) => {
+                const active = !searching && id === tab;
+                const count = tabCount(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={active ? 'on' : ''}
+                    aria-label={tabTitle(id)}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => openTab(id)}
+                  >
+                    {tabTitle(id)}
+                    {count !== undefined && <span className="res-count">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      {/* Each shelf starts at its top. */}
+      <div className="res-main" key={searching ? 'search' : tab}>
+        <header className="res-head">
+          <span className="lbl">
+            {searching || tab === 'start'
+              ? 'Resources'
+              : SHELF_GROUPS.find((group) => group.tabs.includes(tab))?.title}
+          </span>
+          <h1 className="h1">{title}</h1>
+          {!searching && (
+            <p className="mu">
+              {tab === 'start'
+                ? 'Find what things are called, then use the right word when you ask an AI.'
+                : tabSummary(tab)}
+            </p>
+          )}
+          {searching && (
+            <p className="mu" role="status">
+              {matches.length === 0
+                ? 'Nothing found. Try one simple word, such as “menu” or “grey”.'
+                : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} in all shelves`}
+            </p>
+          )}
+          {(searching || shelf) && groups.length > 1 && (
+            <nav className="res-jump" aria-label="Jump to">
+              {groups.map(([name, items], index) => (
                 <button
-                  key={id}
+                  key={name}
                   type="button"
-                  className={active ? 'on' : ''}
-                  aria-current={active ? 'true' : undefined}
-                  onClick={() => openTab(id)}
+                  aria-label={`Jump to ${name}`}
+                  onClick={() =>
+                    gallery.current?.children[index]?.scrollIntoView({ block: 'start' })
+                  }
                 >
-                  {tabTitle(id)}
+                  {name} <span className="res-count">{items.length}</span>
                 </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-      <div className="res-body">
+              ))}
+            </nav>
+          )}
+        </header>
         {searching || shelf ? (
           <>
-            <p className="mu" role="status">
-              {searching
-                ? matches.length === 0
-                  ? 'Nothing found. Try one simple word, such as “menu” or “grey”.'
-                  : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`
-                : `${shelf?.summary} ${matches.length} names.`}
-            </p>
             {selected && (
               <div className="res-split">
-                <div className="res-gallery">
+                <div className="res-gallery" ref={gallery}>
                   {groups.map(([title, items]) => (
                     <section key={title} aria-label={title}>
                       <h2>{title}</h2>
@@ -227,6 +356,8 @@ export const ResourcesScreen = () => {
               </div>
             )}
           </>
+        ) : tab === 'start' ? (
+          <StartPage onOpen={openTab} onSearch={search} />
         ) : tab === 'screens' ? (
           <ExampleScreens />
         ) : (

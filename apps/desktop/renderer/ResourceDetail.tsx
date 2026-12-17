@@ -1,6 +1,7 @@
 import { CopyButton } from './CopyButton.js';
 import { CSS_PROPERTIES } from './frontend-reference-content.js';
 import { HtmlElementPreview } from './HtmlElementPreview.js';
+import { MotionDemo } from './MotionDemo.js';
 import { ResourcePreview } from './ResourcePreview.js';
 import {
   isTextShelf,
@@ -60,6 +61,8 @@ export const ResourceDetail = ({
       </div>
     ) : shelf.id === 'css' ? (
       <CssPropertyPreview id={entry.id} />
+    ) : shelf.id === 'motion' ? (
+      <MotionDemo key={entry.id} id={entry.id} live />
     ) : shelf.id === 'wrong' ? (
       <div className="wr-pair">
         <figure>
