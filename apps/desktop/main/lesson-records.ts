@@ -27,20 +27,24 @@ export interface LessonRecords {
   listSummaries(): LessonScoreSummary[];
 }
 
-export const lessonPhaseId = (week: number): string =>
-  `${LOCAL_COURSE_ID}-week-${String(week).padStart(2, '0')}`;
+export const lessonPhaseId = (week: number, optional = false): string =>
+  `${LOCAL_COURSE_ID}-week-${String(week).padStart(2, '0')}${optional ? '-optional' : ''}`;
+
+/** A phase holds one lesson a day, and optional lessons share their day with a required one. */
+const OPTIONAL_PHASE_OFFSET = 1_000;
 
 export const createLessonRecords = (repositories: LessonRepositories): LessonRecords => {
   const ensureLesson = (lesson: MarkdownLessonContent): void => {
     ensureLocalLearner(repositories);
 
-    const phaseId = lessonPhaseId(lesson.week);
+    const optional = lesson.id.endsWith('-optional');
+    const phaseId = lessonPhaseId(lesson.week, optional);
     if (!repositories.phases.getById(phaseId)) {
       repositories.phases.create({
         id: phaseId,
         courseId: LOCAL_COURSE_ID,
-        title: `Week ${lesson.week}`,
-        position: lesson.week,
+        title: `Week ${lesson.week}${optional ? ' (optional)' : ''}`,
+        position: lesson.week + (optional ? OPTIONAL_PHASE_OFFSET : 0),
       });
     }
 

@@ -1,6 +1,14 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createInMemoryDatabase } from '@learn-to-vibe-code/db';
-import { buildLessonRecord, buildLessonRubric } from '@learn-to-vibe-code/shared';
+import {
+  buildLessonRecord,
+  buildLessonRubric,
+  buildTutorLessonContext,
+  computeScore,
+} from '@learn-to-vibe-code/shared';
+import { loadLessonCatalog } from '../main/lesson-content.js';
 import { LOCAL_COURSE_ID, LOCAL_USER_ID } from '../main/local-records.js';
 import { createLessonRecords, lessonPhaseId } from '../main/lesson-records.js';
 import { TEST_LESSON, TEST_SUBMISSION, createTestScore } from './support/lesson-fixture.js';
@@ -102,5 +110,44 @@ describe('lesson records', () => {
     });
     expect(storedLesson?.lesson.rubric).toEqual(buildLessonRubric(TEST_LESSON));
     expect(storedLesson?.lesson).toEqual(buildLessonRecord(TEST_LESSON));
+  });
+
+  it('saves a passed score for every lesson of the course, in any order', async () => {
+    const lessons = await loadLessonCatalog(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../packages/content/lessons'),
+    );
+    expect(lessons).toHaveLength(88);
+    const submission = 'What I handed in.';
+    for (const order of [lessons, [...lessons].reverse()]) {
+      database?.close();
+      const { records } = createHarness();
+      for (const lesson of order) {
+        const rubric = buildLessonRubric(lesson);
+        const score = computeScore(
+          {
+            dimensions: rubric.dimensions.map(({ id }) => ({
+              dimensionId: id,
+              score: 90,
+              evidence: submission,
+            })),
+            strengths: ['Clear.'],
+            gaps: ['None.'],
+            nextAction: 'Go on.',
+          },
+          rubric,
+          submission,
+        );
+        expect(() => records.recordScore({ lesson, submission, score }), lesson.id).not.toThrow();
+        expect(records.getSummary(lesson.id).passed, lesson.id).toBe(true);
+      }
+    }
+  });
+
+  it('lets the Tutor talk about every lesson of the course', async () => {
+    const lessons = await loadLessonCatalog(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../packages/content/lessons'),
+    );
+    for (const lesson of lessons)
+      expect(() => buildTutorLessonContext(buildLessonRecord(lesson)), lesson.id).not.toThrow();
   });
 });

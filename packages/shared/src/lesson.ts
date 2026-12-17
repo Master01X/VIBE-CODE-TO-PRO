@@ -66,7 +66,8 @@ export const LessonSchema = z
     day: z.number().int().positive(),
     title: NonEmptyTextSchema,
     estimatedMinutes: z.number().int().positive(),
-    learningObjectives: z.array(NonEmptyTextSchema).min(1).max(8),
+    // The same limit as the lesson files: review days list no objectives, and some lessons have nine.
+    learningObjectives: z.array(NonEmptyTextSchema).max(20),
     tool: ToolConfigSchema,
     rubric: PublicRubricSchema,
   })

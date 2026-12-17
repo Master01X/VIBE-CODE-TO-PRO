@@ -51,7 +51,7 @@ export const TutorLessonContextSchema = z
     week: z.number().int().positive(),
     day: z.number().int().positive(),
     title: NonEmptyTextSchema,
-    learningObjectives: z.array(NonEmptyTextSchema).min(1).max(8),
+    learningObjectives: z.array(NonEmptyTextSchema).max(20),
     tool: ToolConfigSchema,
   })
   .strict();
