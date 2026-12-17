@@ -1208,7 +1208,7 @@ export const CSS_PROPERTIES: CssPropertyGuide[] = [
     'Use for short feedback on a user action, such as a color or border change.',
     '.button { transition: background-color 140ms ease; }',
     'Name the exact property and duration; avoid animating layout or adding motion without a user action.',
-    { transition: 'transform 180ms ease', transform: 'translateY(-3px)' },
+    { transition: 'transform 180ms ease' },
   ),
   css(
     'filter',

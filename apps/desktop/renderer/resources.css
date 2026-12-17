@@ -135,7 +135,8 @@
 .res-side {
   position: sticky;
   top: 0;
-  max-height: calc(100vh - 110px);
+  /* Leaves room for the large text size, which zooms the app but not `vh`. */
+  max-height: calc(100vh - 180px);
   overflow-y: auto;
   scroll-margin: 12px;
 }

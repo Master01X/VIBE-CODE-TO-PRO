@@ -458,13 +458,15 @@ export const ExampleScreens = () => {
     const box = stage.current?.getBoundingClientRect();
     if (!part || !id || !box) return setPointed(null);
     const rect = part.getBoundingClientRect();
+    // Measured on screen, where the text size zooms the app; the label is placed in CSS pixels.
+    const scale = box.width / (stage.current?.offsetWidth || box.width) || 1;
     // Wide parts touch the edges, so their name goes inside; other names go just above the part.
     const inside = part.classList.contains('ex-edge');
     const fromRight = !inside && rect.left + rect.width / 2 > box.left + box.width / 2;
-    const top = Math.max(2, rect.top - box.top + (inside ? 3 : -30));
+    const top = Math.max(2, (rect.top - box.top) / scale + (inside ? 3 : -30));
     const left =
-      (fromRight ? rect.right : rect.left + (inside ? 28 : 0)) -
-      box.left +
+      ((fromRight ? rect.right : rect.left) - box.left) / scale +
+      (inside ? 28 : 0) +
       (stage.current?.scrollLeft ?? 0);
     setPointed((now) =>
       now?.id === id && now.top === top && now.left === left ? now : { id, top, left, fromRight },

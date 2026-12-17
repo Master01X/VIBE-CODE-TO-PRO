@@ -295,6 +295,8 @@ export const useLessonWorkspace = (): LessonWorkspaceModel => {
   useEffect(() => {
     if (catalog.length === 0) return;
     const onHashChange = (): void => {
+      // Any other link, such as one inside an example, must not move the learner.
+      if (!/^#(?:week-\d+-)?day-\d+$/.test(window.location.hash)) return;
       const selected = resolveLessonFromHash(window.location.hash, catalog);
       if (!selected || selected.id === selectedLessonIdRef.current) return;
       void selectLesson(selected.id).then((changed) => {

@@ -146,7 +146,11 @@ export const QuickActions = ({
     const onKey = (event: KeyboardEvent): void => {
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'n') {
         event.preventDefault();
-        placeBeside(document.querySelector<HTMLElement>('[data-quick-actions-trigger]'));
+        // There is one in the rail and one in the side menu, and only one of them is on screen.
+        const triggers = [
+          ...document.querySelectorAll<HTMLElement>('[data-quick-actions-trigger]'),
+        ];
+        placeBeside(triggers.find((item) => item.getClientRects().length > 0) ?? null);
         open('note');
       } else if (event.key === 'Escape' && panel !== null) {
         close();

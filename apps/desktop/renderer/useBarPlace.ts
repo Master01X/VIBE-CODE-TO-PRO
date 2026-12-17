@@ -44,7 +44,8 @@ export const useBarPlace = (bar: RefObject<HTMLElement | null>) => {
       moveTo({
         x: share(box.left - area.left - EDGE + dx, area.width - box.width - EDGE * 2),
         y: share(box.top - area.top - EDGE + dy, area.height - box.height - EDGE * 2),
-        width: box.width,
+        // In CSS pixels: the box is measured on screen, where the text size zooms it.
+        width: bar.current?.offsetWidth ?? box.width,
       });
   };
 
