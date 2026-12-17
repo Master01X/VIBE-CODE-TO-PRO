@@ -74,9 +74,23 @@ export const InstallUpdateButton = ({
   );
 };
 
-/** In the status bar: quiet while an update downloads, one button when it is ready. */
-export const UpdateNotice = ({ api }: { readonly api: SettingsUpdatesApi | undefined }) => {
-  const { status } = useUpdateStatus(api);
+/** True while a new version is on its way or ready to install. */
+export const isUpdateLive = (status: UpdateDownloadStatus | null): boolean =>
+  status?.state === 'downloading' || status?.state === 'ready';
+
+/**
+ * In the status bar: quiet while an update downloads, one button when it is ready. Pass `status`
+ * when the screen already follows the download, so it is asked for only once.
+ */
+export const UpdateNotice = ({
+  api,
+  status: known,
+}: {
+  readonly api: SettingsUpdatesApi | undefined;
+  readonly status?: UpdateDownloadStatus | null;
+}) => {
+  const polled = useUpdateStatus(known === undefined ? api : undefined).status;
+  const status = known === undefined ? polled : known;
   if (!api || !status) return null;
   if (status.state === 'downloading')
     return (

@@ -110,6 +110,14 @@ describe('update release checking', () => {
       releaseName: 'Vibely 1.1',
       publishedAt: '2026-11-30T12:00:00Z',
       downloadUrl: makeRelease().assets[0]?.browser_download_url,
+      summary: [],
+    });
+
+    const withNotes = createHarness(
+      makeResponse(200, makeRelease({ body: '### Fixed\n- **Saving** works again. More.' })),
+    );
+    expect((await withNotes.handlers.check(authorizedEvent, request)).payload).toMatchObject({
+      summary: [{ title: 'Fixed', items: ['Saving works again.'] }],
     });
 
     const same = createHarness(makeResponse(200, makeRelease({ tag_name: '1.0.0' })));

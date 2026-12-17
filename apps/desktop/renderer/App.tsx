@@ -5,7 +5,7 @@ import { FinalInterviewScreen } from './FinalInterviewScreen.js';
 import { loadWeeklyTestPasses } from './weekly-test-storage.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import { useReviewWeek } from './useReviewWeek.js';
-import { UpdateNotice } from './UpdateNotice.js';
+import { isUpdateLive, UpdateNotice, useUpdateStatus } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
   initialFrameState,
@@ -399,6 +399,9 @@ const AppFrame = ({
   const selectedIsHome = state.activeNavigation === 'home';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
   const selectedIsSettings = state.activeNavigation === 'settings';
+  const { status: updateStatus } = useUpdateStatus(settingsApi);
+  const updateLive = isUpdateLive(updateStatus);
+  const settingsLabel = updateLive ? 'Settings, a new version is available' : 'Settings';
   const selectedIsTools = state.activeNavigation === 'tools';
   const selectedIsScorer = state.activeNavigation === 'scorer';
   const selectedIsSpecPack = state.activeNavigation === 'spec-pack';
@@ -672,12 +675,13 @@ const AppFrame = ({
               className={`rb${selectedIsSettings ? ' on' : ''}`}
               type="button"
               data-go="settings"
-              aria-label="Settings"
+              aria-label={settingsLabel}
               aria-current={selectedIsSettings ? 'page' : undefined}
-              title="Settings"
+              title={settingsLabel}
               onClick={() => selectNavigation('settings')}
             >
               <NavigationIcon item="settings" />
+              {updateLive && <i className="update-dot" aria-hidden="true" />}
             </button>
           </nav>
           <div className="sh">
@@ -743,10 +747,12 @@ const AppFrame = ({
               className="sl"
               type="button"
               data-go="settings"
+              aria-label={settingsLabel}
               onClick={() => selectNavigation('settings')}
             >
               <NavigationIcon item="settings" />
               Settings
+              {updateLive && <i className="update-dot" aria-hidden="true" />}
             </button>
           </div>
         </aside>
@@ -1000,7 +1006,7 @@ const AppFrame = ({
           All data stays on this PC
         </span>
         <span className="sp" />
-        <UpdateNotice api={settingsApi} />
+        <UpdateNotice api={settingsApi} status={updateStatus} />
         {version.status === 'ready' ? (
           <span>Version {version.version}</span>
         ) : version.status === 'error' ? (

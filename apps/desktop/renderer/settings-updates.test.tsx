@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
@@ -9,7 +9,7 @@ import {
 import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { checkForUpdates } from './settings-updates.js';
-import { UpdateNotice } from './UpdateNotice.js';
+import { isUpdateLive, UpdateNotice } from './UpdateNotice.js';
 
 afterEach(cleanup);
 
@@ -117,6 +117,10 @@ const updateResult: IpcResponse<'updates:check'>['payload'] = {
   releaseUrl: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/tag/v1.1.0',
   downloadUrl:
     'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/v1.1.0/Vibely-Setup-1.1.0-x64.exe',
+  summary: [
+    { title: 'New', items: ['Transitions, a new shelf in Resources.'] },
+    { title: 'Fixed', items: ['Weekly tests accept the right answer.'] },
+  ],
 };
 
 const renderUpdates = (api: SettingsScreenApi) =>
@@ -192,6 +196,23 @@ describe('Settings update checks', () => {
     );
   });
 
+  it('says in short what the update brings, and opens the full notes', async () => {
+    const api = createApi(updateResult);
+    renderUpdates(api);
+    fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+
+    const summary = within(await screen.findByRole('region', { name: 'What’s new in v1.1.0' }));
+    expect(summary.getByRole('heading', { name: 'Fixed' })).toBeTruthy();
+    expect(summary.getByText('Transitions, a new shelf in Resources.')).toBeTruthy();
+    fireEvent.click(summary.getByRole('button', { name: 'Read the full notes' }));
+    await waitFor(() =>
+      expect(api.openUpdateUrl).toHaveBeenCalledExactlyOnceWith({
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { url: updateResult.releaseUrl },
+      }),
+    );
+  });
+
   it('keeps failure messages generic when checking or opening the release page fails', async () => {
     const failedCheck = createApi(updateResult, { failCheck: true });
     renderUpdates(failedCheck);
@@ -254,5 +275,24 @@ describe('the update notice in the status bar', () => {
     render(<UpdateNotice api={api} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Restart and install 1.1.0' }));
     expect((await screen.findByRole('alert')).textContent).toContain('could not be started');
+  });
+  it('uses the status the app already follows, and marks Settings while an update is live', async () => {
+    const api = createApi(updateResult);
+    const status = (state: 'idle' | 'downloading' | 'ready' | 'error') => ({
+      state,
+      version: state === 'idle' ? null : '1.1.0',
+      downloadedBytes: 5,
+      totalBytes: 10,
+      error: state === 'error' ? ('offline' as const) : null,
+    });
+    render(<UpdateNotice api={api} status={status('downloading')} />);
+    expect(screen.getByText('Downloading 1.1.0 · 50%')).toBeTruthy();
+    expect(api.getUpdateStatus).not.toHaveBeenCalled();
+
+    expect(isUpdateLive(status('downloading'))).toBe(true);
+    expect(isUpdateLive(status('ready'))).toBe(true);
+    expect(isUpdateLive(status('idle'))).toBe(false);
+    expect(isUpdateLive(status('error'))).toBe(false);
+    expect(isUpdateLive(null)).toBe(false);
   });
 });

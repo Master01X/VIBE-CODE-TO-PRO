@@ -145,6 +145,7 @@ describe('shared contracts', () => {
           releaseUrl: 'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/tag/v1.1.0',
           downloadUrl:
             'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/v1.1.0/Vibely-Setup-1.1.0-x64.exe',
+          summary: [{ title: 'New', items: ['A new shelf.'] }],
         }),
       }).payload.status,
     ).toBe('update_available');

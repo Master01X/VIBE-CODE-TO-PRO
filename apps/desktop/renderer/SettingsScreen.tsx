@@ -269,6 +269,38 @@ const sections = [
 
 type SettingsSectionId = (typeof sections)[number][0];
 
+/** What the new version brings, in short, with a link to the full notes. */
+const ReleaseSummary = ({
+  result,
+  onOpenNotes,
+}: {
+  readonly result: Extract<UpdateCheckResult, { status: 'update_available' }>;
+  readonly onOpenNotes: () => void;
+}) => (
+  <section
+    className="settings-update-summary"
+    aria-label={`What’s new in v${result.latestVersion}`}
+  >
+    <h3 className="lbl">What’s new in v{result.latestVersion}</h3>
+    {result.summary.length === 0 && (
+      <p className="mu sm">This release has no summary. The full notes are on GitHub.</p>
+    )}
+    {result.summary.map((section) => (
+      <div key={section.title}>
+        <h4>{section.title}</h4>
+        <ul>
+          {section.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <button type="button" className="bt sm" onClick={onOpenNotes}>
+      Read the full notes
+    </button>
+  </section>
+);
+
 const UpdateSettings = ({
   api,
   active,
@@ -312,15 +344,20 @@ const UpdateSettings = ({
     }
   };
 
-  const downloadUpdate = async (result: UpdateCheckResult): Promise<void> => {
+  const openRelease = async (
+    result: UpdateCheckResult,
+    which: 'downloadUrl' | 'releaseUrl',
+  ): Promise<void> => {
     if (result.status !== 'update_available') return;
     setDownloadError(false);
     try {
-      await openUpdateUrl(api, result.downloadUrl);
+      await openUpdateUrl(api, result[which]);
     } catch {
       setDownloadError(true);
     }
   };
+  const downloadUpdate = (result: UpdateCheckResult) => openRelease(result, 'downloadUrl');
+  const openNotes = (result: UpdateCheckResult) => openRelease(result, 'releaseUrl');
 
   return (
     <div className="settings-category" id="settings-updates">
@@ -362,6 +399,12 @@ const UpdateSettings = ({
               >
                 {updateCheckMessage(checkState.result)}
               </p>
+              {checkState.result.status === 'update_available' && (
+                <ReleaseSummary
+                  result={checkState.result}
+                  onOpenNotes={() => void openNotes(checkState.result)}
+                />
+              )}
               {checkState.result.status === 'update_available' &&
                 (download?.state === 'idle' || download?.state === 'error') && (
                   <button

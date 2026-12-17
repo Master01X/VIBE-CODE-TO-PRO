@@ -1,6 +1,7 @@
 import {
   GitHubLatestReleaseSchema,
   IPC_SCHEMA_VERSION,
+  summarizeReleaseNotes,
   validateIpcRequest,
   validateIpcResponse,
   type GitHubLatestRelease,
@@ -167,6 +168,7 @@ const checkLatestRelease = async (
     publishedAt: release.published_at,
     releaseUrl: release.html_url,
     downloadUrl: installer?.browser_download_url ?? release.html_url,
+    summary: summarizeReleaseNotes(release.body),
   };
 };
 

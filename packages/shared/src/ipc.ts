@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ReleaseSummarySchema } from './release-notes.js';
 import {
   AiRoleSchema,
   NonEmptyTextSchema,
@@ -51,6 +52,8 @@ export const GitHubLatestReleaseSchema = z.object({
   published_at: z.iso.datetime(),
   html_url: z.string().url().max(2_048),
   prerelease: z.boolean(),
+  /** The release notes in Markdown. */
+  body: z.string().max(200_000).nullish(),
   assets: z
     .array(
       z.object({
@@ -289,6 +292,8 @@ const UpdateCheckResponseSchema = VersionedRequestSchema(
         publishedAt: z.iso.datetime(),
         releaseUrl: z.url().max(2_048),
         downloadUrl: z.url().max(2_048),
+        /** What changed, in short, from the release notes. */
+        summary: ReleaseSummarySchema,
       })
       .strict(),
     z
