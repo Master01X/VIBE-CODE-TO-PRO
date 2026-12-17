@@ -136,8 +136,8 @@ export const VoiceConversation = ({
             >
               <b>Explain it back</b>
               <span>
-                Teach me the lesson in your own words. I listen, ask about the gaps, and tell you
-                what you know and what you missed.
+                Teach me the lesson in your own words, one step at a time. I ask about the gaps,
+                then tell you what you know and what you missed.
               </span>
             </button>
             {hasClients && (

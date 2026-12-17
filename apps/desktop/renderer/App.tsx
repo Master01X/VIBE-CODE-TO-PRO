@@ -4,6 +4,7 @@ import { interviewAccess } from './final-interview.js';
 import { FinalInterviewScreen } from './FinalInterviewScreen.js';
 import { loadWeeklyTestPasses } from './weekly-test-storage.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
+import { useReviewWeek } from './useReviewWeek.js';
 import { UpdateNotice } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -408,6 +409,7 @@ const AppFrame = ({
     selectedIsWorkspace && (state.narrow ? state.openPane === 'tutor' : state.tutorVisible);
   const voiceShown =
     voiceOpen && selectedIsWorkspace && (voiceSize === 'bar' || modalPane === null);
+  const reviewWeek = useReviewWeek(lessonWorkspace.lesson, lessonWorkspace.catalog);
   const lessonPane = state.narrow ? (state.openPane ?? 'work') : 'work';
 
   useEffect(() => {
@@ -806,6 +808,7 @@ const AppFrame = ({
                   api={voiceApi}
                   tutorApi={tutorApi}
                   lesson={lessonWorkspace.lesson}
+                  weekLessons={reviewWeek}
                   onCopyToNotes={(note) => {
                     const { playerState, updatePlayerState } = lessonWorkspace;
                     if (!playerState) return;

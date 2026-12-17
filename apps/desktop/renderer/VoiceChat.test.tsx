@@ -549,6 +549,22 @@ describe('voice chat with the Tutor', () => {
     expect(test.players).toHaveLength(spokenSoFar + 1);
   });
 
+  it('drops a recording that was still being read when the learner moved on', async () => {
+    const test = setup();
+    await openChat();
+    let hear = (): void => undefined;
+    test.voiceApi.transcribeSpeech.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (hear = resolve));
+      return envelope({ text: 'What is a goal?' });
+    });
+    hold(2_000);
+    await waitFor(() => expect(test.voiceApi.transcribeSpeech).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole('button', { name: /^Explain it back/ }));
+    await act(async () => hear());
+    expect(test.api.sendTutorMessage).not.toHaveBeenCalled();
+    expect(screen.queryByText('What is a goal?')).toBeNull();
+  });
+
   it('neither says nor sends back a prompt tag the Tutor copied', async () => {
     const test = setup({ mode: 'free' });
     await waitFor(() => expect(test.isHearing()).toBe(true));

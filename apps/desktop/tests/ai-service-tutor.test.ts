@@ -203,6 +203,8 @@ describe('Tutor streaming service', () => {
     ['bug-reporter', 'Do not diagnose, name the cause or suggest fixes'],
     ['literal-model', 'follows the learner prompt exactly and literally'],
     ['explain-back', 'ask them to think about that part again, without giving the answer'],
+    ['explain-back', 'Go through the lesson one step at a time'],
+    ['explain-back', 'never about another day, another lesson or wider knowledge'],
     ['explain-back-review', 'Reply with exactly three lines'],
     ['client-interview', 'never hint that you are keeping something back'],
     ['client-interview-review', 'Reply with exactly four lines'],

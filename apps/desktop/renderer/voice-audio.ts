@@ -15,6 +15,8 @@ export interface Microphone {
   stream(onSound: (samples: Float32Array) => void): Promise<() => void>;
   /** How loud it is now, 0 to 1, for the ring around the button. */
   level(): number;
+  /** Calls back when the microphone is unplugged or taken away, but not after `close`. */
+  onLost?(listener: () => void): void;
   close(): void;
 }
 
@@ -166,6 +168,12 @@ const openMicrophone = async (): Promise<Microphone> => {
       analyser.getFloatTimeDomainData(wave);
       const loudness = Math.sqrt(wave.reduce((sum, sample) => sum + sample ** 2, 0) / wave.length);
       return Math.min(1, loudness * 8);
+    },
+    onLost(listener) {
+      const lost = (): void => {
+        if (!closed) listener();
+      };
+      media.getAudioTracks().forEach((track) => track.addEventListener('ended', lost));
     },
     close() {
       closed = true;

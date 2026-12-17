@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   IPC_SCHEMA_VERSION,
@@ -109,12 +110,15 @@ export const VoiceScreen = ({
   open,
   tutorApi,
   lesson,
+  weekLessons,
   onCopyToNotes,
   ...call
 }: {
   readonly open: boolean;
   readonly tutorApi: TutorTestApi;
   readonly lesson: MarkdownLessonContent;
+  /** In a week's review: the lessons it looks back on. */
+  readonly weekLessons?: readonly MarkdownLessonContent[];
   readonly api: VoiceChatApi;
   readonly onClose: () => void;
   readonly size: VoiceSize;
@@ -136,11 +140,12 @@ export const VoiceScreen = ({
     const { messages, begin } = next === 'explain' ? explaining : interviewing;
     // A practice that was left in the middle goes on; a reviewed one starts again.
     if (!again && messages.length > 0 && !messages.some(isFinishTurn)) return;
-    if (next === 'explain') return begin(explainPractice(lesson));
+    if (next === 'explain') return begin(explainPractice(lesson, weekLessons));
     const index = messages.length === 0 ? clientIndex : (clientIndex + 1) % VOICE_CLIENTS.length;
     setClientIndex(index);
     begin(clientPractice(VOICE_CLIENTS[index]!));
   };
+  const heard = useRef(new Set<string>());
   const { interrupt } = tutor;
   useEffect(() => {
     if (!open) return;
@@ -150,6 +155,7 @@ export const VoiceScreen = ({
   return (
     <VoiceCall
       tutor={tutor}
+      heard={heard}
       title={
         <>
           {tutor.practice?.title ?? lessonPositionLabel(lesson)} <b>{lesson.title}</b>
@@ -235,6 +241,7 @@ export const VoiceCall = ({
   patient = false,
   paused = false,
   closeLabel = 'End voice',
+  heard,
   audio = browserVoiceAudio,
 }: {
   readonly api: VoiceChatApi;
@@ -252,6 +259,8 @@ export const VoiceCall = ({
   /** Nothing the learner says counts now. */
   readonly paused?: boolean;
   readonly closeLabel?: string;
+  /** The replies that were said aloud, when there are more conversations than this one. */
+  readonly heard?: RefObject<Set<string>>;
   readonly audio?: VoiceAudio;
 }) => {
   const { reply } = tutor;
@@ -276,13 +285,21 @@ export const VoiceCall = ({
   const player = useRef<ReplyPlayer | null>(null);
   // Starts at the last reply, so reopening the screen does not say it again.
   const spoken = useRef({ id: reply?.id ?? '', text: '', next: 0, ended: true });
-  const known = useRef(new Set(reply ? [reply.id] : []));
+  const ownKnown = useRef(new Set<string>());
+  const known = heard ?? ownKnown;
+  useEffect(() => {
+    if (spoken.current.id) known.current.add(spoken.current.id);
+  }, [known]);
   const talk = useRef<HTMLButtonElement>(null);
   const screen = useRef<HTMLElement>(null);
   const bar = useBarPlace(screen);
   const pressedAt = useRef(0);
   const limit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const open = useRef(true);
+  /** Counts the moves between conversations: what was said before one belongs to the old one. */
+  const moves = useRef(0);
+  /** Hands-free: forgets what it has heard so far, with the microphone still on. */
+  const hearAfresh = useRef<() => void>(() => undefined);
 
   const go = useCallback((next: Phase, message: string | null = null): void => {
     if (!open.current) return;
@@ -397,6 +414,13 @@ export const VoiceCall = ({
         if (!current) return opened.close();
         microphone.current?.close();
         microphone.current = opened;
+        opened.onLost?.(() => {
+          if (microphone.current !== opened) return;
+          clearTimeout(limit.current);
+          opened.close();
+          microphone.current = null;
+          go('failed', 'The microphone was disconnected. Connect one and try again.');
+        });
       } catch (error) {
         if (current) go('failed', microphoneError(error));
         return;
@@ -444,60 +468,67 @@ export const VoiceCall = ({
     let current = true;
     let stopStream: (() => void) | undefined;
     const send = <Payload,>(payload: Payload) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
-    const handsFree = createHandsFree({
-      patient,
-      attention: () =>
-        phaseRef.current !== 'speaking'
-          ? 'open'
-          : interruptibleRef.current
-            ? 'interrupting'
-            : 'off',
-      hear: async (samples, restart) =>
-        (await api.hearSpeech(send({ samples, restart }))).payload.scores,
-      finished: async (samples) => (await api.hasFinishedSpeaking(send({ samples }))).payload.score,
-      transcribe: async (samples) =>
-        (await api.transcribeSpeech(send({ samples }))).payload.text.trim(),
-      onStir: (stirring) => player.current?.soften(stirring),
-      onSpeech: () => {
-        if (phaseRef.current === 'thinking' || phaseRef.current === 'speaking') {
-          held.current = phaseRef.current;
-          unheard.current = phaseRef.current === 'thinking';
-          player.current?.pause();
-        }
-        window.dispatchEvent(new Event(VOICE_CHAT_QUIET_EVENT));
-        go('recording');
-      },
-      onTurn: (text) => {
-        const before = held.current;
-        const said = before === 'speaking' ? heardFromTutor.current : '';
-        const own = said !== '' && isEcho(text, said);
-        // "Yes" over the end of the Tutor's question is the answer, not only a nod.
-        const answers =
-          said !== '' &&
-          spoken.current.ended &&
-          said.endsWith(sentenceNow.current) &&
-          said.endsWith('?') &&
-          /[a-z0-9]/i.test(text) &&
-          !own;
-        const meaning = before ? readInterruption(text, said) : 'ask';
-        if (before && meaning === 'carry-on' && !answers) {
-          held.current = null;
-          player.current?.soften(false);
-          player.current?.resume();
-          if (own) echoes.current += 1;
-          if (own && echoes.current >= 2) {
-            interruptibleRef.current = false;
-            setInterruptible(false);
+    const hear = () =>
+      createHandsFree({
+        patient,
+        attention: () =>
+          phaseRef.current !== 'speaking'
+            ? 'open'
+            : interruptibleRef.current
+              ? 'interrupting'
+              : 'off',
+        hear: async (samples, restart) =>
+          (await api.hearSpeech(send({ samples, restart }))).payload.scores,
+        finished: async (samples) =>
+          (await api.hasFinishedSpeaking(send({ samples }))).payload.score,
+        transcribe: async (samples) =>
+          (await api.transcribeSpeech(send({ samples }))).payload.text.trim(),
+        onStir: (stirring) => player.current?.soften(stirring),
+        onSpeech: () => {
+          if (phaseRef.current === 'thinking' || phaseRef.current === 'speaking') {
+            held.current = phaseRef.current;
+            unheard.current = phaseRef.current === 'thinking';
+            player.current?.pause();
           }
-          go(before);
-          return;
-        }
-        if (before) stopTutorRef.current();
-        if (meaning === 'stop' || !/[a-z0-9]/i.test(text)) return go('ready');
-        askRef.current(text);
-      },
-      onError: () => go('failed', 'Vibely could not keep listening. Try again.'),
-    });
+          window.dispatchEvent(new Event(VOICE_CHAT_QUIET_EVENT));
+          go('recording');
+        },
+        onTurn: (text) => {
+          const before = held.current;
+          const said = before === 'speaking' ? heardFromTutor.current : '';
+          const own = said !== '' && isEcho(text, said);
+          // "Yes" over the end of the Tutor's question is the answer, not only a nod.
+          const answers =
+            said !== '' &&
+            spoken.current.ended &&
+            said.endsWith(sentenceNow.current) &&
+            said.endsWith('?') &&
+            /[a-z0-9]/i.test(text) &&
+            !own;
+          const meaning = before ? readInterruption(text, said) : 'ask';
+          if (before && meaning === 'carry-on' && !answers) {
+            held.current = null;
+            player.current?.soften(false);
+            player.current?.resume();
+            if (own) echoes.current += 1;
+            if (own && echoes.current >= 2) {
+              interruptibleRef.current = false;
+              setInterruptible(false);
+            }
+            go(before);
+            return;
+          }
+          if (before) stopTutorRef.current();
+          if (meaning === 'stop' || !/[a-z0-9]/i.test(text)) return go('ready');
+          askRef.current(text);
+        },
+        onError: () => go('failed', 'Vibely could not keep listening. Try again.'),
+      });
+    let handsFree = hear();
+    hearAfresh.current = () => {
+      handsFree.close();
+      handsFree = hear();
+    };
     microphone.current
       .stream((samples) => handsFree.push(samples))
       .then(
@@ -513,6 +544,7 @@ export const VoiceCall = ({
       current = false;
       stopStream?.();
       handsFree.close();
+      hearAfresh.current = () => undefined;
       if (phaseRef.current !== 'recording') return;
       // Turned off in the middle of a sentence: the Tutor goes on where it was.
       const before = held.current;
@@ -526,6 +558,11 @@ export const VoiceCall = ({
   /** Moves between asking and explaining. What the Tutor was saying is not said again. */
   const change = (move: () => void): void => {
     stopTutor();
+    clearTimeout(limit.current);
+    if (phaseRef.current === 'recording' && mode === 'hold')
+      void microphone.current?.stop().catch(() => undefined);
+    moves.current += 1;
+    hearAfresh.current();
     go('ready');
     move();
   };
@@ -574,9 +611,11 @@ export const VoiceCall = ({
     if (phaseRef.current !== 'recording' || !microphone.current) return;
     clearTimeout(limit.current);
     go('transcribing');
+    const move = moves.current;
+    const isOver = (): boolean => !open.current || moves.current !== move;
     try {
       const samples = await microphone.current.stop();
-      if (!open.current) return;
+      if (isOver()) return;
       if (!hasSpeech(samples)) return go('ready', NOTHING_HEARD);
       const texts: string[] = [];
       for (const part of splitSpeech(samples)) {
@@ -584,14 +623,14 @@ export const VoiceCall = ({
           schemaVersion: IPC_SCHEMA_VERSION,
           payload: { samples: part },
         });
-        if (!open.current) return;
+        if (isOver()) return;
         texts.push(payload.text.trim());
       }
       const text = texts.filter(Boolean).join(' ');
       if (!/[a-z0-9]/i.test(text)) return go('ready', NOTHING_HEARD);
       ask(text);
     } catch {
-      go('ready', 'That could not be understood. Try again.');
+      if (!isOver()) go('ready', 'That could not be understood. Try again.');
     }
   };
 
