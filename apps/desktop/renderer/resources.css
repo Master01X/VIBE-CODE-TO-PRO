@@ -31,6 +31,7 @@
 
 .res-nav .lbl {
   padding: 10px 10px 4px;
+  color: var(--tu);
 }
 
 .res-nav nav button {
