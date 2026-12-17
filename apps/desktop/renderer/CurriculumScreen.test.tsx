@@ -157,9 +157,7 @@ describe('Curriculum screen lesson access', () => {
       return markup.slice(markup.lastIndexOf('<button', end), end);
     };
 
-    const required = catalog
-      .filter(({ week }) => week === 1)
-      .map(({ id }) => id);
+    const required = catalog.filter(({ week }) => week === 1).map(({ id }) => id);
     expect(required.length).toBeGreaterThan(1);
     expect(testButton(...required.slice(0, -1))).toContain('disabled=""');
     expect(testButton(...required)).not.toContain('disabled=""');
