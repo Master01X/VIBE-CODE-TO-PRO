@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LessonScoringPanel } from './LessonScoringPanel.js';
 import { TEST_LESSON } from '../tests/support/lesson-fixture.js';
 
 afterEach(cleanup);
 
-const renderPanel = () =>
-  render(
-    <div>
-      <p data-testid="outside">Lesson text</p>
+describe('How this is scored popover', () => {
+  // The score panel scrolls, so an ordinary positioned box would be cut off at its edge.
+  it('opens the rubric as a native popover, above every scrolling panel', () => {
+    const { container, getByText } = render(
       <LessonScoringPanel
         lesson={TEST_LESSON}
         submission=""
@@ -17,28 +17,13 @@ const renderPanel = () =>
         completedSections={1}
         totalSections={2}
         onScoreRecorded={() => {}}
-      />
-    </div>,
-  );
+      />,
+    );
+    const pop = container.querySelector('.lesson-score-rubric-pop') as HTMLElement;
 
-describe('How this is scored popover', () => {
-  it('opens as a popover and closes on an outside click or Escape', () => {
-    const { container, getByTestId, getByText } = renderPanel();
-    const rubric = container.querySelector('details.lesson-score-rubric') as HTMLDetailsElement;
-    const summary = getByText('How this is scored');
-
-    expect(rubric.open).toBe(false);
-    rubric.open = true;
-    expect(rubric.querySelector('.lesson-score-rubric-pop')).not.toBeNull();
-
-    fireEvent.pointerDown(getByTestId('outside'));
-    expect(rubric.open).toBe(false);
-
-    rubric.open = true;
-    fireEvent.pointerDown(summary);
-    expect(rubric.open).toBe(true);
-
-    fireEvent.keyDown(summary, { key: 'Escape' });
-    expect(rubric.open).toBe(false);
+    // "auto" also gives closing on an outside click or Escape.
+    expect(pop.getAttribute('popover')).toBe('auto');
+    expect(getByText('How this is scored').getAttribute('popovertarget')).toBe(pop.id);
+    expect(pop.textContent).toContain('Follows the brief');
   });
 });

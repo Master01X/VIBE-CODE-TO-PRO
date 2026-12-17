@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   PASS_MARK,
@@ -40,17 +40,7 @@ export const LessonScoringPanel = ({
 }) => {
   const [state, setState] = useState<ScoreState>({ status: 'idle' });
   const [summary, setSummary] = useState<LessonScoreSummary | null>(null);
-  const rubricRef = useRef<HTMLDetailsElement>(null);
-
-  // The rubric is a popover: a click anywhere outside it closes it.
-  useEffect(() => {
-    const closeOnOutsidePointer = (event: PointerEvent): void => {
-      const rubric = rubricRef.current;
-      if (rubric?.open && !rubric.contains(event.target as Node)) rubric.open = false;
-    };
-    document.addEventListener('pointerdown', closeOnOutsidePointer);
-    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
-  }, []);
+  const rubricId = useId();
   const rubric = buildLessonRubric(lesson);
   const busy = state.status === 'submitting';
   const hasSubmission = submission.trim().length > 0;
@@ -131,19 +121,12 @@ export const LessonScoringPanel = ({
           )}
         </div>
 
-        <details
-          ref={rubricRef}
-          className="lesson-score-rubric"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && rubricRef.current?.open) {
-              event.stopPropagation();
-              rubricRef.current.open = false;
-              rubricRef.current.querySelector('summary')?.focus();
-            }
-          }}
-        >
-          <summary>How this is scored</summary>
-          <ul className="lesson-score-rubric-pop">
+        {/* A native popover sits above the whole page, so no scrolling panel can cut it off. */}
+        <div className="lesson-score-rubric">
+          <button type="button" className="lesson-score-rubric-button" popoverTarget={rubricId}>
+            How this is scored
+          </button>
+          <ul id={rubricId} className="lesson-score-rubric-pop" popover="auto">
             {rubric.dimensions.map((dimension) => (
               <li key={dimension.id}>
                 <strong>
@@ -153,7 +136,7 @@ export const LessonScoringPanel = ({
               </li>
             ))}
           </ul>
-        </details>
+        </div>
 
         <button
           type="button"
