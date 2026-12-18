@@ -4,6 +4,11 @@ const SEEN_KEY = 'vibely.beginner-intro.v1';
 /** Sent from Settings to show the tour again. */
 export const SHOW_INTRO_EVENT = 'vibely:show-intro';
 
+/** A new learner: no lesson handed in yet. The progress list has an entry for every lesson. */
+export const isNewLearner = (
+  progress: readonly { readonly attempts: number; readonly passed: boolean }[],
+): boolean => progress.every(({ attempts, passed }) => attempts === 0 && !passed);
+
 export const introSeen = (): boolean => {
   try {
     return window.localStorage.getItem(SEEN_KEY) === 'seen';

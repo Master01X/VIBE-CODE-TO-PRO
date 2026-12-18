@@ -5,7 +5,7 @@ import { FinalInterviewScreen } from './FinalInterviewScreen.js';
 import { loadWeeklyTestPasses } from './weekly-test-storage.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import { useReviewWeek } from './useReviewWeek.js';
-import { BeginnerIntro, introSeen, SHOW_INTRO_EVENT } from './BeginnerIntro.js';
+import { BeginnerIntro, introSeen, isNewLearner, SHOW_INTRO_EVENT } from './BeginnerIntro.js';
 import { isUpdateLive, UpdateNotice, useUpdateStatus } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -462,7 +462,8 @@ const AppFrame = ({
 
   // A new learner, with nothing handed in yet, sees the tour once. Settings can show it again.
   const noProgressYet =
-    lessonWorkspace.lessonProgressStatus === 'ready' && lessonWorkspace.lessonProgress.length === 0;
+    lessonWorkspace.lessonProgressStatus === 'ready' &&
+    isNewLearner(lessonWorkspace.lessonProgress);
   useEffect(() => {
     if (noProgressYet && !introSeen()) setIntroOpen(true);
   }, [noProgressYet]);

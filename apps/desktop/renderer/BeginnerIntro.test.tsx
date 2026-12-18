@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BeginnerIntro, introSeen } from './BeginnerIntro.js';
+import { BeginnerIntro, introSeen, isNewLearner } from './BeginnerIntro.js';
 
 const renderIntro = (keyReady = false) => {
   const actions = { onClose: vi.fn(), onStartLesson: vi.fn(), onAddKey: vi.fn() };
@@ -61,6 +61,14 @@ describe('the welcome tour', () => {
     expect(skipped.onClose).toHaveBeenCalledOnce();
     expect(skipped.onStartLesson).not.toHaveBeenCalled();
     expect(introSeen()).toBe(true);
+  });
+
+  it('counts as new only while no lesson was handed in, though every lesson has an entry', () => {
+    const untouched = { attempts: 0, passed: false };
+    expect(isNewLearner([])).toBe(true);
+    expect(isNewLearner([untouched, untouched])).toBe(true);
+    expect(isNewLearner([untouched, { attempts: 1, passed: false }])).toBe(false);
+    expect(isNewLearner([{ attempts: 0, passed: true }])).toBe(false);
   });
 
   it('says so when the key is already set', () => {
