@@ -1,0 +1,64 @@
+name: Windows installer
+
+# A version tag (v1.2.3) builds the Windows installer on GitHub and puts it in a draft release.
+# The draft is checked, given its notes and published by hand.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check the tag matches the version
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne '${{ github.ref_name }}') {
+            throw "Tag ${{ github.ref_name }} does not match the app version $version"
+          }
+      - name: Lint, typecheck and test
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+      - name: Scan for secrets
+        run: pnpm secret:scan
+      - name: Build
+        run: pnpm build
+      - name: Build the installer
+        run: pnpm --filter @learn-to-vibe-code/desktop exec electron-builder --win nsis --x64 --publish never
+      - name: Put the installer in a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $files = Get-ChildItem apps/desktop/release -File |
+            Where-Object { $_.Name -like 'Vibely-Setup-*.exe' -or $_.Name -like 'Vibely-Setup-*.exe.blockmap' } |
+            ForEach-Object { $_.FullName }
+          if ($files.Count -ne 2) { throw "Expected the installer and its blockmap, found $($files.Count) files" }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --draft --title "Vibely $($tag.Substring(1))" --notes "Draft: notes to follow."
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Uploading to the release failed' }
