@@ -76,8 +76,43 @@ export const parseReview = (
     .filter((part) => part.text !== '');
 };
 
-export const reviewNote = (title: string, parts: readonly ReviewPart[], date: Date): string =>
-  [
-    `${title}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`,
-    ...parts.map(({ label, text }) => `- ${label}: ${text}`),
-  ].join('\n');
+/** Points at the Finish button, which is gone once the review is shown. */
+const PRESS_FINISH = [
+  /\b(press|pressing|click|clicking|tap|tapping)( on)? (the )?Finish\b/i,
+  /\bFinish button\b/i,
+];
+
+/** Steers the learner on in the app, or says there is nothing to note: no use in the notes. */
+const NOT_A_NOTE = [
+  ...PRESS_FINISH,
+  /\b(move|moving) on\b/i,
+  /\bnext lesson\b/i,
+  /\bnothing (else )?(is |was )?(missing|missed|to add)\b/i,
+];
+
+const without = (text: string, rules: readonly RegExp[]): string =>
+  text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !rules.some((rule) => rule.test(sentence)))
+    .join(' ')
+    .trim();
+
+/** The review as shown: a point that only says to press Finish is left out. */
+export const shownReview = (parts: readonly ReviewPart[]): readonly ReviewPart[] =>
+  parts.flatMap((part) => {
+    const text = without(part.text, PRESS_FINISH);
+    return text ? [{ ...part, text }] : [];
+  });
+
+/**
+ * The review as it goes into the lesson notes: a heading, then each point under its label. The
+ * sentences that only steer the app are left out, and so is a point with nothing else in it.
+ */
+export const reviewNote = (title: string, parts: readonly ReviewPart[], date: Date): string => {
+  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const points = parts.flatMap(({ label, text }) => {
+    const kept = without(text, NOT_A_NOTE);
+    return kept ? [`${label}\n${kept}`] : [];
+  });
+  return [`${title} (${day})`, ...points].join('\n\n');
+};

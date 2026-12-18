@@ -3,6 +3,7 @@ import type { TutorMessage } from '@learn-to-vibe-code/shared';
 import {
   parseReview,
   reviewNote,
+  shownReview,
   type ReviewPart,
   type SpokenPractice,
   type VoiceActivity,
@@ -192,7 +193,7 @@ export const VoiceConversation = ({
         const asked = messages[index - 1];
         const review =
           practice?.review && asked && isFinishTurn(asked)
-            ? parseReview(turn.content, practice.review.labels)
+            ? shownReview(parseReview(turn.content, practice.review.labels))
             : [];
         if (messages[index] && isFinishTurn(messages[index])) return null;
         if (practice && review.length > 0)

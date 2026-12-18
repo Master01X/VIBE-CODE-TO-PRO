@@ -6,7 +6,7 @@ import {
   lessonReference,
   reviewedLessonIds,
 } from './explain-back.js';
-import { parseReview, reviewNote, saysFinished } from './spoken-practice.js';
+import { parseReview, reviewNote, saysFinished, shownReview } from './spoken-practice.js';
 import { withoutEarlierReviews } from './useSpokenTutor.js';
 import type { TutorMessage } from '@learn-to-vibe-code/shared';
 
@@ -144,8 +144,41 @@ describe('explain it back', () => {
     expect(parseReview('Explained well: Tok', labels)).toHaveLength(1);
     expect(parseReview('You did fine.', labels)).toEqual([]);
     expect(reviewNote('Explain it back', parseReview(review, labels), new Date(2026, 11, 16))).toBe(
-      'Explain it back, 16 December 2026\n- Explained well: Tokens are chunks.\n- Missed or unclear: The limit.\n- Try next: Say why cost grows.',
+      'Explain it back (16 Dec 2026)\n\nExplained well\nTokens are chunks.\n\nMissed or unclear\nThe limit.\n\nTry next\nSay why cost grows.',
     );
+  });
+
+  it('leaves app directions and empty points out of the note', () => {
+    const labels = explainPractice(lessonWith()).review!.labels;
+    const review =
+      'Explained well: You covered every step clearly.\nMissed or unclear: Nothing is missing.\nTry next: Press Finish or move on to the next lesson.';
+    expect(reviewNote('Explain it back', parseReview(review, labels), new Date(2026, 11, 18))).toBe(
+      'Explain it back (18 Dec 2026)\n\nExplained well\nYou covered every step clearly.',
+    );
+    const mixed =
+      'Explained well: Goals. Missed or unclear: The how. Try next: Say one check aloud. Then press Finish.';
+    expect(reviewNote('Explain it back', parseReview(mixed, labels), new Date(2026, 11, 18))).toBe(
+      'Explain it back (18 Dec 2026)\n\nExplained well\nGoals.\n\nMissed or unclear\nThe how.\n\nTry next\nSay one check aloud.',
+    );
+    const ordinary =
+      'Explained well: Goals. Missed or unclear: You did not finish step three. Try next: Ask what is going on.';
+    expect(
+      reviewNote('Explain it back', parseReview(ordinary, labels), new Date(2026, 11, 18)),
+    ).toContain('You did not finish step three.\n\nTry next\nAsk what is going on.');
+  });
+
+  it('never points at the Finish button once the review is shown', () => {
+    const labels = explainPractice(lessonWith()).review!.labels;
+    const review =
+      'Explained well: Every step. Missed or unclear: Nothing is missing. Try next: Press Finish to see your score. Then move on to the next lesson.';
+    expect(shownReview(parseReview(review, labels))).toEqual([
+      { tone: 'good', label: 'Explained well', text: 'Every step.' },
+      { tone: 'gap', label: 'Missed or unclear', text: 'Nothing is missing.' },
+      { tone: 'next', label: 'Try next', text: 'Then move on to the next lesson.' },
+    ]);
+    expect(
+      shownReview(parseReview('Explained well: Goals. Try next: Press Finish.', labels)),
+    ).toEqual([{ tone: 'good', label: 'Explained well', text: 'Goals.' }]);
   });
 
   it('knows when the learner says they are done', () => {

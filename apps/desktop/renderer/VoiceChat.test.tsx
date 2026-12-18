@@ -536,7 +536,7 @@ describe('voice chat with the Tutor', () => {
     expect(finish()).toBeNull();
     expect(screen.queryByText(/I have finished explaining/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
-    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('- Missed or unclear: The how.');
+    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('\n\nMissed or unclear\nThe how.');
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Copied to Notes' }).disabled,
     ).toBe(true);
@@ -652,7 +652,7 @@ describe('voice chat with the Tutor', () => {
     expect(screen.getByText('Everything Marcus knew')).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
-    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('Client interview: Marcus, ');
+    expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('Client interview: Marcus (');
 
     await test.talkAloud('What else could I ask?');
     expect(payload(5).mode).toBe('coach');

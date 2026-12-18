@@ -210,6 +210,7 @@ describe('Tutor streaming service', () => {
     ['explain-back-review', 'Reply with exactly three lines'],
     ['explain-back-review', 'a correct later explanation counts'],
     ['explain-back-review', 'write in line two that nothing is missing'],
+    ['explain-back-review', 'never mention Finish or any other button'],
     ['client-interview', 'never hint that you are keeping something back'],
     ['client-interview-review', 'Reply with exactly four lines'],
     ['final-interview', 'Never hint at what a good answer contains'],
