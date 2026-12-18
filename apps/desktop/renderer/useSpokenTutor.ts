@@ -21,16 +21,6 @@ const FINISH_ID = ':finish';
 /** The learner pressed Finish here: what follows is the review. */
 export const isFinishTurn = ({ id }: TutorMessage): boolean => id.endsWith(FINISH_ID);
 
-/**
- * What a new review judges: the whole conversation without the earlier reviews. Otherwise the
- * Tutor repeats its first verdict ("you missed step two") although the learner has since
- * explained that step.
- */
-export const withoutEarlierReviews = (turns: readonly TutorMessage[]): TutorMessage[] =>
-  turns.filter(
-    (turn, index) => !isFinishTurn(turn) && !(index > 0 && isFinishTurn(turns[index - 1]!)),
-  );
-
 const message = (id: string, role: 'user' | 'assistant', content: string): TutorMessage => ({
   id,
   role,
@@ -128,7 +118,7 @@ export const useSpokenTutor = (
       const request = createTutorTestRequest(
         id,
         text,
-        finishing ? withoutEarlierReviews(turns.current) : turns.current,
+        turns.current,
         createTutorLessonContext(lesson),
         true,
       );

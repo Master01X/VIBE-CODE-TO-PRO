@@ -541,23 +541,15 @@ describe('voice chat with the Tutor', () => {
       screen.getByRole<HTMLButtonElement>('button', { name: 'Copied to Notes' }).disabled,
     ).toBe(true);
 
-    // Explained again: the Tutor says all is explained, and Finish shows below its words.
+    // After the review the practice is over: no second Finish, said or pressed.
     await test.talkAloud('You check it by trying it.');
+    expect(test.api.sendTutorMessage.mock.calls[3]![0].payload.mode).toBe('explain-back');
     reply(3, 'Right. You have explained every step. Press Finish to see how you did.');
     const log = within(screen.getByRole('log', { name: 'Spoken conversation' }));
-    fireEvent.click(log.getByRole('button', { name: 'Finish' }));
-    const again = test.api.sendTutorMessage.mock.calls[4]![0].payload;
-    expect(again.mode).toBe('explain-back-review');
-    // The first review is left out, so the Tutor judges the new explanation.
-    expect(JSON.stringify(again.history)).not.toContain('Missed or unclear');
-    expect(JSON.stringify(again.history)).toContain('You check it by trying it.');
-    reply(
-      4,
-      'Explained well: All steps.\nMissed or unclear: Nothing is missing.\nTry next: Go on.',
-    );
-    expect(screen.getAllByRole('region', { name: 'Your review' }).at(-1)!.textContent).toContain(
-      'Nothing is missing.',
-    );
+    expect(log.queryByRole('button', { name: 'Finish' })).toBeNull();
+    await test.talkAloud("I'm done.");
+    expect(test.api.sendTutorMessage.mock.calls[4]![0].payload.mode).toBe('explain-back');
+    expect(screen.getAllByRole('region', { name: 'Your review' })).toHaveLength(1);
 
     const spokenSoFar = test.players.length;
     fireEvent.click(screen.getByRole('button', { name: 'Ask instead' }));
@@ -650,6 +642,7 @@ describe('voice chat with the Tutor', () => {
     );
     expect(screen.getByRole('region', { name: 'Your review' }).textContent).toContain('Who.');
     expect(screen.getByText('Everything Marcus knew')).toBeTruthy();
+    expect(screen.queryByText(/Press Finish when you know/)).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finish' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Copy to Notes' }));
     expect(test.onCopyToNotes.mock.calls[0]![0]).toContain('Client interview: Marcus (');

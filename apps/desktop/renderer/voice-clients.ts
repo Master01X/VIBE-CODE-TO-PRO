@@ -391,6 +391,5 @@ export const clientPractice = (client: VoiceClient): SpokenPractice => ({
       ['next', 'Best question'],
       ['gap', 'Ask differently'],
     ],
-    again: false,
   },
 });

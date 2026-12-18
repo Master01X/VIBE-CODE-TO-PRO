@@ -133,7 +133,8 @@ export const VoiceConversation = ({
     onFinish !== undefined &&
     !arriving &&
     last?.role === 'assistant' &&
-    !(messages.length > 1 && isFinishTurn(messages.at(-2)!)) &&
+    // Once reviewed, the practice is over: "Explain it again" on the review starts a new one.
+    finishedAt === -1 &&
     offersFinish(last.content);
   return (
     <div className="vc-log" ref={log} role="log" aria-label="Spoken conversation" tabIndex={0}>
@@ -178,10 +179,13 @@ export const VoiceConversation = ({
             <b>{client.name}</b> <span>{client.level}</span>
           </p>
           <p>{client.card}</p>
-          <p className="vc-client-help">
-            Find out what he really needs. He answers only what you ask. Press Finish when you know
-            enough to start.
-          </p>
+          {/* After the review Finish is greyed out: the review card says what comes next. */}
+          {!messages.some(isFinishTurn) && (
+            <p className="vc-client-help">
+              Find out what he really needs. He answers only what you ask. Press Finish when you
+              know enough to start.
+            </p>
+          )}
           {!messages.some(({ role }) => role === 'user') && (
             <button type="button" className="bt sm" onClick={() => onStart?.('client')}>
               Another client
@@ -191,9 +195,10 @@ export const VoiceConversation = ({
       )}
       {turns.map((turn, index) => {
         const asked = messages[index - 1];
+        // The card is chosen from every point, so it stays when the only point so far is hidden.
         const review =
           practice?.review && asked && isFinishTurn(asked)
-            ? shownReview(parseReview(turn.content, practice.review.labels))
+            ? parseReview(turn.content, practice.review.labels)
             : [];
         if (messages[index] && isFinishTurn(messages[index])) return null;
         if (practice && review.length > 0)
@@ -201,7 +206,7 @@ export const VoiceConversation = ({
             <ReviewCard
               key={turn.id}
               title={practice.title}
-              parts={review}
+              parts={shownReview(review)}
               complete={turn !== turns.at(-1) || !arriving}
               client={client}
               onCopy={onCopy}

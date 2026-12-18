@@ -13,8 +13,6 @@ export interface SpokenReview {
   readonly message: string;
   /** The labels the review uses, in order. */
   readonly labels: readonly (readonly [ReviewTone, string])[];
-  /** The learner can go on after the review and ask for another one. */
-  readonly again: boolean;
 }
 
 /** A spoken exercise: somebody opens, then the learner talks. */
@@ -78,22 +76,29 @@ export const parseReview = (
 
 /** Points at the Finish button, which is gone once the review is shown. */
 const PRESS_FINISH = [
-  /\b(press|pressing|click|clicking|tap|tapping)( on)? (the )?Finish\b/i,
+  // Finish with a capital F is the button; "use it to finish step three" is advice.
+  /\b([Pp]ress(ing)?|[Cc]lick(ing)?|[Tt]ap(ping)?|[Hh]it(ting)?|[Ss]elect(ing)?|[Uu]s(e|ing)|[Cc]hoos(e|ing))( \w+){0,2} Finish\b/,
   /\bFinish button\b/i,
+  /\bfinish to see\b/i,
 ];
 
-/** Steers the learner on in the app, or says there is nothing to note: no use in the notes. */
+/**
+ * Steers the learner on in the app, or says there is nothing to note: no use in the notes. The
+ * whole sentence must say only that, so advice that mentions moving on is kept.
+ */
 const NOT_A_NOTE = [
   ...PRESS_FINISH,
-  /\b(move|moving) on\b/i,
-  /\bnext lesson\b/i,
-  /\bnothing (else )?(is |was )?(missing|missed|to add)\b/i,
+  /^(then |now |so )?(you can (now )?|you('re| are) ready to )?(move|go) on( to (the )?next lesson)?( now)?[.!]?$/i,
+  /^nothing (else )?(is |was )?(missing|missed|to add)( here)?[.!]?$/i,
 ];
+
+/** Splits after a full stop, question or exclamation mark, but not inside "e.g." or "i.e.". */
+const SENTENCE_END = /(?<=[.!?])(?<!\be\.g\.)(?<!\bi\.e\.)\s+/i;
 
 const without = (text: string, rules: readonly RegExp[]): string =>
   text
-    .split(/(?<=[.!?])\s+/)
-    .filter((sentence) => !rules.some((rule) => rule.test(sentence)))
+    .split(SENTENCE_END)
+    .filter((sentence) => !rules.some((rule) => rule.test(sentence.trim())))
     .join(' ')
     .trim();
 

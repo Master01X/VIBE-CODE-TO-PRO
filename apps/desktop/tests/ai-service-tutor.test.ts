@@ -206,6 +206,7 @@ describe('Tutor streaming service', () => {
     ['explain-back', 'Go through the lesson one step at a time'],
     ['explain-back', 'take them first, then the other steps in order'],
     ['explain-back', 'use a different angle for each step'],
+    ['explain-back', 'the practice is over and Finish is gone'],
     ['explain-back', 'never about another day, another lesson or wider knowledge'],
     ['explain-back-review', 'Reply with exactly three lines'],
     ['explain-back-review', 'a correct later explanation counts'],

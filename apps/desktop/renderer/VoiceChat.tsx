@@ -395,13 +395,14 @@ export const VoiceCall = ({
     onResize?.('full');
     askForReview();
   }, [askForReview, go, onResize, stopTutor]);
-  // There is something new to review. After a failed review, Finish can be pressed again.
+  // One review for each practice: "Explain it again" or "Try another client" starts a new one.
+  // After a failed review, Finish can be pressed again.
   const lastSaid = tutor.messages.filter(({ role }) => role === 'user').at(-1);
   const finished = tutor.messages.some(isFinishTurn);
   const canFinish =
     tutor.practice?.review !== undefined &&
     lastSaid !== undefined &&
-    (isFinishTurn(lastSaid) ? tutor.error !== null : tutor.practice.review.again || !finished);
+    (isFinishTurn(lastSaid) ? tutor.error !== null : !finished);
   // After the interview the client has left, and the Tutor gives the review.
   const speaker = tutor.practice && !finished ? tutor.practice.speaker : 'The Tutor';
   const { ask: askTutor } = tutor;

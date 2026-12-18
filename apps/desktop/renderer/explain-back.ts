@@ -167,7 +167,6 @@ export const explainPractice = (
       ['gap', 'Missed or unclear'],
       ['next', 'Try next'],
     ],
-    again: true,
   },
   reference: () => lessonReference(lesson, week, history),
 });

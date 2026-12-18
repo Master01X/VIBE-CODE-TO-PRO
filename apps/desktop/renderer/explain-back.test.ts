@@ -7,38 +7,6 @@ import {
   reviewedLessonIds,
 } from './explain-back.js';
 import { parseReview, reviewNote, saysFinished, shownReview } from './spoken-practice.js';
-import { withoutEarlierReviews } from './useSpokenTutor.js';
-import type { TutorMessage } from '@learn-to-vibe-code/shared';
-
-const turn = (id: string, role: 'user' | 'assistant'): TutorMessage => ({
-  id,
-  role,
-  mode: 'coach',
-  content: id,
-  createdAt: '2026-12-18T00:00:00.000Z',
-});
-
-describe('a second review after the learner explained again', () => {
-  it('judges the new explanation, not the first verdict', () => {
-    const turns = [
-      turn('opening', 'assistant'),
-      turn('a:user', 'user'),
-      turn('reply-a', 'assistant'),
-      turn('b:finish', 'user'),
-      turn('review-1', 'assistant'),
-      turn('c:user', 'user'),
-      turn('reply-c', 'assistant'),
-    ];
-    expect(withoutEarlierReviews(turns).map(({ id }) => id)).toEqual([
-      'opening',
-      'a:user',
-      'reply-a',
-      'c:user',
-      'reply-c',
-    ]);
-    expect(withoutEarlierReviews([turn('x:finish', 'user')])).toEqual([]);
-  });
-});
 
 const lessonWith = (...sections: readonly (readonly [string, string, string])[]) =>
   ({
@@ -165,6 +133,30 @@ describe('explain it back', () => {
     expect(
       reviewNote('Explain it back', parseReview(ordinary, labels), new Date(2026, 11, 18)),
     ).toContain('You did not finish step three.\n\nTry next\nAsk what is going on.');
+  });
+
+  it('keeps advice that only mentions moving on, finishing or e.g.', () => {
+    const labels = explainPractice(lessonWith()).review!.labels;
+    const note = (review: string) =>
+      reviewNote('Explain it back', parseReview(review, labels), new Date(2026, 11, 18));
+    expect(
+      note(
+        'Explained well: Goals. Missed or unclear: Nothing is missing from step one, but caching was vague. Try next: Before you move on, say why a branch protects main',
+      ),
+    ).toBe(
+      'Explain it back (18 Dec 2026)\n\nExplained well\nGoals.\n\nMissed or unclear\nNothing is missing from step one, but caching was vague.\n\nTry next\nBefore you move on, say why a branch protects main',
+    );
+    expect(note('Explained well: Goals. Try next: Use it to finish step three.')).toContain(
+      'Use it to finish step three.',
+    );
+    expect(
+      note(
+        'Explained well: Goals. Try next: Ask about limits, e.g. payments. You can now move on.',
+      ),
+    ).toContain('Try next\nAsk about limits, e.g. payments.');
+    expect(
+      note('Explained well: Goals. Try next: Hit the green Finish to see your score.'),
+    ).not.toContain('Try next');
   });
 
   it('never points at the Finish button once the review is shown', () => {
