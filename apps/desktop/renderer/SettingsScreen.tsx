@@ -34,6 +34,7 @@ import {
   updateCheckMessage,
   type UpdateCheckResult,
 } from './settings-updates.js';
+import { SHOW_INTRO_EVENT } from './BeginnerIntro.js';
 import { downloadPercent, InstallUpdateButton, useUpdateStatus } from './UpdateNotice.js';
 
 const roles: {
@@ -754,6 +755,13 @@ export const SettingsScreen = ({
                     {appearance.error}
                   </p>
                 )}
+                <button
+                  type="button"
+                  className="bt sm settings-intro-again"
+                  onClick={() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT))}
+                >
+                  Show the welcome tour again
+                </button>
               </div>
             </section>
           </div>

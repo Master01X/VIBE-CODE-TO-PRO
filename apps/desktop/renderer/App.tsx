@@ -5,6 +5,7 @@ import { FinalInterviewScreen } from './FinalInterviewScreen.js';
 import { loadWeeklyTestPasses } from './weekly-test-storage.js';
 import { VoiceScreen, type VoiceChatApi, type VoiceSize } from './VoiceChat.js';
 import { useReviewWeek } from './useReviewWeek.js';
+import { BeginnerIntro, introSeen, SHOW_INTRO_EVENT } from './BeginnerIntro.js';
 import { isUpdateLive, UpdateNotice, useUpdateStatus } from './UpdateNotice.js';
 import { fetchAppVersion } from './app-version.js';
 import {
@@ -65,6 +66,8 @@ interface AppFrameProps {
   rootRef?: RefObject<HTMLDivElement | null>;
 }
 
+/** Where the course starts, and the tour ends. */
+const FIRST_LESSON_ID = 'week-1-day-1';
 const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[] = [
   { item: 'home', label: 'Home', icon: 'home' },
   { item: 'workspace', label: 'Workspace', icon: 'workspace' },
@@ -384,6 +387,7 @@ const AppFrame = ({
   const [sideWide, setSideWide] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
   const [voiceSize, setVoiceSize] = useState<VoiceSize>('full');
   const voiceToggle = useRef<HTMLButtonElement>(null);
   const [requestedToolTab, setRequestedToolTab] = useState<ToolTabId | undefined>();
@@ -455,6 +459,18 @@ const AppFrame = ({
       lessonWorkspace.refreshLessonProgress();
     }
   }, [lessonWorkspace.refreshLessonProgress, state.activeNavigation]);
+
+  // A new learner, with nothing handed in yet, sees the tour once. Settings can show it again.
+  const noProgressYet =
+    lessonWorkspace.lessonProgressStatus === 'ready' && lessonWorkspace.lessonProgress.length === 0;
+  useEffect(() => {
+    if (noProgressYet && !introSeen()) setIntroOpen(true);
+  }, [noProgressYet]);
+  useEffect(() => {
+    const show = (): void => setIntroOpen(true);
+    window.addEventListener(SHOW_INTRO_EVENT, show);
+    return () => window.removeEventListener(SHOW_INTRO_EVENT, show);
+  }, []);
 
   useEffect(() => {
     if (lessonWorkspace.lessonProgressStatus !== 'ready') return;
@@ -757,6 +773,13 @@ const AppFrame = ({
           </div>
         </aside>
         <div id="scrim" aria-hidden="true" onClick={() => setMenuOpen(false)} />
+        <BeginnerIntro
+          open={introOpen}
+          keyReady={keyStatuses.tutor.tone === 'ok' && keyStatuses.scorer.tone === 'ok'}
+          onClose={() => setIntroOpen(false)}
+          onStartLesson={() => openCourseLesson(FIRST_LESSON_ID)}
+          onAddKey={() => selectNavigation('settings')}
+        />
         <main
           id="stage"
           className={selectedIsWorkspace ? 'workspace-stage' : undefined}
