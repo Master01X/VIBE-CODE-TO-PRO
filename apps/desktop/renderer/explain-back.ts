@@ -5,7 +5,7 @@ import {
 } from '@learn-to-vibe-code/shared';
 import { isOptionalLesson } from './lesson-progress.js';
 import type { ExplainHistory } from './explain-history.js';
-import type { SpokenPractice } from './spoken-practice.js';
+import type { SpokenPractice, SpokenReview } from './spoken-practice.js';
 
 /** A whole week of lessons fits; a request takes at most 100,000. */
 const MAX_REFERENCE_CHARS = 90_000;
@@ -147,26 +147,39 @@ const explainOpening = (
 /** The Tutor says every step is explained and points at Finish: the button shows below it. */
 export const offersFinish = (text: string): boolean => /\bFinish\b/.test(text);
 
-/** The learner teaches the lesson back to the Tutor; in a review, the lessons of that `week`. */
+/** Tells the Tutor to close without Finish: this call already had its review. */
+export const NO_FINISH = 'NO FINISH';
+
+const REVIEW: SpokenReview = {
+  mode: 'explain-back-review',
+  modeAfter: 'explain-back',
+  message:
+    'I have finished explaining. What did I explain well, what did I miss, and what should I try next?',
+  labels: [
+    ['good', 'Explained well'],
+    ['gap', 'Missed or unclear'],
+    ['next', 'Try next'],
+  ],
+};
+
+/**
+ * The learner teaches the lesson back to the Tutor; in a review, the lessons of that `week`. The
+ * first attempt of a call ends with Finish and a review. Once the call has had one (`reviewed`),
+ * the Tutor closes by saying it is all done: there is no Finish and no second review.
+ */
 export const explainPractice = (
   lesson: MarkdownLessonContent,
   week: readonly MarkdownLessonContent[] = [],
   history: ExplainHistory = NEW_START,
+  reviewed = false,
 ): SpokenPractice => ({
   title: 'Explain it back',
   opening: explainOpening(lesson, week, history),
   speaker: 'The Tutor',
   mode: 'explain-back',
-  review: {
-    mode: 'explain-back-review',
-    modeAfter: 'explain-back',
-    message:
-      'I have finished explaining. What did I explain well, what did I miss, and what should I try next?',
-    labels: [
-      ['good', 'Explained well'],
-      ['gap', 'Missed or unclear'],
-      ['next', 'Try next'],
-    ],
-  },
-  reference: () => lessonReference(lesson, week, history),
+  ...(reviewed ? {} : { review: REVIEW }),
+  reference: () =>
+    reviewed
+      ? `${NO_FINISH}\n${lessonReference(lesson, week, history)}`
+      : lessonReference(lesson, week, history),
 });

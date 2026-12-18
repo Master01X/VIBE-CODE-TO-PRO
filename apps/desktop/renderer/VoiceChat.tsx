@@ -135,6 +135,8 @@ export const VoiceScreen = ({
   const interviewing = useSpokenTutor(tutorApi, lesson);
   const tutor = { ask: asking, explain: explaining, client: interviewing }[activity];
   const [clientIndex, setClientIndex] = useState(() => firstClientIndex(lesson));
+  // One review for each call: after it, an attempt ends with "all done" instead of Finish.
+  const explainReviewed = useRef(false);
   const start = (next: Exclude<VoiceActivity, 'ask'>): void => {
     const again = activity === next;
     setActivity(next);
@@ -142,9 +144,10 @@ export const VoiceScreen = ({
     // A practice that was left in the middle goes on; a reviewed one starts again.
     if (!again && messages.length > 0 && !messages.some(isFinishTurn)) return;
     if (next === 'explain') {
+      if (messages.some(isFinishTurn)) explainReviewed.current = true;
       const history = loadExplainHistory(lesson.id);
       saveExplainHistory(lesson.id, { ...history, attempts: history.attempts + 1 });
-      return begin(explainPractice(lesson, weekLessons, history));
+      return begin(explainPractice(lesson, weekLessons, history, explainReviewed.current));
     }
     const index = messages.length === 0 ? clientIndex : (clientIndex + 1) % VOICE_CLIENTS.length;
     setClientIndex(index);
@@ -233,7 +236,7 @@ export const VoiceScreen = ({
           hasClients={hasClientInterview(lesson)}
           onStart={(next) => change(() => start(next))}
           onCopy={onCopyToNotes}
-          onFinish={activity === 'explain' ? (finish ?? null) : undefined}
+          onFinish={activity === 'explain' && tutor.practice?.review ? (finish ?? null) : undefined}
         />
       )}
     </VoiceCall>

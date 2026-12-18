@@ -57,6 +57,10 @@ describe('explain it back', () => {
     expect(retry.reference(1, false)).toMatch(/^ATTEMPT 3\nSTART WITH: 2\. Context\n\nSTEPS/);
 
     expect(explainPractice(lesson).reference(1, false)).toMatch(/^STEPS/);
+    const again = explainPractice(lesson, [], { attempts: 1, missed: [] }, true);
+    expect(again.review).toBeUndefined();
+    expect(again.reference(1, false)).toMatch(/^NO FINISH\nATTEMPT 2\n/);
+    expect(explainPractice(lesson).review?.mode).toBe('explain-back-review');
   });
 
   it('asks for one idea on a review day, which has no numbered steps', () => {

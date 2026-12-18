@@ -551,13 +551,29 @@ describe('voice chat with the Tutor', () => {
     expect(test.api.sendTutorMessage.mock.calls[4]![0].payload.mode).toBe('explain-back');
     expect(screen.getAllByRole('region', { name: 'Your review' })).toHaveLength(1);
 
+    // A second attempt in the same call ends with "all done": no Finish and no second score.
+    fireEvent.click(screen.getByRole('button', { name: 'Explain it again' }));
+    await test.talkAloud('A goal can be checked.');
+    const second = test.api.sendTutorMessage.mock.calls[5]![0].payload;
+    expect(second.mode).toBe('explain-back');
+    expect(second.workInProgress).toMatch(/^NO FINISH\n/);
+    reply(5, 'That is it, all done. Ask me more questions or end the call. Press Finish.');
+    expect(
+      within(screen.getByRole('log', { name: 'Spoken conversation' })).queryByRole('button', {
+        name: 'Finish',
+      }),
+    ).toBeNull();
+    await test.talkAloud("I'm done.");
+    expect(test.api.sendTutorMessage.mock.calls[6]![0].payload.mode).toBe('explain-back');
+
     const spokenSoFar = test.players.length;
     fireEvent.click(screen.getByRole('button', { name: 'Ask instead' }));
     expect(screen.getByText('What is a goal?')).toBeTruthy();
     expect(test.players).toHaveLength(spokenSoFar);
+    // The second attempt has no review, so it goes on where it was, without a new opening.
     fireEvent.click(screen.getByRole('button', { name: /^Explain it back/ }));
     expect(screen.queryByRole('region', { name: 'Your review' })).toBeNull();
-    expect(test.players).toHaveLength(spokenSoFar + 1);
+    expect(test.players).toHaveLength(spokenSoFar);
   });
 
   it('drops a recording that was still being read when the learner moved on', async () => {
