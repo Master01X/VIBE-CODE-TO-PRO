@@ -17,6 +17,7 @@ import { QueueScreen } from './src/screens/QueueScreen';
 import { PlaybackSettingsScreen } from './src/screens/PlaybackSettingsScreen';
 import { WalkthroughScreen } from './src/screens/WalkthroughScreen';
 import { LinkPcScreen } from './src/screens/LinkPcScreen';
+import { IntroScreen, useIntroNeeded } from './src/screens/IntroScreen';
 import { DownloadsScreen, SettingsScreen, WeekScreen } from './src/screens/OtherScreens';
 import {
   isUpdateLive,
@@ -174,7 +175,13 @@ const Shell = () => {
   const app = useAppState();
   const top = nav.stack.at(-1);
   useOpenUpdateNotification(nav.setTab);
+  const [introNeeded, introDone] = useIntroNeeded();
   if (!app.ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  // New learners only: someone who already listened or linked the PC knows the app.
+  const newLearner = app.lastLessonId === null && app.finished.length === 0 && !app.pcLink;
+  if (introNeeded && (newLearner || nav.tab === 'settings')) {
+    return <IntroScreen onDone={introDone} onLinkPc={() => nav.push({ name: 'linkPc' })} />;
+  }
   const fullScreen =
     top?.name === 'nowPlaying' || top?.name === 'walkthrough' || top?.name === 'linkPc';
   return (

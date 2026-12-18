@@ -18,6 +18,7 @@ import { usePlayerControls } from '../audio/PlayerProvider';
 import { usePacks } from '../audio/packs';
 import { APP_VERSION, useUpdates, type UpdateState } from '../updates/AppUpdates';
 import { StatusChip } from './LearnScreen';
+import { showIntroAgain } from './IntroScreen';
 import { colors, fonts, radius } from '../theme';
 
 /** One week, opened from the Learn course grid. */
@@ -238,6 +239,7 @@ export const SettingsScreen = () => {
         <Icon name="chevronRight" size={18} color={colors.muted} />
       </Pressable>
       <AppUpdatesCard />
+      <Button label="Show the welcome tour" kind="ghost" icon="sparkle" onPress={showIntroAgain} />
       <SectionLabel>About</SectionLabel>
       <Card style={{ padding: 14, gap: 6 }}>
         <Text style={styles.rowTitle}>Vibely Listen {APP_VERSION}</Text>
