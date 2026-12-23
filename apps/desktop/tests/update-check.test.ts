@@ -231,6 +231,28 @@ describe('background update', () => {
     expect(downloader.start).not.toHaveBeenCalled();
   });
 
+  it('remembers what a version found in the background brings, until it is no longer newer', async () => {
+    const newer = makeResponse(200, makeRelease({ body: '### New\n\n- A test for each week.' }));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(newer);
+    const { handlers } = createHarness(newer, { fetch: fetcher });
+    const release = () => handlers.status(authorizedEvent, request).payload.release;
+    expect(release()).toBeNull();
+
+    await handlers.checkInBackground();
+    expect(release()).toMatchObject({
+      latestVersion: '1.1.0',
+      summary: [{ title: 'New', items: ['A test for each week.'] }],
+    });
+
+    fetcher.mockRejectedValueOnce(new Error('offline'));
+    await handlers.checkInBackground();
+    expect(release()?.latestVersion).toBe('1.1.0');
+
+    fetcher.mockResolvedValueOnce(makeResponse(200, makeRelease({ tag_name: 'v1.0.0' })));
+    await handlers.checkInBackground();
+    expect(release()).toBeNull();
+  });
+
   it('installs only a verified file, and only for the app’s own window', async () => {
     const good = createHarness(makeResponse(404), { installerPath: 'C:/updates/setup.exe' });
     expect(good.handlers.status(authorizedEvent, request).payload.state).toBe('ready');

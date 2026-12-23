@@ -1762,10 +1762,11 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .rb,
-.sf .sl {
+.sf .sl,
+.settings-sections .ni {
   position: relative;
 }
-/* On the Settings button while a new version downloads or waits to be installed. */
+/* On the Settings button and its Updates section while a new version downloads or waits to be installed. */
 .update-dot {
   position: absolute;
   top: 6px;
@@ -1777,7 +1778,8 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--ac);
   box-sizing: content-box;
 }
-.sf .sl .update-dot {
+.sf .sl .update-dot,
+.settings-sections .ni .update-dot {
   top: 50%;
   right: 10px;
   translate: 0 -50%;

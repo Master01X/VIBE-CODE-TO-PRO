@@ -274,6 +274,19 @@ const staticResponse =
 
 const AppVersionRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const UpdateCheckRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
+const UpdateAvailableSchema = z
+  .object({
+    status: z.literal('update_available'),
+    currentVersion: z.string().min(1).max(100),
+    latestVersion: z.string().min(1).max(100),
+    releaseName: z.string().min(1).max(500),
+    publishedAt: z.iso.datetime(),
+    releaseUrl: z.url().max(2_048),
+    downloadUrl: z.url().max(2_048),
+    /** What changed, in short, from the release notes. */
+    summary: ReleaseSummarySchema,
+  })
+  .strict();
 const UpdateCheckResponseSchema = VersionedRequestSchema(
   z.discriminatedUnion('status', [
     z
@@ -283,19 +296,7 @@ const UpdateCheckResponseSchema = VersionedRequestSchema(
         latestVersion: z.string().min(1).max(100),
       })
       .strict(),
-    z
-      .object({
-        status: z.literal('update_available'),
-        currentVersion: z.string().min(1).max(100),
-        latestVersion: z.string().min(1).max(100),
-        releaseName: z.string().min(1).max(500),
-        publishedAt: z.iso.datetime(),
-        releaseUrl: z.url().max(2_048),
-        downloadUrl: z.url().max(2_048),
-        /** What changed, in short, from the release notes. */
-        summary: ReleaseSummarySchema,
-      })
-      .strict(),
+    UpdateAvailableSchema,
     z
       .object({
         status: z.literal('no_release'),
@@ -327,6 +328,11 @@ export const UpdateDownloadStatusSchema = z
   })
   .strict();
 export type UpdateDownloadStatus = z.infer<typeof UpdateDownloadStatusSchema>;
+/** The download, and the new version it belongs to as the last check found it. */
+const UpdateStatusSchema = UpdateDownloadStatusSchema.extend({
+  release: UpdateAvailableSchema.nullable(),
+});
+export type UpdateStatus = z.infer<typeof UpdateStatusSchema>;
 export const LessonAudioStatusSchema = z
   .object({
     state: z.enum(['not_installed', 'downloading', 'ready', 'error']),
@@ -591,7 +597,7 @@ export const IpcContracts = {
   },
   'updates:status': {
     request: UpdateCheckRequestSchema,
-    response: staticResponse(VersionedRequestSchema(UpdateDownloadStatusSchema)),
+    response: staticResponse(VersionedRequestSchema(UpdateStatusSchema)),
   },
   'updates:install': {
     request: UpdateCheckRequestSchema,

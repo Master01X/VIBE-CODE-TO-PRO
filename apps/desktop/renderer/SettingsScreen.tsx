@@ -345,20 +345,17 @@ const UpdateSettings = ({
     }
   };
 
-  const openRelease = async (
-    result: UpdateCheckResult,
-    which: 'downloadUrl' | 'releaseUrl',
-  ): Promise<void> => {
-    if (result.status !== 'update_available') return;
+  const openRelease = async (url: string): Promise<void> => {
     setDownloadError(false);
     try {
-      await openUpdateUrl(api, result[which]);
+      await openUpdateUrl(api, url);
     } catch {
       setDownloadError(true);
     }
   };
-  const downloadUpdate = (result: UpdateCheckResult) => openRelease(result, 'downloadUrl');
-  const openNotes = (result: UpdateCheckResult) => openRelease(result, 'releaseUrl');
+  const checked = checkState.status === 'result' ? checkState.result : null;
+  // A version found in the background is shown the same way as one the learner asked for.
+  const release = checked?.status === 'update_available' ? checked : (download?.release ?? null);
 
   return (
     <div className="settings-category" id="settings-updates">
@@ -392,30 +389,32 @@ const UpdateSettings = ({
               Could not check for updates. Try again later.
             </p>
           )}
-          {checkState.status === 'result' && (
+          {checked && checked.status !== 'update_available' && (
+            <p
+              className={`sm${checked.status === 'could_not_check' ? ' er' : ''}`}
+              role={checked.status === 'could_not_check' ? 'alert' : 'status'}
+            >
+              {updateCheckMessage(checked)}
+            </p>
+          )}
+          {release && (
             <div className="settings-update-result" aria-live="polite">
-              <p
-                className={`sm${checkState.result.status === 'could_not_check' ? ' er' : ''}`}
-                role={checkState.result.status === 'could_not_check' ? 'alert' : 'status'}
-              >
-                {updateCheckMessage(checkState.result)}
+              <p className="sm" role="status">
+                {updateCheckMessage(release)}
               </p>
-              {checkState.result.status === 'update_available' && (
-                <ReleaseSummary
-                  result={checkState.result}
-                  onOpenNotes={() => void openNotes(checkState.result)}
-                />
+              <ReleaseSummary
+                result={release}
+                onOpenNotes={() => void openRelease(release.releaseUrl)}
+              />
+              {(download?.state === 'idle' || download?.state === 'error') && (
+                <button
+                  type="button"
+                  className="bt"
+                  onClick={() => void openRelease(release.downloadUrl)}
+                >
+                  Download in the browser
+                </button>
               )}
-              {checkState.result.status === 'update_available' &&
-                (download?.state === 'idle' || download?.state === 'error') && (
-                  <button
-                    type="button"
-                    className="bt"
-                    onClick={() => void downloadUpdate(checkState.result)}
-                  >
-                    Download in the browser
-                  </button>
-                )}
             </div>
           )}
           {download?.state === 'downloading' && (
@@ -459,10 +458,13 @@ export const SettingsScreen = ({
   api,
   onKeyStatusChange,
   initialSection = 'settings-keys',
+  updateLive = false,
 }: {
   readonly api: SettingsScreenApi;
   readonly onKeyStatusChange: (role: AiRole, status: KeyStatusSummary) => void;
   readonly initialSection?: SettingsSectionId;
+  /** Marks the Updates section, so the dot on the Settings button leads all the way there. */
+  readonly updateLive?: boolean;
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
   const [usage, setUsage] = useState<UsageMeter | null>(null);
@@ -550,12 +552,20 @@ export const SettingsScreen = ({
               type="button"
               aria-controls="settings-panels"
               aria-current={activeSection === id ? 'location' : undefined}
+              aria-label={
+                id === 'settings-updates' && updateLive
+                  ? 'Updates, a new version is available'
+                  : undefined
+              }
               onClick={() => {
                 setActiveSection(id);
                 if (panelsRef.current) panelsRef.current.scrollTop = 0;
               }}
             >
               {label}
+              {id === 'settings-updates' && updateLive && (
+                <i className="update-dot" aria-hidden="true" />
+              )}
             </button>
           ))}
         </nav>

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IPC_SCHEMA_VERSION,
   type IpcResponse,
-  type UpdateDownloadStatus,
+  type UpdateStatus,
 } from '@learn-to-vibe-code/shared';
 import { SettingsScreen } from './SettingsScreen.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
@@ -18,7 +18,7 @@ const createApi = (
   options?: {
     readonly failCheck?: boolean;
     readonly failOpen?: boolean;
-    readonly download?: Partial<UpdateDownloadStatus>;
+    readonly download?: Partial<UpdateStatus>;
     readonly installStarts?: boolean;
   },
 ) =>
@@ -61,6 +61,7 @@ const createApi = (
         downloadedBytes: 0,
         totalBytes: 0,
         error: null,
+        release: null,
         ...options?.download,
       },
     })),
@@ -108,7 +109,7 @@ const createApi = (
     listLessonScores: vi.fn<SettingsScreenApi['listLessonScores']>(),
   }) satisfies SettingsScreenApi;
 
-const updateResult: IpcResponse<'updates:check'>['payload'] = {
+const updateResult: NonNullable<UpdateStatus['release']> = {
   status: 'update_available',
   currentVersion: '1.0.0',
   latestVersion: '1.1.0',
@@ -211,6 +212,37 @@ describe('Settings update checks', () => {
         payload: { url: updateResult.releaseUrl },
       }),
     );
+  });
+
+  it('says what a version found in the background brings, without a check', async () => {
+    const api = createApi(updateResult, {
+      download: { state: 'ready', version: '1.1.0', release: updateResult },
+    });
+    renderUpdates(api);
+    const summary = within(await screen.findByRole('region', { name: 'What’s new in v1.1.0' }));
+    expect(summary.getByText('Weekly tests accept the right answer.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Restart and install 1.1.0' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download in the browser' })).toBeNull();
+    expect(api.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it('marks the Updates section while a new version is on its way', () => {
+    const api = createApi(updateResult);
+    const { rerender } = render(
+      <SettingsScreen
+        api={api}
+        onKeyStatusChange={vi.fn()}
+        initialSection="settings-updates"
+        updateLive
+      />,
+    );
+    const marked = { name: 'Updates, a new version is available' };
+    expect(screen.getByRole('button', marked).querySelector('.update-dot')).toBeTruthy();
+    rerender(
+      <SettingsScreen api={api} onKeyStatusChange={vi.fn()} initialSection="settings-updates" />,
+    );
+    expect(screen.queryByRole('button', marked)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Updates' }).querySelector('.update-dot')).toBeNull();
   });
 
   it('keeps failure messages generic when checking or opening the release page fails', async () => {

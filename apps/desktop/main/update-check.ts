@@ -6,6 +6,7 @@ import {
   validateIpcResponse,
   type GitHubLatestRelease,
   type IpcResponse,
+  type UpdateStatus,
 } from '@learn-to-vibe-code/shared';
 import { isTrustedRendererUrl } from './security.js';
 import type { UpdateDownloader, UpdateInstaller } from './update-download.js';
@@ -193,12 +194,19 @@ export const createUpdateCheckIpcHandlers = (dependencies: UpdateCheckDependenci
     }
   };
 
-  const checkNow = (): Promise<UpdateResult> =>
-    checkLatestRelease(
+  /** Kept from the last check, so Settings can say what is new without asking GitHub again. */
+  let release: UpdateStatus['release'] = null;
+
+  const checkNow = async (): Promise<UpdateResult> => {
+    const result = await checkLatestRelease(
       dependencies.currentVersion,
       dependencies.fetch ?? globalThis.fetch.bind(globalThis),
       dependencies.downloader,
     );
+    if (result.status === 'update_available') release = result;
+    else if (result.status !== 'could_not_check') release = null;
+    return result;
+  };
 
   return {
     /** At startup: finds and downloads an update without a word when there is nothing to say. */
@@ -240,7 +248,7 @@ export const createUpdateCheckIpcHandlers = (dependencies: UpdateCheckDependenci
       const request = validateIpcRequest('updates:status', input);
       return validateIpcResponse('updates:status', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: dependencies.downloader.status,
+        payload: { ...dependencies.downloader.status, release },
       });
     },
 

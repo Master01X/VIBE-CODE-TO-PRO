@@ -1010,7 +1010,11 @@ const AppFrame = ({
             </section>
           ) : selectedIsSettings ? (
             <section className="view" id="v-settings" aria-label="Settings">
-              <SettingsScreen api={settingsApi} onKeyStatusChange={onKeyStatusChange} />
+              <SettingsScreen
+                api={settingsApi}
+                onKeyStatusChange={onKeyStatusChange}
+                updateLive={updateLive}
+              />
             </section>
           ) : selectedIsTools ? (
             <ToolsScreen

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { UpdateDownloadStatus } from '@learn-to-vibe-code/shared';
+import type { UpdateDownloadStatus, UpdateStatus } from '@learn-to-vibe-code/shared';
 import type { SettingsUpdatesApi } from './settings-preferences.js';
 import { fetchUpdateStatus, installUpdate } from './settings-updates.js';
 
@@ -9,8 +9,8 @@ const QUIET_POLL_MS = 10_000;
 /** The background download as it stands now. `refresh` asks again at once, such as after a check. */
 export const useUpdateStatus = (
   api: SettingsUpdatesApi | undefined,
-): { status: UpdateDownloadStatus | null; refresh: () => void } => {
-  const [status, setStatus] = useState<UpdateDownloadStatus | null>(null);
+): { status: UpdateStatus | null; refresh: () => void } => {
+  const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [asked, setAsked] = useState(0);
 
   useEffect(() => {
