@@ -4,7 +4,7 @@ This exercise asks you to plan a complete but local mini-site, explain its files
 
 ## Part 1: Milestone exercise — plan a tiny, deploy-ready (local) multi-file site
 
-Create or imagine a disposable folder named `week5-mini-site`. Initialize a repository only if you are building a local copy, and run `git status` before each change.
+Create or imagine a disposable folder named `my-mini-site`. Initialize a repository only if you are building a local copy, and run `git status` before each change.
 
 Start with `README.md`, explaining that the project shows example habits and is for learning. In `index.html`, add a heading, a list container and a button labelled `Add example habit`. In `styles.css`, give the page a readable layout. In `app.js`, wait for the button event and append one placeholder habit to the list. In `data/habits.example.json`, represent the initial items as an array of objects.
 

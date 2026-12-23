@@ -54,7 +54,7 @@ Include only what is necessary. Avoid putting secrets or highly sensitive data i
 
 **Do include (when relevant and safe):** what happened, when (approximate is often enough), what product/account context is needed, and safe support/help instructions.
 
-**Do not include:** passwords, one-time codes in logs, full payment card numbers, API keys, tokens, private URLs with embedded secrets, or unnecessary personal details. For security events, prefer guidance like "If this wasn't you, reset your password from the app's sign-in page" rather than exposing sensitive account internals.
+**Do not include:** passwords, full payment card numbers, API keys, access tokens, or unnecessary personal details. A one-time code or reset link belongs only in the one message that needs it, and never in your logs. For security events, prefer guidance like "If this wasn't you, reset your password from the app's sign-in page" rather than exposing sensitive account internals.
 
 ---
 

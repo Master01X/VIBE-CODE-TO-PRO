@@ -20,7 +20,7 @@
 ### Suggested safe structure (placeholder content only)
 
 ```text
-week5-mini-site/
+my-mini-site/
 ├─ README.md
 ├─ index.html
 ├─ styles.css

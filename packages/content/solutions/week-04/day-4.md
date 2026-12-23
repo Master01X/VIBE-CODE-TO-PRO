@@ -43,7 +43,7 @@ If you are unsure whether an item is essential, ask what evidence disappears if 
 
 ## Step 4: Cut it in half
 
-The final MVP keeps four items: daily plan, end-of-day done-or-not-done status, a short reflection, and a simple review of the three entries. This reduces the eight-item list by half.
+The final MVP has four items: daily plan, end-of-day done-or-not-done status, a short reflection, and a simple review of the three entries, which replaces the dashboard. This reduces the eight-item list by half.
 
 The review is necessary because the success criterion asks the learner to report a specific observation from the trial. A chart is not required; a simple list is enough. Each of the four items produces evidence about the stated assumption.
 

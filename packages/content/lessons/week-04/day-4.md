@@ -137,8 +137,8 @@ Apply the learning goal: **test whether a daily plan plus end-of-day check-in cr
 | 7 | Earn streak badges and points | Out-of-scope | Gamification tests a different motivation idea, not the stated awareness/follow-through assumption. |
 | 8 | Share progress with friends | Out-of-scope | Social features add privacy and complexity concerns unrelated to this learning goal. |
 
-### Halved MVP scope (4 items kept, framed tightly)
-To "cut it in half," we reduce 8 items to 4 by keeping only what produces the needed evidence:
+### Halved MVP scope (4 items, framed tightly)
+To "cut it in half," we go from 8 items to 4. The three essential items stay, and one small item replaces the dashboard (item 6):
 
 1. **Daily plan entry:** learner records today's study intention (what/when/how long).
 2. **End-of-day status:** learner marks done or not done.

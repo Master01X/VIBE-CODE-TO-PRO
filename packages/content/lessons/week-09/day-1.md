@@ -56,7 +56,7 @@ Redaction means removing or replacing sensitive values while keeping enough cont
 **Before (unsafe):**
 ```env
 STRIPE_SECRET_KEY=sk_live_abcd1234efgh5678
-DATABASE_URL=your_database_url_here
+DATABASE_URL=postgres://db.internal.realcompany.example/customers
 CUSTOMER_EMAIL=jane.doe@realcustomer.com
 ```
 

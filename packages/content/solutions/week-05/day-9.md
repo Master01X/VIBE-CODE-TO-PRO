@@ -14,7 +14,7 @@ The console statement on line 18 is debug output left in the code. Remove it, or
 
 The misused promise on line 22 means an async function is passed somewhere that does not wait for it, such as an event handler. Errors from it may be lost. Wrap it so the result is awaited and its errors are handled.
 
-TS2322 on line 11 of save.ts says a value that may be undefined is used where a string is required. Undefined means there is no value, for example an empty or missing field. Handle that case: give a clear default, or reject the save with a message, before the value is used.
+TS2322 on line 11 of save.ts says a value that may be undefined is used where a string is required. Undefined means there is no value, for example a field that was never filled in or sent. Handle that case: give a clear default, or reject the save with a message, before the value is used.
 
 For the formatting warning, run the formatter in write mode and commit the result separately, so the review stays readable.
 
@@ -24,11 +24,11 @@ Fix A, a disable comment for no-console: reject. It silences the rule while leav
 
 Fix B, turning strict mode off in the TypeScript configuration: reject. It switches off many type checks for the whole project to hide one error.
 
-Fix C, using name with a fallback of 'Untitled' and adding a test for an empty name: accept. When the value is missing, the code now uses 'Untitled' instead of passing undefined on, and the test proves that behaviour. It fixes the cause, and it states the decision openly in the code.
+Fix C, using name with a fallback of 'Untitled' and adding a test for a missing name: accept. When the value is missing, the code now uses 'Untitled' instead of passing undefined on, and the test proves that behaviour. It fixes the cause, and it states the decision openly in the code.
 
 ## Step 4: Write the request (7 min)
 
-A request could read: "npm run check fails with these four findings: the unused formatDate in list.js line 4, the console statement in list.js line 18, the misused promise in list.js line 22, and TS2322 in save.ts line 11. Fix the cause of each, changing only list.js and save.ts. Do not add eslint-disable or ts-ignore comments, do not use any, do not change the lint or TypeScript configuration, and do not delete code that is being checked. Show me the diff, then run npm run check again and show the full output."
+A request could read: "The lint and type checks fail with these four findings: the unused formatDate in list.js line 4, the console statement in list.js line 18, the misused promise in list.js line 22, and TS2322 in save.ts line 11. Fix the cause of each, changing only list.js and save.ts. Do not add eslint-disable or ts-ignore comments, do not use any, do not change the lint or TypeScript configuration, and do not delete code that is being checked. Show me the diff, then run npm run check again and show the full output."
 
 ## What a strong answer shows
 

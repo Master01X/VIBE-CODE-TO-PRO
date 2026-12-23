@@ -165,7 +165,7 @@ A **type** says what kind of value something is.
 | Type | Example | Typical bug |
 |---|---|---|
 | Text (string) | `'4'`, `'Read'` | `'4' + 1` gives `'41'`, not `5` |
-| Number | `4`, `2.5` | Dividing by zero gives `Infinity` |
+| Number | `4`, `2.5` | Dividing by zero gives `Infinity`, and `0 / 0` gives `NaN` (not a number) |
 | True/false (boolean) | `true`, `false` | The text `'false'` counts as true in a condition |
 | List (array) | `['Read', 'Walk']` | Reading item `[3]` of a 3-item list gives `undefined` |
 | Object | `{ name: 'Read', done: 2 }` | Misspelling a key (`nmae`) gives `undefined` |

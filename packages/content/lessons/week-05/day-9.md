@@ -98,7 +98,7 @@ Projects usually wire the checks into scripts so everyone runs them the same way
 ```
 
 - `format` **rewrites** files; `format:check` only **reports**. Run the rewriting version on your own machine, the checking version in automated checks.
-- `npm run check` runs everything and stops at the first failing step.
+- `npm run check` runs the steps in order and stops at the first one that fails. To see every finding at once, run the steps one by one: `npm run format:check`, `npm run lint`, `npm run typecheck`.
 - Put "run `npm run check` before every commit" in your project rules, and in your agent permissions allow-list once you trust it (Week 10 Day 2).
 
 Later, the same command runs automatically when you push (continuous integration, Week 19 Day 3), so a mistake is caught even on a day you forget.
@@ -110,7 +110,7 @@ Later, the same command runs automatically when you push (continuous integration
 A good request names the findings and forbids the shortcuts:
 
 ```text
-npm run check fails with the two errors below. Fix the cause of each in src/jar.js and
+npm run lint and npm run typecheck fail with the errors below. Fix the cause of each in src/jar.js and
 src/goal.ts only. Do not add disable comments, do not use `any`, do not change the lint or
 TypeScript configuration, and do not delete code that is checked. Show the diff, then run
 npm run check again and show the output.
@@ -124,7 +124,7 @@ Then read the diff (did it really fix the cause?) and the new output (is it clea
 
 ## 7. Worked example: guarding "Habit Jar"
 
-Before reviewing an AI change to Habit Jar, you run `npm run check`:
+Before reviewing an AI change to Habit Jar, you run `npm run check`. It stops at the lint errors, so you run `npm run typecheck` as well. Together they show:
 
 ```text
 src/jar.js
@@ -165,6 +165,8 @@ The AI's first attempt added `// @ts-ignore` above line 9. You rejected it, repe
 
 ### Step 1: Sort the findings (8 min)
 
+Here is the output of the three checks, each run on its own:
+
 ```text
 src/list.js
   4:10   warning  'formatDate' is defined but never used        no-unused-vars
@@ -190,11 +192,11 @@ An AI proposes:
 
 - A. Adds `// eslint-disable-next-line no-console` above line 18
 - B. Changes `tsconfig.json` to `"strict": false`
-- C. Replaces `name` with `name ?? 'Untitled'` on line 11 and adds a test for an empty name
+- C. Replaces `name` with `name ?? 'Untitled'` on line 11 and adds a test for a missing name
 
 **Task:** Accept or reject each, with a reason.
 
-**Completion check:** You rejected A and B as silencing, accepted C, and explained what C does when the value is missing.
+**Completion check:** You rejected A and B as silencing, accepted C, and explained what C does when the value is missing. (`??` steps in only for `null` and `undefined`; an empty text `''` still gets through.)
 
 ### Step 4: Write the request (7 min)
 

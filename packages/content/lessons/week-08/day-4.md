@@ -78,7 +78,7 @@ Instead of storing a file as `../../my stuff/funny-name (final).png`, generate a
 | What you receive (untrusted) | What you store (system-controlled) |
 |---|---|
 | Original name: `fluffy's "best" photo!!.png` | Stored object key: `uploads/pets/9f3a1c2e-7b44-4d1a-b0ef-2f8c1d9a4e10` |
-| Client says: `image/png` | Recorded allowed type after policy check: `image/webp` or `image/png` (as actually accepted by your rules) |
+| Client says: `image/png` | Recorded type after your own check of the file: `image/png` (on your allowlist) |
 | Size: 2.1 MB | Recorded size: 2.1 MB (and confirmed <= 5 MB) |
 
 The user can still see a friendly label in the UI if you choose, but the storage location and lookup use the safe identifier. This avoids path tricks, name collisions, and accidental disclosure through guessable filenames.

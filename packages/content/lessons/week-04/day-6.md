@@ -188,7 +188,7 @@ This example is intentionally small and provisional. It shows how the parts fit 
   - **Why it fits:** makes responsibilities easier to explain and change.
   - **Tradeoff:** slightly more planning up front, but clearer communication.
 - **Decision:** leave specific front-end/back-end technologies as **Not decided**.
-  - **Why it fits:** the team should choose based on confirmed constraints and skills (covered in more detail next lesson).
+  - **Why it fits:** the team should choose based on confirmed constraints and skills (covered in Part 2 of this lesson).
   - **Tradeoff:** less specificity now, but avoids premature commitment.
 
 #### 8. Assumptions, risks, and open questions
@@ -200,25 +200,25 @@ This example is intentionally small and provisional. It shows how the parts fit 
 
 ```text
 [Study group member]
-        |
-        | (1) submit/view check-in
-        v
+        |            ^
+        | (1) submit | (6) show updated list
+        v            |
 +------------------+      (2) check-in details       +-------------------+
 |  Web interface   | ------------------------------> | Application logic |
 +------------------+ <------------------------------ +-------------------+
-        ^                     (5) result/status              |
-        |                                                   | (3) save/read
-        | (6) show updated list                             v
-        |                                            +--------------+
-        +-------------------------------------------- | Data storage |
-                                                     +--------------+
+                              (5) updated result          |        ^
+                                                 (3) save |        | (4) saved record
+                                                          v        |
+                                                       +--------------+
+                                                       | Data storage |
+                                                       +--------------+
 
 Third-party services: None connected in current proposal.
 (Possible future, provisional: Email notification service would receive
 member email + reminder content only if reminders are added.)
 ```
 
-**Consistency check:** the diagram names the same components as sections 2 and 5 (Web interface, Application logic, Data storage), shows the same core flow direction, and states that no third-party service is connected in the current proposal.
+**Consistency check:** the diagram names the same components as sections 2 and 5 (Web interface, Application logic, Data storage), shows the same six steps in the same order, and states that no third-party service is connected in the current proposal.
 
 ---
 
@@ -232,7 +232,7 @@ Examples:
 - Because the first version serves a small study group, we propose a simple structured data store, so that the data model stays easy to understand, accepting that future features may require changes. **Status:** provisional.
 - Because the team has not confirmed deployment or team skills yet, we mark the back-end technology as **Not decided**, so that the stack choice can be made against real constraints later. **Status:** fact about current planning state.
 
-This keeps the one-pager honest. It also avoids the trap of picking tools first and inventing reasons later. Choosing among specific stacks is a separate decision step (tomorrow's focus); today's goal is to communicate a clear proposal and its rationale.
+This keeps the one-pager honest. It also avoids the trap of picking tools first and inventing reasons later. Choosing among specific stacks is a separate decision step (Part 2 of this lesson); the goal of Part 1 is to communicate a clear proposal and its rationale.
 
 ---
 

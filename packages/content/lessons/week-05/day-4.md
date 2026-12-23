@@ -155,6 +155,8 @@ Output: plan, files to change, risks, and how I can verify the fix. Wait for my 
 ```
 
 ### Step B — Show, don't tell (small slice request)
+The plan shows that the message is a hidden paragraph in `index.html`, and that `app.js` only shows and hides it. So the wording and the place can change without touching `app.js`.
+
 ```text
 Approved slice: update only the empty-name message text and helper copy in index.html.
 

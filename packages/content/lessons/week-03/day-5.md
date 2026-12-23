@@ -111,7 +111,7 @@ When things go wrong, read the status code and respond calmly:
 | `403 Forbidden` | Not allowed even with credentials | Your key may lack permissions (scope). Request minimum necessary access or use a safe read-only alternative. |
 | `404 Not Found` | Endpoint/resource doesn't exist | Double-check the URL/path. It may be a placeholder or the resource doesn't exist. |
 | `429 Too Many Requests` | Rate limited | **Back off.** Wait for the time suggested (or a reasonable pause). Do **not** retry immediately in a loop. |
-| `500/502/503/504` | Server error/temp issue | These are usually temporary. Pause and retry later with care, or stop if it persists. Avoid aggressive retries. |
+| `500/502/503/504` | Problem on the server's side | `502`, `503` and `504` are often temporary: pause, then retry with care. A `500` can be a bug on the server that no retry will fix. If it persists, stop and report it. Avoid aggressive retries. |
 
 **Golden rule:** Understand the error first, fix the request if it's your mistake, and back off if it's rate-limiting or a server issue. Never spam requests to "force" a result.
 

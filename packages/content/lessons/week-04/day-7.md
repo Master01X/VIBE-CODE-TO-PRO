@@ -72,7 +72,9 @@ Start small. A good wireframe focuses on one user goal and the smallest flow tha
 
 `Browse Listings` --(tap **"Request cutting"** on a listing)--> `Request Cutting`
 
-`Request Cutting` --(tap **"Back to listings"** or successful submit confirmation action in-scope note)--> back to `Browse Listings` (conceptual return)
+`Request Cutting` --(tap **"Back to listings"**, or after the request is sent)--> back to `Browse Listings`
+
+The PRD does not say yet how the app confirms a sent request, so no confirmation view is drawn. Write it down as an open question instead of inventing an answer.
 
 ### Screen 1: Browse Listings (default state)
 

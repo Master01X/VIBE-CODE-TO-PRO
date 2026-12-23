@@ -81,7 +81,7 @@ export const SAMPLE_SENTENCES: readonly string[] = [
   'What the product is for, who it’s for, what’s in version 1, how the parts fit together, and anything involving money, passwords or personal data.',
   'I won’t accept code I can’t explain.',
   'I’ll give the AI context: rules, constraints and examples, before asking for work.',
-  'One small change at a time, and the project must work after each.',
+  'I’ll ask for one small change at a time.',
   'I’ll verify every unfamiliar function or package in official docs.',
   'I’ll never paste secrets or private data into a chat.',
   'If a result looks too perfect, I’ll test it harder.',

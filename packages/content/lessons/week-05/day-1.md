@@ -129,7 +129,7 @@ Notice the pattern: one question, one answer, then a useful follow-up. The AI di
 
 The learner stays in control and corrects the summary:
 
-- "Phone reminders" is removed from confirmed facts because it was never stated. It can remain an assumption or be deleted.
+- "Phone reminders" stays out of the confirmed facts, because the learner never said it. It can remain an assumption or be deleted.
 - "Users have more than five plants" is marked wrong; the learner only said "a few houseplants."
 - The learner adds a confirmed constraint: "I want this to work without sharing personal location data."
 

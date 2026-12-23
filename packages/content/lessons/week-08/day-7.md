@@ -1,6 +1,6 @@
 # Week 8 · Day 7: Third-Party Integrations and the Full-Stack Milestone
 
-**Study time:** ~2.1 hrs  |  **Reading:** ~50 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
+**Study time:** ~2 hrs  |  **Reading:** ~50 min  |  **Practice:** ~55 min  |  **Quiz + notes:** ~15 min
 
 ## What you'll learn today
 - What a **third-party integration** is and how to decide whether it belongs in your app's current scope
@@ -15,7 +15,7 @@
 
 ## 1. Why integrations are different from your own code
 
-So far in Week 13 you have worked on parts you control directly: data models, schema changes and migrations, authentication, authorization, uploads/storage concerns, payments concepts, and notifications. A **third-party integration** is when your application relies on an external service or platform operated by another company or team (for example, an email provider, payment platform, file storage service, or identity provider).
+In Week 13 you worked on parts you control directly: data models, schema changes and migrations, authentication, authorization, uploads/storage concerns, payments concepts, and notifications. A **third-party integration** is when your application relies on an external service or platform operated by another company or team (for example, an email provider, payment platform, file storage service, or identity provider).
 
 Integrations are powerful because they let you use specialized infrastructure instead of building everything yourself. They are also risky because:
 

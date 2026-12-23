@@ -218,7 +218,7 @@ Note: This is a disposable example file.
 
 ### Step 3: Make a branch, change a file, and commit again (10 min)
 1. Create and switch to a new **branch**: `git switch -c safe-experiment` (or `git checkout -b safe-experiment`).
-2. Edit `practice.txt` to add a second line: `Experiment: try a small change.`
+2. Edit `practice.txt` to add a line at the end: `Experiment: try a small change.`
 3. Run `git status` and `git diff` to inspect the unstaged change in the working tree.
 4. Stage and review: `git add practice.txt`, then `git diff --staged`.
 5. Commit: `git commit -m "Add experiment note"`.
@@ -231,7 +231,7 @@ Note: This is a disposable example file.
 3. Open `practice.txt` and confirm the "Experiment" line is gone.
 4. Run `git log --oneline -n 3` to see that history now includes the revert commit (history was not erased).
 
-**Completion check:** the file content is back to the original single note, and `git log` shows a revert commit after the experiment commit.
+**Completion check:** the file is back to its original title and note, and `git log` shows a revert commit after the experiment commit.
 
 ### Step 5: (Optional, no push required) Understand remote/push/pull safely (2 min)
 Answer these in your notes (do not run push commands with real data):

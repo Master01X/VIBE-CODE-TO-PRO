@@ -4,7 +4,7 @@
 
 ## What you'll learn today
 - How a backend **route** (endpoint) receives a request and returns a response
-- How to trace a beginner-friendly **request/response flow** for a coherent fictional feature connected to earlier Week 12 lessons
+- How to trace a beginner-friendly **request/response flow** for one fictional feature
 - Why **input validation** must happen at the **boundary** (when data first enters your backend), not only in the browser
 - How to return **clear, useful, non-sensitive error responses** that help the caller fix the request without leaking secrets or internal details
 - What **environment variables** are, why secrets must stay out of source control, and how to use **placeholders only** in examples
@@ -14,9 +14,9 @@
 
 ## 1. Where this fits in Week 12
 
-In earlier Week 12 lessons, you explored what a backend does and how server-side data and state fit into an application. Today we zoom in on the everyday mechanics: when a client asks the backend to do something, *where* does that request go, *how* is it handled, *what* must be checked, *what* should happen when input is bad, and *where* configuration like secrets belongs.
+On Days 1 and 2 you worked on what the user sees: components, layouts and accessibility. Today you move to the other side, the backend, and its everyday mechanics: when a client asks the backend to do something, *where* does that request go, *how* is it handled, *what* must be checked, *what* should happen when input is bad, and *where* configuration like secrets belongs.
 
-To keep the ideas concrete, we will continue with a fictional feature: the **Community Habit Board**. Imagine users can post a short daily check-in such as "I practiced reading for 20 minutes." In previous Week 12 discussions, this feature helped us think about backend responsibilities and stored data. Today, we will design and trace one endpoint for that feature: **creating a check-in**. The same concepts apply to any backend feature you build, but you must adapt names, files, frameworks, and code to **your project's actual stack**.
+To keep the ideas concrete, we will use a fictional feature: the **Community Habit Board**. Imagine users can post a short daily check-in such as "I practiced reading for 20 minutes." We will design and trace one endpoint for that feature: **creating a check-in**. The same concepts apply to any backend feature you build, but you must adapt names, files, frameworks, and code to **your project's actual stack**.
 
 ---
 
@@ -305,7 +305,7 @@ Fill in the template below (copy into your notes). Use placeholders only.
 ```text
 Endpoint planning template
 - Feature/context (fictional):
-- Related previous Week 12 context:
+- Screen that uses it:
 - Method + path:
 - Purpose:
 - Request headers/body (safe example):

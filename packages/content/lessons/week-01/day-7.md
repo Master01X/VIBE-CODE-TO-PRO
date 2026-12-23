@@ -63,7 +63,7 @@ Part 4 is the heart of the page. The next steps are about it.
 |---|---|---|
 | I'll be careful with code. | Before I accept a change, I say out loud what it does. | I accepted a change I could not explain. |
 | I'll use good packages. | Before I install a package, I find its official page. | There is a package in my project I never looked up. |
-| I'll try to work in small steps. | I ask for one change, run the app, then ask for the next. | I sent a request with "and also" in it. |
+| I'll try to work in small steps. | I ask for one change at a time. | I sent a request with "and also" in it. |
 
 A sign that you **broke** the rule is often the easiest check to spot, so the examples use that.
 
@@ -102,7 +102,7 @@ Here is one learner's page. *Write your own, don't copy it.* The Manifesto Edito
 > **My rules.**
 > 1. I won't accept code I can't explain.
 > 2. I'll give the AI context: rules, constraints and examples, before asking for work.
-> 3. One small change at a time, and the project must work after each.
+> 3. I'll ask for one small change at a time.
 > 4. I'll verify every unfamiliar function or package in official docs.
 > 5. I'll never paste secrets or private data into a chat.
 > 6. If a result looks too perfect, I'll test it harder.

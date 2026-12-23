@@ -7,7 +7,7 @@
 - How data minimization reduces privacy risk
 - What to document about purpose, access, retention, and user notice
 - Why backups matter and why a backup is useful only if recovery is understood
-- How to turn the week's concepts into a reusable, evidence-based security checklist
+- How to turn the security lessons so far into a reusable, evidence-based security checklist
 - How to define the Version 0.8 security milestone without claiming unverified safety
 
 ---
@@ -247,4 +247,4 @@ One checklist item marked Unknown and its next step:
 -
 ```
 
-**Next week:** Begin Week 17 by learning how to prevent project tangles with clear structure, conventions, and decisions.
+**Tomorrow:** Learn how common web attacks work, such as XSS, injection and CSRF, and how to block them.

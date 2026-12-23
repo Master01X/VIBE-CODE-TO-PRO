@@ -75,7 +75,7 @@ APP_ENV=development
 ```text
 # .env (local only, fictional values for this lesson)
 PAYMENT_API_KEY=fictional_dev_payment_key_000
-DATABASE_URL=your_database_url_here
+DATABASE_URL=fictional_dev_database_url
 APP_ENV=development
 ```
 
@@ -215,7 +215,7 @@ project-demo/
 
 ```js
 // app.js (fictional)
-const dbUrl = "replace-with-local-database-url"; // BAD
+const dbUrl = "fictional_database_url_with_password"; // BAD: written in the code
 ```
 
 ```gitignore

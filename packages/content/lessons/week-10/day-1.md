@@ -8,7 +8,7 @@
 - How missing context and undocumented decisions lead to inconsistent changes
 - How to recognize early signs of a project tangle
 - Why repeated patches are a signal to pause and diagnose rather than ask for another quick fix
-- How to write a short, evidence-based project health note
+- How to separate what the evidence shows from what you guess, and pick a safe first step
 
 ---
 

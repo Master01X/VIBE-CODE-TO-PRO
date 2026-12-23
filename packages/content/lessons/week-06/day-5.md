@@ -8,7 +8,7 @@
 - How to follow a realistic sequence that includes a **commit after each step** and keeps changes small enough to review
 - How to define **observable acceptance criteria** and run a self-review that separates "committed" from "correct"
 - How to recover from a failed step without losing a **known-good state**
-- How to ship **Version 0.1** of a learner project with a working core feature, a project rules file, a progress/handoff file, and a clean, understandable Git history
+- How to put together **Version 0.1** of a learner project on paper: a specified core feature with its checks, a project rules file, a progress/handoff file, and a clean, understandable Git history
 - How to keep milestone work safe: content and planning only, with no deployments, installs, accounts, credentials, or network calls
 
 ---
@@ -53,7 +53,7 @@ A realistic milestone sequence repeats the same loop at each step and creates a 
 7. **Commit Step 1.** Use a clear message that explains what changed at this checkpoint.
 8. **Update handoff/progress notes.** Record outcome, evidence, and any open questions.
 9. **Repeat for Steps 2–N** until the bounded feature meets acceptance criteria or you reach a safe stopping point.
-10. **Run final self-review and prepare handoff.** Confirm Version 0.1 artifacts: working core feature evidence, project rules file, progress/handoff file, and clean history.
+10. **Run final self-review and prepare handoff.** Confirm Version 0.1 artifacts: the specified core feature with its checks and evidence, project rules file, progress/handoff file, and clean history.
 
 **Commit after each step** means every completed loop iteration ends in a checkpoint you can understand and, if needed, return to. If a step is too large to explain or verify, split it before committing.
 
@@ -292,7 +292,7 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 2. It creates understandable **checkpoints** you can review and return to; it does **not** prove the work is correct, complete, or secure.
 3. Example: "Entering a title adds it to the 'Up Next' list." It is better because the result can be directly seen/checked, unlike "works well."
 4. Stop and record the observed failure, protect the **known-good state**, compare against the last checkpoint, and retry with a smaller or clearer step.
-5. A working core feature (with evidence), a **project rules file**, and a **progress/handoff file** (plus a clean, understandable Git history as part of the milestone).
+5. A specified core feature (with its checks and evidence), a **project rules file**, and a **progress/handoff file** (plus a clean, understandable Git history as part of the milestone).
 6. These materials may be shared or stored in history; exposing sensitive data creates security/privacy risk and is outside safe workflow practice.
 
 ---
