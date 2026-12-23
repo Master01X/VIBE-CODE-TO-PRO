@@ -66,7 +66,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE: listen-audio-v2
+      RELEASE: listen-audio-v3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
