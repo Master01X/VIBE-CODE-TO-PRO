@@ -1,6 +1,6 @@
 # Handoff: new-lesson labs (2026-12-22)
 
-Written for the next agent session. Read `AGENTS.md` first; its rules bind. The work below was committed and pushed on 2026-12-23 to branch `feat/labs-tests-reviews` (GitHub's checks passed); item 8 followed with version 0.13.0. **All of it was merged into `main` and published on 2026-12-23 (item 9).** Do not commit, push or run `dist:win` unless the owner asks.
+Written for the next agent session. Read `AGENTS.md` first; its rules bind. The work below was committed and pushed on 2026-12-23 to branch `feat/labs-tests-reviews` (GitHub's checks passed); item 8 followed with version 0.13.0. **All of it was merged into `main` and published on 2026-12-23 (item 9).** Version 0.14.0 followed the same day: see `handoff-2026-12-23-organize-lessons.md`. Do not commit, push or run `dist:win` unless the owner asks.
 
 ## Where things stand
 

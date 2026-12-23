@@ -34,6 +34,12 @@ Lesson steps get their IDs by position (`section-4`). Saved ticks and phone reco
 - The new set needs its own release, `listen-audio-v4`. `listen-audio-v3` must stay for phone app 0.5.0 and earlier installs.
 - The phone keeps weeks that were downloaded before an app update (`week-index.ts`). It plays a recording only when its text fingerprint matches, and finds it by that fingerprint when the chapter moved.
 
+## Published
+
+Published on 2026-12-23 and merged into `main`, in this order: recordings `listen-audio-v4`, phone app `listen-v0.6.0` (versionCode 9), PC version `v0.14.0` (it carries the APK too). `listen-audio-v3` stays public for older phone apps. The owner's PC runs 0.14.0.
+
+The phone release build on Windows fails when the repo path has spaces. Build from the normal folder and set only `VIBELY_HERMESC` to `hermesc.exe` on a `subst` drive (`W:`). Building from the short drive itself broke the bundler (it did not find `expo`).
+
 ## Open
 
 - Marking by the real AI has not been tried for the new lab, lesson and test questions.
