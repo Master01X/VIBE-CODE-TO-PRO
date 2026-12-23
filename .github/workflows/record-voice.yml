@@ -1,6 +1,6 @@
 name: Record voice packs
 
-# Records the Vibely Listen week packs on GitHub's machines, one per week. It only runs when
+# Records the Vibely Mobile week packs on GitHub's machines, one per week. It only runs when
 # the list of weeks changes. The packs go to a draft release, which only the owner can see until it
 # is published by hand; a release that is already public is never changed.
 on:
@@ -94,7 +94,7 @@ jobs:
             exit 1
           fi
           gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --draft \
-            --latest=false --target "$GITHUB_SHA" --title "Vibely Listen audio packs (22 weeks)" \
-            --notes "Recorded lessons for Vibely Listen 0.3.0 and later. The app downloads them by week."
+            --latest=false --target "$GITHUB_SHA" --title "Vibely Mobile audio packs (22 weeks)" \
+            --notes "Recorded lessons for Vibely Mobile 0.3.0 and later. The app downloads them by week."
           gh release upload "$RELEASE" packs/*.vlp --clobber
           gh release upload "$RELEASE" packs/manifest.json --clobber

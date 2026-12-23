@@ -55,7 +55,7 @@ export const LearnScreen = () => {
       <View style={styles.header}>
         <View style={styles.brand}>
           <View style={styles.brandBar} />
-          <Text style={styles.brandText}>Vibely Listen</Text>
+          <Text style={styles.brandText}>Vibely Mobile</Text>
         </View>
         <Pressable
           accessibilityRole="button"

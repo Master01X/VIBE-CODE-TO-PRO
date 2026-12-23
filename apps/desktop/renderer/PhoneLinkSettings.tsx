@@ -45,7 +45,7 @@ type LinkState =
       readonly total: number;
     };
 
-/** Settings → Phone app: a QR code the Vibely Listen app scans to copy course progress. */
+/** Settings → Phone app: a QR code the Vibely Mobile app scans to copy course progress. */
 export const PhoneLinkSettings = ({ api }: { readonly api: PhoneLinkSettingsApi }) => {
   const { memory } = useUiMemory();
   const [state, setState] = useState<LinkState>({ status: 'loading' });
@@ -87,7 +87,7 @@ export const PhoneLinkSettings = ({ api }: { readonly api: PhoneLinkSettingsApi 
     <div className="settings-category" id="settings-phone">
       <section className="pn">
         <div className="ph">
-          <span>Vibely Listen for Android</span>
+          <span>Vibely Mobile for Android</span>
         </div>
         <div className="pb phone-link">
           <div className="phone-link-code">
@@ -105,7 +105,7 @@ export const PhoneLinkSettings = ({ api }: { readonly api: PhoneLinkSettingsApi 
               The phone works offline and keeps its own place in each lesson.
             </p>
             <ol className="sm">
-              <li>Open Vibely Listen on your Android phone.</li>
+              <li>Open Vibely Mobile on your Android phone.</li>
               <li>
                 Tap <strong>Link to PC</strong> and point the camera at this code.
               </li>

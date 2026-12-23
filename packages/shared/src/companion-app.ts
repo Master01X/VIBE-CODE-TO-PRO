@@ -1,10 +1,13 @@
 /**
- * Vibely Listen (phone app) logic that needs no React Native, so it can be tested here:
+ * Vibely Mobile (phone app) logic that needs no React Native, so it can be tested here:
  * picking an app update from the GitHub releases, and reading back a saved player session.
  */
 import { summarizeReleaseNotes, type ReleaseSummarySection } from './release-notes.js';
 
-/** Release asset name of the phone app, e.g. `Vibely-Listen-0.2.0-arm64.apk`. */
+/**
+ * Release asset name of the phone app, e.g. `Vibely-Listen-0.2.0-arm64.apk`. The app was called
+ * Vibely Listen: installed phones look for this file name, so it must stay.
+ */
 export const LISTEN_APK_PATTERN = /^Vibely-Listen-(\d+\.\d+\.\d+)-arm64\.apk$/;
 
 /** Compares `major.minor.patch` versions: negative when a < b, 0 when equal, positive when a > b. */
@@ -91,7 +94,7 @@ export const updateNotificationText = (
   const points = update.summary.flatMap(({ items }) => items);
   const shown = points.slice(0, 2).join(' ');
   return {
-    title: `Vibely Listen ${update.version} is available`,
+    title: `Vibely Mobile ${update.version} is available`,
     body: shown
       ? `${shown}${points.length > 2 ? ` And ${points.length - 2} more.` : ''} Tap to update.`
       : 'Tap to see what is new and update.',

@@ -74,7 +74,7 @@ const fetchManifest = async (): Promise<PackManifest> => {
 const unpack = async (pack: File, week: number, sha256: string): Promise<WeekIndex> => {
   const bytes = await pack.bytes();
   const magic = String.fromCharCode(...bytes.subarray(0, 4));
-  if (magic !== 'VLP1') throw new Error('This is not a Vibely Listen pack.');
+  if (magic !== 'VLP1') throw new Error('This is not a Vibely Mobile pack.');
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset + 4, 4).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + headerLength))) as {
     fingerprint: string;

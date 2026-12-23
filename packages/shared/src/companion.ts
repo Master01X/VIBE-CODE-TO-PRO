@@ -1,5 +1,5 @@
 /**
- * Vibely Listen (the Android companion) — shared by the desktop app, the companion content
+ * Vibely Mobile (the Android companion) — shared by the desktop app, the companion content
  * and audio builder, and the phone app:
  * - worked solutions (one Markdown file per lesson practice),
  * - the guided walkthrough a lesson becomes on the phone,

@@ -402,7 +402,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       app.rememberPosition(current.id, at.segment);
       const nowPlaying = {
         title: segment.title,
-        artist: `Vibely Listen · Week ${current.week}`,
+        artist: `Vibely Mobile · Week ${current.week}`,
         albumTitle: current.title,
       };
       const steps = segs.filter((seg) => seg.kind === 'step');

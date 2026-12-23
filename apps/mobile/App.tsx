@@ -123,7 +123,7 @@ const UpdateBanner = () => {
     <View style={styles.update}>
       <Icon name="sparkle" size={18} color={colors.green} />
       <Text style={styles.updateText} numberOfLines={1}>
-        Vibely Listen {state.update.version} is ready
+        Vibely Mobile {state.update.version} is ready
       </Text>
       <Pressable accessibilityRole="button" onPress={updates.install} hitSlop={8}>
         <Text style={styles.updateAction}>Install</Text>

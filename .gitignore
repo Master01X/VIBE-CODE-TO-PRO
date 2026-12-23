@@ -10,5 +10,5 @@ coverage/
 Thumbs.db
 .DS_Store
 
-# Vibely Listen recorded week packs (build output)
+# Vibely Mobile recorded week packs (build output)
 /companion-audio/

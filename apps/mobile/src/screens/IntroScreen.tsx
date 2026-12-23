@@ -19,7 +19,7 @@ interface Card {
 
 const CARDS: readonly Card[] = [
   {
-    kicker: 'Welcome to Vibely Listen',
+    kicker: 'Welcome to Vibely Mobile',
     title: 'Learn the Vibely course by listening',
     points: [
       ['headphones', 'Every lesson, read aloud', 'Learn on a walk, on the bus or while you cook.'],

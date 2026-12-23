@@ -1,5 +1,5 @@
 /**
- * Builds the Vibely Listen (Android) course bundle from the lesson and worked-solution files:
+ * Builds the Vibely Mobile (Android) course bundle from the lesson and worked-solution files:
  * apps/mobile/assets/course.json. Uses the desktop lesson parser and the shared walkthrough
  * builder, so the phone reads the same words and sees the same course fingerprint as the PC.
  *

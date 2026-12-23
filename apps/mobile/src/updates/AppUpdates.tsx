@@ -253,7 +253,7 @@ export const UpdatesProvider = ({ children }: { children: ReactNode }) => {
         status: 'error',
         update: current.update,
         message:
-          'Android did not open the installer. Allow Vibely Listen to install apps in Android Settings, then try again.',
+          'Android did not open the installer. Allow Vibely Mobile to install apps in Android Settings, then try again.',
       }),
     );
   }, []);

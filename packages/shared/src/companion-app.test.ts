@@ -70,7 +70,7 @@ describe('pickListenUpdate', () => {
         release([apk('0.3.1')], { tag_name: 'v0.9.0', body: '### New\n- A PC screen.' }),
         release([apk('0.3.1')], {
           tag_name: 'listen-v0.3.1',
-          body: '## Vibely Listen 0.3.1\n\n- Weeks say "1 lesson".',
+          body: '## Vibely Mobile 0.3.1\n\n- Weeks say "1 lesson".',
         }),
         release([apk('0.3.0')], { tag_name: 'listen-v0.3.0', body: '- Older.' }),
       ],
@@ -84,7 +84,7 @@ describe('pickListenUpdate', () => {
 
   it('writes a short notification from the summary', () => {
     expect(updateNotificationText({ version: '0.4.0', summary: [] })).toEqual({
-      title: 'Vibely Listen 0.4.0 is available',
+      title: 'Vibely Mobile 0.4.0 is available',
       body: 'Tap to see what is new and update.',
     });
     expect(

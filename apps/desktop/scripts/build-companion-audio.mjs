@@ -1,5 +1,5 @@
 /**
- * Records Vibely Listen week packs with the lesson voice (Kokoro-82M fp32, Michael).
+ * Records Vibely Mobile week packs with the lesson voice (Kokoro-82M fp32, Michael).
  *
  *   node apps/desktop/scripts/build-companion-audio.mjs --week 1 [--week 2 …] [--voice-root <dir>]
  *

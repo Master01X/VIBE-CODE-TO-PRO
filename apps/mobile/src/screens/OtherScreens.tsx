@@ -242,7 +242,7 @@ export const SettingsScreen = () => {
       <Button label="Show the welcome tour" kind="ghost" icon="sparkle" onPress={showIntroAgain} />
       <SectionLabel>About</SectionLabel>
       <Card style={{ padding: 14, gap: 6 }}>
-        <Text style={styles.rowTitle}>Vibely Listen {APP_VERSION}</Text>
+        <Text style={styles.rowTitle}>Vibely Mobile {APP_VERSION}</Text>
         <Text style={styles.meta}>
           Course content {course.lessonIds.length} lessons · fingerprint {course.fingerprint}. Free
           software under GPL-3.0-or-later. Voice: Kokoro-82M (Apache-2.0).
@@ -255,7 +255,7 @@ export const SettingsScreen = () => {
 const updateText = (state: UpdateState): string => {
   switch (state.status) {
     case 'idle':
-      return 'Checks GitHub for a newer Vibely Listen.';
+      return 'Checks GitHub for a newer Vibely Mobile.';
     case 'checking':
       return 'Checking for updates…';
     case 'upToDate':
@@ -304,7 +304,7 @@ const AppUpdatesCard = () => {
             />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.rowTitle}>Vibely Listen {APP_VERSION}</Text>
+            <Text style={styles.rowTitle}>Vibely Mobile {APP_VERSION}</Text>
             <Text style={styles.meta} accessibilityLiveRegion="polite">
               {updateText(state)}
             </Text>
