@@ -34,6 +34,7 @@ export const WeekCover = memo(
     big,
     small,
     showDrawing = true,
+    labelled = false,
   }: {
     week: number;
     size: number;
@@ -42,10 +43,12 @@ export const WeekCover = memo(
     /** Small label at the top, e.g. "WEEK 1 · MINDSET". */
     small?: string;
     showDrawing?: boolean;
+    /** Leaves the lower third free for a label the screen puts on top. */
+    labelled?: boolean;
   }) => {
     const palette = weekPalette(week);
     const radius = Math.max(8, Math.round(size * 0.12));
-    const drawing = Math.round(size * (big ? 0.46 : 0.62));
+    const drawing = Math.round(size * (big ? 0.46 : labelled ? 0.52 : 0.62));
     return (
       <View
         accessible={false}
@@ -77,8 +80,8 @@ export const WeekCover = memo(
           <View
             style={{
               position: 'absolute',
-              right: size * (big ? 0.08 : 0.19),
-              top: size * (big ? 0.1 : 0.19),
+              right: size * (big || labelled ? 0.08 : 0.19),
+              top: size * (big || labelled ? 0.1 : 0.19),
               width: drawing,
               height: drawing,
             }}

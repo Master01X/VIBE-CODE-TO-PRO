@@ -147,7 +147,7 @@ export const LearnScreen = () => {
               onPress={() => nav.push({ name: 'week', week: item.week })}
               style={[styles.weekTile, { width: tile, height: tile }]}
             >
-              <WeekCover week={item.week} size={tile} />
+              <WeekCover week={item.week} size={tile} labelled />
               <Text style={[styles.weekNumber, { color: palette.ink }]}>W{item.week}</Text>
               <View style={styles.weekBar}>
                 <ProgressBar value={done / item.lessons.length} color={palette.ink} height={3} />

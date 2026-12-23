@@ -17,7 +17,7 @@ import { course, type CourseSegment } from '../course';
  *   "VLP1" | uint32 LE header length | header JSON | clip bytes…
  */
 export const PACK_MANIFEST_URL =
-  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v2/manifest.json';
+  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v3/manifest.json';
 
 export interface PackManifestEntry {
   readonly week: number;
@@ -53,9 +53,10 @@ interface WeekIndex {
   readonly lessons: Record<string, { chapters: Record<string, RecordedChapter> }>;
 }
 
-const listenRoot = () => new Directory(Paths.document, 'listen-v2');
-/** Recordings of the 12-week course: their words and week numbers no longer match. */
-const oldListenRoot = () => new Directory(Paths.document, 'listen');
+const listenRoot = () => new Directory(Paths.document, 'listen-v3');
+/** Recordings of earlier courses: their lessons no longer match, so the app cannot play them. */
+const oldListenRoots = () =>
+  ['listen', 'listen-v2'].map((name) => new Directory(Paths.document, name));
 const weekDirectory = (week: number) =>
   new Directory(listenRoot(), `week-${String(week).padStart(2, '0')}`);
 
@@ -166,8 +167,7 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     void (async () => {
       try {
-        const old = oldListenRoot();
-        if (old.exists) old.delete();
+        for (const old of oldListenRoots()) if (old.exists) old.delete();
       } catch {
         // Only takes up space; tried again on the next start.
       }
