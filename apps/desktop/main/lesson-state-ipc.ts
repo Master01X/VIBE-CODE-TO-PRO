@@ -64,17 +64,57 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
     }
   };
 
+  /**
+   * Lesson files change between versions. Saved work that points at a step or question the lesson
+   * no longer has must not keep the lesson from opening, so those pointers are left out.
+   */
+  const fitToLesson = (
+    state: LessonPlayerState,
+    lesson: MarkdownLessonContent,
+  ): LessonPlayerState => {
+    const sections = new Set(lesson.sections.map(({ id }) => id));
+    const doneWhen = new Set(lesson.doneWhen?.map(({ id }) => id));
+    const questions = new Set(lesson.quizQuestions?.map(({ id }) => id));
+    return {
+      ...state,
+      activeSectionId:
+        state.activeSectionId !== null && sections.has(state.activeSectionId)
+          ? state.activeSectionId
+          : null,
+      completedSectionIds: state.completedSectionIds.filter((id) => sections.has(id)),
+      ...(state.doneWhenCompletedIds
+        ? { doneWhenCompletedIds: state.doneWhenCompletedIds.filter((id) => doneWhen.has(id)) }
+        : {}),
+      ...(state.quizAnswers
+        ? { quizAnswers: state.quizAnswers.filter(({ questionId }) => questions.has(questionId)) }
+        : {}),
+    };
+  };
+
+  /** Answers to questions the lesson no longer asks stay in the saved row, never overwritten. */
+  const keepOldAnswers = (
+    state: LessonPlayerState,
+    lesson: MarkdownLessonContent,
+  ): LessonPlayerState => {
+    const questions = new Set(lesson.quizQuestions?.map(({ id }) => id));
+    const old = (
+      dependencies.repositories.lessonPlayerStates.getByLesson(lesson.id)?.state.quizAnswers ?? []
+    ).filter(({ questionId }) => !questions.has(questionId));
+    return old.length > 0
+      ? { ...state, quizAnswers: [...(state.quizAnswers ?? []), ...old] }
+      : state;
+  };
+
   return {
     get(event: LessonStateIpcSenderEvent, request: unknown): IpcResponse<'lesson-state:get'> {
       assertAuthorized(event);
       const parsedRequest = validateIpcRequest('lesson-state:get', request);
       const lesson = getLesson(parsedRequest.payload.lessonId);
       const saved = dependencies.repositories.lessonPlayerStates.getByLesson(lesson.id);
-      if (saved) assertStateMatchesLesson(saved.state, lesson);
       return validateIpcResponse('lesson-state:get', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: {
-          state: saved?.state ?? null,
+          state: saved ? fitToLesson(saved.state, lesson) : null,
           checkpointCount: dependencies.repositories.lessonPlayerCheckpoints.countByLesson(
             lesson.id,
           ),
@@ -88,7 +128,10 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
       const parsedRequest = validateIpcRequest('lesson-state:save', request);
       const lesson = getLesson(parsedRequest.payload.lessonId);
       assertStateMatchesLesson(parsedRequest.payload.state, lesson);
-      const saved = dependencies.repositories.lessonPlayerStates.save(parsedRequest.payload);
+      const saved = dependencies.repositories.lessonPlayerStates.save({
+        ...parsedRequest.payload,
+        state: keepOldAnswers(parsedRequest.payload.state, lesson),
+      });
       return validateIpcResponse('lesson-state:save', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { updatedAt: saved.updatedAt },
@@ -122,12 +165,11 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
       const checkpoints = dependencies.repositories.lessonPlayerCheckpoints
         .listByLesson(lesson.id)
         .map((checkpoint) => {
-          assertStateMatchesLesson(checkpoint.state, lesson);
           return {
             id: checkpoint.id,
             sequence: checkpoint.sequence,
             createdAt: checkpoint.createdAt,
-            state: checkpoint.state,
+            state: fitToLesson(checkpoint.state, lesson),
           };
         });
       return validateIpcResponse('lesson-checkpoints:list', parsedRequest, {
@@ -149,14 +191,14 @@ export const createLessonStateIpcHandlers = (dependencies: LessonStateIpcDepende
       if (!checkpoint || checkpoint.lessonId !== lesson.id) {
         throw new Error('The requested checkpoint is not available for this lesson.');
       }
-      assertStateMatchesLesson(checkpoint.state, lesson);
+      const state = fitToLesson(checkpoint.state, lesson);
       const restored = dependencies.repositories.lessonPlayerStates.save({
         lessonId: lesson.id,
-        state: checkpoint.state,
+        state: keepOldAnswers(state, lesson),
       });
       return validateIpcResponse('lesson-checkpoint:restore', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { state: restored.state, updatedAt: restored.updatedAt },
+        payload: { state, updatedAt: restored.updatedAt },
       });
     },
   };

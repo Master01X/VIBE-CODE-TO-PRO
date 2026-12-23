@@ -112,7 +112,7 @@ export const dataLabSummary = (
     `Tasks: ${passed}/${progress.length} correct.`,
     ...progress.map(
       ({ task, passed: right, attempts: count, answer }) =>
-        `${right ? '✓' : '·'} ${task.id}: ${right ? 'correct' : 'incomplete'}; ${count} attempt(s); learner answer: ${learnerAnswer(task, answer)}.`,
+        `${right ? '✓' : '·'} ${task.prompt} (${task.id}): ${right ? 'correct' : count ? 'wrong' : 'not checked'}; ${count} attempt(s); learner answer: ${learnerAnswer(task, answer)}.`,
     ),
     `Twist: ${twisted ? 'landed' : 'not landed'}.`,
     `Hints used: ${hintsUsed.length}.`,

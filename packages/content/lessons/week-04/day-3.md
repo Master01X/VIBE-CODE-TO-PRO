@@ -287,6 +287,11 @@ Review your work against these questions:
 - Did you include a non-happy-path state?
 - Did you stay within the PRD scope and avoid implementation tasks?
 
+### Use the User Stories and Flow Mapper
+
+1. Open **User Stories and Flow Mapper** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of stories and screen maps.
+2. Follow each story through the map. Where it stops, name the gap, such as a missing screen or a dead end, and choose the repair.
+
 ### Observable completion criteria
 - [ ] I wrote **2–3 user stories** in "As a [user], I want [capability] so that [benefit]" form
 - [ ] Each story includes **observable acceptance criteria** (clear checks, not vague goals)

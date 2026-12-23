@@ -51,6 +51,8 @@ const LEGACY_SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> 
   'terminal-sandbox': { week: 2, day: 4 },
   'project-structure-explorer': { week: 2, day: 5 },
   'code-reader': { week: 2, day: 6 },
+  'bug-hunt': { week: 2, day: 8 },
+  'account-lockdown': { week: 2, day: 9 },
   'git-playground': { week: 3, day: 1 },
   'debug-lab': { week: 3, day: 3 },
   'data-api-lab': { week: 3, day: 5 },
@@ -69,6 +71,10 @@ const LEGACY_SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> 
   'prompt-anatomy': { week: 5, day: 3 },
   'prompt-library': { week: 5, day: 5 },
   'prompt-gauntlet': { week: 5, day: 6 },
+  'agent-gatekeeper': { week: 5, day: 8 },
+  'check-runner': { week: 5, day: 9 },
+  'pull-request-desk': { week: 5, day: 10 },
+  'test-bench': { week: 5, day: 11 },
   'rules-file-editor': { week: 5, day: 7 },
   'build-loop-tracker': { week: 6, day: 1 },
   'diff-reviewer': { week: 6, day: 2 },
@@ -79,6 +85,8 @@ const LEGACY_SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> 
   'schema-migration-lab': { week: 8, day: 1 },
   'auth-flow-simulator': { week: 8, day: 2 },
   'payment-sandbox': { week: 8, day: 5 },
+  'flaw-spotter': { week: 9, day: 8 },
+  'privacy-desk': { week: 9, day: 9 },
 };
 
 export const SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> =
@@ -141,8 +149,9 @@ export const SPEC_PACK_STAGES = [
   {
     id: 'build',
     title: 'Build it',
-    summary: 'Prompt well, work in small safe steps, and design the full-stack parts.',
-    phases: ['prompting', 'workflow', 'full-stack'],
+    summary:
+      'Prompt well, work in small safe steps, design the full-stack parts, and check your app before launch.',
+    phases: ['prompting', 'workflow', 'full-stack', 'security'],
   },
 ] as const satisfies readonly {
   id: string;
@@ -176,21 +185,25 @@ export const SPEC_PACK_OUTPUT_PHASES: Record<keyof SpecPackContent['outputs'], S
 
 /**
  * The Spec Pack tools a lesson uses: the ones it teaches, then any other tool it names in its
- * text (for example a review day that reuses earlier tools).
+ * text (for example a practice day that reuses earlier tools). A tool that only opens in a later
+ * lesson is left out: naming it ("Tomorrow: ...") is not a reason to send the learner there.
  */
 export const specPackToolsForLesson = (
   lesson: Pick<MarkdownLessonContent, 'week' | 'day' | 'sections'> & { readonly id?: string },
 ): SpecPackToolId[] => {
   const text = lesson.sections.map((section) => section.markdown).join(' ');
+  const scheduled =
+    (lesson.id ? getScheduledLessonPosition(lesson.id) : undefined) ??
+    getScheduledLessonPosition(`week-${String(lesson.week).padStart(2, '0')}-day-${lesson.day}`);
   const taught = SPEC_PACK_TOOLS.filter(({ id }) => {
     const target = SPEC_PACK_TOOL_LESSONS[id];
-    const scheduled =
-      (lesson.id ? getScheduledLessonPosition(lesson.id) : undefined) ??
-      getScheduledLessonPosition(`week-${String(lesson.week).padStart(2, '0')}-day-${lesson.day}`);
     return scheduled?.week === target.week && scheduled.day === target.day;
   });
   const named = SPEC_PACK_TOOLS.filter(
-    (tool) => !taught.includes(tool) && text.includes(tool.title),
+    (tool) =>
+      !taught.includes(tool) &&
+      text.includes(tool.title) &&
+      !(scheduled && isEarlier(scheduled, SPEC_PACK_TOOL_UNLOCKS[tool.id])),
   );
   return [...taught, ...named].map(({ id }) => id);
 };

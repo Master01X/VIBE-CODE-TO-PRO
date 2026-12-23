@@ -206,6 +206,11 @@ Avoid notes like "looks good" without pointing to a rule, file, behavior, or acc
 
 **Completion check:** you selected a starting prompt with reasoning, listed three concrete verification checks, and wrote one safe prompt revision.
 
+### Use the Prompt Gauntlet
+
+1. Open **Prompt Gauntlet** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of prompts written at five levels.
+2. Put each prompt at its level, then judge the sample outputs: wrong stack, wrong rule, too much, or a fit that still needs review.
+
 ### Observable completion criteria (summary)
 - [ ] I used one coherent feature/context (Focus Garden daily streak badge) throughout.
 - [ ] I compared all five prompt levels and identified how added details change likely output.

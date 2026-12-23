@@ -346,7 +346,7 @@ Write 3 to 5 sentences:
 2. **Backend:** The backend receives the request, checks that the title is not empty, confirms the user is allowed to add tasks, and prepares a new task record.
 3. **Database:** The database stores the new task (for example: id 12, user 7, title "Buy milk", completed false) so it persists after refresh.
 4. **Response back to frontend:** The backend returns "success" with the saved task details. The frontend adds "Buy milk" to the visible list and clears the input.
-5. **One failure case:** If the internet connection drops before the response returns, the frontend cannot confirm the save. The app should show an error like "Couldn't save task, try again" instead of pretending it was stored (frontend/network issue; the database was never updated).
+5. **One failure case:** If the internet connection drops before the response returns, the frontend cannot confirm the save. The app should show an error like "Couldn't save task, try again" instead of pretending it was stored. The task may or may not be in the database, because only the answer got lost, so the app should check the list again before it saves a second copy.
 
 ---
 

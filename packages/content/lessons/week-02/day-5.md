@@ -236,6 +236,11 @@ Using the same tree, classify each item and predict where a change would go.
 - [ ] I explained that `.env` may contain secrets that grant access to accounts/services and that sharing or committing them can expose those secrets.
 - [ ] My response refuses to share real credentials and offers to share placeholder names/structure instead.
 
+### Use the Project Structure Explorer
+
+1. Open **Project Structure Explorer** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of tickets in a simulated project.
+2. For each ticket, open the file that proves your answer. If the change belongs in no file you should edit, such as downloaded code or a secret, say so.
+
 ---
 
 ## Quiz (answers at the bottom)
@@ -314,4 +319,4 @@ Something I'm still unsure about:
 - 
 ```
 
-**Tomorrow:** Version control basics: what Git is, why it matters, and how commits help you track changes safely.
+**Tomorrow:** Reading code: how to trace, step by step, what a file does.

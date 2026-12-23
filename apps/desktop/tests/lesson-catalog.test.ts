@@ -1,17 +1,24 @@
+import { WEEK_REVIEWS } from '../renderer/week-reviews.js';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildLessonRubric,
   getScheduledLessonPosition,
+  getScheduledWeekLessonIds,
   SPEC_PACK_PHASES,
   SPEC_PACK_TOOLS,
+  WEEKLY_TEST_CONCEPTS,
+  WEEKLY_TEST_PARTS,
 } from '@learn-to-vibe-code/shared';
 import {
   COURSE_TOOL_TABS,
   SPEC_PACK_PHASE_UNLOCKS,
+  SPEC_PACK_TOOL_LESSONS,
   SPEC_PACK_TOOL_UNLOCKS,
   findUnlockLesson,
+  specPackToolsForLesson,
 } from '../renderer/course-resource-unlocks.js';
 import { buildLessonProgress, lessonProgressMap } from '../renderer/lesson-progress.js';
 import { loadLessonCatalog } from '../main/lesson-content.js';
@@ -112,6 +119,30 @@ const main1630b69OriginalLessons = [
   { id: 'week-12-day-6', week: 12, day: 6 },
   { id: 'week-12-day-7', week: 12, day: 7 },
 ];
+/** Required lessons added on the light weeks' free days (decision log, 2026-12-22). */
+const addedRequiredLessons = [
+  { id: 'week-2-day-8', week: 2, day: 8, place: { week: 4, day: 2 } },
+  { id: 'week-2-day-9', week: 2, day: 9, place: { week: 4, day: 3 } },
+  { id: 'week-5-day-8', week: 5, day: 8, place: { week: 10, day: 2 } },
+  { id: 'week-5-day-9', week: 5, day: 9, place: { week: 10, day: 3 } },
+  { id: 'week-5-day-10', week: 5, day: 10, place: { week: 10, day: 4 } },
+  { id: 'week-5-day-11', week: 5, day: 11, place: { week: 10, day: 5 } },
+  { id: 'week-9-day-8', week: 9, day: 8, place: { week: 16, day: 2 } },
+  { id: 'week-9-day-9', week: 9, day: 9, place: { week: 16, day: 3 } },
+];
+const addedRequiredIds = new Set(addedRequiredLessons.map(({ id }) => id));
+
+/** The Spec Pack lab built for each new lesson, by tool id. */
+const labsOfAddedLessons: Readonly<Record<string, string>> = {
+  'bug-hunt': 'week-2-day-8',
+  'account-lockdown': 'week-2-day-9',
+  'agent-gatekeeper': 'week-5-day-8',
+  'check-runner': 'week-5-day-9',
+  'pull-request-desk': 'week-5-day-10',
+  'test-bench': 'week-5-day-11',
+  'flaw-spotter': 'week-9-day-8',
+  'privacy-desk': 'week-9-day-9',
+};
 const expectedNewLessons = [
   { topicId: 'TOPIC-1', id: 'week-11-day-7-optional', week: 11, day: 7, relatedTools: [] },
   {
@@ -215,19 +246,141 @@ const fakeScore = (sample: string, rubric: ReturnType<typeof buildLessonRubric>)
 describe('real lesson catalog', () => {
   it('loads all originals and approved lessons with unique IDs and typed positions', async () => {
     const catalog = await loadLessonCatalog(lessonDirectory);
-    const actualOriginals = catalog
+    const required = catalog
       .filter((lesson) => !lesson.id.endsWith('-optional'))
       .map(({ id, week, day }) => ({ id, week, day }));
+    const actualOriginals = required.filter(({ id }) => !addedRequiredIds.has(id));
+    const actualAdded = required.filter(({ id }) => addedRequiredIds.has(id));
     const positionKeys = catalog.map(
       (lesson) =>
         `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
     );
 
-    expect(catalog).toHaveLength(88);
+    expect(catalog).toHaveLength(96);
     expect(main1630b69OriginalLessons).toHaveLength(80);
     expect(actualOriginals).toEqual(main1630b69OriginalLessons);
+    expect(actualAdded).toEqual(
+      addedRequiredLessons.map(({ id, week, day }) => ({ id, week, day })),
+    );
     expect(new Set(catalog.map((lesson) => lesson.id)).size).toBe(catalog.length);
     expect(new Set(positionKeys).size).toBe(catalog.length);
+  });
+
+  it('schedules each added lesson on its free day, with one required lesson per course day', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    for (const { id, place } of addedRequiredLessons) {
+      expect(getScheduledLessonPosition(id), id).toEqual({ ...place, optional: false });
+    }
+    const requiredDays = catalog
+      .map((lesson) => ({ id: lesson.id, place: getScheduledLessonPosition(lesson.id) }))
+      .filter(({ place }) => place !== undefined && !place.optional)
+      .map(({ place }) => `${place!.week}:${place!.day}`);
+    expect(requiredDays).toHaveLength(89);
+    expect(new Set(requiredDays).size).toBe(requiredDays.length);
+    for (let week = 1; week <= 22; week += 1) {
+      const days = requiredDays.filter((key) => key.startsWith(`${week}:`));
+      expect(days.length, `week ${week}`).toBeGreaterThan(0);
+      expect(days.length, `week ${week}`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('points every weekly test at real lessons of its own week, and covers each required one', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const ids = catalog.map(({ id }) => id);
+    for (const [week, concepts] of Object.entries(WEEKLY_TEST_CONCEPTS)) {
+      const inWeek = getScheduledWeekLessonIds(ids, Number(week));
+      const { write, solve } = WEEKLY_TEST_PARTS[Number(week)]!;
+      const topics = [...concepts, ...write, ...solve.topics];
+      const tested = new Set(topics.flatMap(({ lessonIds }) => lessonIds));
+      for (const id of tested) expect(inWeek, `Week ${week}: ${id}`).toContain(id);
+      for (const id of inWeek)
+        if (!getScheduledLessonPosition(id)!.optional) expect([...tested]).toContain(id);
+    }
+  });
+
+  it('keeps reviews out of lessons, and gives each reviewed day a real lesson', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    for (const { id, title, sections } of catalog) {
+      expect(title, id).not.toMatch(/^review\b|\bquiz\b/i);
+      for (const section of sections)
+        expect(section.title, id).not.toMatch(
+          /in one page|full-week|quick review|integrating week|week \d+ milestone checklist/i,
+        );
+    }
+    expect(Object.keys(WEEK_REVIEWS)).toEqual(Array.from({ length: 22 }, (_, i) => `${i + 1}`));
+    for (const [week, review] of Object.entries(WEEK_REVIEWS)) {
+      const { recap, ideas, quiz, checks, solid, reread } = review;
+      const days = getScheduledWeekLessonIds(
+        catalog.map(({ id }) => id),
+        Number(week),
+      )
+        .map((id) => getScheduledLessonPosition(id)!)
+        .filter(({ optional }) => !optional)
+        .map(({ day }) => day);
+      const name = `Week ${week}`;
+      const one = days.length === 1;
+      // One recap entry per day; a week with one lesson gives its main points instead.
+      const recapDays = recap.map(({ day }) => day);
+      expect(one ? [...new Set(recapDays)] : recapDays, name).toEqual(days);
+      if (one) expect(recap.length, name).toBeGreaterThanOrEqual(5);
+      for (const { day } of [...quiz, ...checks]) if (day) expect(days, name).toContain(day);
+      // Every review has the depth of the first weeks, and covers each of its days.
+      expect(ideas.length, name).toBeGreaterThanOrEqual(5);
+      expect(quiz.length, name).toBeGreaterThanOrEqual(one ? 12 : 13);
+      expect(checks.length, name).toBeGreaterThanOrEqual(6);
+      for (const day of days)
+        expect(quiz.filter((question) => question.day === day).length, name).toBeGreaterThan(0);
+      expect(reread, name).toBeLessThan(solid);
+      expect(solid, name).toBeLessThan(quiz.length);
+      // The page tells entries apart by their text.
+      for (const texts of [
+        recap.map(({ title }) => title),
+        ideas,
+        quiz.map(({ ask }) => ask),
+        checks.map(({ text }) => text),
+      ])
+        expect(new Set(texts).size, name).toBe(texts.length);
+    }
+  });
+
+  it('gives each added lesson the full lesson format and a worked solution', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    for (const { id } of [...addedRequiredLessons, { id: 'week-6-day-5-optional' }]) {
+      const lesson = catalog.find((item) => item.id === id)!;
+      const titles = lesson.sections.map((section) => section.title);
+      expect(lesson.estimatedMinutes, id).toBe(90);
+      expect(lesson.learningObjectives.length, id).toBeGreaterThanOrEqual(5);
+      expect(titles, id).toContain('Safety and boundaries');
+      expect(titles.filter((title) => /^\d+\./.test(title)).length, id).toBeGreaterThanOrEqual(5);
+      expect(
+        titles.some((title) => /^key terms/i.test(title)),
+        id,
+      ).toBe(true);
+      expect(
+        titles.some((title) => /^practice \/ exercise \(≈35 min\)/i.test(title)),
+        id,
+      ).toBe(true);
+      expect(
+        lesson.sections.some(
+          (section) => section.kind === 'practice' && /final checklist/i.test(section.markdown),
+        ),
+        id,
+      ).toBe(true);
+      expect(lesson.quizQuestions?.length, id).toBe(7);
+      expect(titles, id).toContain('Your notes template');
+      expect(lesson.nextLesson, id).toBeDefined();
+      expect(
+        lesson.sections.filter((section) => section.kind === 'notes').map(({ title }) => title),
+        id,
+      ).toEqual(['Your notes template']);
+      const [, week, day] = /^week-(\d+)-(day-\d+(?:-optional)?)$/.exec(id)!;
+      await expect(
+        readFile(
+          join(lessonDirectory, '..', 'solutions', `week-${week!.padStart(2, '0')}`, `${day}.md`),
+        ),
+        id,
+      ).resolves.toBeDefined();
+    }
   });
 
   it('rejects a malformed lesson instead of silently skipping it', async () => {
@@ -322,7 +475,9 @@ describe('real lesson catalog', () => {
     // Owner decision 2026-12-03: each Spec Pack tool opens on the day it is taught. A tool
     // may open earlier than its work area used to, never later, so nobody loses access.
     const before = new Map(main1630b69SpecPackUnlocks as [string, { week: number; day: number }][]);
-    for (const tool of SPEC_PACK_TOOLS) {
+    // Tools added with the new lessons take no access from anyone: each opens on the day its own
+    // lesson teaches it (checked below), even when that is later than its area opens.
+    for (const tool of SPEC_PACK_TOOLS.filter(({ id }) => !(id in labsOfAddedLessons))) {
       const now = SPEC_PACK_TOOL_UNLOCKS[tool.id];
       const old = before.get(tool.phase)!;
       const remappedOld = remapTarget(old)!;
@@ -330,6 +485,45 @@ describe('real lesson catalog', () => {
         remappedOld.week * 10 + remappedOld.day,
       );
     }
+  });
+
+  it('opens each lab of a new lesson on the day that lesson is taught', () => {
+    for (const [toolId, lessonId] of Object.entries(labsOfAddedLessons)) {
+      const lesson = addedRequiredLessons.find(({ id }) => id === lessonId)!;
+      const unlock = SPEC_PACK_TOOL_UNLOCKS[toolId as keyof typeof SPEC_PACK_TOOL_UNLOCKS];
+      expect({ week: unlock.week, day: unlock.day }, toolId).toEqual(lesson.place);
+    }
+  });
+
+  it('names every Spec Pack tool in the practice of the lesson that teaches it', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const missing = SPEC_PACK_TOOLS.filter((tool) => {
+      const target = SPEC_PACK_TOOL_LESSONS[tool.id];
+      const id = findUnlockLesson(catalog, target)?.id;
+      const practice = catalog
+        .find((lesson) => lesson.id === id)
+        ?.sections.filter(({ kind }) => kind === 'practice')
+        .map(({ markdown }) => markdown)
+        .join(' ');
+      return !practice?.includes(tool.title);
+    }).map(({ title }) => title);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('never sends a learner to a tool that opens in a later lesson', async () => {
+    const catalog = await loadLessonCatalog(lessonDirectory);
+    const early = catalog.flatMap((lesson) => {
+      const place = getScheduledLessonPosition(lesson.id)!;
+      return specPackToolsForLesson(lesson)
+        .filter((toolId) => {
+          const unlock = SPEC_PACK_TOOL_UNLOCKS[toolId];
+          return unlock.week * 10 + unlock.day > place.week * 10 + place.day;
+        })
+        .map((toolId) => `${lesson.id}: ${toolId}`);
+    });
+
+    expect(early).toEqual([]);
   });
 
   it('resolves every original unlock coordinate to its required lesson', async () => {
@@ -368,6 +562,7 @@ describe('real lesson catalog', () => {
       ['prompting', 'week-5-day-3'],
       ['workflow', 'week-6-day-1'],
       ['full-stack', 'week-7-day-1'],
+      ['security', 'week-9-day-8'],
     ]);
   });
 
@@ -422,11 +617,33 @@ describe('real lesson catalog', () => {
     const newStates = buildLessonProgress(catalog, lessonProgressMap(summaries), true);
     const actualOriginalStates = newStates
       .filter((entry) => !entry.lessonId.endsWith('-optional'))
+      .filter((entry) => !addedRequiredIds.has(entry.lessonId))
       .map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]);
-    const optionalStates = newStates.filter((entry) => entry.lessonId.endsWith('-optional'));
+    const optionalStates = newStates.filter(
+      (entry) => entry.lessonId.endsWith('-optional') && entry.lessonId !== 'week-6-day-5-optional',
+    );
+    const lockedNewLessons = newStates
+      .filter(
+        (entry) =>
+          addedRequiredIds.has(entry.lessonId) || entry.lessonId === 'week-6-day-5-optional',
+      )
+      .map(({ lessonId, locked, passed }) => [lessonId, { locked, passed }]);
 
+    // Every lesson a learner already passed stays passed and open.
     expect(actualOriginalStates).toEqual(originalStates);
-    expect(optionalStates).toHaveLength(8);
+    expect(optionalStates).toHaveLength(7);
     expect(optionalStates.every((entry) => !entry.passed && !entry.locked)).toBe(true);
+    // The new required lessons open one after another, from the passed lesson before each run.
+    expect(lockedNewLessons).toEqual([
+      ['week-2-day-8', { locked: false, passed: false }],
+      ['week-2-day-9', { locked: true, passed: false }],
+      ['week-5-day-8', { locked: false, passed: false }],
+      ['week-5-day-9', { locked: true, passed: false }],
+      ['week-5-day-10', { locked: true, passed: false }],
+      ['week-5-day-11', { locked: true, passed: false }],
+      ['week-6-day-5-optional', { locked: false, passed: false }],
+      ['week-9-day-8', { locked: false, passed: false }],
+      ['week-9-day-9', { locked: true, passed: false }],
+    ]);
   });
 });

@@ -1,8 +1,8 @@
-# Worked solution: Week 3 — Day 7: Review, Milestone Exercise, and Multi-File Site Wrap-Up
+# Worked solution: Week 3 — Day 7: Milestone — Build a Small Multi-File Site
 
 This exercise asks you to plan a complete but local mini-site, explain its files, and record a meaningful Git history. The following is one good plan; it uses placeholder habits and does not deploy or connect to a live service.
 
-## Part 2: Milestone exercise — plan a tiny, deploy-ready (local) multi-file site
+## Part 1: Milestone exercise — plan a tiny, deploy-ready (local) multi-file site
 
 Create or imagine a disposable folder named `week5-mini-site`. Initialize a repository only if you are building a local copy, and run `git status` before each change.
 
@@ -28,7 +28,7 @@ Evaluate dependencies deliberately. For this tiny static page, HTML, CSS and Jav
 
 Save the bug evidence and dependency decision in `README.md` or a notes file. The project is deploy-ready only in the local sense: its purpose, files, history and limitations are organized and explainable.
 
-## Part 3: 10 meaningful commits
+## Part 2: 10 meaningful commits
 
 A genuine sequence of ten commits could be:
 

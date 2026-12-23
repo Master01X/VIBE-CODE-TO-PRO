@@ -24,6 +24,7 @@ import {
 import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
+import { PhaseSevenTools } from './PhaseSevenTools.js';
 import type { SpecPackOutputId } from './spec-pack-tool-types.js';
 import { CourseResourceLock } from './CourseResourceLock.js';
 import {
@@ -118,6 +119,10 @@ const phasePresentation: Record<SpecPackPhaseId, { eyebrow: string; title: strin
   'full-stack': {
     eyebrow: 'Application architecture',
     title: 'Design components, APIs, data, identity, and payments',
+  },
+  security: {
+    eyebrow: 'Before you go live',
+    title: 'Find the flaws attackers look for, and get ready to launch',
   },
 };
 
@@ -564,6 +569,8 @@ export const SpecPackScreen = ({
         return <PhaseFiveTools {...toolProps} />;
       case 'full-stack':
         return <PhaseSixTools {...toolProps} />;
+      case 'security':
+        return <PhaseSevenTools {...toolProps} />;
       case 'interview':
         return (
           <PhaseThreeInterviewTools

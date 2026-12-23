@@ -1,5 +1,6 @@
 import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
 import { lessonSteps } from './lesson-player-state.js';
+import { InlineMarkdown } from './InlineMarkdown.js';
 
 /** Step titles in lesson files are numbered ("2. What…"); the list shows its own numbers. */
 export const stepTitle = (title: string): string => title.replace(/^\d+\.\s*/, '');
@@ -50,7 +51,9 @@ export const LessonStepList = ({
                 <span className="lesson-step-list-num" aria-hidden="true">
                   {index + 1}
                 </span>
-                <span className="lesson-step-list-title">{stepTitle(step.title)}</span>
+                <span className="lesson-step-list-title">
+                  <InlineMarkdown text={stepTitle(step.title)} />
+                </span>
                 {done && (
                   <span className="lesson-step-list-done" aria-label="done">
                     ✓

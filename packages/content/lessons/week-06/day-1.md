@@ -258,6 +258,11 @@ Write:
 
 **Completion check:** you recorded a checkpoint, named a next bounded slice, and described one constructive iteration action.
 
+### Use the Build Loop Tracker
+
+1. Open **Build Loop Tracker** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of small slices.
+2. Check the plan before the code and the evidence after it, then choose the next move: accept, send feedback, shrink the slice or go back to the checkpoint.
+
 ### Exercise checklist
 
 - [ ] I picked one small slice with in-scope, out-of-scope, and acceptance checks

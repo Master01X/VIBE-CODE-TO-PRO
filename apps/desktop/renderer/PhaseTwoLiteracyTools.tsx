@@ -5,7 +5,10 @@ import { SpecPackTool } from './SpecPackToolFrame.js';
 import { TerminalSandbox } from './TerminalSandbox.js';
 import { HttpExplorer } from './HttpExplorer.js';
 import { ProjectStructureExplorer } from './ProjectStructureExplorer.js';
+import { AccountLockdown } from './AccountLockdown.js';
 import { CodeReader } from './CodeReader.js';
+import { BUG_HUNT_CASES } from './bug-hunt-cases.js';
+import { BUG_HUNT_STEPS } from './bug-hunt-steps.generated.js';
 
 const TERMINAL_ID: SpecPackToolId = 'terminal-sandbox';
 const HTTP_ID: SpecPackToolId = 'http-explorer';
@@ -48,6 +51,23 @@ export function PhaseTwoLiteracyTools({ content, onChangeToolField }: SpecPackTo
           <CodeReader
             session={content.toolSessions['code-reader']}
             onChangeField={(field, value) => onChangeToolField('code-reader', field, value)}
+          />
+        </SpecPackTool>
+
+        <SpecPackTool toolId="bug-hunt">
+          <CodeReader
+            title="Building Blocks Bug Hunt"
+            cases={BUG_HUNT_CASES}
+            steps={BUG_HUNT_STEPS}
+            session={content.toolSessions['bug-hunt']}
+            onChangeField={(field, value) => onChangeToolField('bug-hunt', field, value)}
+          />
+        </SpecPackTool>
+
+        <SpecPackTool toolId="account-lockdown">
+          <AccountLockdown
+            session={content.toolSessions['account-lockdown']}
+            onChangeField={(field, value) => onChangeToolField('account-lockdown', field, value)}
           />
         </SpecPackTool>
       </div>

@@ -205,6 +205,11 @@ Rules:
 3. **Run the critic checklist (10 min).** Use the checklist and prompt template in Section 3. Produce at least **3 findings** total, including at least **1 gap or contradiction**. Each finding must cite artifact sections and separate evidence from speculation.
 4. **Decide and record (7 min).** For each finding, mark **Accept**, **Revise**, or **Reject** and write a one-sentence reason. Apply revisions to your own notes only if you choose to revise (no one rewrites it for you).
 
+### Use the Final spec summary and the Spec Pack review
+
+1. Open **Final spec summary** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds. Check each line of the AI summary against the pack and name the artifact that settles it.
+2. Open **Spec Pack review** the same way and work through three rounds. Look for conflicts between the artifacts, then decide which AI findings are valid and which misquote or invent something.
+
 ### Observable completion criteria
 
 You have completed this exercise when you can show:

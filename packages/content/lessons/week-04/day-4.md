@@ -232,6 +232,11 @@ Write 3-5 sentences summarizing:
 - what is out-of-scope
 - how you will observe learning/success
 
+### Use the MVP Cutter
+
+1. Open **MVP Cutter** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of overlarge wish lists.
+2. Name the belief the first version must test, then sort every feature into essential, later or out of scope with that belief in mind.
+
 ### Final checklist
 - [ ] I defined a **core user**, **core problem**, **key assumption** (labeled), and **observable criterion** before selecting features
 - [ ] I drafted an overlarge scope and sorted items into **essential evidence-producing**, **nice-to-have**, and **out-of-scope**

@@ -11,8 +11,9 @@ import {
   getScheduledWeekLessonIds,
   WEEKLY_TEST_PASS_MARK,
 } from '@learn-to-vibe-code/shared';
-import { WeeklyTestScreen } from './WeeklyTestScreen.js';
+import { useWeeklyTests } from './weekly-test-session.js';
 import { loadWeeklyTestPasses, type WeeklyTestPassRecord } from './weekly-test-storage.js';
+import { useWeekReviews, weekReviewProgress, weekReviewStatus } from './week-review-progress.js';
 import './curriculum.css';
 
 export type CurriculumPhaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -37,18 +38,24 @@ export const curriculumPhases: {
 export const CurriculumScreen = ({
   workspace,
   selectedPhase,
+  focusWeek = null,
   onOpenWorkspace,
   onOpenSettings,
+  onOpenReview,
+  onOpenTest,
 }: {
   workspace: LessonWorkspaceModel;
   selectedPhase: CurriculumPhaseId | null;
+  /** The week whose review or test the learner just came back from. */
+  focusWeek?: number | null;
   onOpenWorkspace: () => void;
   onOpenSettings: () => void;
+  onOpenReview: (week: number) => void;
+  onOpenTest: (week: number) => void;
 }) => {
-  const [testWeek, setTestWeek] = useState<number | null>(null);
-  const [weeklyPasses, setWeeklyPasses] = useState<Record<number, WeeklyTestPassRecord>>(() =>
-    loadWeeklyTestPasses(),
-  );
+  const [weeklyPasses] = useState(() => loadWeeklyTestPasses());
+  const { current, waiting } = useWeeklyTests();
+  const openTestWeeks = [current, ...waiting].map((test) => test?.attempt.week);
   const phases = curriculumPhases.map((phase) => {
     const lessons = lessonFlow(
       workspace.catalog.filter((lesson) => phase.weeks.includes(lesson.week)),
@@ -69,7 +76,14 @@ export const CurriculumScreen = ({
     workspace.selectedLessonId === null ? undefined : lessonWeek(workspace.selectedLessonId);
 
   useEffect(() => {
-    if (selectedPhase === null || workspace.catalogStatus !== 'ready') return;
+    if (focusWeek === null || workspace.catalogStatus !== 'ready') return;
+    const card = document.getElementById(`week-${focusWeek}`);
+    card?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+    card?.querySelector<HTMLElement>('.curriculum-week-review')?.focus({ preventScroll: true });
+  }, [focusWeek, workspace.catalogStatus]);
+
+  useEffect(() => {
+    if (selectedPhase === null || focusWeek !== null || workspace.catalogStatus !== 'ready') return;
     const phaseCard = document.getElementById(`phase-${selectedPhase}`);
     phaseCard?.scrollIntoView({
       block: 'start',
@@ -79,7 +93,7 @@ export const CurriculumScreen = ({
           ? 'auto'
           : 'smooth',
     });
-  }, [selectedPhase, workspace.catalogStatus]);
+  }, [focusWeek, selectedPhase, workspace.catalogStatus]);
 
   const openLesson = async (lessonId: string): Promise<void> => {
     if (await workspace.selectLesson(lessonId)) onOpenWorkspace();
@@ -145,20 +159,7 @@ export const CurriculumScreen = ({
           <p className="mu">No local lessons are available yet.</p>
         )}
         <div className="curriculum-phase-list">
-          {testWeek !== null ? (
-            <WeeklyTestScreen
-              key={testWeek}
-              week={testWeek}
-              attemptNumber={(weeklyPasses[testWeek]?.attemptNumber ?? 0) + 1}
-              previousAttempt={null}
-              onClose={() => setTestWeek(null)}
-              onPassed={(record) =>
-                setWeeklyPasses((current) => ({ ...current, [record.week]: record }))
-              }
-            />
-          ) : (
-            <OrientationCard onOpenSettings={onOpenSettings} />
-          )}
+          <OrientationCard onOpenSettings={onOpenSettings} />
           {workspace.catalogStatus === 'ready' &&
             phases.flatMap((phase) => [
               <h2
@@ -195,8 +196,8 @@ export const CurriculumScreen = ({
                       <span className="curriculum-phase-heading">
                         <span>Week {week}</span>
                         <span className="mu sm curriculum-phase-weeks">
-                          {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'} · review
-                          and test{testPassed ? ' passed' : ''}
+                          {`${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'} · review · test`}
+                          {testPassed ? ' passed' : ''}
                         </span>
                       </span>
                       <div className="curriculum-phase-progress">
@@ -230,7 +231,9 @@ export const CurriculumScreen = ({
                         selectedLessonId={workspace.selectedLessonId}
                         weeklyPasses={weeklyPasses}
                         onOpenLesson={openLesson}
-                        onOpenTest={setTestWeek}
+                        testInProgress={openTestWeeks.includes(week)}
+                        onOpenReview={onOpenReview}
+                        onOpenTest={onOpenTest}
                       />
                     </div>
                   </section>
@@ -296,7 +299,9 @@ const CurriculumScheduledWeek = ({
   progress,
   selectedLessonId,
   weeklyPasses,
+  testInProgress,
   onOpenLesson,
+  onOpenReview,
   onOpenTest,
 }: {
   week: number;
@@ -305,7 +310,9 @@ const CurriculumScheduledWeek = ({
   progress: Map<string, LessonProgressEntry>;
   selectedLessonId: string | null;
   weeklyPasses: Record<number, WeeklyTestPassRecord>;
+  testInProgress: boolean;
   onOpenLesson: (lessonId: string) => Promise<void>;
+  onOpenReview: (week: number) => void;
   onOpenTest: (week: number) => void;
 }) => {
   const passed = (weeklyPasses[week]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
@@ -313,6 +320,7 @@ const CurriculumScheduledWeek = ({
     catalog.map((lesson) => lesson.id),
     week,
   ).filter((lessonId) => getScheduledLessonPosition(lessonId)?.optional !== true);
+  const review = weekReviewStatus(week, weekReviewProgress(useWeekReviews(), week));
   const courseOpen = isWholeCourseOpen();
   const previousPassed =
     courseOpen || week === 1 || (weeklyPasses[week - 1]?.score ?? 0) >= WEEKLY_TEST_PASS_MARK;
@@ -337,20 +345,42 @@ const CurriculumScheduledWeek = ({
       )}
       <button
         type="button"
+        className={`t curriculum-lesson curriculum-week-recap${review === 'done' ? ' passed' : ''}`}
+        disabled={!previousPassed || !lessonsComplete}
+        onClick={() => onOpenReview(week)}
+      >
+        <span className="dot" aria-hidden="true" />
+        <span>Week {week} review</span>
+        <span className="tag curriculum-lesson-lock">
+          {review === 'done'
+            ? 'Done'
+            : review === 'started'
+              ? 'In progress'
+              : !previousPassed
+                ? 'Locked'
+                : lessonsComplete
+                  ? 'Available'
+                  : 'Complete week lessons'}
+        </span>
+      </button>
+      <button
+        type="button"
         className={`t curriculum-lesson curriculum-week-review${passed ? ' passed' : ''}`}
         disabled={!previousPassed || !lessonsComplete}
         onClick={() => onOpenTest(week)}
       >
         <span className="dot" aria-hidden="true" />
-        <span>Week {week} review and test</span>
+        <span>Week {week} test</span>
         <span className="tag curriculum-lesson-lock">
-          {passed
-            ? 'Passed'
-            : !previousPassed
-              ? 'Locked'
-              : lessonsComplete
-                ? 'Available'
-                : 'Complete week lessons'}
+          {testInProgress
+            ? 'In progress'
+            : passed
+              ? 'Passed'
+              : !previousPassed
+                ? 'Locked'
+                : lessonsComplete
+                  ? 'Available'
+                  : 'Complete week lessons'}
         </span>
       </button>
     </div>

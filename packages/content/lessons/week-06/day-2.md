@@ -161,7 +161,7 @@ In both outcomes, the branch concept protects the stable line, but it does **not
 
 ## 6. Day 3 preview
 
-Tomorrow continues building safe workflow habits by focusing on how to prepare your verified changes for **review and sharing** (for example, explaining what changed and why) when supported by the canonical outline. Today’s commits and experiment branches give you the clear checkpoints and focused diffs that make that review easier.
+Tomorrow is about **fresh sessions, handoff notes and tests**: when to start a new chat, how to pass on what matters, and how a test protects what already works. Today’s commits and experiment branches give you the clear checkpoints that make this easier.
 
 ---
 
@@ -262,6 +262,11 @@ Evaluate two simulated outcomes. For each, write **Keep**, **Fix forward (new sm
 - Status/diff: same two files changed, but behavior regressed
 
 **Completion check:** you make two evidence-based decisions, reference run/use and diff/status, and avoid recommending destructive reset/force as casual undo.
+
+### Use the Diff Reviewer
+
+1. Open **Diff Reviewer** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of changes waiting to be committed.
+2. Decide which files belong in the commit and what is wrong with each part of the diff. Then commit, fix forward or abandon the experiment.
 
 ### Exercise checklist
 

@@ -1,5 +1,6 @@
 import {
   getScheduledLessonPosition,
+  isRequiredFormerOptionalLesson,
   PASS_MARK,
   type LessonScoreSummary,
   type MarkdownLessonCatalogEntry,
@@ -31,8 +32,9 @@ const dayLabel = (lesson: MarkdownLessonCatalogEntry): string => {
   return `Week ${week} Day ${day}`;
 };
 
+/** An `-optional` lesson, unless the course has since made it required. */
 export const isOptionalLesson = (lesson: Pick<MarkdownLessonCatalogEntry, 'id'>): boolean =>
-  lesson.id.endsWith('-optional');
+  lesson.id.endsWith('-optional') && !isRequiredFormerOptionalLesson(lesson.id);
 
 /** "Week 5 · Day 2" for course lessons, "Week 16 · Optional" for optional lessons. */
 export const lessonPositionLabel = (
@@ -42,7 +44,10 @@ export const lessonPositionLabel = (
   return isOptionalLesson(lesson) ? `Week ${week} · Optional` : `Week ${week} · Day ${day}`;
 };
 
-/** Lesson order across the whole course, not per phase. */
+/**
+ * Lesson order across the whole course, not per phase. An `-optional` file follows the lesson of
+ * the same day, including one the course now requires, which takes the next day.
+ */
 export const lessonFlow = (
   catalog: readonly MarkdownLessonCatalogEntry[],
 ): MarkdownLessonCatalogEntry[] =>
@@ -50,7 +55,7 @@ export const lessonFlow = (
     (left, right) =>
       left.week - right.week ||
       left.day - right.day ||
-      Number(isOptionalLesson(left)) - Number(isOptionalLesson(right)),
+      Number(left.id.endsWith('-optional')) - Number(right.id.endsWith('-optional')),
   );
 
 export const lessonProgressMap = (summaries: readonly LessonScoreSummary[]): LessonProgressMap =>
@@ -107,7 +112,8 @@ export const buildLessonProgress = (
     const locked =
       specPackLocked ||
       weeklyTestLocked ||
-      (!courseOpen && previous !== null && progress[previous.id]?.passed !== true);
+      // A lesson already passed stays open: a lesson added before it never relocks it.
+      (!courseOpen && !passed && previous !== null && progress[previous.id]?.passed !== true);
 
     const note = specPackLocked
       ? 'Complete all eight Spec Pack outputs and pass the project review to unlock.'

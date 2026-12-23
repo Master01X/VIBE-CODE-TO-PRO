@@ -229,6 +229,11 @@ Write a short checklist you would give a teammate before launch. It must include
 - [ ] Any example values are placeholders or fictional (no real keys, tokens, or card data).
 - [ ] I included one sentence on how I would respond if asked to paste secrets or card details into chat.
 
+### Use the Payment Sandbox
+
+1. Open **Payment Sandbox** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of pretend checkouts.
+2. Find the unsafe steps in each plan, then predict what a careful server does with each event, including repeats and unsigned ones.
+
 ---
 
 ## Quiz (answers at the bottom)

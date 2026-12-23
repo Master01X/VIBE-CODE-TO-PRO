@@ -4,6 +4,7 @@ import {
   caseStats,
   drawCase,
   highestOpenTier,
+  isRetry,
   TIER_NAMES,
   tierOpen,
   type CaseRecord,
@@ -11,6 +12,7 @@ import {
   type LabCase,
 } from './lab-engine.js';
 import { PASS_MARK } from '@learn-to-vibe-code/shared';
+import { InlineMarkdown } from './InlineMarkdown.js';
 import './lab-case-bar.css';
 
 const TIERS: readonly CaseTier[] = [1, 2, 3];
@@ -83,15 +85,20 @@ export const LabCaseBar = <C extends LabCase>({
           </button>
         </div>
       </div>
-      <p className="case-bar-brief">{current.brief}</p>
+      <p className="case-bar-brief">
+        <InlineMarkdown text={current.brief} />
+      </p>
       {twisted && current.twist && (
         <p className="case-twist" role="status">
-          <span className="tag ac">Twist</span> {current.twist}
+          <span className="tag ac">Twist</span>{' '}
+          <span>
+            <InlineMarkdown text={current.twist} />
+          </span>
         </p>
       )}
       <p className="case-bar-record mu sm">
         {stats.played === 0
-          ? `${cases.length} cases in this lab across ${new Set(cases.map((c) => c.tier)).size} levels. Each new case is one you have not done.`
+          ? `${cases.length} cases in this lab across ${new Set(cases.map((c) => c.tier)).size} levels. Each new case is one you have not done, until you have done them all.`
           : `${stats.solved} of ${cases.length} cases solved${stats.best !== null ? ` · best ${stats.best}` : ''} · highest level open: ${TIER_NAMES[highestOpenTier(log)]}`}
       </p>
       {pending && (
@@ -99,6 +106,8 @@ export const LabCaseBar = <C extends LabCase>({
           <span className="sm">
             Start “{pending.title}”? Your work on this case is cleared; its scores stay in your
             record.
+            {isRetry(cases, log, pending) &&
+              ' You have done every case at this level, so this is a retry: your new score counts.'}
           </span>
           <button
             type="button"

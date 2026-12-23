@@ -162,7 +162,7 @@ describe('Home dashboard', () => {
 
     expect(screen.getByText('0 / 4')).toBeTruthy();
     expect(screen.getByText('0 / 6')).toBeTruthy();
-    expect(screen.getByText('0 / 10')).toBeTruthy();
+    expect(screen.getByText('0 / 11')).toBeTruthy();
     expect(screen.getByText('Your first passed lesson starts the ring.')).toBeTruthy();
     expect(screen.getByText('Pass your first lesson to unlock a tool.')).toBeTruthy();
     expect(screen.queryByText(/field tips/i)).toBeNull();

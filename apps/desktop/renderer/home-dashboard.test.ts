@@ -74,7 +74,7 @@ describe('deriveHomeDashboardStats', () => {
       toolsUnlocked: 0,
       toolsTotal: 6,
       specPackPhasesCompleted: 0,
-      specPackPhasesTotal: 10,
+      specPackPhasesTotal: 11,
       recentlyUnlockedTools: [],
       weeks: [],
       scores: [],
@@ -155,8 +155,8 @@ describe('deriveHomeDashboardStats', () => {
       optionalLessonsTotal: 1,
       courseProgressPercent: 100,
       toolsUnlocked: 6,
-      specPackPhasesCompleted: 10,
-      specPackPhasesTotal: 10,
+      specPackPhasesCompleted: 11,
+      specPackPhasesTotal: 11,
     });
     expect(stats.recentlyUnlockedTools).toHaveLength(4);
     expect(stats.recentlyUnlockedTools[0]).toMatchObject({ tab: 'graveyard', week: 17, day: 6 });

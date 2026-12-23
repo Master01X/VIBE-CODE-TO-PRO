@@ -324,6 +324,11 @@ Endpoint planning template
 
 **Completion criterion:** The template is fully filled with placeholder-only values, includes validation + error + env var sections, and states at least one stack-adaptation note.
 
+### Use the API Builder and Tester
+
+1. Open **API Builder and Tester** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of endpoint plans.
+2. Pick the endpoint, test its validation rules and predict the status of each request. Then find the responses that leak details or say too little.
+
 ### Final checklist
 - [ ] I traced a request/response flow for `POST /api/check-ins` (or an equivalent fictional endpoint)
 - [ ] I identified boundary validation rules and explained why client-side validation is not a security boundary

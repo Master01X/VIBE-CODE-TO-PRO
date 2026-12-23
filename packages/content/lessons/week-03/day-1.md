@@ -241,6 +241,11 @@ Answer these in your notes (do not run push commands with real data):
 
 **Completion check:** you can explain push/pull and the pre-push safety review in your own words.
 
+### Use the Git Playground
+
+1. Open **Git Playground** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of missions in a practice repository.
+2. Read the graph before and after each command, and say what moved: a commit, a branch or only your files.
+
 ### Final checklist
 - [ ] I created a **disposable** repository with safe example files only
 - [ ] I used `git status` and `git diff` (or `git diff --staged`) before committing

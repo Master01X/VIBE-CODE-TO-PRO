@@ -1,0 +1,127 @@
+/* Flaw Spotter: the terminal and answer desk of the Agent Gatekeeper, with code lines to open. */
+.flaw-code {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 6px;
+  background: #161b22;
+}
+
+.flaw-line {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #a9b4c2;
+  font: inherit;
+  text-align: left;
+}
+
+.flaw-line code {
+  color: inherit;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flaw-number {
+  color: #7f8996;
+  font-size: 11px;
+  text-align: right;
+}
+
+button.flaw-line {
+  margin: 1px 0;
+  background: rgb(125 183 255 / 9%);
+  color: #e6edf3;
+}
+
+button.flaw-line:enabled {
+  cursor: pointer;
+}
+
+button.flaw-line:enabled:hover {
+  background: rgb(125 183 255 / 18%);
+}
+
+button.flaw-line.on {
+  box-shadow: inset 3px 0 0 var(--tu);
+  background: rgb(125 183 255 / 22%);
+}
+
+button.flaw-line.flaw {
+  background: color-mix(in srgb, var(--er) 16%, transparent);
+}
+
+button.flaw-line.safe {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.flaw-line.fixed {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+
+.flaw-line.fixed .flaw-number {
+  color: inherit;
+}
+
+.flaw-mark {
+  color: #dce3ec;
+  font-size: 11px;
+}
+
+.flaw-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.flaw-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.flaw-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flaw-results li {
+  padding: 6px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p1);
+}
+
+/* Room for the button under the answers, and it keeps its full height when the desk scrolls. */
+.flaws .gate-desk {
+  scroll-padding-bottom: 16px;
+}
+
+.flaws .gate-desk .gate-next {
+  flex: none;
+}
+
+.flaws .gate-desk.asking .gate-options {
+  gap: 6px;
+}
+
+.flaws .gate-options code {
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}

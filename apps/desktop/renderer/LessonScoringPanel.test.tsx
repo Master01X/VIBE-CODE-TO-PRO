@@ -24,7 +24,7 @@ describe('LessonScoringPanel', () => {
     expect(markup).toContain('Follows the brief');
     expect(markup).toContain('Specificity');
     expect(markup).toContain('Accuracy');
-    expect(markup).toContain('Reflection');
+    expect(markup).toContain('Completes every task');
     expect(markup).toContain('How this is scored');
   });
 

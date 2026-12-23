@@ -4,6 +4,18 @@ import { HTTP_CASES } from './http-cases.js';
 import { TERMINAL_CASES } from './terminal-cases.js';
 import { PROJECT_CASES } from './project-cases.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
+import { BUG_HUNT_CASES } from './bug-hunt-cases.js';
+import { LOCKDOWN_CASES } from './account-lockdown-cases.js';
+import {
+  dataApiUnfinished,
+  debugUnfinished,
+  drillUnfinished,
+  gitUnfinished,
+  httpUnfinished,
+  lockdownUnfinished,
+  projectUnfinished,
+  terminalUnfinished,
+} from './lab-unfinished.js';
 import { GIT_CASES } from './git-cases.js';
 import { DEBUG_CASES } from './debug-cases.js';
 import { DATA_CASES } from './data-cases.js';
@@ -35,6 +47,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'A calm senior developer sitting beside the learner at the terminal. Asks "where are you right now?", "what did that error say, word for word?" and "what exactly will that delete?" before any risky command. Never types the command for them.',
     },
     cases: TERMINAL_CASES,
+    unfinished: terminalUnfinished,
     brief: {
       what: 'A terminal command is a precise request: where you are (the current directory), what to run, and what it should change. Wildcards like *.log act on many files at once, and the same job has different names in PowerShell and Bash.',
       why: 'A command typed without knowing what it does can change the wrong folder or delete work for good. Checking where you are, looking before deleting, reading errors and backing up first are the habits that keep the terminal safe, including when an AI hands you the command.',
@@ -86,6 +99,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'A backend developer pairing with a new teammate. Asks "what did the status code tell you?" and "what does the docs page say?", and makes the learner read the response body and headers before changing anything.',
     },
     cases: HTTP_CASES,
+    unfinished: httpUnfinished,
     brief: {
       what: 'Every page and API call is a request and a response: a method, URL, headers and body going out; a status code, headers and body coming back. The docs say what the server expects.',
       why: 'When something fails, the response tells you where to look: 400 your body, 401 your credentials, 404 your path, 415 your Content-Type, 429 wait, 500 not you. Reading it right saves hours of fixing the wrong thing, and APIs change versions under you.',
@@ -143,6 +157,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'A calm tech lead onboarding a new teammate. Asks "which file did you open to know that?" and "is that file yours to edit?", then helps the learner search exact text instead of guessing from names.',
     },
     cases: PROJECT_CASES,
+    unfinished: projectUnfinished,
     brief: {
       what: 'A project folder is a map: README and package files explain the project, src or app folders hold your code, tests check it, and config, downloaded code, generated output and secrets have different rules.',
       why: 'A real change starts by finding evidence in the files, not trusting a folder name. Downloaded and generated code is rebuilt elsewhere, and .env secrets must never be shared.',
@@ -199,6 +214,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'Ask what the value is right now and what would break if this line disappeared. Never give the answer before the learner commits.',
     },
     cases: CODE_READER_CASES,
+    unfinished: drillUnfinished(CODE_READER_CASES),
     brief: {
       what: 'Reading code is a method: start with purpose, trace values and output, follow calls and branches, then test a line by removing it.',
       why: 'You need to predict code behavior in your head before trusting it or accepting an AI summary.',
@@ -232,6 +248,105 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
     ]),
   },
   {
+    toolId: 'bug-hunt',
+    format: 'drill',
+    persona: {
+      name: 'Pair reviewer',
+      voice:
+        'A patient reviewer checking code an AI just wrote. Asks "which building block is this line?", "what is the value right now?" and "did the AI explain the real line, or a different one?". Never names the bug before the learner commits.',
+    },
+    cases: BUG_HUNT_CASES,
+    unfinished: drillUnfinished(BUG_HUNT_CASES),
+    brief: {
+      what: 'AI-written code is built from the same blocks as any code: variables, conditions, loops, functions, async steps and types. Most of its bugs are small and repeat: = for ===, a result never stored or returned, a loop that misses an item, swapped arguments, text added to a number, truthy text and a missing await.',
+      why: 'The code runs without an error and still gives the wrong answer, and the AI often explains it confidently and wrongly. Naming each block and tracing the real values is how you catch it before it reaches your app.',
+      good: [
+        'You trace the real values and output before you look for the bug.',
+        'You click the line that goes wrong and choose the reason that matches the trace.',
+        'You check the AI’s explanation against the line that proves or disproves it.',
+      ],
+    },
+    turn: {
+      heading: 'Hunt the bug',
+      instructions:
+        'Each file is code an AI wrote for Habit Jar. Start with what it is meant to do, commit to each value and output before checking it, then find the line that goes wrong and test the AI’s claim against the code. Level 2 counts the hints you use; level 3 has none.',
+    },
+    rubric: rubric('bug-hunt', [
+      [
+        'traces',
+        'Traces real values',
+        'Predicts values and output from the code as written, not as it was meant to work.',
+        30,
+      ],
+      [
+        'bugs',
+        'Finds the wrong line',
+        'Clicks the line that goes wrong and chooses the reason that matches the trace.',
+        30,
+      ],
+      [
+        'ai',
+        'Checks the AI’s claim',
+        'Judges each AI explanation true or false and points to the line that proves it.',
+        20,
+      ],
+      ['purpose', 'Purpose first', 'Starts from what the code is meant to do.', 10],
+      ['consistency', 'Consistency', 'Keeps streaks high and uses fewer hints.', 10],
+    ]),
+  },
+  {
+    toolId: 'account-lockdown',
+    format: 'case-file',
+    persona: {
+      name: 'Security mentor',
+      voice:
+        'A calm security mentor going through a developer’s accounts with them. Asks "what could someone do with this?" and "does that fix make the old secret useless, or only hide it?", and never names the right fix before the learner commits.',
+    },
+    cases: LOCKDOWN_CASES,
+    unfinished: lockdownUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'Your accounts are part of your app: your email resets everything else, your code host holds your code, and tokens and keys act as you. Securing them means a unique password and a strong second factor, narrow tokens that expire, access that ends when the work does, and secrets that are revoked or rotated, not only deleted, once they leak.',
+      why: 'Most break-ins start with an account, not with the code: a reused password, a token that can do everything, a key left in old history. Knowing what is urgent, what is fine and what to do first when an alert arrives keeps one mistake from becoming a disaster.',
+      good: [
+        'You rate each account by what someone could do with it, and leave the ones that are already fine alone.',
+        'You choose fixes that make a leaked secret useless (revoke or rotate), not ones that only hide it.',
+        'When the alert arrives, you lock the intruder out first, then check what happened and close every way back in.',
+      ],
+    },
+    turn: {
+      heading: 'Lock down the accounts',
+      instructions:
+        'Open each account or secret, rate how urgent it is, choose the fix that really closes the risk and write what someone could do with it. Once you are under way an alert arrives: open it and build the response plan, in order.',
+    },
+    rubric: rubric('account-lockdown', [
+      [
+        'triage',
+        'Right urgency',
+        'Rates each item as the grading key does, including leaving the items that are already fine alone.',
+        25,
+      ],
+      [
+        'fixes',
+        'Fixes that close the risk',
+        'Chooses the best fix for each item: revoke or rotate leaked secrets, narrow tokens, strong second factors, access that ends with the work.',
+        30,
+      ],
+      [
+        'consequence',
+        'Names the consequence',
+        'Says concretely what someone could do with each risky item, and why the fine ones are fine.',
+        15,
+      ],
+      [
+        'incident',
+        'Alert response',
+        'Plans the right first step, the steps that are needed, and no wrong ones, in a sensible order.',
+        30,
+      ],
+    ]),
+  },
+  {
     toolId: 'git-playground',
     format: 'mission',
     persona: {
@@ -240,6 +355,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'The team lead who looks after the shared repository. Asks "what does git status say?", "is that commit already on GitHub?" and "whose work would that throw away?" before any undo, push or reset. Never types the command for the learner.',
     },
     cases: GIT_CASES,
+    unfinished: gitUnfinished,
     brief: {
       what: 'Git keeps your project’s history: commits are checkpoints, branches keep experiments apart, revert undoes a commit with a new commit, merge combines work, and push and pull share it with your team through GitHub.',
       why: 'Git is your undo button for AI mistakes, and the way a team works on one codebase. Used carelessly it does the opposite: reset --hard and force-push wipe out your own or a teammate’s work, and a committed secret stays in history. Reading what git tells you is what keeps work safe.',
@@ -290,6 +406,8 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'A senior engineer pairing through the evidence. Asks "what did you run to see it?" and "what changed between the two runs?", and never names the cause before the learner commits.',
     },
     cases: DEBUG_CASES,
+    unfinished: debugUnfinished,
+    summaryOnly: true,
     brief: {
       what: 'Debugging is a case-file method: reproduce the report, isolate a failing run, commit to a cause and a testable hypothesis, try one patch at a time, keep a fix, then confirm it.',
       why: 'Blind changes hide the real cause and create new failures. Reading the evidence and changing one thing at a time shows what was wrong and whether the fix truly holds.',
@@ -346,6 +464,8 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
         'A backend teammate pairing over API responses. Asks "what does the response actually contain?" and "what happens when that field is missing?", and never gives a path before the learner tries.',
     },
     cases: DATA_CASES,
+    unfinished: dataApiUnfinished,
+    summaryOnly: true,
     brief: {
       what: 'An API response is structured evidence: objects, arrays, values and sometimes fields that are missing or null. Read its shape before choosing a path, joining records or presenting a value.',
       why: 'Assuming a response shape hides pagination, breaks joins when value types change and can crash on missing data. API changes and rate limits require careful checks, while response tokens and secrets must stay private.',

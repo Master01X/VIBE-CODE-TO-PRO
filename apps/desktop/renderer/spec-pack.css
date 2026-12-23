@@ -565,6 +565,12 @@
   flex-direction: column;
 }
 
+/* Only the tool's panels give way to the height: the title, steps and lesson button keep theirs,
+   so a wrapped "Read the lesson" button never spills its last line out of its box. */
+.lab-brief.compact .lesson-brief-content > :not(.lab-side-slot) {
+  flex-shrink: 0;
+}
+
 .lab-brief.compact .lesson-brief-content > h2 {
   margin-bottom: 0;
 }
@@ -581,6 +587,54 @@
   min-height: 0;
 }
 
+/* The tool's panels run edge to edge and down to the bottom of the pane instead of sitting in
+   its padding: the pane's sides move into the body, so the panels can bleed out to them. */
+.lab-shell > .lab-brief.compact {
+  padding: 16px 0 0;
+}
+
+.lab-shell > .lab-brief.compact > .ph {
+  margin: -16px 0 0;
+}
+
+.lab-shell > .lab-brief.compact > .pb {
+  padding: 14px 30px 0;
+}
+
+.lab-brief.compact .lab-side-slot:not(:empty) {
+  margin: 12px -30px 0;
+}
+
+/* Whatever a tool puts in the pane scrolls when it is taller than the space left; a panel keeps
+   its header in place and scrolls only its body (the Manifesto Editor's prompts). */
+.lab-brief.compact .lab-side-slot > * {
+  overflow-y: auto;
+}
+
+.lab-brief.compact .lab-side-slot > .pn {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lab-brief.compact .lab-side-slot > .pn > .pb {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.lab-brief.compact .lab-side-slot > *,
+.lab-brief.compact .lab-side-slot > * > * {
+  border-right-width: 0;
+  border-left-width: 0;
+  border-radius: 0;
+}
+
+.lab-brief.compact .lab-side-slot > :last-child,
+.lab-brief.compact .lab-side-slot > :last-child > :last-child {
+  border-bottom-width: 0;
+}
+
 .lab-shell > .lab-brief > .ph {
   margin: -16px -16px 0;
   padding: 18px 22px 6px;
@@ -593,7 +647,7 @@
   border-left: 1px solid var(--ln);
 }
 
-.lab-shell > main[aria-label='Lab'] {
+.lab-shell > main:is([aria-label='Lab'], [aria-label='Weekly test'], [aria-label='Week review']) {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -694,7 +748,10 @@
 .lab-workspace:has(.lab-fill) .phase-tools,
 .lab-workspace:has(.lab-fill) .spec-pack-phase-content,
 .lab-workspace:has(.lab-fill) .phase-tools-grid,
-.lab-workspace .sp-tool-solo:has(> .lab-fill),
+.lab-workspace:has(.lab-fill) .phase-four-tools,
+.lab-workspace:has(.lab-fill) .phase-six-tools,
+.lab-workspace .sp-tool-solo:has(.lab-fill),
+.lab-workspace .sp-tool-solo > :has(> .lab-fill),
 .lab-workspace .lab-fill {
   display: flex;
   flex: 1 1 auto;
@@ -704,6 +761,45 @@
 
 .lab-workspace .sp-tool-solo > .lab-fill {
   min-height: 0;
+}
+
+/* The case labs on a short window: the heading and the case bar would leave the tool a thin strip.
+   The whole step card scrolls instead, the tool keeps a workable height, and the row with the
+   verdict button stays in view. */
+@media (max-height: 900px) {
+  .lab-shell .lesson-player .lesson-step-card:has(.lab-fill:is(.gate, .lock, .cr-lab)) {
+    overflow-y: auto;
+    scroll-padding-bottom: 72px;
+  }
+
+  .lab-shell .lesson-step-card:has(.lab-fill:is(.gate, .lock, .cr-lab)) > * {
+    flex: none;
+  }
+
+  .lab-shell .lesson-player .lab-body-1:has(.lab-fill:is(.gate, .lock, .cr-lab)) {
+    flex: none;
+    overflow: visible;
+  }
+
+  .lab-shell .lab-workspace .lab-fill:is(.gate, .lock, .cr-lab) {
+    flex: none;
+    height: 480px;
+  }
+
+  .lab-shell
+    .lesson-player
+    .lesson-step-card:has(.lab-fill:is(.gate, .lock, .cr-lab))
+    > .lesson-step-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: var(--p1);
+  }
+}
+
+/* A tool that fills the card ends at the card's edge, with no footer line under it. */
+.lab-workspace:has(.lab-fill) :is(.phase-four-tools, .phase-six-tools) > .ft {
+  display: none;
 }
 
 /* The float slot: a tool's floating card, top right of the step card by default. */

@@ -132,6 +132,11 @@ Bonus: the code never validates that `req.query.q` exists. If `q` is missing, th
 ### Hands-on (≈15 min)
 Ask your AI: *"Write a Node script that reads a JSON file, sorts the items by date, and prints them. Use three helper libraries."* For **each** function and package it uses, mark **real / fake / unsure**, and settle "unsure" with official docs. Start a **Hallucination Log** (what was wrong, how you caught it, the fix). Aim for 5 entries across the course week.
 
+### Use the Hallucination Spotter
+
+1. Open **Hallucination Spotter** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of confident AI answers.
+2. For each line you doubt, choose the check that can settle it: the package registry, the official docs or a small test run. Then rule it real or fake and note what the check showed.
+
 ---
 
 ## Quiz (answers at the bottom)

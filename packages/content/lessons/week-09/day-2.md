@@ -140,6 +140,16 @@ The proper response is **not** "hide it and hope." Assume it may be compromised 
 
 > **Important:** Exact steps vary by provider and organization. Always follow the **provider/team incident procedures** that apply to your environment. In this course, discuss and document the response; do not use or rotate real credentials.
 
+### Recap: the accounts that hold your secrets (from Week 4 Day 3)
+
+Secrets are only as safe as the accounts that create and store them. Before you add production keys, repeat the account check-up from Week 4 Day 3:
+
+- **Email first:** it resets every other account, so it needs a unique password and two-factor sign-in.
+- **Two-factor sign-in everywhere:** code hosting, hosting, AI tools and service dashboards. Prefer passkeys or an authenticator app, and keep recovery codes offline, never in the project.
+- **Narrow, expiring tokens:** one project, the fewest permissions, an expiry date and a purpose name. Delete tokens you no longer use.
+- **Private by default:** a public repository exposes every commit. Check the history before making one public.
+- **Committed means exposed:** a secret that reached Git history is revoked or rotated first, as in the steps above, even if the file was later deleted.
+
 ---
 
 ## 5. Dependency safety: assess before you trust

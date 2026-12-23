@@ -5,6 +5,7 @@ import {
   PASS_MARK,
   buildLessonRecord,
   buildLessonRubric,
+  buildLessonTasks,
   type MarkdownLessonContent,
 } from './index.js';
 
@@ -40,7 +41,7 @@ describe('buildLessonRubric', () => {
       'brief',
       'specificity',
       'accuracy',
-      'reflection',
+      'completeness',
     ]);
     expect(totalWeight(rubric.dimensions)).toBe(100);
     expect(rubric.dimensions[0]?.description).toContain('How AI coding tools work');
@@ -83,6 +84,22 @@ describe('buildLessonRubric', () => {
     );
 
     expect(rubric.dimensions[0]?.name).toHaveLength(120);
+  });
+});
+
+describe('buildLessonTasks', () => {
+  it('gives the practice tasks only, never the lesson text or the quiz answers', () => {
+    const tasks = buildLessonTasks(
+      baseLesson({
+        sections: [
+          { id: 'a', kind: 'lesson', title: 'Idea', markdown: 'Lesson text.' },
+          { id: 'b', kind: 'practice', title: 'Practice', markdown: 'Task 1: Count the tokens.' },
+          { id: 'c', kind: 'quiz', title: 'Quiz', markdown: 'Quiz answers.' },
+        ],
+      }),
+    );
+
+    expect(tasks).toBe('Practice\n\nTask 1: Count the tokens.');
   });
 });
 

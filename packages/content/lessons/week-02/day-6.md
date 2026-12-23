@@ -320,6 +320,11 @@ Review your explanation and look for anything you guessed.
 - [ ] Each uncertain claim has a concrete verification step.
 - [ ] I verified at least one claim, or I clearly listed what I still need to check.
 
+### Use the Code Reader
+
+1. Open **Code Reader** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of short programs.
+2. Commit to each prediction before you check it. When you are wrong, find the line where your value and the real value part ways.
+
 ---
 
 ## Quiz (answers at the bottom)

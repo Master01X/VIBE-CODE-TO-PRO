@@ -2,6 +2,27 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-23: Reviews get their own page; lessons hold lesson work only
+
+- Task: owner request to pull the manifesto out of the review, and to do the same for every lesson that mixes the two.
+- Decision: the recap, week quiz and self-check move out of `week-01/day-7`, `week-02/day-7` and `week-03/day-7`, and the Week 9 recap out of `week-05/day-7`, to a review page at the end of the week they look back on (Weeks 1, 3, 5 and 9), above that week's test. The lesson files keep their IDs, places and unlocks, so passes and scores stay.
+- Supersedes: the 2026-12-07 plan's "Day 7 as a review page" only in form: a review is a row of its own, not a lesson day.
+- Decided by: owner (the separation); the review of Week 9 and the new quiz questions of Weeks 5 and 9 are proposals to review.
+- Alternatives considered: new lesson files for the manifesto and the other exercises (would change lesson IDs and lose passes).
+
+## 2026-12-22: Eight new required lessons in the light weeks, each with a lab
+
+- Task: owner request after a course review found 8 missing topics.
+- Decision:
+  1. Add 8 required lessons on the free days of the light weeks (the second week of a topic, which held one lesson), so no existing lesson moves and no week is added: Week 4 Day 2 core coding building blocks (`week-02/day-8`), Week 4 Day 3 securing developer accounts (`week-02/day-9`), Week 10 Days 2-5 safe AI agent permissions, linting/formatting/type checking, reviewing AI changes like a pull request, and running real tests with a test runner (`week-05/day-8` to `day-11`), Week 16 Day 2 common web attacks and Day 3 privacy law and legal basics (`week-09/day-8`, `day-9`).
+  2. "Test an AI-written change" becomes required on Week 11 Day 6, keeping its `week-06-day-5-optional` ID so saved progress still matches, and is rewritten in the full lesson format.
+  3. The Week 15 Day 2 secrets lesson gains a short accounts recap; content is only added.
+  4. A lesson the learner already passed is never shown locked, so a lesson added before it cannot relock it.
+  5. Every new lesson gets the full lesson format, a worked solution, its quiz, a weekly-test concept and its own Spec Pack lab (new tools; Week 16's in a new "Security & launch" work area). Lessons and placement land first; the labs follow one at a time, with an owner review after the first.
+- Supersedes: AGENTS.md 2.3 and 5.4 for this change only (placement through the schedule layer, as authorised on 2026-12-07); the 2026-12-03 "Weeks 9–12 get no new work area for now".
+- Decided by: owner (chose light weeks over a new week, required over optional, and a hands-on lab per lesson).
+- Alternatives considered: a 23rd week (renumbers 67 week references in 38 lesson files and the saved weekly-test passes); optional bonus lessons; moving existing lessons to make room.
+
 ## 2026-12-07: Owner authorizes 7-day course restructuring
 
 - Task: Reorganize the Vibely course into 7-day weeks with mandatory end-of-week tests.

@@ -1717,6 +1717,17 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   overflow: auto;
 }
+/* Brief pane: the scrolling body reaches the pane's edges, so its scrollbar sits at the right
+   edge instead of 16px in; the padding moves inside it, keeping the text where it was. */
+#v-home > .lesson.bd > aside#brief-panel {
+  padding: 0;
+}
+#v-home > .lesson.bd > aside#brief-panel > .ph {
+  margin: 0;
+}
+#v-home > .lesson.bd > aside#brief-panel > .pb {
+  padding: 14px 28px 30px 30px;
+}
 #v-home > .lesson.bd > main[aria-label='Workspace'] {
   flex: 1;
   min-height: 0;

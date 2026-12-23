@@ -151,6 +151,37 @@ describe('database backup service', () => {
     database.close();
   });
 
+  it('restores a score marked before the lesson got new marking points', () => {
+    const source = createBackupFixture();
+    const backup = source.backup.exportData();
+    const { lesson } = backup.lessons[0]!;
+    const renamed = {
+      ...backup,
+      lessons: [
+        {
+          ...backup.lessons[0]!,
+          lesson: {
+            ...lesson,
+            rubric: {
+              ...lesson.rubric,
+              dimensions: lesson.rubric.dimensions.map((dimension, index) => ({
+                ...dimension,
+                id: `new-${index}`,
+              })),
+            },
+          },
+        },
+      ],
+    };
+    const destination = createInMemoryDatabase();
+
+    destination.backup.importData(renamed);
+
+    expect(destination.backup.exportData().scores).toEqual(backup.scores);
+    source.close();
+    destination.close();
+  });
+
   it('rolls back a failed database replacement', () => {
     const database = createBackupFixture();
     const existingData = database.backup.exportData();

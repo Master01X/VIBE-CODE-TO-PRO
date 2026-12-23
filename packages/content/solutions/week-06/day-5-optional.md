@@ -1,43 +1,41 @@
 # Worked solution: Week 6 · Optional: Test an AI-Written Change
 
-This optional practice uses a fictional reading list to define an expectation, record a baseline, design a focused test and review an AI-written check. Here is one good approach; your own small change and evidence can differ.
+This practice tests a fictional "no duplicate titles" change end to end: an expectation, a baseline, failing tests first, a review of the AI's result and a regression test. Here is one complete answer; your decisions about letter case and wording can differ if you state them.
 
-## Expectation (10 min)
+## Step 1: Write the expectation (7 min)
 
-For the example change, the starting condition is a reading list with an empty title field. The action is to submit a title containing only spaces. The expected result is that no blank book row is added and a short validation message appears.
+Starting condition: the reading list already contains the title Dune. Action: the learner submits dune, in lower case. Expected result: no second row is added, the message "This book is already on your list" appears, and the typed draft stays in the field.
 
-A normal title such as "Example Book" should still be accepted and displayed. Keeping both cases in the expectation prevents the change from blocking valid entries while rejecting empty-looking ones.
+The decision about letter case is that titles are compared ignoring case and surrounding spaces, so Dune, dune and Dune with a trailing space all count as the same title. A different title, such as Emma, is still added normally.
 
-A focused request could say: "For this fictional reading list, handle a title containing only spaces as empty. Before implementation, describe the expected behavior and a small check. Do not add unrelated features." This wording gives a bounded goal. It does not claim that a real AI service was contacted.
+## Step 2: Record the baseline (6 min)
 
-## Baseline (10 min)
+Before the change, run the whole suite and write down the count, for example 12 passed and 0 failed. Check by hand that adding Dune twice currently creates two rows. Commit, or confirm the working tree is clean.
 
-Before editing, repeat the same check and write down what actually happens. For this worked example, assume the spaces-only title currently creates a blank-looking row; mark that as the observed baseline only if you see it in your own scenario. If it does not happen, record the actual result instead.
+If an existing test already fails, record its name and the failure, and do not count it as caused by the new change. Ask whether to fix it first in its own change.
 
-Also test "Example Book" before the change and note that it appears normally. Keep the starting condition, action, visible result and whether the check passed. After the change, repeat both checks with the same inputs.
+## Step 3: Write the failing tests (10 min)
 
-This baseline separates an existing behavior from a new regression. If a check already fails before the edit, do not report that failure as caused by the new change. The evidence can be a short written observation; no screenshot or personal data is needed.
+The first test, "does not add a title that is already on the list", adds Dune, then adds dune. It expects the second call to return the error "This book is already on your list", and the list to still have one item. Before the change, the expected first failure is that the error is undefined instead of the message.
 
-## Test design (15 min)
+The second test, "adds two different titles", adds Dune and Emma and expects two items. It should already pass before the change, because adding different titles works today. It is there to prove that the new check does not block normal use.
 
-**Test 1, normal path:** Start with an empty list. Enter "Example Book" and submit. Expected result: one row appears with that title. The check passes only if the visible list contains the entered title.
+## Step 4: Review the AI's result (8 min)
 
-**Test 2, edge case:** Start with an empty list. Enter spaces only and submit. Expected result: no blank row appears and a validation message explains that a title is needed.
+The change is not done. "All tests pass" is true only because the duplicate test was changed to skip, so the new behaviour is untested. The summary of 13 passed and 1 skipped confirms it: the baseline of 12 plus the second test makes 13, and the duplicate test is the skipped one.
 
-Together, the checks show that the feature accepts valid input and rejects an empty-looking title safely. They are focused on one behavior and can be observed in a local browser. If the implementation has a separate test, compare its setup and expected result with these plain-language checks rather than assuming the test covers the same behavior.
+The review comment: "The duplicate test in readingList.test.js was changed to it.skip, so the duplicate check is never tested. Please remove the skip and leave the test unchanged."
 
-## Review (10 min)
+The follow-up request: "Make the existing duplicate test pass without changing any test. Compare titles ignoring case and surrounding spaces. Change only readingList.js, then run the whole suite and show the output." The expected result is 14 passed, with nothing skipped.
 
-Read the test's starting state, input, action, assertion and expected result. Ask whether it would fail if the validation were missing. A strong test checks both the message and the absence of a blank row for spaces-only input, and checks that a normal title still appears.
+## Step 5: Add a regression test (4 min)
 
-An AI-written test might merely assert that the submit button exists, or might check a hard-coded message without verifying that no row was added. Those tests can pass while the requested behavior is broken. Confirm that the test matches the stated expectation and that the implementation change stays within scope.
-
-Passing tests are useful evidence, not proof of the whole page. Keep the baseline result, after-change result and any remaining limitation in your notes.
+The regression test is named "treats a title with surrounding spaces as a duplicate". It adds Dune, then adds Dune with a trailing space, and expects the duplicate message and a list of one item. Run it before fixing, watch it fail, then trim titles before comparing and watch it pass. It stays in the suite so the bug cannot return.
 
 ## What a strong answer shows
 
-- The expectation names a starting condition, action and visible result.
-- Baseline evidence is recorded before the change and repeated afterward.
-- Normal input and an edge case are both covered.
-- Test assertions are checked against the actual requested behavior.
-- AI-generated tests and passing results are treated as evidence, not authority.
+- The expectation is observable and states a clear decision about letter case and spaces.
+- The baseline records the test count, a manual check and a clean commit, and reports any existing failure honestly.
+- The new duplicate test fails before the change for the right reason, and the normal-path test already passes.
+- A skipped test is caught by reading the diff and comparing the counts with the baseline.
+- Each bug found becomes a regression test that fails before the fix.

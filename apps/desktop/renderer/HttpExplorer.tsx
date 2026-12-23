@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { HTTP_CASES, sentRequests, V2_MISSION, type HttpCase } from './http-cases.js';
+import { HTTP_CASES, missionStatus as done, sentRequests, type HttpCase } from './http-cases.js';
 import {
   apiDocs,
   METHODS,
@@ -54,6 +54,9 @@ const isLog = (value: unknown): value is LogEntry[] =>
           typeof (entry as { response?: SimResponse }).response?.status === 'number')),
   );
 
+const isIds = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((id) => typeof id === 'string');
+
 const pathOf = (url: string) => {
   try {
     const parsed = new URL(url.trim());
@@ -74,15 +77,14 @@ const lastRequestIndex = (log: readonly LogEntry[]) => {
 
 const isError = (status: number) => status === 0 || status >= 400;
 
-const done = (item: HttpCase, log: readonly LogEntry[], twisted: boolean) => {
-  const sent = sentRequests(log);
-  const missions = twisted ? [...item.missions, V2_MISSION] : item.missions;
-  return missions.map((m) => ({ mission: m, done: m.done(sent) }));
-};
-
 /** The saved summary the Guide and the Scorer read. */
-const summary = (item: HttpCase, log: readonly LogEntry[], twisted: boolean) => {
-  const status = done(item, log, twisted);
+const summary = (
+  item: HttpCase,
+  log: readonly LogEntry[],
+  twisted: boolean,
+  earned: readonly string[],
+) => {
+  const status = done(item, log, twisted, earned);
   const requests = sentRequests(log);
   const predicted = requests.filter((r) => r.predicted !== null);
   return [
@@ -132,7 +134,11 @@ export const HttpExplorer = ({
   const [tab, setTab] = useState<'headers' | 'body'>('headers');
   const [viewed, setViewed] = useState<number | null>(null);
   const docs = apiDocs(item.api, twisted);
-  const missions = done(item, log, twisted);
+  const earned = useMemo(
+    () => parseJson(session?.missionsDone, isIds, [] as string[]),
+    [session?.missionsDone],
+  );
+  const missions = done(item, log, twisted, earned);
   const requests = sentRequests(log);
   const guessed = requests.filter((r) => r.predicted !== null);
 
@@ -144,11 +150,14 @@ export const HttpExplorer = ({
   const saveLog = (next: LogEntry[]) => {
     const trimmed = next.slice(-MAX_LOG);
     onChangeField('log', JSON.stringify(trimmed));
-    onChangeField('result', summary(item, trimmed, twisted));
+    const nextEarned = done(item, next, twisted, earned).flatMap((status) =>
+      status.done ? [status.mission.id] : [],
+    );
+    onChangeField('missionsDone', JSON.stringify(nextEarned));
+    onChangeField('result', summary(item, trimmed, twisted, nextEarned));
     for (const field of LEGACY_FIELDS) if (session?.[field]) onChangeField(field, '');
     // The API moves to v2 once the learner has two missions done.
-    if (!twisted && done(item, trimmed, false).filter((s) => s.done).length >= 2)
-      onChangeField(CASE_FIELDS.twist, item.id);
+    if (!twisted && nextEarned.length >= 2) onChangeField(CASE_FIELDS.twist, item.id);
   };
 
   const send = () => {

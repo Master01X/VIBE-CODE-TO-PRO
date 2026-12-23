@@ -289,6 +289,11 @@ Constraints:
    - Copy the prompt template from this lesson and fill in your goal, scope, and sketches.
    - Add at least one uncertainty you want the AI to flag (if none, write "Uncertainties: none identified").
 
+### Use the Wireframe Board
+
+1. Open **Wireframe Board** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of sketches for small projects.
+2. Keep only the screens the flow needs, then decide which blocks belong in a wireframe and which do not.
+
 ### Observable completion criteria
 
 You are done when you can show:

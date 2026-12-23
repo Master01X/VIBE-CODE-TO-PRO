@@ -25,15 +25,25 @@ import {
 import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
+import { PhaseSevenTools } from './PhaseSevenTools.js';
 import { LAB_FORMATS, readCaseLog } from './lab-engine.js';
 import { SpecPackLabPage } from './SpecPackLabPage.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
 import {
   LAB_PROMPTING_TABS,
   SPEC_PACK_LABS,
+  labFor,
   readLabAttempts,
+  unfinishedWork,
   type SpecPackLab,
 } from './spec-pack-labs.js';
+import { DATA_CASES } from './data-cases.js';
+import { DEBUG_CASES } from './debug-cases.js';
+import { GIT_CASES } from './git-cases.js';
+import { HTTP_CASES, V2_MISSION } from './http-cases.js';
+import { PROJECT_CASES } from './project-cases.js';
+import { TERMINAL_CASES } from './terminal-cases.js';
+import { practiceQuestions } from './practice-work.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 import { updateUiMemory } from './ui-memory.js';
 import type { ScorerTestApi } from './scorer-test.js';
@@ -74,6 +84,7 @@ const PHASE_TOOLS: Partial<Record<SpecPackPhaseId, ComponentType<SpecPackToolScr
   prompting: PhaseFourTools,
   workflow: PhaseFiveTools,
   'full-stack': PhaseSixTools,
+  security: PhaseSevenTools,
 };
 
 const tutor = {
@@ -105,6 +116,7 @@ const fakeScorer = (lab: SpecPackLab) => ({
 });
 
 let latest: SpecPackContent = empty;
+let saveField: (toolId: SpecPackToolId, field: string, value: string) => void;
 
 const Harness = ({
   lab,
@@ -127,6 +139,7 @@ const Harness = ({
         [toolId]: { ...(current.toolSessions[toolId] ?? {}), [field]: value },
       },
     }));
+  saveField = onChangeToolField;
   return (
     <SpecPackLabPage
       lab={lab}
@@ -194,6 +207,141 @@ const workInTool = async (tool: HTMLElement) => {
   }
 };
 
+/** Saves an answer to every question of a practice case, as the tool would. */
+const finishPractice = (toolId: SpecPackToolId) =>
+  act(() => {
+    const rows: Record<string, Record<string, string>> = {};
+    for (const { field, row, shape, right } of practiceQuestions(
+      toolId,
+      latest.toolSessions[toolId],
+    )!) {
+      if (row) (rows[field] ??= {})[row] = right[0]!;
+      else saveField(toolId, field, shape === 'one' ? right[0]! : JSON.stringify(right));
+    }
+    for (const [field, value] of Object.entries(rows))
+      saveField(toolId, field, JSON.stringify(value));
+  });
+
+/** Older labs keep their own shapes: a finished case of each, as the tool saves it. */
+const finishedSession = (toolId: SpecPackToolId): Record<string, unknown> => {
+  const item = labFor(toolId)!.cases![0]!;
+  const ids = (list: readonly { readonly id: string }[]) => list.map(({ id }) => id);
+  const missions = (
+    cases: readonly { missions: { id: string }[]; twistMissions: { id: string }[] }[],
+  ) => ids([...cases[0]!.missions, ...cases[0]!.twistMissions]);
+  const base = { labCase: item.id, labTwist: item.id };
+  switch (toolId) {
+    case 'assumption-hunter':
+      return { ...base, flags: [{ id: 'a', text: 'x', question: 'Why?' }], rewrite: 'Build it' };
+    case 'hallucination-spotter':
+      return { ...base, rulings: { c: { verdict: 'fake', note: '' } } };
+    case 'terminal-sandbox':
+      return { ...base, done: missions(TERMINAL_CASES as never) };
+    case 'git-playground':
+      return { ...base, done: missions(GIT_CASES as never) };
+    case 'http-explorer':
+      return { ...base, missionsDone: ids([...HTTP_CASES[0]!.missions, V2_MISSION]) };
+    case 'project-structure-explorer': {
+      const { tickets, key } = PROJECT_CASES[0]!;
+      const answer = { file: 'package.json', line: 1, note: '', noFile: false, reason: '' };
+      return {
+        ...base,
+        answers: Object.fromEntries(ids([...tickets, key.twist]).map((id) => [id, answer])),
+      };
+    }
+    case 'debug-lab': {
+      const { causes, scenarios, patches, probes } = DEBUG_CASES[0]!;
+      return {
+        ...base,
+        pinned: scenarios[0]!.id,
+        probes: [{ line: probes[0]!.line, run: scenarios[0]!.id }],
+        cause: causes[0],
+        theory: 'I think it sets the count because of line 3.',
+        tries: [{ patchId: patches[0]!.id, passCount: 1 }],
+        kept: patches[0]!.id,
+      };
+    }
+    default: {
+      const { tasks } = DATA_CASES[0]!;
+      const answers = Object.fromEntries(
+        tasks.map((task) => [
+          task.id,
+          task.kind === 'path'
+            ? task.path
+            : task.kind === 'choice'
+              ? String(task.correct)
+              : task.answer,
+        ]),
+      );
+      return {
+        ...base,
+        dataAnswers: answers,
+        dataChecked: answers,
+        dataAttempts: Object.fromEntries(ids(tasks).map((id) => [id, 1])),
+      };
+    }
+  }
+};
+
+const FINISHED_BY_HAND = new Set<SpecPackToolId>([
+  'assumption-hunter',
+  'hallucination-spotter',
+  'terminal-sandbox',
+  'git-playground',
+  'http-explorer',
+  'project-structure-explorer',
+  'debug-lab',
+  'data-api-lab',
+]);
+
+const finishByHand = (toolId: SpecPackToolId) =>
+  act(() => {
+    for (const [field, value] of Object.entries(finishedSession(toolId)))
+      saveField(toolId, field, typeof value === 'string' ? value : JSON.stringify(value));
+  });
+
+/** Plays a case to its end: one answer per question, every text box, then the next item. */
+const finishCase = (tool: HTMLElement) => {
+  const opened = new Set<Element>();
+  for (let turn = 0; turn < 100 && screen.queryByText(/^Still to do: /); turn += 1) {
+    const desk = tool.querySelector<HTMLElement>('.gate-desk, .lock-desk, .cr-prediction')!;
+    if (desk.matches('.cr-prediction')) {
+      const line = tool.querySelector('.cr-lines button[aria-pressed="false"]');
+      const choice = desk.querySelector('.cr-options button:enabled');
+      const forward = desk.querySelector('.bt.pr:enabled');
+      if (forward) fireEvent.click(forward);
+      else {
+        // A code line, a choice, or both, depending on the round; then its Check button.
+        if (choice) fireEvent.click(choice);
+        const pick = line?.isConnected ? line : tool.querySelector('.cr-lines button');
+        if (pick && !desk.querySelector('.cr-feedback')) fireEvent.click(pick);
+        const reason = desk.querySelector('.cr-options button:enabled[aria-pressed="false"]');
+        if (!choice && reason) fireEvent.click(reason);
+      }
+      continue;
+    }
+    const box = [...desk.querySelectorAll<HTMLInputElement>('input, textarea')].find(
+      ({ value }) => !value,
+    );
+    const open = [...desk.querySelectorAll('[role="group"]')].find(
+      (group) =>
+        !group.querySelector('[aria-pressed="true"]') && group.querySelector('button:enabled'),
+    );
+    const elsewhere = [...tool.querySelectorAll('button:enabled')].find(
+      (button) => !desk.contains(button) && !opened.has(button),
+    );
+    if (box) fireEvent.change(box, { target: { value: 'They could read my mail' } });
+    else {
+      const next =
+        open?.querySelector('button:enabled') ??
+        desk.querySelector('[data-many] button:enabled[aria-pressed="false"]') ??
+        desk.querySelector('.bt.pr:enabled');
+      if (!next && elsewhere) opened.add(elsewhere);
+      fireEvent.click((next ?? elsewhere)!);
+    }
+  }
+};
+
 afterEach(cleanup);
 
 describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s', (toolId, lab) => {
@@ -234,7 +382,14 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
           toolId === 'auth-flow-simulator' ||
           toolId === 'schema-migration-lab' ||
           toolId === 'payment-sandbox' ||
-          toolId === 'handoff-notes'
+          toolId === 'handoff-notes' ||
+          toolId === 'account-lockdown' ||
+          toolId === 'agent-gatekeeper' ||
+          toolId === 'check-runner' ||
+          toolId === 'pull-request-desk' ||
+          toolId === 'test-bench' ||
+          toolId === 'flaw-spotter' ||
+          toolId === 'privacy-desk'
           ? 6
           : 8,
       );
@@ -261,6 +416,18 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
       );
       expect(stray.map((panel) => panel.textContent?.slice(0, 40))).toEqual([]);
       await workInTool(tools[0]!);
+      if (unfinishedWork(lab, latest.toolSessions[toolId]).length) {
+        // Part of a case is never scored: the page says what is left, and the button stays off.
+        const verdict = screen.getByRole('button', {
+          name: LAB_FORMATS[lab.format!].scoreAction,
+        }) as HTMLButtonElement;
+        expect(verdict.disabled).toBe(true);
+        expect(screen.getByText(/^Still to do: /)).toBeTruthy();
+        if (FINISHED_BY_HAND.has(toolId)) finishByHand(toolId);
+        else if (lab.unfinished) finishCase(tools[0]!);
+        else finishPractice(toolId);
+        expect(screen.queryByText(/^Still to do: /)?.textContent).toBeUndefined();
+      }
       // Pressing every button opens the practice cases; a lab that scores practice in the
       // tool shows its Scorer button only for the own project.
       if (lab.localPractice) {
@@ -298,6 +465,10 @@ describe.each(SPEC_PACK_LABS.map((lab) => [lab.toolId, lab] as const))('lab %s',
       if (lab.cases && !lab.localPractice) {
         // A case lab scores against the case in play, and records it in the case log.
         expect(scored.submission).toContain('Grading key for this case');
+        // No bare option codes: the Scorer reads questions and answers in words. (The terminal
+        // and Git labs also send their files and commits, which are not option codes.)
+        if (!FINISHED_BY_HAND.has(toolId) || lab.summaryOnly)
+          expect(scored.submission).not.toMatch(/^ "[\w-]+": (0|1|2|3|"[a-z-]+"),?$/m);
         expect(readCaseLog(latest.toolSessions[toolId]).map((r) => r.score)).toEqual([75]);
       }
     },

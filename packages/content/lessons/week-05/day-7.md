@@ -1,9 +1,8 @@
 # Week 5 · Day 7: Prompting Mastery Milestone — Personal Prompt Library and Project Rules
 
-**Study time:** ~2 hrs  |  **Reading:** ~45 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
+**Study time:** ~1.75 hrs  |  **Reading:** ~30 min  |  **Practice:** ~60 min  |  **Quiz + notes:** ~15 min
 
 ## What you'll learn today
-- How Week 9 skills fit together: prompt anatomy, core prompting techniques, and reusable templates
 - How to select and organize prompts into a **personal prompt library** you can adapt instead of blindly pasting
 - How to create a concise **project rules/instructions file** that reflects your actual stack, conventions, goals, constraints, and review/testing expectations
 - How to redact secrets and sensitive data before sharing prompts, examples, logs, or project context
@@ -26,57 +25,9 @@ These assets save time, reduce repeated mistakes, and make collaboration more co
 
 ---
 
-## 2. Integrating Week 9 learning
+## 2. Personal prompt library: select, organize, adapt, and protect
 
-### 2.1 Prompt anatomy (the building blocks)
-
-Strong prompts usually combine these parts:
-
-| Part | Purpose | Example question to answer |
-|---|---|---|
-| **Role/goal** | Set the perspective and outcome | "Act as a careful frontend reviewer..." / "Help me plan..." |
-| **Relevant context** | Provide facts the AI needs | Current files, stack, constraints, user story, error evidence |
-| **Scoped task** | Define exactly what to do now | "Update only the login form validation..." |
-| **Constraints** | Set boundaries and non-goals | "Do not change the API", "no new dependencies" |
-| **Examples** | Show desired style or pattern | Sample input/output, existing code style, tone example |
-| **Acceptance criteria** | Define what "done" looks like | Tests pass conditions, required sections, edge cases |
-| **Output format** | Control structure | Bullet plan, diff, checklist, table, step-by-step explanation |
-
-You do not need every part in every prompt, but missing context, scope, or acceptance criteria often leads to vague or risky output.
-
-### 2.2 Core techniques (how to get better results)
-
-Use these techniques intentionally:
-
-- **Plan first:** ask for a plan or approach before implementation when the task is non-trivial.
-- **Small slices:** break work into one focused change at a time to reduce errors and make review easier.
-- **Show exact evidence:** include exact error messages, logs, snippets, file paths, or observed behavior (redacted as needed).
-- **Examples:** provide a good example of the format, style, or result you want.
-- **Options/trade-offs:** ask for 2–3 options with pros/cons when decisions matter.
-- **Explain work:** request reasoning, assumptions, or a walkthrough so you can verify understanding.
-- **Reviewer roles:** ask the AI to review as a tester, maintainer, security-minded reviewer, or beginner explainer as appropriate.
-- **Concrete constraints:** specify boundaries (files, time, tools, style, no secrets, no external dependencies, must preserve behavior, etc.).
-
-### 2.3 Reusable templates (starting points, not final answers)
-
-Templates give you a proven structure for common tasks:
-
-- **Feature template:** add a scoped capability with context, constraints, and acceptance criteria.
-- **Bug report template:** describe expected vs actual behavior, reproduction steps, evidence, and environment.
-- **Refactor template:** improve structure while preserving behavior, with clear boundaries and verification.
-- **Code review template:** evaluate correctness, clarity, risks, tests, and alignment with project conventions.
-- **Beginner explanation template:** explain code/concepts in plain language with examples and checks for understanding.
-- **Bounded defensive security review template:** identify likely risks and mitigations in a defined scope, without inventing threats, running attacks, or claiming certainty.
-
-> **Bounded defensive security review** means reviewing code/configuration/design for common risks (e.g., exposed secrets, missing validation, unsafe assumptions) within provided materials and stating limits. It is not a full penetration test or a guarantee of security.
-
-A template should be **adapted** to the current task: fill in real context, remove irrelevant parts, and update acceptance criteria.
-
----
-
-## 3. Personal prompt library: select, organize, adapt, and protect
-
-### 3.1 What belongs in a prompt library
+### 2.1 What belongs in a prompt library
 
 Include prompts you expect to reuse, such as:
 - recurring task templates (feature, bug, refactor, review, explanation)
@@ -86,7 +37,7 @@ Include prompts you expect to reuse, such as:
 
 Do **not** store real secrets, private tokens, personal data, customer data, or confidential proprietary content in your library. Use placeholders instead.
 
-### 3.2 How to organize for reuse
+### 2.2 How to organize for reuse
 
 A simple organization scheme works best:
 
@@ -99,7 +50,7 @@ A simple organization scheme works best:
 
 Name prompts clearly (e.g., `bug-report-with-evidence`, `refactor-preserve-behavior`, `code-review-checklist`) so you can select the right one quickly.
 
-### 3.3 Adapt, don't blindly paste
+### 2.3 Adapt, don't blindly paste
 
 Blind copy-paste causes common failures: wrong file paths, irrelevant constraints, missing context, or unsafe requests. Before using a saved prompt:
 1. **Select** the closest template.
@@ -109,7 +60,7 @@ Blind copy-paste causes common failures: wrong file paths, irrelevant constraint
 5. **Redact** secrets/sensitive data.
 6. **Review** the prompt for scope and clarity.
 
-### 3.4 Redaction and safe sharing
+### 2.4 Redaction and safe sharing
 
 Redact before including text in prompts, libraries, screenshots, or handoffs:
 - API keys, passwords, tokens, session cookies, private keys
@@ -121,11 +72,11 @@ Use placeholders like `<API_KEY>`, `<INTERNAL_URL>`, `<USER_EMAIL>`, or syntheti
 
 ---
 
-## 4. Project rules/instructions file: concise, current, project-specific
+## 3. Project rules/instructions file: concise, current, project-specific
 
 A project rules/instructions file is a short document that helps an AI produce work aligned with your project. Different tools may look for different filenames or locations; **do not assume a tool-specific filename is universal**. Choose a clear name and location for your workflow (for example, a project rules markdown file in your repo or notes), and make sure collaborators know where it lives.
 
-### 4.1 What to include
+### 3.1 What to include
 
 Keep it concise and factual. Good sections include:
 
@@ -137,7 +88,7 @@ Keep it concise and factual. Good sections include:
 - **Safety/data handling:** no secrets in prompts/logs, redaction rules, sensitive areas
 - **Working agreement:** plan first for complex work, small slices, show evidence, state assumptions
 
-### 4.2 What to avoid
+### 3.2 What to avoid
 
 - Long essays or duplicated documentation that will go stale quickly
 - Vague rules ("write clean code") without concrete guidance
@@ -145,13 +96,13 @@ Keep it concise and factual. Good sections include:
 - Hardcoded secrets or private data
 - Treating the rules file as a substitute for reading current code, running relevant checks, or human review
 
-### 4.3 Keep it accurate over time
+### 3.3 Keep it accurate over time
 
 Update the rules file when the stack, conventions, or expectations change. If you are unsure, state the uncertainty and verify in the codebase before relying on it.
 
 ---
 
-## 5. Worked fictional project example
+## 4. Worked fictional project example
 
 **Project:** *Campus Club Planner* — a simple web app for student clubs to post meetings and track RSVPs.
 
@@ -164,7 +115,7 @@ Update the rules file when the stack, conventions, or expectations change. If yo
 - Review/testing expectations: manually test empty title/date/time, invalid date text, and a valid submission in the browser; check console for errors
 - Sensitive data note: no real student emails or IDs in examples (use placeholders)
 
-### 5.1 Selecting and adapting a prompt from a library
+### 4.1 Selecting and adapting a prompt from a library
 
 A learner selects the **feature template** (closest match) but adapts it because the work is a small UI validation improvement, not a large feature.
 
@@ -203,7 +154,7 @@ Output format:
 
 This prompt works because it includes anatomy elements (role, context, scope, constraints, criteria, output format), uses techniques (plan first, small slices, concrete constraints), and adapts a reusable template to the real task.
 
-### 5.2 Project rules/instructions file for the fictional project
+### 4.2 Project rules/instructions file for the fictional project
 
 ```markdown
 # Campus Club Planner — Project Rules (Fictional Example)
@@ -242,9 +193,9 @@ Notice the file is concise, project-specific, and careful not to claim universal
 
 ---
 
-## 6. Templates you can reuse
+## 5. Templates you can reuse
 
-### 6.1 Personal prompt library template
+### 5.1 Personal prompt library template
 
 Copy this structure into your own notes/document and fill it with your prompts:
 
@@ -279,7 +230,7 @@ Copy this structure into your own notes/document and fill it with your prompts:
 - `<API_KEY>`, `<TOKEN>`, `<PASSWORD>`, `<PRIVATE_URL>`, `<USER_EMAIL>`, `<CUSTOMER_ID>`
 ```
 
-### 6.2 Project rules/instructions file template
+### 5.2 Project rules/instructions file template
 
 Use this as a starting point and replace placeholders with your actual project details:
 
@@ -327,7 +278,7 @@ Use this as a starting point and replace placeholders with your actual project d
 
 ---
 
-## 7. Milestone exercise (offline, observable completion)
+## 6. Milestone exercise (offline, observable completion)
 
 **Goal:** Create your own personal prompt library and a project rules/instructions file using the templates above. You can use *Campus Club Planner* (fictional) or another project you know well. **No AI services, accounts, network access, or dependencies are required.**
 
@@ -353,6 +304,11 @@ Create a concise rules/instructions file for one chosen project (fictional or re
 2. List at least **3 items** you would redact or replace with placeholders before sharing real project material.
 3. Write 2-3 sentences explaining why you should not blindly paste prompts and why reviewing AI output is still required.
 
+### Use the Rules File Editor
+
+1. Open **Rules File Editor** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of draft rules files.
+2. Decide which rules to keep and which are vague, unsafe, wrong for the project or only a one-off task. Then name the missing sections.
+
 ### Observable completion criteria (self-check)
 - [ ] I created a personal prompt library with at least 5 reusable prompt entries.
 - [ ] Each library entry includes category, when to use, inputs, template, adaptation notes, and review checks.
@@ -365,7 +321,7 @@ Create a concise rules/instructions file for one chosen project (fictional or re
 
 ---
 
-## 8. Self-check rubric
+## 7. Self-check rubric
 
 Use this rubric to evaluate your milestone artifacts:
 
@@ -470,4 +426,4 @@ Something I need to improve or verify next:
 -
 ```
 
-**Tomorrow (Week 11 preview):** The build loop in practice — grounded in the canonical build-loop outline: define a small goal, plan and slice the work, implement one slice, test and review the result, capture feedback/evidence, and iterate with updated context and constraints. You will apply your prompt library and project rules to guide each step while verifying outcomes in the real project.
+**Next week (Week 11 preview):** The build loop in practice — grounded in the canonical build-loop outline: define a small goal, plan and slice the work, implement one slice, test and review the result, capture feedback/evidence, and iterate with updated context and constraints. You will apply your prompt library and project rules to guide each step while verifying outcomes in the real project.

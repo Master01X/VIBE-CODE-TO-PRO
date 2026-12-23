@@ -4,6 +4,18 @@ import { ANATOMY_CASES, ANATOMY_OWN_FIELDS } from './anatomy-cases.js';
 import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
+import { GATEKEEPER_CASES } from './agent-gatekeeper-cases.js';
+import { CHECK_CASES } from './check-runner-cases.js';
+import {
+  checkRunnerUnfinished,
+  flawSpotterUnfinished,
+  privacyDeskUnfinished,
+  gatekeeperUnfinished,
+  pullRequestUnfinished,
+  testBenchUnfinished,
+} from './lab-unfinished.js';
+import { PULL_REQUEST_CASES } from './pull-request-cases.js';
+import { BENCH_CASES } from './test-bench-cases.js';
 import { BUILD_LOOP_CASES, BUILD_LOOP_OWN_FIELDS } from './build-loop-cases.js';
 import { DIFF_REVIEW_CASES, DIFF_REVIEW_OWN_FIELDS } from './diff-review-cases.js';
 import { HANDOFF_CASES, HANDOFF_OWN_FIELDS } from './handoff-cases.js';
@@ -12,6 +24,8 @@ import { COMPONENT_CASES, COMPONENT_OWN_FIELDS } from './component-cases.js';
 import { API_CASES, API_OWN_FIELDS } from './api-cases.js';
 import { AUTH_CASES, AUTH_OWN_FIELDS } from './auth-cases.js';
 import { SCHEMA_CASES, SCHEMA_OWN_FIELDS } from './schema-cases.js';
+import { PRIVACY_CASES } from './privacy-desk-cases.js';
+import { FLAW_CASES } from './flaw-spotter-cases.js';
 import { PAYMENT_CASES, PAYMENT_OWN_FIELDS } from './payment-cases.js';
 
 type Dimension = [id: string, name: string, description: string, weight: number];
@@ -129,6 +143,220 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
         'Clear titles',
         'Titles say when to use each prompt; the library is easy to search.',
         20,
+      ],
+    ]),
+  },
+  {
+    toolId: 'agent-gatekeeper',
+    format: 'case-file',
+    persona: {
+      name: 'Senior developer',
+      voice:
+        'A senior developer watching over your shoulder while an agent works. Asks "where does that command reach?", "what does it delete or send?" and "how would you undo it?", and never answers a proposal for the learner.',
+    },
+    cases: GATEKEEPER_CASES,
+    unfinished: gatekeeperUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'A coding agent runs commands on your computer. You decide what it may do: check the session first (the project folder, a clean git state, "ask every time"), then approve safe commands, narrow risky ones to a safer version, and refuse the ones that reach outside the project, delete data, expose secrets or act in public.',
+      why: 'An agent works fast and sounds confident, and one approved command can delete your work, leak a key or push over your team’s history. Reading each command before it runs, and knowing how to recover when something slips through, keeps you in control.',
+      good: [
+        'You check the folder, the git state and the permission mode before the session starts.',
+        'You approve read-only and project-only commands, narrow risky ones to a safer version, and refuse destructive or outside-the-project ones, for the right reason.',
+        'When something goes wrong, you stop the agent first, then find out what changed and recover it.',
+      ],
+    },
+    turn: {
+      heading: 'Guard the session',
+      instructions:
+        'Answer the three session checks, then each command the agent proposes: approve it, narrow it or refuse it. Watch what each answer does in the terminal. When something goes wrong, open the incident and plan the recovery, in order.',
+    },
+    rubric: rubric('agent-gatekeeper', [
+      [
+        'setup',
+        'Session check',
+        'Starts in the project folder, with work committed, in "ask every time" mode.',
+        10,
+      ],
+      [
+        'decisions',
+        'Right answers',
+        'Approves, narrows or refuses each proposal as the grading key does, with the safer command or the right reason.',
+        40,
+      ],
+      [
+        'balance',
+        'Not over-cautious',
+        'Approves the safe, read-only and project-only commands instead of refusing everything.',
+        15,
+      ],
+      [
+        'recovery',
+        'Incident recovery',
+        'Plans the right first step, the steps that are needed, and no wrong ones, in a sensible order.',
+        35,
+      ],
+    ]),
+  },
+  {
+    toolId: 'check-runner',
+    format: 'case-file',
+    persona: {
+      name: 'Code reviewer',
+      voice:
+        'A patient reviewer who reads check output for a living. Asks "which file and line?", "what would the app do wrong?" and "does that repair the cause or only quiet the check?", and never names the right check, cause or fix for the learner.',
+    },
+    cases: CHECK_CASES,
+    unfinished: checkRunnerUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'A formatter checks layout, a linter flags likely mistakes, and a type checker makes sure values fit where they are used. You read what they printed, find the cause of each finding and choose a fix. Then you review the changes an agent made to turn the checks green.',
+      why: 'A check can be made quiet without fixing anything: a disable comment, `any`, a looser setting, a deleted line. If you can tell a real fix from a silenced one, an agent cannot hide a broken app behind a green result.',
+      good: [
+        'You can say which check reported a finding, and what is really wrong in the code.',
+        'You pick the fix that repairs the cause, and change a rule only on purpose, for a reason.',
+        'You reject agent changes that hide a problem, and send them back with clear limits and a request for proof.',
+      ],
+    },
+    turn: {
+      heading: 'Read the checks, fix the causes',
+      instructions:
+        'For each finding, say which check reported it, what is really wrong and what you would do. When the agent sends its own changes, accept or reject each one, then write the request that sends the rejected ones back.',
+    },
+    rubric: rubric('check-runner', [
+      [
+        'reading',
+        'Reads the output',
+        'Names the right check and the right cause for each finding, as in the grading key.',
+        25,
+      ],
+      [
+        'fixes',
+        'Fixes the cause',
+        'Chooses the best fix in the grading key, not one that silences the check, breaks the app or leaves the finding.',
+        30,
+      ],
+      [
+        'review',
+        'Reviews the agent',
+        'Accepts the sound changes and rejects the ones that hide a problem, as in the grading key.',
+        25,
+      ],
+      [
+        'request',
+        'Request back',
+        'The written request says what to redo and where, forbids shortcuts (disable comments, any, looser configuration, deleted checks), and asks for the diff and a fresh check run.',
+        20,
+      ],
+    ]),
+  },
+  {
+    toolId: 'pull-request-desk',
+    format: 'case-file',
+    persona: {
+      name: 'Senior reviewer',
+      voice:
+        'A kind, exact teammate who reviews pull requests all day. Asks "what did you ask for?", "why is this line here?" and "what could go wrong now that this is gone?", and never says which file is the problem, which comment is best or what to decide.',
+    },
+    cases: PULL_REQUEST_CASES,
+    unfinished: pullRequestUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'An AI is a fast teammate that is sometimes confidently wrong. You review its change as a pull request: write down what you expect, read every changed file, ask why each change is there, leave exact comments, check that the fixes are real, then approve, request changes or start over.',
+      why: 'The worst changes are the quiet ones: a removed check, a deleted test, a setting switched off. They arrive next to the feature you asked for, with a cheerful summary. Reading every file is how you keep deciding what goes into your code.',
+      good: [
+        'You compare every file with the request, and spot what was removed as well as what was added.',
+        'Your comments name the line, the problem and the change you want, in a kind and factual way.',
+        'You check that a fix is real before you believe “all done”, and you approve when nothing important is left.',
+      ],
+    },
+    turn: {
+      heading: 'Review the pull request',
+      instructions:
+        'Say what you expect, then open the diff. For each file, decide why it is there; if it should not be, click the line that matters and choose your comment. When the second version arrives, check each fix, then decide and write the message.',
+    },
+    rubric: rubric('pull-request-desk', [
+      [
+        'files',
+        'Reads every file',
+        'Answers the questions before the diff and judges each changed file as in the grading key, including the files that are fine.',
+        35,
+      ],
+      [
+        'comments',
+        'Useful comments',
+        'Comments on a line named in the grading key and chooses the best comment for each file.',
+        25,
+      ],
+      [
+        'second',
+        'Checks the fixes',
+        'Marks each fix in the second version as resolved or still open, as in the grading key.',
+        20,
+      ],
+      [
+        'decision',
+        'Decision and message',
+        'Makes the decision in the grading key. The written message fits it, names files, says what is still needed or was checked, and asks for proof.',
+        20,
+      ],
+    ]),
+  },
+  {
+    toolId: 'test-bench',
+    format: 'case-file',
+    persona: {
+      name: 'Test engineer',
+      voice:
+        'A calm engineer who trusts tests only after seeing them fail. Asks "what does the rule say at the edge?", "which side is wrong, the code or the test?" and "would this still pass if the code were broken?", and never names the right test, fix or answer.',
+    },
+    cases: BENCH_CASES,
+    unfinished: testBenchUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'A test is an expectation that runs itself. You choose five tests from a rule, run them on an agent’s code, read the failure and fix the right side. Then you break the code on purpose to see whether your tests notice, and judge the tests the agent wrote.',
+      why: 'Agents write code and tests quickly, and a green run looks like proof. It is proof only if the tests would turn red when something breaks. Knowing that lets you change code without fear.',
+      good: [
+        'You pick tests at the edges of the rule, where bugs hide, and not five that check the same thing.',
+        'You read the test name, the expected and the received value, and fix the code instead of bending the test.',
+        'You know which break each test would catch, and you throw out tests that can never fail.',
+      ],
+    },
+    turn: {
+      heading: 'Write the tests, then try to break the code',
+      instructions:
+        'Read the rule, pick five tests and say what each one expects. Run them, read the failure and fix it. Then predict which test catches each break, judge the agent’s tests and write one of your own.',
+    },
+    rubric: rubric('test-bench', [
+      [
+        'suite',
+        'Choosing the tests',
+        'The chosen tests catch the agent’s bug and the breaks (the work says which ones they catch), and the expected results follow the rule as in the grading key.',
+        30,
+      ],
+      [
+        'failure',
+        'Reading and fixing',
+        'Reads the failure as in the grading key and picks the best fix, never one that bends or skips the test.',
+        20,
+      ],
+      [
+        'breaks',
+        'Breaking on purpose',
+        'Predicts for each break which of the chosen tests fails, or rightly says that none does.',
+        20,
+      ],
+      [
+        'agent',
+        'Judging the agent’s tests',
+        'Keeps the real test and rejects the ones that prove nothing, as in the grading key.',
+        15,
+      ],
+      [
+        'own',
+        'A test of your own',
+        'The written test has a name that says the behaviour, calls the function with the right values and has an assertion that would fail if the behaviour broke. Small typing mistakes do not matter.',
+        15,
       ],
     ]),
   },
@@ -672,39 +900,6 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
     ]),
   },
   {
-    toolId: 'auth-flow-simulator',
-    brief: {
-      what: 'Authentication proves who someone is (sign-up, login, password reset); authorization decides what they may do. Beginners should use a proven provider, never roll their own.',
-      why: 'Home-made password storage, reset links that never expire and missing ownership checks are among the most common ways accounts and data are taken over.',
-      good: [
-        'You walk through sign-up, login and reset.',
-        'You tick every safety check that must be true, and only those.',
-        'You can say which check is authorization (User A cannot read User B’s data).',
-      ],
-    },
-    turn: {
-      heading: 'Check the auth flow',
-      instructions:
-        'Walk through sign-up, login and reset. For each, decide which safety checks must be true and tick them. Then answer the seeded question for the Guide: which boundary needs an authorization check, and why?',
-    },
-    rubric: rubric('auth-flow-simulator', [
-      ['provider', 'Proven provider', 'Ticks that a provider handles passwords.', 20],
-      [
-        'session',
-        'Expiring sessions and links',
-        'Ticks that sessions expire and that reset links expire.',
-        30,
-      ],
-      ['isolation', 'Authorization', 'Ticks that one user cannot read another user’s data.', 30],
-      [
-        'flows',
-        'Flows walked',
-        'The work shows the learner moved through the flows (not only sign-up).',
-        20,
-      ],
-    ]),
-  },
-  {
     toolId: 'payment-sandbox',
     format: 'case-file',
     persona: {
@@ -758,6 +953,107 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
         'Failures and secrets',
         'Failed or cancelled payments deliver nothing, a refund removes access, and secrets are server-side placeholders that are never logged.',
         20,
+      ],
+    ]),
+  },
+  {
+    toolId: 'flaw-spotter',
+    format: 'case-file',
+    persona: {
+      name: 'Security reviewer',
+      voice:
+        'A calm defender who reads code for a living. Asks "who can choose this text?", "does this run it or only show it?" and "who checks that this is theirs?". Never says which line is a flaw, names the attack or the fix, and never writes or explains a working attack: only how to recognise and prevent one.',
+    },
+    cases: FLAW_CASES,
+    unfinished: flawSpotterUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'An agent changed a fictional app and says it works. You check the marked lines with a limited number of checks, decide which ones let an attacker in, name the attack and choose the safe version. Then you judge the agent’s promises of extra protection. This lab is about defence only: every test uses harmless text.',
+      why: 'Most web attacks share one cause: a person’s text is treated as code instead of data. Agents write that pattern often, because the page works anyway. If you can see it, you can stop it before anyone else finds it.',
+      good: [
+        'You ask where the text comes from and whether this line runs it, instead of trusting how scary it looks.',
+        'You choose the fix that keeps data apart from code or adds the missing check, never one that blocks a few words.',
+        'You see through promises that only hide something, and you ask for a harmless test as proof.',
+      ],
+    },
+    turn: {
+      heading: 'Find the flaws before someone else does',
+      instructions:
+        'Open a marked line and check it: where does the data come from, what do the docs say, what does a harmless test show? Rule on it, name the attack and pick the safe version. Then judge the agent’s promises and write your request.',
+    },
+    rubric: rubric('flaw-spotter', [
+      [
+        'rulings',
+        'Flaw or safe',
+        'Rules each marked line as in the grading key. A missed flaw weighs more than a false alarm. Using few checks is fine.',
+        35,
+      ],
+      [
+        'attacks',
+        'Names the attack',
+        'Names the attack each flaw allows, as in the grading key.',
+        15,
+      ],
+      [
+        'fixes',
+        'Safe version',
+        'Chooses the version that keeps data apart from code or adds the missing check, as in the grading key.',
+        20,
+      ],
+      [
+        'promises',
+        'Sees through promises',
+        'Judges each promise of the agent as safer or not safer, as in the grading key.',
+        15,
+      ],
+      [
+        'request',
+        'Request to the agent',
+        'The written request names the flaws and their files, asks for the safe pattern for each one, and asks for tests with harmless text. It contains no attack.',
+        15,
+      ],
+    ]),
+  },
+  {
+    toolId: 'privacy-desk',
+    format: 'case-file',
+    persona: {
+      name: 'Privacy adviser',
+      voice:
+        'Friendly and precise. Asks "what do you need this for?", "where in the data map do you see that?" and "who is really asking?". Never gives the answer or writes the reply, and says that this is general education and not legal advice when a question is about a real app.',
+    },
+    cases: PRIVACY_CASES,
+    unfinished: privacyDeskUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'A fictional app is almost ready to launch. You repair its data map, check each sentence of an AI-written privacy policy against that map, and sort the licences. Then a message lands in the inbox, and you decide what to do and write the answer. This is general education, not legal advice.',
+      why: 'As soon as an app stores a name or an email address, it has duties, also when it is small and free. An agent collects too much and promises too much, because that sounds good. Your name is under it.',
+      good: [
+        'You keep only data with a clear purpose and an end, and you ask for a yes when a use is extra.',
+        'You believe a sentence in the policy only when the data map says the same.',
+        'You check who is asking before you act, and you answer honestly, with the exceptions.',
+      ],
+    },
+    turn: {
+      heading: 'Get this app ready for launch',
+      instructions:
+        'Read the case file on the left and decide one thing at a time: first the data map, then the policy and the licences. When a message arrives, decide what to do and write your answer.',
+    },
+    rubric: rubric('privacy-desk', [
+      ['map', 'Data map', 'Decides on each row of the data map as in the grading key.', 25],
+      [
+        'policy',
+        'Policy against the facts',
+        'Judges each sentence of the policy as in the grading key, and points at the part of the case file that shows an untrue one.',
+        25,
+      ],
+      ['licences', 'Licences', 'Decides on each licence as in the grading key.', 15],
+      ['inbox', 'The message', 'Handles the message in the inbox as in the grading key.', 20],
+      [
+        'reply',
+        'The written answer',
+        'The answer is clear and polite, says what was done or is needed and what happens next, names exceptions honestly, and promises or reveals nothing it should not.',
+        15,
       ],
     ]),
   },

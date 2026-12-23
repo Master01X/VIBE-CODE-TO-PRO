@@ -291,3 +291,16 @@
     border-left: 0;
   }
 }
+
+/* In a lab the tool fills the step card and each side scrolls on its own, so working the
+   desk below never scrolls the AI's answer out of view. */
+.lab-workspace .spot > .spot-body {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.lab-workspace .spot-evidence,
+.lab-workspace .spot-desk {
+  min-height: 0;
+  overflow: auto;
+}

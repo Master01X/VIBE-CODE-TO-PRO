@@ -1,0 +1,25 @@
+/* Privacy Desk: the case file beside the answer desk of the other case labs. */
+.privacy-part {
+  margin-top: 6px;
+  color: #7db7ff;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.privacy-mark {
+  color: #dce3ec;
+}
+
+.privacy-old {
+  text-decoration: line-through;
+}
+
+.privacy-new {
+  color: var(--ok);
+}
+
+.privacy-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

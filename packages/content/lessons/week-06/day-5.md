@@ -256,7 +256,7 @@ Use this checklist to complete the Day 5 milestone in your notes or project plan
 
 - **Do not include secrets or sensitive data** in prompts, notes, screenshots, commit messages, or handoff files. This includes passwords, API keys, tokens, private URLs, credentials, and personal data.
 - **Keep practice local and content-only for this lesson.** Do not deploy, install packages/tools, create accounts, or make network calls as part of this milestone.
-- **No code changes to the learner's app are in scope for this worker task.** Focus on the lesson, templates, checklists, and handoff artifacts described here.
+- **You do not change your app's code in this lesson.** Focus on the templates, checklists, and handoff notes described here.
 - **Share only what is necessary.** When handing off, include goals, steps, evidence, and blockers—without exposing private information.
 - **If a request requires unsafe or out-of-scope actions, stop and escalate** rather than guessing or improvising around the boundary.
 

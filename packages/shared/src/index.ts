@@ -17,4 +17,13 @@ export * from './companion.js';
 export * from './companion-app.js';
 export * from './course-schedule.js';
 export * from './weekly-test.js';
+export * from './weekly-test-parts.js';
+export type {
+  WeeklyTestAsk,
+  WeeklyTestConcept,
+  WeeklyTestParts,
+  WeeklyTestProblem,
+  WeeklyTestTask,
+  WeeklyTestTopic,
+} from './weekly-tests/define.js';
 export * from './release-notes.js';

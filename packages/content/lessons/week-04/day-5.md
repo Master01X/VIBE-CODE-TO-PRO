@@ -222,6 +222,11 @@ Ask of every field: "Is this necessary for the product goal?"
 
 **Completion check:** your final model is minimal, consistent, and safe for a learning exercise.
 
+### Use the Data Modeler
+
+1. Open **Data Modeler** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of draft data models.
+2. Decide which nouns need their own table, then find the draft tables with a missing ID, a link on the wrong side or a list in one field.
+
 ### Final checklist
 - [ ] I wrote the data model as a planning sketch (no code, no database choice)
 - [ ] I identified entities, fields, and records and kept them distinct

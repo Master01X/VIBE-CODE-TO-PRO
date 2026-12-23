@@ -1,96 +1,95 @@
-# Week 1 · Day 7: Review, Quiz and Your Manifesto
+# Week 1 · Day 7: Write Your Manifesto
 
-**Study time:** ~1.75 hrs  |  **Review:** ~25 min  |  **Quiz:** ~20 min  |  **Manifesto:** ~40 min  |  **Self-check:** ~20 min
+**Study time:** ~1.5 hrs  |  **Reading:** ~35 min  |  **Practice:** ~50 min  |  **Notes:** ~5 min
 
----
-
-## Part 1: Last week in one page
-
-**Day 1: How AI works.** The AI predicts likely text from the context it can see. It doesn't know your project unless you put it on the desk, and it forgets between chats. Think: *fast, literal junior developer.*
-
-**Day 2: The Magic Wand Fallacy.** Vague, huge requests produce demos with fake data, no error handling and hidden assumptions. A senior developer asks Who / What / Data / Rules / Failure / Scope first, and builds a thin "walking skeleton" before anything big.
-
-**Day 3: Strengths and weaknesses.** Strong on well-worn patterns (boilerplate, explaining, tests, refactoring, well-described bugs). Weak where it needs hidden info or judgment (your rules, large codebases, long memory, security, architecture, saying "I don't know").
-
-**Day 4: Hallucinations.** Confident, fluent, false output: invented functions, fake packages, outdated APIs, wrong explanations, false claims about its own work. Defense: run it, read the docs, verify packages, test claims.
-
-**Day 5: The Director mindset.** You wear three hats (product owner, architect, reviewer). Review every change, apply the comprehension test, and use the AI as a tutor.
-
-**Day 6: Assumption Hunter.** Every vague prompt hides dozens of silent decisions. Finding them (using the category checklist) shows you what to specify.
-
-### The five ideas to never forget
-1. Context is everything the AI can see, and nothing else exists for it.
-2. Vague in, generic out.
-3. Confident doesn't mean correct.
-4. Small steps, always working.
-5. You are the director.
+## What you'll learn today
+- Why rules you wrote yourself hold up better than good intentions
+- The six parts of a one-page "How I'll Work With AI" document
+- How to turn a vague wish into a rule you can check
+- The five topics your rules need to cover
+- How to test a rule against a hard moment before the moment comes
+- How to save versions, so you can see your thinking change during the course
 
 ---
 
-## Part 2: Full-week quiz (≈20 min)
+## Safety and boundaries
 
-Answer in writing first, then check below.
+This is a writing lesson. You run no code and install nothing.
 
-1. Explain in two sentences how an AI coding tool decides what code to write.
-2. What is the context window, and why does it matter in a long conversation?
-3. Why do vague prompts lead to generic apps?
-4. List the six question groups a senior developer asks before building.
-5. What's a walking skeleton? Give an example for a project of your own.
-6. State the rule that predicts what AI is good or bad at.
-7. Give two reasons AI is weak at security.
-8. Why does an AI "hallucinate" instead of admitting it doesn't know?
-9. Name three types of hallucination and a way to catch each.
-10. Why is a hallucinated package name a security threat?
-11. What are the three hats of the director mindset?
-12. What is the comprehension test?
-13. Decode: `ReferenceError: total is not defined at cart.js:8:15`. What does it tell you?
-14. Name three categories from the Assumption Hunter checklist and one assumption in each from your baseline app.
-15. Which of the Seven Principles do you find hardest to follow so far, and why?
-
-<details>
-<summary>Answer guide</summary>
-
-1. It predicts the most likely useful continuation based on the text (context) in front of it, drawing on patterns from its training.
-2. It's the maximum text the AI can hold at once; as a chat gets long, early details fade or get dropped, so earlier rules may be forgotten.
-3. Missing details are filled with the most common choices, which are generic.
-4. Who, What, Data, Rules, Failure, Scope.
-5. A thin end-to-end version that actually works, e.g., "add a habit, mark it done today, see the streak. Not included: accounts, reminders."
-6. Strong on well-worn patterns; weak where it needs unseen information or judgment.
-7. Insecure code is common in training data, and security requires reasoning about attackers, which pattern-matching doesn't provide. Also, it can't see your whole system.
-8. Its default behavior is generating the most likely continuation; a confident guess fits that better than refusing.
-9. E.g., invented method → run it and see "is not a function"; fake package → look it up on the registry; outdated API → check the docs for your version; wrong explanation → test the claim; false claim of work done → run it yourself.
-10. Attackers can publish malware under names AI tools commonly invent, and people who install blindly get compromised.
-11. Product owner, architect, reviewer.
-12. Can you explain what the change does and what would break if it were removed?
-13. A variable named `total` is used before it exists, in `cart.js` line 8, column 15.
-14. Your own answer, from your table.
-15. Your own answer, so be honest; it tells you where to focus.
-</details>
-
-Score yourself: **13–15** solid. **9–12** reread the days where you missed. **under 9** redo the lessons of Week 1, Days 1–3 before moving on.
+- Write about real habits, but leave out real passwords, keys, customer names and private links.
+- You can ask an AI for feedback on your text. It may point out what is vague; **you** write the rules.
+- This is a promise to yourself. Nobody grades your opinions, only whether your rules are clear.
 
 ---
 
-## Part 3: Write your manifesto (≈35 min)
+## 1. Why write it down
 
-### What it is
-A one-page personal document: **"How I'll Work With AI."** You'll reread it in Week 22 and see how much it has changed.
+You already know that you should read the code and check the claims. Knowing it is easy at 10 in the morning. It is much harder at 11 at night, when the demo is tomorrow and the AI says "Done!"
 
-### Structure to follow
+Under pressure, people skip checks they never decided on. A written rule makes the decision **before** the pressure comes. You no longer ask "should I read this change?" You already answered that.
 
-**1. My role (2–3 sentences).** How do I see myself in relation to the AI?
+> **Key idea:** A manifesto is a set of decisions you make while you are calm, for the moments when you are not.
 
-**2. What I'll hand to the AI.** Which kinds of tasks will I delegate, and why?
+It is one page called **"How I'll Work With AI."** Only you need to like it, but you must be able to follow it.
 
-**3. What I'll keep for myself.** Which decisions are mine alone?
+---
 
-**4. My rules (at least 5).** Specific, checkable commitments.
+## 2. The six parts
 
-**5. When things go wrong.** How will I respond to errors and bad output?
+| Part | The question it answers | How long |
+|---|---|---|
+| **1. My role** | Who am I, next to the AI? | 2 or 3 sentences |
+| **2. What I'll hand to the AI** | Which kinds of tasks, and why is it good at them? | A short list with reasons |
+| **3. What I'll keep for myself** | Which decisions are mine alone? | A short list |
+| **4. My rules** | What will I always do, or never do? | At least 5 rules |
+| **5. When things go wrong** | What do I do with an error or a bad answer? | 2 or 3 sentences |
+| **6. A promise to myself** | What do I want to be true at the end of the course? | One sentence |
 
-**6. A promise to myself.** One sentence for the next 11 weeks.
+Parts 2 and 3 come from what you learned on Week 1 Day 3. Hand over what follows a well-known pattern. Keep what needs your judgment or information the AI cannot see.
 
-### Sample, for reference. *Write your own, don't copy it.*
+Part 4 is the heart of the page. The next steps are about it.
+
+---
+
+## 3. Turn a wish into a rule
+
+"I'll be careful with AI code" sounds good, but nobody can tell whether you did it. A useful rule has three pieces:
+
+1. **When:** the moment it applies
+2. **What:** the action you take
+3. **Check:** how you would know whether you kept it
+
+| Wish | Rule | Check: I broke it if… |
+|---|---|---|
+| I'll be careful with code. | Before I accept a change, I say out loud what it does. | I accepted a change I could not explain. |
+| I'll use good packages. | Before I install a package, I find its official page. | There is a package in my project I never looked up. |
+| I'll try to work in small steps. | I ask for one change, run the app, then ask for the next. | I sent a request with "and also" in it. |
+
+A sign that you **broke** the rule is often the easiest check to spot, so the examples use that.
+
+Words to watch for: *careful, properly, try to, when possible, usually, good code*. Each one leaves you a way out.
+
+**One rule, one action.** If a rule needs two "and"s, split it. You should be able to keep one half and break the other.
+
+---
+
+## 4. Five topics to cover
+
+You choose your rules, but leave none of these five empty. Each one answers a problem from Week 1.
+
+| Topic | Ask yourself | Learned on |
+|---|---|---|
+| **Context** | What do I tell the AI first, and when do I start a fresh chat? | Week 1 Day 1 |
+| **Small steps** | How big is one change, and how do I keep a working version? | Week 1 Day 2 |
+| **Checking claims** | How do I catch an invented package or a false "all tests pass"? | Week 1 Day 4 |
+| **Reviewing code** | When do I accept a change, and when do I say no? | Week 1 Day 5 |
+| **Secrets and private data** | What do I never paste, and what do I do if it happens? | Week 1 Day 5 |
+
+---
+
+## 5. Worked example
+
+Here is one learner's page. *Write your own, don't copy it.* The Manifesto Editor points out sentences taken from this sample.
 
 > **How I'll Work With AI**
 >
@@ -112,45 +111,117 @@ A one-page personal document: **"How I'll Work With AI."** You'll reread it in W
 >
 > **My promise.** By Week 22, I'll be able to explain every line of what I ship.
 
-### Writing tips
-- Use **your own words** and **your own project's** examples.
-- Rules should be specific enough to check ("I verify packages" beats "I'll be careful").
-- Ask the AI for feedback: *"Where is this vague? What rule am I missing?"* **You** decide which changes to accept.
-- Save it somewhere you'll find it again.
+**What works:** rules 1, 3, 4 and 5 name an action, so each one can be broken.
+
+**What is still weak:** rule 6. What is "too perfect", and what does "test it harder" mean? A sharper version: *"When something works the first time, I try it with empty input and with very long text."* The check: *"I kept a feature I only tried once."*
+
+---
+
+## 6. Test a rule against a hard moment
+
+A rule is only proven when keeping it costs you something. So test it on paper first.
+
+**The moment:** It is 11pm and the demo is tomorrow. The AI offers a 400-line change that "fixes everything". You understand about half of it.
+
+**Step 1: Find the rule that covers it.** Rule 1: "I won't accept code I can't explain."
+
+**Step 2: Say what you would do now.** "I don't accept it. I go back to the version that worked this afternoon and show that in the demo. Then I ask for the smallest part of the fix, on its own."
+
+**Step 3: Look for the gap.** This plan needs a version that worked this afternoon. Does a rule make sure there is one? In the sample, no. So the test found a **missing rule**: *"Before I ask for a big change, I save a copy that works."*
+
+Finding a gap is a good result. That is what the test is for.
+
+---
+
+## 7. Keep it alive
+
+Your first version will be wrong in places. You are in Week 2, and you have not used Git, a database or an agent yet.
+
+- **Save a version** each time you change it, with one line on what changed and why.
+- **Answer the new prompts.** The Manifesto Editor adds a prompt and new hard moments as you reach new topics.
+- **Reread it in Week 21.** The editor asks you what changed and what stayed true.
+
+When you break a rule, do not just feel bad about it. Either the rule was right and you need a better check, or the rule does not fit how you work. Change it, and write down why.
+
+---
+
+## Key terms (add to your notes)
+
+| Term | Meaning |
+|---|---|
+| **Manifesto** | A one-page document that says how you will work, in your own words |
+| **Delegate** | To hand a task to the AI while you stay responsible for the result |
+| **Checkable rule** | A rule with a moment, an action and a way to know whether you kept it |
+| **Hard moment** | A realistic situation where keeping the rule costs you time or comfort |
+| **Gap** | A hard moment that none of your rules covers |
+| **Version** | A saved copy of the page, with a note on what changed |
+
+---
+
+## Practice / Exercise (≈50 min): Write your manifesto
+
+**Goal:** Finish a first version of your own page and test it against real pressure.
+
+Your page goes in the **Manifesto Editor**, which gives feedback on it. Short answers for steps 1 to 4 go in the **answer box** here. You do not need to type your page twice.
+
+### Step 1: Repair three weak rules (10 min)
+
+Rewrite each one with a **when**, a **what** and a **check**:
+
+1. "I'll try to be careful with private information."
+2. "I'll double-check what the AI says when possible."
+3. "I'll keep my chats clean and also save my work properly."
+
+**In the answer box:** your repaired rules.
+
+**Completion check:** Each rule names one action. Number 3 became two rules.
+
+### Step 2: Write your page (25 min)
+
+Write all six parts about **your own** project. Use at least 5 rules, each with its check, and cover all five topics: context, small steps, checking claims, reviewing code, and secrets.
+
+**In the answer box:** the rule you will find hardest to keep, its check, and why it is hard for you.
+
+**Completion check:** Someone who knows you could tell that you wrote it. There are no real passwords, keys or private data in it.
 
 ### Use the Manifesto Editor
 
-1. Open **Manifesto Editor** from the Spec Pack's AI foundations tools.
-2. Save your personal directive, then compare it with the manifesto draft in your notes.
+1. Open **Manifesto Editor** from the Spec Pack's AI foundations tools and write your page there.
+2. Read the notes beside your text. They show what is vague, copied or missing. Fix it in your own words.
+
+### Step 3: Run the pressure test (10 min)
+
+In the Manifesto Editor, take each hard moment. Pick the rule that covers it and say what you would do. If no rule covers it, add one. Then save your first version.
+
+**In the answer box:** one hard moment, the rule that covers it and what you would do. If it was a gap, the rule you added.
+
+**Completion check:** You found at least one gap and added a rule for it, or you can say which rule covers every moment.
+
+### Step 4: Check two rules in other tools (5 min)
+
+1. Open **Assumption Hunter** (also in the Spec Pack) with one rule from your manifesto. Which hidden assumption does this rule help you catch?
+2. Open **Hallucination Spotter** (also in the Spec Pack) with your rule about checking claims. Which source would you use to verify a claim?
+
+**In the answer box:** the assumption and the source.
+
+### You are done when
+
+- [ ] The three weak rules (private information, checking the AI, tidy chats) now have a moment, an action and a check
+- [ ] My hardest rule to keep has a check and a reason from my own work
+- [ ] One hard moment is answered with a rule and a concrete action, or with a new rule for the gap
+- [ ] I named one hidden assumption a rule helps me catch, and one source I would use to verify an AI claim
 
 ---
 
-## Part 4: Self-check
+## Your notes template
 
-| Can I... | Yes / Not yet |
-|---|---|
-| Explain how AI coding tools work in two sentences | |
-| Explain context and the context window with an analogy | |
-| Name three strengths and three weaknesses and *why* | |
-| Spot an invented function or fake package | |
-| Run the review routine on AI-written code | |
-| Decode a basic error message | |
-| Find assumptions in a vague AI-built app | |
-
-Any "Not yet"? Reopen the matching day and reread that section before Week 3.
-
-Revisit **Assumption Hunter** in Tools with one rule from your manifesto; add the hidden assumption and a check to your table. Revisit **Hallucination Spotter** in Tools with one claim from your learning notes; record what source would verify it.
-
----
-
-## Week 1 Milestone Checklist
-- [ ] Baseline app saved, with its 10+ assumption table
-- [ ] Improved prompt and result saved
-- [ ] Hallucination Log started
-- [ ] Quiz completed and scored
-- [ ] Manifesto written and saved
-- [ ] All notes in one folder
-
----
+```text
+The rule I will find hardest to keep, and why:
+-
+The gap the pressure test found:
+-
+One thing I will never hand to the AI:
+-
+```
 
 **Next week (Week 3): The Web and the Tools.** How the internet works, frontend vs. backend vs. database, HTML/CSS/JavaScript, the terminal, project structure, and reading code.

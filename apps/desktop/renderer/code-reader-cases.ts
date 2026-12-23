@@ -10,7 +10,7 @@ export type RemovedEffect =
   { readonly throws: 'ReferenceError' | 'TypeError' } | { readonly prints: readonly string[] };
 
 /** One round as written in the bank; the panels before and after are derived from the trace. */
-interface RoundSpec {
+export interface RoundSpec {
   readonly id: string;
   readonly kind: DrillRoundKind;
   readonly prompt: string;
@@ -70,11 +70,24 @@ export interface CodeSnippet {
   readonly rounds: readonly DrillRound[];
 }
 
+/** One line of a step-through: the line that just ran, then every variable in scope and the output. */
+export interface DrillStep {
+  readonly line: number;
+  readonly vars: readonly (readonly [name: string, value: string])[];
+  readonly out: readonly string[];
+}
+
+/** A snippet's step-through, and how many steps each round lets the learner see once answered. */
+export interface DrillSteps {
+  readonly steps: readonly DrillStep[];
+  readonly reach: Readonly<Record<string, number>>;
+}
+
 export interface CodeReaderCase extends LabCase {
   readonly snippets: readonly CodeSnippet[];
 }
 
-interface SnippetSpec extends Omit<CodeSnippet, 'code' | 'rounds' | 'env'> {
+export interface SnippetSpec extends Omit<CodeSnippet, 'code' | 'rounds' | 'env'> {
   readonly code: readonly string[];
   readonly env?: SnippetEnv;
   readonly rounds: readonly RoundSpec[];
@@ -85,7 +98,7 @@ interface SnippetSpec extends Omit<CodeSnippet, 'code' | 'rounds' | 'env'> {
  * at its pause point once answered; a what-if round (purpose, remove, AI claim, the bug hunt)
  * leaves both panels as they were. So a panel never shows what a later round asks.
  */
-const snippet = (spec: SnippetSpec): CodeSnippet => {
+export const snippet = (spec: SnippetSpec): CodeSnippet => {
   let state: Readonly<Record<string, string>> = {};
   let printed: readonly string[] = [];
   const rounds = spec.rounds.map((round): DrillRound => {
@@ -101,14 +114,14 @@ const snippet = (spec: SnippetSpec): CodeSnippet => {
 };
 
 const purposeHint = 'Skim to the end first: what does the code show or give back at the end?';
-const TF = ['True', 'False'] as const;
+export const TF = ['True', 'False'] as const;
 
-interface CaseSpec extends Omit<CodeReaderCase, 'answerKey'> {
+export interface CaseSpec extends Omit<CodeReaderCase, 'answerKey'> {
   /** For the Scorer: the misreadings this set's wrong answers stand for. */
   readonly misconceptions: readonly string[];
 }
 
-const makeCase = ({ misconceptions, ...base }: CaseSpec): CodeReaderCase => ({
+export const makeCase = ({ misconceptions, ...base }: CaseSpec): CodeReaderCase => ({
   ...base,
   answerKey: [
     `Set: ${base.title}.`,

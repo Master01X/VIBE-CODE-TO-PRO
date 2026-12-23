@@ -1,9 +1,8 @@
-# Week 3 — Day 7: Review, Milestone Exercise, and Multi-File Site Wrap-Up
+# Week 3 — Day 7: Milestone — Build a Small Multi-File Site
 
-**Study time:** ~2.25 hrs  |  **Review:** ~20 min  |  **Milestone exercise:** ~85 min  |  **Quiz + self-check:** ~20 min  |  **Notes:** ~10 min
+**Study time:** ~2 hrs  |  **Milestone exercise:** ~85 min  |  **Quiz + self-check:** ~20 min  |  **Notes:** ~10 min
 
 ## What you'll do today
-- Review the Week 5 skills without re-learning them at full length: Git history, debugging, structured data, APIs, and dependency decisions
 - Plan and describe a tiny **local, multi-file site** using safe placeholder content
 - Practice making **small, meaningful commits** and building a history of **at least 10 real steps**
 - Confirm a simple bug fix with evidence (symptom, change, and verification)
@@ -14,26 +13,7 @@
 
 ---
 
-## Part 1: Week 5 in one page (quick review)
-
-Use this as a checklist of ideas you should recognize and apply today:
-
-- **Day 1 — Git as an undo button:** A repository tracks history. Inspect with `git status` and `git diff` before committing. Make small commits with clear messages, use branches for experiments, and prefer safe undo like `git revert`. Commits help, but they are **not** backups.
-- **Day 2 — Debugging fundamentals:** Start with a symptom, compare expected vs actual behavior, read the exact error message and stack trace, use safe console/log evidence, and build a minimal repeatable reproduction.
-- **Day 3 — Scientific debugging:** Move from evidence to a careful loop: reproduce, isolate, hypothesize, test, fix, and confirm (one change at a time).
-- **Day 4 — Data and storage:** Structured data (like JSON-like records) has fields and types; storing and reading data is different from hard-coding it in the UI. Keep examples local and fake.
-- **Day 5 — APIs and requests:** An API is an interface for asking a system for data or actions. Requests and responses have parts you can describe, but in this exercise any API use is **illustrative only** (no real calls).
-- **Day 6 — Dependencies and package choices:** A dependency adds code you did not write. Before adding one, check whether built-in tools are enough, what maintenance/risk it brings, and how to verify it — and avoid installing anything you do not truly need.
-
-### The Week 5 habits to keep
-1. **Inspect before you record:** read diffs and errors before committing or "fixing."
-2. **Change one thing at a time:** small steps make bugs and history easier to understand.
-3. **Separate real from illustrative:** placeholder data and pretend requests are fine; real keys and live calls are not.
-4. **Explain your choices:** file roles, data flow, and dependency decisions should be understandable to someone else.
-
----
-
-## Part 2: Milestone exercise — plan a tiny, deploy-ready (local) multi-file site
+## Part 1: Milestone exercise — plan a tiny, deploy-ready (local) multi-file site
 
 **Goal:** Create the structure and story of a small, explainable site with a meaningful Git history. You may do this as a **paper plan** in your notes, or by building a disposable local folder **without** installing packages or connecting to any service.
 
@@ -60,6 +40,8 @@ week5-mini-site/
 | `styles.css` | Appearance | Simple, readable styling for layout and text |
 | `app.js` | Behavior | A small function that renders example items and handles one interaction |
 | `data/habits.example.json` | Structured example data | A tiny array of objects with clear fields (e.g., `id`, `title`, `done`) |
+
+> **If you build it:** when you open `index.html` straight from its folder, most browsers block `app.js` from loading the JSON file, and the list stays empty. For this small site, copy the example items into an array in `app.js` and keep the JSON file as the description of the data. Loading the file itself needs a small local web server.
 
 ### Step-by-step milestone plan (local and non-destructive)
 
@@ -104,7 +86,7 @@ Write a short decision note (in README or notes): could a library (for example, 
 
 ---
 
-## Part 3: 10 meaningful commits (target and sample sequence)
+## Part 2: 10 meaningful commits (target and sample sequence)
 
 **Target:** Aim for **at least 10 meaningful commits**. "Meaningful" means each commit captures a **real, reviewable step** you could explain to someone else.
 
@@ -129,7 +111,7 @@ Write a short decision note (in README or notes): could a library (for example, 
 
 ---
 
-## Part 4: Structure-explanation checklist (explain it to a friend)
+## Part 3: Structure-explanation checklist (explain it to a friend)
 
 Use this checklist to confirm the site is **deploy-ready in the sense of organized and explainable** (still local, not deployed):
 
@@ -147,7 +129,7 @@ Use this checklist to confirm the site is **deploy-ready in the sense of organiz
 
 ---
 
-## Part 5: Observable completion criteria
+## Part 4: Observable completion criteria
 
 You have completed this wrap-up milestone when you can show or describe:
 
@@ -162,7 +144,7 @@ You have completed this wrap-up milestone when you can show or describe:
 
 ---
 
-## Part 6: Quiz (answers in details)
+## Part 5: Quiz (answers in details)
 
 Test your understanding of the wrap-up ideas.
 
@@ -189,7 +171,7 @@ Test your understanding of the wrap-up ideas.
 
 ---
 
-## Part 7: Key terms and skills checklist
+## Part 6: Key terms and skills checklist
 
 ### Key terms
 
@@ -216,10 +198,10 @@ Test your understanding of the wrap-up ideas.
 
 ---
 
-## Part 8: Notes template
+## Part 7: Notes template
 
 ```text
-Week 5 Wrap-Up Notes
+Small Site Notes
 
 My tiny site purpose (one sentence):
 -

@@ -8,6 +8,7 @@ import {
   type SpecPackToolId,
 } from '@learn-to-vibe-code/shared';
 import { MarkdownContent } from './MarkdownContent.js';
+import { InlineMarkdown } from './InlineMarkdown.js';
 import { stepTitle } from './LessonStepList.js';
 import { LessonScoringPanel } from './LessonScoringPanel.js';
 import { LessonListenControls } from './LessonListenControls.js';
@@ -133,7 +134,9 @@ const LessonTabContent = ({
             <i style={{ width: `${Math.round((completedCount / steps.length) * 100)}%` }} />
           </div>
           <div className="lesson-step-title-row">
-            <h2 id="lesson-step-heading">{stepTitle(current.title)}</h2>
+            <h2 id="lesson-step-heading">
+              <InlineMarkdown text={stepTitle(current.title)} />
+            </h2>
             <LessonListenControls lessonId={lesson.id} sectionId={current.id} />
           </div>
         </header>
@@ -151,7 +154,13 @@ const LessonTabContent = ({
             Back
           </button>
           <span className="lesson-step-next" aria-live="polite">
-            {next ? `Next: ${stepTitle(next.title)}` : 'Last step'}
+            {next ? (
+              <>
+                Next: <InlineMarkdown text={stepTitle(next.title)} />
+              </>
+            ) : (
+              'Last step'
+            )}
           </span>
           <button
             type="button"
@@ -205,7 +214,9 @@ const PracticeTabContent = ({
         <section className="lesson-instructions-card">
           {sections.map((section) => (
             <div className="lesson-practice-instructions" key={section.id}>
-              <h3>{section.title}</h3>
+              <h3>
+                <InlineMarkdown text={section.title} />
+              </h3>
               <MarkdownContent source={section.markdown} />
             </div>
           ))}
@@ -278,7 +289,9 @@ const QuizTabContent = ({
         {quizSections.length > 0 ? (
           quizSections.map((section) => (
             <section key={section.id} className="lesson-source-section">
-              <h2>{section.title}</h2>
+              <h2>
+                <InlineMarkdown text={section.title} />
+              </h2>
               <MarkdownContent source={section.markdown} />
             </section>
           ))
@@ -402,7 +415,9 @@ const NotesTabContent = ({
         <div className="lesson-notes-reference">
           {sections.map((section) => (
             <section key={section.id} className="lesson-source-section">
-              <h2>{section.title}</h2>
+              <h2>
+                <InlineMarkdown text={section.title} />
+              </h2>
               <MarkdownContent source={section.markdown} />
             </section>
           ))}

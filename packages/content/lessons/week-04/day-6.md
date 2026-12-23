@@ -46,7 +46,7 @@ A good one-pager stays high-level and readable. It should make the system unders
 
 - **Purpose and users:** what problem the system addresses and who uses it
 - **Components and responsibilities:** the main parts and what each part owns
-- **Proposed stack:** front end, back end, data storage, and other major choices ΓÇö including **"Not decided"** where appropriate
+- **Proposed stack:** front end, back end, data storage, and other major choices — including **"Not decided"** where appropriate
 - **High-level folder structure:** a rough organization of the project, not every file
 - **Data flow:** a numbered sequence showing how information moves for an important user action
 - **Third-party services:** external services the system may rely on, and what data would be sent to them (or an explicit statement that none are connected)
@@ -96,14 +96,14 @@ Use this structure for a one-page architecture proposal:
 - [Component]: [responsibility]
 
 ## 3. Proposed stack (provisional / not decided allowed)
-- Front end: [choice or Not decided] ΓÇö [reason]
-- Back end: [choice or Not decided] ΓÇö [reason]
-- Data storage: [choice or Not decided] ΓÇö [reason]
-- Other: [choice or Not decided] ΓÇö [reason]
+- Front end: [choice or Not decided] — [reason]
+- Back end: [choice or Not decided] — [reason]
+- Data storage: [choice or Not decided] — [reason]
+- Other: [choice or Not decided] — [reason]
 
 ## 4. High-level folder structure
-- /[area] ΓÇö [what lives here]
-- /[area] ΓÇö [what lives here]
+- /[area] — [what lives here]
+- /[area] — [what lives here]
 
 ## 5. Data flow (numbered)
 1. [Actor] does [action] in [component]
@@ -150,17 +150,17 @@ This example is intentionally small and provisional. It shows how the parts fit 
 - **Email notification service (provisional, optional):** would send a daily reminder if reminders are included later.
 
 #### 3. Proposed stack (provisional / not decided allowed)
-- **Front end:** Not decided ΓÇö reason: the team first needs to confirm whether a single-page view is enough for the prototype.
-- **Back end:** Not decided ΓÇö reason: choice depends on team familiarity and hosting constraints still under review.
-- **Data storage:** Provisional: simple structured store for members and check-ins ΓÇö reason: the data model is small and relationship-based; tradeoff: may need revisiting if features grow.
-- **Hosting/deployment:** Not decided ΓÇö out of scope for this one-pager.
+- **Front end:** Not decided — reason: the team first needs to confirm whether a single-page view is enough for the prototype.
+- **Back end:** Not decided — reason: choice depends on team familiarity and hosting constraints still under review.
+- **Data storage:** Provisional: simple structured store for members and check-ins — reason: the data model is small and relationship-based; tradeoff: may need revisiting if features grow.
+- **Hosting/deployment:** Not decided — out of scope for this one-pager.
 
 #### 4. High-level folder structure
-- `/docs` ΓÇö planning artifacts such as PRD, data model notes, and this architecture one-pager
-- `/app` ΓÇö user-facing screens and interaction flow (high-level area, not specific files)
-- `/services` ΓÇö application rules and coordination between interface and data storage
-- `/data` ΓÇö data-shape definitions or storage-related organization at a high level
-- `/tests` ΓÇö future checks for important behaviors (placeholder area)
+- `/docs` — planning artifacts such as PRD, data model notes, and this architecture one-pager
+- `/app` — user-facing screens and interaction flow (high-level area, not specific files)
+- `/services` — application rules and coordination between interface and data storage
+- `/data` — data-shape definitions or storage-related organization at a high level
+- `/tests` — future checks for important behaviors (placeholder area)
 
 #### 5. Data flow (numbered)
 1. A study group member opens the **Web interface** and submits today's check-in.
@@ -279,7 +279,7 @@ Create your own architecture one-pager for **Neighborhood Book Swap** using the 
 1. **Purpose and users:** problem, primary users/actors, and at least one key constraint.
 2. **Components and responsibilities:** at least three components with clear responsibilities.
 3. **Proposed stack:** include front end, back end, and data storage; mark each as a choice, provisional, or **Not decided**, with a short reason.
-4. **High-level folder structure:** 3ΓÇô5 top-level areas with one-line descriptions (no file-level implementation detail).
+4. **High-level folder structure:** 3–5 top-level areas with one-line descriptions (no file-level implementation detail).
 5. **Data flow:** a numbered flow for one action (for example, "member requests a swap").
 6. **Text-based component/data-flow diagram:** ASCII/text diagram that matches your components and flow.
 7. **Third-party services and data leaving the system:** either name a possible service and what data would leave the system, or explicitly state **"No third-party services connected in this proposal."**
@@ -342,15 +342,15 @@ One-page goal (what this artifact communicates):
   - Responsibility:
 
 ## 3. Proposed stack (provisional / not decided allowed)
-- Front end: [choice | provisional | Not decided] ΓÇö reason:
-- Back end: [choice | provisional | Not decided] ΓÇö reason:
-- Data storage: [choice | provisional | Not decided] ΓÇö reason:
-- Other: [choice | provisional | Not decided] ΓÇö reason:
+- Front end: [choice | provisional | Not decided] — reason:
+- Back end: [choice | provisional | Not decided] — reason:
+- Data storage: [choice | provisional | Not decided] — reason:
+- Other: [choice | provisional | Not decided] — reason:
 
 ## 4. High-level folder structure
-- /... ΓÇö purpose
-- /... ΓÇö purpose
-- /... ΓÇö purpose
+- /... — purpose
+- /... — purpose
+- /... — purpose
 
 ## 5. Data flow (numbered)
 1.
@@ -417,7 +417,7 @@ In Week 7 you have been thinking about how an app is organized (its parts and ho
 
 **A helpful way to remember:** architecture is the *map of roles and connections*; the stack is the *set of tools you pick for each role*.
 
-You can sketch the same architecture (for example, browser UI ΓåÆ backend API ΓåÆ database) and still choose different stacks. And the same stack can be used in different architectures. They influence each other, but they are not the same decision.
+You can sketch the same architecture (for example, browser UI → backend API → database) and still choose different stacks. And the same stack can be used in different architectures. They influence each other, but they are not the same decision.
 
 > **Not today's lesson:** This is not an architecture one-pager or a diagramming exercise. We focus on *choosing technologies* for parts you can already describe. It is also not wireframing (that comes tomorrow): wireframes show screens and layout, not implementation technologies.
 
@@ -572,6 +572,11 @@ Create a small comparison (a table or bullets) with **at least two options**. Fo
 
 ### Step 4: Make a provisional decision record (7 min)
 Fill in the template below with your choice, reasons, alternatives, tradeoffs, assumptions/open questions, and a revisit trigger.
+
+### Use the Stack Explorer and the Stack Chooser
+
+1. Open **Stack Explorer** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds. Match each job to its layer and put the steps of a request in order.
+2. Open **Stack Chooser** the same way and work through three rounds. Sort the client notes into facts, assumptions and open choices, then say which parts of the draft stack fit and which are overbuilt, unsafe or missing a reason.
 
 ### Observable completion criteria
 You are done when you have a written record that:

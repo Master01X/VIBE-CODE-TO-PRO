@@ -1,0 +1,260 @@
+/* Account Lockdown: a developer's accounts beside a security desk. */
+/* The shared `.lock` style (prototype.css) fades locked items; this lab only shares its name. */
+.lock.lab-fill {
+  opacity: 1;
+}
+
+.lock .ph {
+  gap: 8px;
+}
+
+.lock .ph > span:first-child {
+  margin-right: auto;
+}
+
+.lock-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  min-height: 0;
+}
+
+.lock-list,
+.lock-desk {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.lock-desk {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.lock-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lock-item,
+.lock-alert {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'area marks'
+    'title marks';
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lock-item:hover,
+.lock-alert:hover {
+  background: color-mix(in srgb, var(--tx) 6%, var(--p2));
+}
+
+.lock-item:focus-visible,
+.lock-alert:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 1px;
+}
+
+.lock-item.on,
+.lock-alert.on {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 12%, transparent);
+}
+
+.lock-alert {
+  border-color: color-mix(in srgb, var(--er) 60%, var(--ln));
+  background: color-mix(in srgb, var(--er) 10%, var(--p2));
+  animation: lock-arrive 0.4s ease;
+}
+
+@keyframes lock-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-alert {
+    animation: none;
+  }
+}
+
+.lock-area {
+  grid-area: area;
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lock-title {
+  grid-area: title;
+  font-size: 13.5px;
+}
+
+.lock-marks {
+  display: flex;
+  grid-area: marks;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.lock-urgency,
+.lock-fixed {
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lock-urgency.now {
+  background: color-mix(in srgb, var(--er) 24%, transparent);
+}
+
+.lock-urgency.soon {
+  background: color-mix(in srgb, var(--ac) 24%, transparent);
+}
+
+.lock-urgency.fine {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.lock-fixed {
+  color: var(--mu);
+  font-weight: 400;
+}
+
+/* The debrief marks each item on the list too. */
+.lock-item.right {
+  box-shadow: inset 3px 0 var(--ok);
+}
+
+.lock-item.wrong {
+  box-shadow: inset 3px 0 var(--er);
+}
+
+.lock-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--tu);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-weight: 600;
+}
+
+.lock-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.lock-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lock-options.column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.lock-options .bt {
+  text-align: left;
+  white-space: normal;
+}
+
+.lock-options .bt[aria-pressed='true'] {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: var(--tx);
+}
+
+.lock-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  font-size: 13px;
+}
+
+.lock-plan li {
+  padding: 4px 0;
+}
+
+.lock-plan li span {
+  margin-right: 8px;
+}
+
+.lock-empty p,
+.lock-debrief p {
+  margin: 0;
+}
+
+.lock-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lock-debrief ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.lock-debrief li.hit strong {
+  color: var(--ok);
+}
+
+.lock-debrief li.miss strong {
+  color: var(--er);
+}
+
+@media (max-width: 900px) {
+  .lock-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lock-desk {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+}
+
+/* The way forward after an account or a plan step: its own size, not the desk's full width. */
+.lock-next {
+  align-self: flex-start;
+  justify-self: start;
+}

@@ -301,6 +301,11 @@ Open questions:
 - Open question:
 ```
 
+### Use the One-page PRD Builder
+
+1. Open **One-page PRD Builder** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of draft PRDs.
+2. Find what is wrong with each weak line, decide what the first version needs, and handle the late request without growing the scope.
+
 ### Final checklist (observable completion criteria)
 - [ ] I produced a One-Page PRD based on my Day 1 idea-to-spec inputs
 - [ ] The PRD states a specific **target user**

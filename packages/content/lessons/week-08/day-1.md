@@ -284,6 +284,11 @@ Write 2–3 **seed rows** per table using invented, non-sensitive values. Includ
 
 **Completion check:** seed data is fake, minimal, and useful for reasoning about the feature/query.
 
+### Use the Schema and Migration Lab
+
+1. Open **Schema and Migration Lab** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of proposed migrations.
+2. Judge each line by what happens to the rows that already exist, check the seed data, then decide: apply it, send it back or reject it.
+
 ### Final checklist
 - [ ] I identified what **data** the product stores and why
 - [ ] I planned **tables, columns, primary keys**, and **relationships** mapped to product needs

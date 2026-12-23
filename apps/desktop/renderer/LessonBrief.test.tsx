@@ -143,4 +143,30 @@ describe('LessonBrief', () => {
     expect(markup).not.toContain('This lesson does not include a done-when checklist.');
     expect(markup).not.toContain('No micro-challenge is provided');
   });
+
+  it('shows Markdown in objectives, the key idea and step titles as formatting, not marks', () => {
+    const marked = {
+      ...lesson,
+      learningObjectives: ['What a **secret** is', 'Why `.gitignore` matters'],
+      keyIdea: 'Keep **data** apart from code.',
+      sections: [
+        { id: 'env', kind: 'lesson', title: '2. `.env` files and **secrets**', markdown: 'Read.' },
+      ],
+    } satisfies MarkdownLessonContent;
+    const markup = renderToStaticMarkup(
+      <LessonBrief
+        workspace={{
+          ...workspace,
+          lesson: marked,
+          playerState: { ...state, activeSectionId: 'env' },
+        }}
+      />,
+    );
+
+    expect(markup).toContain('<strong>secret</strong>');
+    expect(markup).toContain('<code>.gitignore</code>');
+    expect(markup).toContain('<strong>data</strong>');
+    expect(markup).toContain('<code>.env</code> files and <strong>secrets</strong>');
+    expect(markup).not.toMatch(/\*\*|`/);
+  });
 });

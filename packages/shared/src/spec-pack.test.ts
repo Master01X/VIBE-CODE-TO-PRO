@@ -26,6 +26,19 @@ const emptyPack: SpecPackContent = {
 };
 
 describe('Spec Pack content', () => {
+  it('saves a Spec Pack with a session for every tool, however many tools there are', () => {
+    const everyTool = Object.fromEntries(SPEC_PACK_TOOLS.map(({ id }) => [id, { result: 'done' }]));
+    expect(SpecPackContentSchema.safeParse({ ...emptyPack, toolSessions: everyTool }).success).toBe(
+      true,
+    );
+    expect(
+      SpecPackContentSchema.safeParse({
+        ...emptyPack,
+        toolSessions: { ...everyTool, 'not-a-tool': { result: 'x' } },
+      }).success,
+    ).toBe(false);
+  });
+
   it('exports completed artifacts and clearly lists the remaining work', () => {
     const markdown = compileSpecPackMarkdown({
       ...emptyPack,
@@ -79,7 +92,7 @@ describe('Spec Pack content', () => {
       SpecPackContentSchema.safeParse({ ...emptyPack, apiKey: 'nvapi-should-not-export' }).success,
     ).toBe(false);
     expect(SPEC_PACK_ARTIFACTS).toHaveLength(8);
-    expect(SPEC_PACK_TOOLS).toHaveLength(35);
-    expect(SPEC_PACK_PHASES).toHaveLength(10);
+    expect(SPEC_PACK_TOOLS).toHaveLength(43);
+    expect(SPEC_PACK_PHASES).toHaveLength(11);
   });
 });

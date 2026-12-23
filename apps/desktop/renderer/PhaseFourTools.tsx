@@ -7,6 +7,10 @@ import { PromptAnatomyBuilder } from './PromptAnatomyBuilder.js';
 import { PromptLibrary } from './PromptLibrary.js';
 import { PromptGauntlet } from './PromptGauntlet.js';
 import { RulesFileEditor } from './RulesFileEditor.js';
+import { AgentGatekeeper } from './AgentGatekeeper.js';
+import { CheckRunner } from './CheckRunner.js';
+import { PullRequestDesk } from './PullRequestDesk.js';
+import { TestBench } from './TestBench.js';
 
 export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScreenProps) {
   const memory = useUiMemory();
@@ -27,6 +31,10 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
             ['phase-four-gauntlet', 'Gauntlet'],
             ['phase-four-rules', 'Rules file'],
             ['phase-four-library', 'Library'],
+            ['phase-four-agent', 'Agent safety'],
+            ['phase-four-checks', 'Code checks'],
+            ['phase-four-review', 'Code review'],
+            ['phase-four-tests', 'Automated tests'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -110,6 +118,46 @@ export function PhaseFourTools({ content, onChangeToolField }: SpecPackToolScree
               projectName={content.projectName}
               session={sessions['prompt-library']}
               onChangeField={(field, value) => onChangeToolField('prompt-library', field, value)}
+            />
+          </section>
+        </SpecPackTool>
+      )}
+      {activeTab === 'phase-four-agent' && (
+        <SpecPackTool toolId="agent-gatekeeper">
+          <section id="phase-four-agent" role="tabpanel" aria-labelledby="tab-phase-four-agent">
+            <AgentGatekeeper
+              session={sessions['agent-gatekeeper']}
+              onChangeField={(field, value) => onChangeToolField('agent-gatekeeper', field, value)}
+            />
+          </section>
+        </SpecPackTool>
+      )}
+      {activeTab === 'phase-four-checks' && (
+        <SpecPackTool toolId="check-runner">
+          <section id="phase-four-checks" role="tabpanel" aria-labelledby="tab-phase-four-checks">
+            <CheckRunner
+              session={sessions['check-runner']}
+              onChangeField={(field, value) => onChangeToolField('check-runner', field, value)}
+            />
+          </section>
+        </SpecPackTool>
+      )}
+      {activeTab === 'phase-four-review' && (
+        <SpecPackTool toolId="pull-request-desk">
+          <section id="phase-four-review" role="tabpanel" aria-labelledby="tab-phase-four-review">
+            <PullRequestDesk
+              session={sessions['pull-request-desk']}
+              onChangeField={(field, value) => onChangeToolField('pull-request-desk', field, value)}
+            />
+          </section>
+        </SpecPackTool>
+      )}
+      {activeTab === 'phase-four-tests' && (
+        <SpecPackTool toolId="test-bench">
+          <section id="phase-four-tests" role="tabpanel" aria-labelledby="tab-phase-four-tests">
+            <TestBench
+              session={sessions['test-bench']}
+              onChangeField={(field, value) => onChangeToolField('test-bench', field, value)}
             />
           </section>
         </SpecPackTool>

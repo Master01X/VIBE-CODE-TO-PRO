@@ -247,4 +247,4 @@ One checklist item marked Unknown and its next step:
 -
 ```
 
-**Tomorrow:** Begin Week 17 by learning how to prevent project tangles with clear structure, conventions, and decisions.
+**Next week:** Begin Week 17 by learning how to prevent project tangles with clear structure, conventions, and decisions.

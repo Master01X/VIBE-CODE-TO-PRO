@@ -194,8 +194,10 @@
   overflow-y: auto;
 }
 
+/* The floor is what the parts need (header, the graph's 140px and the terminal's 250px), so a
+   normal window never scrolls the card by a few pixels. */
 .lab-shell .lab-workspace .sp-tool-solo > .lab-fill.git-playground {
-  min-height: 500px;
+  min-height: 450px;
 }
 
 .lab-fill.git-playground .git-graph {

@@ -239,3 +239,16 @@
     border-left: 0;
   }
 }
+
+/* In a lab the tool fills the step card and each side scrolls on its own, so reaching the
+   findings below never scrolls the AI's reply out of view. */
+.lab-workspace .hunt > .hunt-body {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.lab-workspace .hunt-evidence,
+.lab-workspace .hunt-file {
+  min-height: 0;
+  overflow: auto;
+}

@@ -4,6 +4,8 @@ export type NavigationItem =
   | 'home'
   | 'workspace'
   | 'curriculum'
+  | 'weekly-test'
+  | 'week-review'
   | 'tools'
   | 'scorer'
   | 'spec-pack'

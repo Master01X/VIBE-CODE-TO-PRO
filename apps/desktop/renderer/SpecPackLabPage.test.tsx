@@ -298,12 +298,28 @@ describe('Spec Pack lab with cases', () => {
     const lab = labFor('assumption-hunter')!;
     const submitForScore = scoredBy(lab, 82);
     const tutor = createTutor();
-    render(<Harness lab={lab} tutorApi={tutor.api} scorerApi={{ submitForScore } as never} />);
+    // Finished apart from the notes: only a finished case can be filed.
+    const finished = {
+      ...empty,
+      toolSessions: {
+        'assumption-hunter': {
+          flags: '[{"id":"a","question":"Which framework?"},{"id":"b","question":"Which data?"}]',
+          rewrite: 'Build a to-do app for one person.',
+        },
+      },
+    };
+    render(
+      <Harness
+        lab={lab}
+        tutorApi={tutor.api}
+        scorerApi={{ submitForScore } as never}
+        initial={finished}
+      />,
+    );
 
     // The format names the steps and the persona names the Guide.
     expect(screen.getByRole('button', { name: /Case brief/ })).toBeTruthy();
     expect(screen.getByText('Senior reviewer')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Open the workspace' }));
     const bar = screen.getByRole('region', { name: 'Case' });
     expect(bar.textContent).toContain('Build me an app');
     expect((screen.getByRole('button', { name: /Level 2/ }) as HTMLButtonElement).disabled).toBe(
@@ -337,6 +353,39 @@ describe('Spec Pack lab with cases', () => {
     expect(screen.getByRole('region', { name: 'Case' }).textContent).toContain(
       '1 of 8 cases solved',
     );
+  });
+
+  it('reopens a closed case once every case at the level is done, and says it is a retry', () => {
+    const lab = labFor('agent-gatekeeper')!;
+    const levelOne = lab.cases!.filter(({ tier }) => tier === 1);
+    const initial = SpecPackContentSchema.parse({
+      ...empty,
+      toolSessions: {
+        'agent-gatekeeper': {
+          labCase: levelOne[1]!.id,
+          labCaseLog: JSON.stringify(
+            levelOne.map(({ id }) => ({
+              caseId: id,
+              tier: 1,
+              score: 9,
+              at: '2026-12-22T00:00:00Z',
+            })),
+          ),
+          result: 'Filed too early.',
+        },
+      },
+    });
+    render(
+      <Harness lab={lab} initial={initial} tutorApi={createTutor().api} scorerApi={{} as never} />,
+    );
+    expect(screen.getByText(/Case closed: start a new case/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New case' }));
+    expect(screen.getByText(/this is a retry: your new score counts/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start it' }));
+    const session = latest.toolSessions['agent-gatekeeper']!;
+    expect(session.labCase).toBe(levelOne[0]!.id);
+    expect(session.result).toBe('');
+    expect(screen.queryByText(/Case closed: start a new case/)).toBeNull();
   });
 
   it('preserves only keepFields when starting a new case', () => {

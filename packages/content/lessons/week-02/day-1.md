@@ -212,6 +212,11 @@ For each, say what is most likely going on and what you'd do next:
 
 Write one sentence for each: what the code means, whose problem it is (yours, the server's, or nobody's), and your next step.
 
+### Use the HTTP Explorer
+
+1. Open **HTTP Explorer** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of requests to a pretend API.
+2. Predict the status code before you send each request. When you get an error, say whose problem it is and what you would change.
+
 **Check before you finish**
 - [ ] You can name the five parts of a URL and give an example of each.
 - [ ] You can explain what DNS does in one sentence.

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeReader } from './CodeReader.js';
 import { CODE_READER_CASES } from './code-reader-cases.js';
+import { CODE_READER_STEPS } from './code-reader-steps.generated.js';
 import { recordCaseScore, serializeCaseLog } from './lab-engine.js';
 
 let saved: Record<string, string> = {};
@@ -219,5 +220,79 @@ describe('Code Reader', () => {
     expect(
       screen.getByRole('button', { name: 'Select line 3 as failing' }).getAttribute('aria-pressed'),
     ).toBe('false');
+  });
+
+  it('a line question never marks the answer, and says which line the learner picked', () => {
+    render(<Harness initial={at('array-methods', 1, 3)} />);
+    expect(document.querySelectorAll('.cr-lines li[data-mark]')).toHaveLength(0);
+    expect(screen.getByText('click a line to answer')).toBeTruthy();
+    click('Select line 5 as failing');
+    expect(screen.getByText(/Your pick: line 5\. Click another line to change it/)).toBeTruthy();
+    click('Select line 3 as failing');
+    expect(screen.getByText(/Your pick: line 3\./)).toBeTruthy();
+    expect(document.querySelectorAll('.cr-line.chosen')).toHaveLength(1);
+  });
+
+  it('a value question marks the line it is about, and numbers the question', () => {
+    render(<Harness initial={at(CODE_READER_CASES[0]!.id, 0, 1)} />);
+    expect(document.querySelectorAll('.cr-lines li[data-mark="question"]')).toHaveLength(1);
+    expect(screen.getByText(/Question 2 of \d+ in basket\.js/)).toBeTruthy();
+  });
+
+  it('steps by clicking lines, never past the question, with no step buttons', () => {
+    const { steps, reach } = CODE_READER_STEPS[`${CODE_READER_CASES[0]!.id}/basket`]!;
+    render(<Harness />);
+    expect(screen.getByText(/Nothing has run yet/)).toBeTruthy();
+    click('Work out a basket total with tax and print it');
+    click('Next round');
+    expect(screen.getByText(/Nothing has run yet/)).toBeTruthy();
+    click('25');
+    const visible = reach['basket-after-2']!;
+    expect(visible).toBeLessThan(steps.length);
+    click('Step through the code');
+    expect(screen.getByText(`Step 1 of ${visible}: about to run line 1`)).toBeTruthy();
+    for (const name of ['First', '◀ Back', 'Next ▶', 'Last'])
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(document.querySelectorAll('.cr-lines li.step')).toHaveLength(1);
+    click('Step to line 2');
+    expect(statePanel()).toContain('total');
+    expect(statePanel()).toContain('20');
+    click('Back to the question');
+    expect(document.querySelectorAll('.cr-lines li.step')).toHaveLength(0);
+    expect(statePanel()).toContain('25');
+    click('Step through the code');
+    click('Next round');
+    expect(screen.queryByText(/Step 1 of/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Step through the code' })).toBeTruthy();
+  });
+
+  it('once a line question is answered, the lines lock and show the pick and the right line', () => {
+    render(<Harness initial={at('array-methods', 1, 3)} />);
+    click('Select line 5 as failing');
+    click('It works out the new price but never returns it');
+    click('Check failure');
+    expect(screen.queryByRole('button', { name: /Select line \d+ as failing/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check failure' })).toBeNull();
+    expect(document.querySelector('li[data-mark="your pick"]')).toBeTruthy();
+    expect(document.querySelector('li[data-mark="right line"]')).toBeTruthy();
+    expect(
+      screen.getByText(/You picked line 5: .* The line that goes wrong is line 3/),
+    ).toBeTruthy();
+  });
+
+  it('while stepping, clicking a line jumps to the next time it runs', () => {
+    const { steps, reach } = CODE_READER_STEPS[`${CODE_READER_CASES[0]!.id}/basket`]!;
+    render(<Harness />);
+    click('Work out a basket total with tax and print it');
+    click('Next round');
+    click('25');
+    click('Step through the code');
+    const visible = reach['basket-after-2']!;
+    const ran = steps.slice(0, visible).findIndex((s) => s.line === 2);
+    click('Step to line 2');
+    expect(screen.getByText(`Step ${ran + 1} of ${visible}: about to run line 2`)).toBeTruthy();
+    click('Step to line 5');
+    expect(screen.getByText('Line 5 has not run yet at this point.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /as failing/ })).toBeNull();
   });
 });

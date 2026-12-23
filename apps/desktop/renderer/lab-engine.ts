@@ -135,24 +135,49 @@ export const currentCase = <C extends LabCase>(
   bank.find((item) => item.tier === 1) ??
   bank[0];
 
-/** Level 1 is always open; a level opens when a case at the level below scored a pass. */
 /**
- * Each case's verdict: its first score. After a verdict the case is closed and its debrief
- * shows the answers, so only the first score counts toward the next level.
+ * The verdicts that count. A case takes one verdict, then its debrief shows the answers, so a
+ * later score on the same try does not count. A record without a score marks a retry (see
+ * `reopenCase`): the next score after it is a new verdict.
  */
 const verdicts = (log: readonly CaseRecord[]): CaseRecord[] => {
-  const seen = new Set<string>();
+  const closed = new Set<string>();
   return log.filter((record) => {
-    if (record.score === null || seen.has(record.caseId)) return false;
-    seen.add(record.caseId);
+    if (record.score === null) {
+      closed.delete(record.caseId);
+      return false;
+    }
+    if (closed.has(record.caseId)) return false;
+    closed.add(record.caseId);
     return true;
   });
 };
 
-/** Whether a case has had its verdict (its first score). */
+/** Whether a case has had its verdict, and has not been reopened for a retry since. */
 export const caseClosed = (log: readonly CaseRecord[], caseId: string): boolean =>
-  log.some((record) => record.caseId === caseId && record.score !== null);
+  (log.filter((record) => record.caseId === caseId).at(-1)?.score ?? null) !== null;
 
+/**
+ * Whether starting this case is a retry: it is closed, and every case at its level has had a
+ * verdict, so there is no new one left to play.
+ */
+export const isRetry = (
+  bank: readonly LabCase[],
+  log: readonly CaseRecord[],
+  next: LabCase,
+): boolean =>
+  caseClosed(log, next.id) &&
+  bank
+    .filter(({ tier }) => tier === next.tier)
+    .every(({ id }) => log.some((record) => record.caseId === id && record.score !== null));
+
+/** Opens a closed case again: its next score is a new verdict, and earlier passes still count. */
+export const reopenCase = (log: readonly CaseRecord[], item: LabCase, at: string): CaseRecord[] => [
+  ...log,
+  { caseId: item.id, tier: item.tier, score: null, at },
+];
+
+/** Level 1 is always open; a level opens when a case at the level below scored a pass. */
 export const tierOpen = (log: readonly CaseRecord[], tier: CaseTier): boolean =>
   tier === 1 ||
   verdicts(log).some((record) => record.tier === tier - 1 && (record.score ?? 0) >= PASS_MARK);
@@ -210,9 +235,31 @@ export const caseStats = (log: readonly CaseRecord[]): CaseStats => {
   };
 };
 
-/** A case's verdict score, for its marker in the case bar. */
+/** A closed case's latest verdict, for its marker in the case bar; none while a retry is open. */
 export const caseBest = (log: readonly CaseRecord[], caseId: string): number | null =>
-  verdicts(log).find((record) => record.caseId === caseId)?.score ?? null;
+  caseClosed(log, caseId)
+    ? (verdicts(log)
+        .filter((record) => record.caseId === caseId)
+        .at(-1)?.score ?? null)
+    : null;
+
+/** What a learner chose: question id → option index. */
+export type Choices = Readonly<Record<string, number>>;
+
+/** A saved map of choices; anything unreadable counts as nothing answered. */
+export const readChoices = (raw: string | undefined): Record<string, number> => {
+  try {
+    const value: unknown = JSON.parse(raw ?? '{}');
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] =>
+        Number.isInteger(entry[1]),
+      ),
+    );
+  } catch {
+    return {};
+  }
+};
 
 /** A practice answer stays hidden until it is right, or the learner has checked this many times. */
 export const REVEAL_AFTER_TRIES = 3;

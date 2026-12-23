@@ -195,6 +195,23 @@ describe('app frame presentation', () => {
     expect(specPack).toContain('Loading your Spec Pack');
   });
 
+  it('opens a weekly test on its own page, outside the course map and every menu', () => {
+    const markup = renderFrame({ ...initialFrameState, activeNavigation: 'weekly-test' });
+    expect(markup).toContain('id="v-weekly-test"');
+    expect(markup).toContain('<span>Week 1 test</span>');
+    expect(markup).toContain('← Course map');
+    expect(markup).not.toContain('id="v-curriculum"');
+    expect(markup).not.toContain('data-go="weekly-test"');
+  });
+
+  it('opens a week review on its own page, outside the course map and every menu', () => {
+    const markup = renderFrame({ ...initialFrameState, activeNavigation: 'week-review' });
+    expect(markup).toContain('id="v-week-review"');
+    expect(markup).toContain('<span>Week 1 review</span>');
+    expect(markup).not.toContain('id="v-curriculum"');
+    expect(markup).not.toContain('data-go="week-review"');
+  });
+
   it('lets the workspace column fill the lesson row', () => {
     const appStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
     const prototypeStyles = readFileSync(new URL('./prototype.css', import.meta.url), 'utf8');

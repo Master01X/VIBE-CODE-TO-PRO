@@ -7,6 +7,10 @@ export const PROMPTING_TOOL_TABS = [
   'phase-four-gauntlet',
   'phase-four-rules',
   'phase-four-library',
+  'phase-four-agent',
+  'phase-four-checks',
+  'phase-four-review',
+  'phase-four-tests',
 ] as const;
 
 export type PromptingToolTabId = (typeof PROMPTING_TOOL_TABS)[number];

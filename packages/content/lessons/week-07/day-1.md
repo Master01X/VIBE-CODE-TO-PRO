@@ -179,6 +179,11 @@ A fictional “Campus Club Events” screen shows:
 4. **Plan forms and routing (10 min).** Describe the “Suggest an event” form fields, one validation message, one success message, and one navigation/routing behavior. Include one note on safe input handling (no secrets, clear feedback, treat input as untrusted).
 5. **Read-before-edit check (10 min).** Write 3 things you would inspect in an existing project before implementing this screen (for example: current component folder structure, existing form pattern, router configuration). For each, state one user-visible behavior you can confirm and one implementation detail you must verify.
 
+### Use the Component Playground
+
+1. Open **Component Playground** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of component plans.
+2. Decide which components to keep, merge, split or reuse. Then trace what each one receives, remembers and reports.
+
 ### Completion criteria (observable)
 
 - [ ] You listed **4–6 screen regions** with a clear job for each.

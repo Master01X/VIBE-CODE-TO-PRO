@@ -116,7 +116,7 @@ describe('lesson records', () => {
     const lessons = await loadLessonCatalog(
       join(dirname(fileURLToPath(import.meta.url)), '../../../packages/content/lessons'),
     );
-    expect(lessons).toHaveLength(88);
+    expect(lessons).toHaveLength(96);
     const submission = 'What I handed in.';
     for (const order of [lessons, [...lessons].reverse()]) {
       database?.close();

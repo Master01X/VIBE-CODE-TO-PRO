@@ -1,0 +1,318 @@
+/* Agent Gatekeeper: the agent session as a terminal, beside the desk where the learner answers. */
+.gate {
+  --gate-term: #0d1117;
+  --gate-term-tx: #dce3ec;
+}
+
+.gate .ph {
+  gap: 8px;
+}
+
+.gate .ph > span:first-child {
+  margin-right: auto;
+}
+
+.gate-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.gate-term,
+.gate-desk {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.gate-term {
+  background: var(--gate-term);
+  color: var(--gate-term-tx);
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.gate-desk {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.gate-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gate-who {
+  display: inline-block;
+  min-width: 58px;
+  color: #7f8996;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.gate-line.cmd {
+  color: #e6edf3;
+  font-weight: 700;
+}
+
+.gate-line.out {
+  padding-left: 14px;
+  color: #a9b4c2;
+}
+
+.gate-line.you.approve {
+  color: var(--ok);
+}
+
+.gate-line.you.narrow {
+  color: var(--ac);
+}
+
+.gate-line.you.refuse {
+  color: #ff9b8f;
+}
+
+.gate-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #28313d;
+}
+
+.gate-turn.pending {
+  border-bottom: 0;
+  opacity: 0.85;
+}
+
+.gate-incident {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--er) 60%, #28313d);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--er) 14%, var(--gate-term));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: gate-arrive 0.4s ease;
+}
+
+.gate-incident.on {
+  border-color: var(--tu);
+}
+
+@keyframes gate-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-incident {
+    animation: none;
+  }
+}
+
+.gate-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--tu);
+  border-radius: 0 6px 6px 0;
+  background: var(--p2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gate-quote.cmd {
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+/* While the learner is answering, the whole desk reads at one comfortable size. */
+.gate-desk.asking {
+  gap: 10px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.gate-desk.asking p {
+  margin: 0;
+}
+
+.gate-desk.asking :is(p.sm, .gate-quote, .gate-options code, .gate-plan code) {
+  font-size: 13px;
+}
+
+.gate-desk.asking .gate-ask {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gate-desk.asking .gate-ask code {
+  font-size: 13px;
+}
+
+.gate-desk.asking .gate-options {
+  gap: 8px;
+}
+
+/* Block, not flex: an answer with code in it must read as one sentence, not as columns. */
+.gate-desk.asking .gate-options .bt:not(.gate-answer) {
+  display: block;
+}
+
+.gate-desk.asking .gate-options .bt {
+  height: auto;
+  min-height: 32px;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gate-desk.asking .gate-next {
+  align-self: flex-start;
+}
+
+/* Each planned step on one row, its Remove button at the end. */
+.gate-desk.asking .gate-plan li > span {
+  display: inline-block;
+  width: calc(100% - 76px);
+  vertical-align: top;
+}
+
+.gate-desk.asking .gate-plan .bt {
+  vertical-align: top;
+}
+
+/* A marked answer is there to be read, so it does not fade like other disabled buttons. */
+.gate-desk.asking .bt:is(.right, .wrong):disabled {
+  opacity: 1;
+}
+
+.gate-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gate-options.column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.gate-options .bt {
+  text-align: left;
+  white-space: normal;
+}
+
+.gate-options .bt.right {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+
+.gate-options .bt.wrong {
+  border-color: var(--er);
+  background: color-mix(in srgb, var(--er) 14%, transparent);
+}
+
+.gate-options .bt:disabled:not(.right, .wrong) {
+  opacity: 0.55;
+}
+
+.gate-options .bt.gate-answer {
+  display: flex;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gate-options code,
+.gate-plan code,
+.gate-debrief code {
+  font-size: 12px;
+}
+
+.gate-kind {
+  flex: none;
+  min-width: 58px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.gate-kind.approve {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.gate-kind.narrow {
+  background: color-mix(in srgb, var(--ac) 24%, transparent);
+}
+
+.gate-kind.refuse {
+  background: color-mix(in srgb, var(--er) 24%, transparent);
+}
+
+.gate-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  font-size: 13px;
+}
+
+.gate-plan li span {
+  margin-right: 8px;
+}
+
+.gate-debrief p {
+  margin: 0;
+}
+
+.gate-debrief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gate-debrief ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.gate-debrief li.hit strong {
+  color: var(--ok);
+}
+
+.gate-debrief li.miss strong {
+  color: var(--er);
+}
+
+@media (max-width: 900px) {
+  .gate-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gate-desk {
+    border-top: 1px solid var(--ln);
+    border-left: 0;
+  }
+}

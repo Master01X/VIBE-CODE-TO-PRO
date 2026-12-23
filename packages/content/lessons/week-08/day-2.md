@@ -293,6 +293,11 @@ Create a **Password reset** flow with 4-6 high-level steps. Your flow must inclu
 - Your flow includes a neutral response and provider-managed recovery.
 - Your flow contains no real personal data, secrets, or live-service details.
 
+### Use the Auth Flow Simulator
+
+1. Open **Auth Flow Simulator** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of sign-in plans.
+2. Decide which fields the app needs and which flow steps are unsafe. Then predict each request: allowed, sign in first or denied.
+
 ### Notes/auth-flow checklist (mark when complete)
 
 - [ ] I described sign-up, login, session, and password-reset flows for a fictional app

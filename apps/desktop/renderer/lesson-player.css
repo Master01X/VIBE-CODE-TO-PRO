@@ -648,7 +648,8 @@
   min-height: 320px;
 }
 
-.lesson-player .lesson-brief-content {
+/* The lesson Brief pane (#brief-panel): the same spacing for every lesson, in every week. */
+#brief-panel .lesson-brief-content {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -657,33 +658,65 @@
   overflow: visible;
 }
 
-.lesson-player .lesson-brief-content h2 {
-  margin: 2px 0 0;
-  font-size: 16px;
+/* The week tag lines up with the title below it. */
+#brief-panel .lesson-brief-content > .r {
+  margin: 0;
+  padding: 0;
+}
+
+#brief-panel .lesson-brief-content h2 {
+  margin: 0;
+  font-size: 17px;
   line-height: 1.3;
 }
 
-.lesson-player .lesson-brief-content h3 {
-  margin: 0;
+#brief-panel .lesson-brief-content h3 {
+  margin: 4px 0 -4px;
   font-size: 11px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.lesson-player .lesson-brief-content > p,
-.lesson-player .lesson-brief-content > ul,
-.lesson-player .lesson-brief-content > div {
+#brief-panel .lesson-brief-content > p,
+#brief-panel .lesson-brief-content > div {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
 }
 
-.lesson-player .lesson-brief-content ul {
+/* Objectives and the key idea are Markdown: bold terms and code show as formatting. */
+#brief-panel .lesson-brief-md {
+  flex: none;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#brief-panel .lesson-brief-md > :first-child {
+  margin-top: 0;
+}
+
+#brief-panel .lesson-brief-md > :last-child {
+  margin-bottom: 0;
+}
+
+#brief-panel .lesson-brief-md ul {
+  margin: 0;
   padding-left: 18px;
 }
 
-.lesson-player .lesson-brief-content li + li {
+#brief-panel .lesson-brief-md li + li {
   margin-top: 4px;
+}
+
+#brief-panel .lesson-brief-md p {
+  margin: 0;
+}
+
+#brief-panel .lesson-brief-md code {
+  font-size: 12px;
 }
 
 .lesson-player .lesson-status {
@@ -1186,4 +1219,9 @@
 
 .lesson-player .lesson-spec-tools .lbl {
   margin-right: 4px;
+}
+
+/* The lesson sends the learner to these tools, so they stand out from the other buttons. */
+.lesson-player .lesson-spec-tools .bt {
+  border-color: var(--ac);
 }

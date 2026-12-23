@@ -22,6 +22,7 @@ import {
 import { PhaseFourTools } from './PhaseFourTools.js';
 import { PhaseFiveTools } from './PhaseFiveTools.js';
 import { PhaseSixTools } from './PhaseSixTools.js';
+import { PhaseSevenTools } from './PhaseSevenTools.js';
 import { SpecPackToolAccessProvider } from './SpecPackToolFrame.js';
 import type { SpecPackToolScreenProps } from './spec-pack-tool-types.js';
 
@@ -104,6 +105,7 @@ const phases: [string, (props: SpecPackToolScreenProps) => ReactElement][] = [
   ['four', PhaseFourTools],
   ['five', PhaseFiveTools],
   ['six', PhaseSixTools],
+  ['seven', PhaseSevenTools],
 ];
 
 afterEach(cleanup);

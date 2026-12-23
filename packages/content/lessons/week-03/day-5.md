@@ -215,6 +215,11 @@ Plan (on paper/in notes) a **read-only** API call using only placeholders.
 
 **Observable completion criteria:** Your plan uses placeholders only, is read-only (`GET`), includes endpoint/method/headers/query or notes, and predicts a JSON response with a status code.
 
+### Use the Data and API Lab
+
+1. Open **Data and API Lab** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of JSON responses.
+2. Read the path to each value from the outside in. When the API changes, compare the two responses and correct your saved paths.
+
 ### Final checklist
 - [ ] I can define **API**, **endpoint**, **request**, **response**, **HTTP method**, **status code**, **headers**, **JSON body**, and **rate limit**
 - [ ] I labeled a placeholder request/response and identified parts correctly

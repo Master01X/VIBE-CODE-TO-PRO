@@ -1,0 +1,105 @@
+/* Check Runner: the same terminal and answer desk as the Agent Gatekeeper (agent-gatekeeper.css),
+   plus the checks' output, the code it points at and diffs. */
+/* The code font joins == and === into one sign each; here every character must be readable. */
+.checks {
+  font-variant-ligatures: none;
+}
+
+.checks pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.checks .check-finding {
+  gap: 6px;
+  padding: 8px 10px;
+  border-left: 3px solid transparent;
+}
+
+.checks .check-finding.on {
+  border-left-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 8%, var(--gate-term));
+}
+
+.check-code {
+  margin: 0;
+  padding: 6px 0 6px 40px;
+  border-radius: 6px;
+  background: #161b22;
+  color: #7f8996;
+}
+
+.check-code li {
+  padding: 0 8px;
+}
+
+.check-code li.hit {
+  background: color-mix(in srgb, var(--er) 22%, transparent);
+}
+
+.check-code code {
+  color: var(--gate-term-tx);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.checks .check-fix {
+  color: var(--ac);
+}
+
+.checks .check-diff {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #161b22;
+  color: #a9b4c2;
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+.check-diff .add {
+  color: var(--ok);
+}
+
+.check-diff .del {
+  color: #ff9b8f;
+}
+
+.check-place {
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+}
+
+.check-calls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The request box takes the rest of the desk, so no empty space is left under it. */
+.check-request {
+  flex: 1 0 110px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p2);
+  color: var(--tx);
+  font: inherit;
+  resize: none;
+}
+
+.check-back {
+  align-self: flex-start;
+}
+
+.check-model {
+  font-size: 13px;
+  white-space: pre-line;
+}

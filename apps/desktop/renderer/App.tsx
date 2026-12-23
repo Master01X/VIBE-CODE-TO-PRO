@@ -40,6 +40,10 @@ import type { SpecPackApi } from './spec-pack-api.js';
 import { ScorerScreen } from './ScorerScreen.js';
 import type { ScorerTestApi } from './scorer-test.js';
 import { TutorPanel } from './TutorPanel.js';
+import { WeeklyTestScreen } from './WeeklyTestScreen.js';
+import { WeekReviewScreen } from './WeekReviewScreen.js';
+import { OPEN_WEEKLY_TEST_EVENT } from './WeeklyTestNotice.js';
+import { noteLessonOpened, useWeeklyTests } from './weekly-test-session.js';
 import type { TutorTestApi } from './tutor-test.js';
 import { useUiMemory } from './ui-memory.js';
 import { getCourseUnlocksForLesson, type ToolTabId } from './course-resource-unlocks.js';
@@ -68,7 +72,7 @@ interface AppFrameProps {
 
 /** Where the course starts, and the tour ends. */
 const FIRST_LESSON_ID = 'week-1-day-1';
-const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[] = [
+const navigation: { item: NavigationItem; label: string; icon: NavigationIconItem }[] = [
   { item: 'home', label: 'Home', icon: 'home' },
   { item: 'workspace', label: 'Workspace', icon: 'workspace' },
   { item: 'curriculum', label: 'Course', icon: 'curriculum' },
@@ -79,7 +83,9 @@ const navigation: { item: NavigationItem; label: string; icon: NavigationItem }[
   { item: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
-type NavigationIconItem = NavigationItem | 'home' | 'lesson' | 'spec';
+/** The weekly test has no menu entry: it opens from its week on the course map. */
+type NavigationIconItem =
+  Exclude<NavigationItem, 'weekly-test' | 'week-review'> | 'home' | 'lesson' | 'spec';
 
 const railNavigation: {
   label: string;
@@ -394,12 +400,21 @@ const AppFrame = ({
   const [specPackFocus, setSpecPackFocus] = useState<
     { toolId: SpecPackToolId; request: number; practice?: LessonPracticeTarget } | undefined
   >();
+  const [testWeek, setTestWeek] = useState(1);
+  const [mapWeek, setMapWeek] = useState<number | null>(null);
+  const testRunning = useWeeklyTests().current !== null;
   const previousNavigation = useRef(state.activeNavigation);
   const curriculumPhase = memory.memory.curriculumPhase;
   const selectedNavigation = navigation.find((entry) => entry.item === state.activeNavigation);
   const title =
     selectedNavigation?.label ??
-    (state.activeNavigation === 'scorer' ? 'Scorer result' : 'Workspace');
+    (state.activeNavigation === 'scorer'
+      ? 'Scorer result'
+      : state.activeNavigation === 'weekly-test'
+        ? `Week ${testWeek} test`
+        : state.activeNavigation === 'week-review'
+          ? `Week ${testWeek} review`
+          : 'Workspace');
   const selectedIsHome = state.activeNavigation === 'home';
   const selectedIsWorkspace = state.activeNavigation === 'workspace';
   const selectedIsSettings = state.activeNavigation === 'settings';
@@ -415,7 +430,7 @@ const AppFrame = ({
   const tutorVisible =
     selectedIsWorkspace && (state.narrow ? state.openPane === 'tutor' : state.tutorVisible);
   const voiceShown =
-    voiceOpen && selectedIsWorkspace && (voiceSize === 'bar' || modalPane === null);
+    voiceOpen && !testRunning && selectedIsWorkspace && (voiceSize === 'bar' || modalPane === null);
   const reviewWeek = useReviewWeek(lessonWorkspace.lesson, lessonWorkspace.catalog);
   const lessonPane = state.narrow ? (state.openPane ?? 'work') : 'work';
 
@@ -525,10 +540,37 @@ const AppFrame = ({
 
   const selectNavigation = (item: NavigationItem, phase?: CurriculumPhaseId): void => {
     if (item !== 'tools') setRequestedToolTab(undefined);
+    setMapWeek(null);
     setMenuOpen(false);
     if (item === 'curriculum' && phase !== undefined) memory.update({ curriculumPhase: phase });
     onSelectNavigation(item);
   };
+
+  const openWeeklyTest = (week: number): void => {
+    setTestWeek(week);
+    selectNavigation('weekly-test');
+  };
+
+  const openWeekReview = (week: number): void => {
+    setTestWeek(week);
+    selectNavigation('week-review');
+  };
+
+  // The Tutor and Lab Guide link back to the test that turned them off.
+  useEffect(() => {
+    const open = (event: Event): void => {
+      setTestWeek((event as CustomEvent<number>).detail);
+      onSelectNavigation('weekly-test');
+    };
+    window.addEventListener(OPEN_WEEKLY_TEST_EVENT, open);
+    return () => window.removeEventListener(OPEN_WEEKLY_TEST_EVENT, open);
+  }, [onSelectNavigation]);
+
+  // After a failed test, opening one of the lessons it named unlocks the retake.
+  const openLessonId = selectedIsWorkspace ? lessonWorkspace.lesson?.id : undefined;
+  useEffect(() => {
+    if (openLessonId) noteLessonOpened(openLessonId);
+  }, [openLessonId]);
 
   const openCourseLesson = (lessonId: string): void => {
     void lessonWorkspace.selectLesson(lessonId).then((opened) => {
@@ -630,6 +672,8 @@ const AppFrame = ({
                 className={`bt voice-toggle${voiceShown ? ' on' : ''}`}
                 type="button"
                 aria-pressed={voiceShown}
+                disabled={testRunning}
+                title={testRunning ? 'Off while a weekly test is in progress' : undefined}
                 onClick={() => setVoiceOpen(!voiceShown)}
               >
                 <i aria-hidden="true" />
@@ -1008,10 +1052,36 @@ const AppFrame = ({
               )}
               onOpenLesson={openCourseLesson}
             />
+          ) : state.activeNavigation === 'weekly-test' ? (
+            <WeeklyTestScreen
+              key={testWeek}
+              week={testWeek}
+              catalog={lessonWorkspace.catalog}
+              onBack={() => {
+                selectNavigation('curriculum');
+                setMapWeek(testWeek);
+              }}
+              onOpenLesson={openCourseLesson}
+            />
+          ) : state.activeNavigation === 'week-review' ? (
+            <WeekReviewScreen
+              key={testWeek}
+              week={testWeek}
+              catalog={lessonWorkspace.catalog}
+              onBack={() => {
+                selectNavigation('curriculum');
+                setMapWeek(testWeek);
+              }}
+              onOpenTest={openWeeklyTest}
+              onOpenLesson={openCourseLesson}
+            />
           ) : (
             <CurriculumScreen
               workspace={lessonWorkspace}
               selectedPhase={curriculumPhase}
+              focusWeek={mapWeek}
+              onOpenReview={openWeekReview}
+              onOpenTest={openWeeklyTest}
               onOpenWorkspace={() => selectNavigation('workspace')}
               onOpenSettings={() => selectNavigation('settings')}
             />

@@ -345,6 +345,11 @@ Answer briefly in your notes:
 1. Open **Checkpoint history** from the app's Tools tab and review the most recent saved checkpoint.
 2. Compare its title and time with your handoff note so the next person starts from the same known-good state.
 
+### Use the Handoff Notes Generator and the Test Writer
+
+1. Open **Handoff Notes Generator** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds. Put each fact in the right section, and catch the lines that are vague or contradict the evidence.
+2. Open **Test Writer** the same way and work through three rounds. Find the weak checks and the missing one, then decide which test results you can trust.
+
 ### Final checklist
 - [ ] I identified concrete signs that a fresh session is useful
 - [ ] I wrote a handoff note with **completed work, current state, decisions, next steps, and known issues**

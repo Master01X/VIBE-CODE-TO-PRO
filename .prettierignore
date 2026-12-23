@@ -16,3 +16,4 @@ docs/adr/
 apps/mobile/assets/course.json
 apps/mobile/android/
 companion-audio/
+apps/desktop/renderer/*-steps.generated.ts

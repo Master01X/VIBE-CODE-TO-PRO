@@ -202,7 +202,7 @@ export const HallucinationSpotter = ({
   const late = entries.filter((entry) => entry.late);
 
   return (
-    <section className="pn spot" aria-label="Hallucination Spotter">
+    <section className="pn spot lab-fill" aria-label="Hallucination Spotter">
       <div className="ph">
         <span>Hallucination Spotter</span>
         <span className="tag">{Object.keys(rulings).length} ruled</span>

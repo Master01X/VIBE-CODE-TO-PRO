@@ -724,3 +724,21 @@ export const V2_MISSION: HttpMission = mission(
       }
     }),
 );
+
+/**
+ * Every mission in play, and whether it is done: the request log shows it, or it was `earned`
+ * earlier (the log keeps only the latest requests).
+ */
+export const missionStatus = (
+  item: HttpCase,
+  log: readonly LogEntry[],
+  twisted: boolean,
+  earned: readonly unknown[] = [],
+) => {
+  const sent = sentRequests(log);
+  const missions = twisted ? [...item.missions, V2_MISSION] : item.missions;
+  return missions.map((mission) => ({
+    mission,
+    done: earned.includes(mission.id) || mission.done(sent),
+  }));
+};

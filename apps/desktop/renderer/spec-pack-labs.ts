@@ -10,6 +10,8 @@ import {
 import { SPEC_PACK_TOOL_LESSONS } from './course-resource-unlocks.js';
 import { ASSUMPTION_CASES } from './assumption-cases.js';
 import { SPOT_CASES } from './hallucination-cases.js';
+import { assumptionUnfinished, hallucinationUnfinished } from './lab-unfinished.js';
+import { describeDrill, describePractice, practiceUnfinished } from './practice-work.js';
 import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
@@ -48,6 +50,17 @@ export interface SpecPackLab {
    * An entry ending in `*` keeps every field that starts with the text before it.
    */
   readonly keepFields?: readonly string[];
+  /**
+   * What is left before the case can be filed (empty once it is finished). The verdict stays off
+   * until then: parts the learner has not reached would be scored as wrong.
+   */
+  readonly unfinished?: (session: Readonly<Record<string, string>> | undefined) => string[];
+  /**
+   * The tool writes a full summary (every question, with the answer in words) to `result`, and
+   * keeps bare option numbers in its other fields. Only the summary is sent: a reader would take
+   * `"unused": 0` for a score.
+   */
+  readonly summaryOnly?: true;
   /** Practice cases are scored in the tool itself, never by the lab's Scorer step. */
   readonly localPractice?: true;
   /**
@@ -69,6 +82,10 @@ export const LAB_PROMPTING_TABS: Partial<Record<SpecPackToolId, PromptingToolTab
   'prompt-gauntlet': 'phase-four-gauntlet',
   'rules-file-editor': 'phase-four-rules',
   'prompt-library': 'phase-four-library',
+  'agent-gatekeeper': 'phase-four-agent',
+  'check-runner': 'phase-four-checks',
+  'pull-request-desk': 'phase-four-review',
+  'test-bench': 'phase-four-tests',
 };
 
 export const LAB_ROUNDS_FOR_LESSON = 3;
@@ -90,6 +107,7 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
         'A calm senior developer who has shipped the wrong app before. Answer questions with questions ("who decided that?", "what breaks if that guess is wrong?") and make the learner say why each choice matters.',
     },
     cases: ASSUMPTION_CASES,
+    unfinished: assumptionUnfinished,
     brief: {
       what: 'When a request is vague, the AI fills the gaps with its own choices and does not tell you. Each silent choice is an assumption.',
       why: 'Unspotted assumptions become the wrong app: the wrong framework, no accounts when you needed them, card numbers stored where they must never be. Spotting them early is cheaper than undoing them later.',
@@ -152,6 +170,7 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
         'A sceptical fact-checker on a news desk. Asks "how do you know?" and "what did you check?", never accepts "it looks right", and points out when the learner used a check that could not settle the question.',
     },
     cases: SPOT_CASES,
+    unfinished: hallucinationUnfinished,
     brief: {
       what: 'A hallucination is AI output that is fluent, confident and false: a package that does not exist, a method that was never real, an option, a limit or a link it made up.',
       why: 'Hallucinated code reads as if it is right. Installing a made-up or lookalike package can pull in malware; an invented method fails only when the code runs; a wrong limit breaks in production. Checking is a skill: the right check, done before you trust it.',
@@ -447,18 +466,39 @@ const readable = (value: string): string => {
   }
 };
 
+/** What is left before this case can be filed; empty once it is finished. */
+export const unfinishedWork = (
+  lab: SpecPackLab,
+  session: Readonly<Record<string, string>> | undefined,
+): string[] =>
+  lab.unfinished?.(session) ??
+  (labModeOf(lab, session) === 'practice' ? practiceUnfinished(lab.toolId, session) : []);
+
 /**
- * What the learner has done in the tool, as text for the Guide and the Scorer: every saved
- * field of the tool's session, then the Spec Pack output the tool writes.
+ * What the learner has done in the tool, as text for the Guide and the Scorer. A case is written
+ * as questions with the answers in words. Other work is every saved field of the tool's session,
+ * the summary first, then the Spec Pack output the tool writes. `forScorer` adds right or wrong
+ * to practice answers that the learner may not have checked yet.
  */
-export const describeToolWork = (lab: SpecPackLab, content: SpecPackContent): string => {
+export const describeToolWork = (
+  lab: SpecPackLab,
+  content: SpecPackContent,
+  forScorer = false,
+): string => {
   const session = content.toolSessions[lab.toolId] ?? {};
   // A lab with two modes is scored on the mode the learner is in, never a mix of both.
   const mode = labModeOf(lab, session);
+  const asQuestions =
+    describeDrill(lab.toolId, session) ??
+    (mode === 'practice' ? describePractice(lab.toolId, session, forScorer) : undefined) ??
+    (lab.summaryOnly ? (session.result ?? '').trim() : undefined);
+  if (asQuestions !== undefined) return asQuestions.slice(0, MAX_WORK_CHARS);
   const inMode = (field: string): boolean =>
     mode === undefined || keepsField(lab, field) === (mode === 'own');
   const fields = Object.entries(session)
     .filter(([field, value]) => !isLabField(field) && inMode(field) && value.trim())
+    // The summary comes first, so a long log can never push it over the limit.
+    .sort(([left], [right]) => Number(right === 'result') - Number(left === 'result'))
     .map(([field, value]) => `${field}:\n${readable(value)}`);
   const output = lab.output && mode !== 'practice' ? content.outputs[lab.output].trim() : '';
   return [...fields, ...(output ? [`Spec Pack output:\n${output}`] : [])]

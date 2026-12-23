@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MarkdownLessonCatalogEntry, LessonScoreSummary } from '@learn-to-vibe-code/shared';
-import { buildLessonProgress, lessonFlow, lessonProgressMap } from './lesson-progress.js';
+import {
+  buildLessonProgress,
+  isOptionalLesson,
+  lessonFlow,
+  lessonProgressMap,
+} from './lesson-progress.js';
 
 const day = (
   week: number,
@@ -85,6 +90,45 @@ describe('lesson progress', () => {
     ]);
     expect(byId.get('week-1-day-2-optional')?.locked).toBe(false);
     expect(byId.get('week-1-day-3')?.locked).toBe(false);
+  });
+
+  it('never relocks a passed lesson when a new lesson is added before it', () => {
+    const grown = [day(1, 1), day(1, 2), day(1, 3), day(1, 4)];
+    const progress = buildLessonProgress(
+      grown,
+      lessonProgressMap([summary('week-1-day-1', 80), summary('week-1-day-3', 90)]),
+    );
+    const byId = new Map(progress.map((entry) => [entry.lessonId, entry]));
+
+    expect(byId.get('week-1-day-2')).toMatchObject({ locked: false, passed: false });
+    expect(byId.get('week-1-day-3')).toMatchObject({ locked: false, passed: true });
+    // The lesson after a passed one opens as before.
+    expect(byId.get('week-1-day-4')?.locked).toBe(false);
+  });
+
+  it('treats the former optional test lesson as a required day that gates the next one', () => {
+    const converted = day(6, 5, { id: 'week-6-day-5-optional', title: 'Test a change' });
+    const weekCatalog = [day(6, 5), converted, day(7, 1)];
+
+    expect(isOptionalLesson(converted)).toBe(false);
+    expect(isOptionalLesson({ id: 'week-7-day-5-optional' })).toBe(true);
+    expect(lessonFlow([...weekCatalog].reverse()).map((lesson) => lesson.id)).toEqual([
+      'week-6-day-5',
+      'week-6-day-5-optional',
+      'week-7-day-1',
+    ]);
+
+    const waiting = buildLessonProgress(
+      weekCatalog,
+      lessonProgressMap([summary('week-6-day-5', 80)]),
+    );
+    expect(waiting.find((entry) => entry.lessonId === 'week-7-day-1')?.locked).toBe(true);
+
+    const done = buildLessonProgress(
+      weekCatalog,
+      lessonProgressMap([summary('week-6-day-5', 80), summary('week-6-day-5-optional', 80)]),
+    );
+    expect(done.find((entry) => entry.lessonId === 'week-7-day-1')?.locked).toBe(false);
   });
 
   it('reports the best score and attempt count from the stored summaries', () => {

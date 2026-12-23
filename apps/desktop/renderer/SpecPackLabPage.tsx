@@ -15,9 +15,11 @@ import {
   CASE_FIELDS,
   caseClosed,
   currentCase,
+  isRetry,
   LAB_FORMATS,
   readCaseLog,
   recordCaseScore,
+  reopenCase,
   serializeCaseLog,
   type LabCase,
 } from './lab-engine.js';
@@ -30,6 +32,7 @@ import {
   buildGuideContext,
   buildLabSubmission,
   describeToolWork,
+  unfinishedWork,
   keepsField,
   labBestScore,
   labModeOf,
@@ -136,6 +139,7 @@ export const SpecPackLabPage = ({
   const caseLog = readCaseLog(session);
   // A case takes one verdict; after it the debrief shows the answers, so the next round is a new case.
   const closed = labCase ? caseClosed(caseLog, labCase.id) : false;
+  const left = closed ? [] : unfinishedWork(lab, session);
 
   const [step, setStep] = useState<Step>(() => (work ? 1 : 0));
   const [busy, setBusy] = useState(false);
@@ -165,7 +169,7 @@ export const SpecPackLabPage = ({
   );
 
   const score = async (): Promise<void> => {
-    if (busy || !work) return;
+    if (busy || !work || left.length) return;
     setBusy(true);
     setError('');
     try {
@@ -174,7 +178,12 @@ export const SpecPackLabPage = ({
         payload: {
           requestId: crypto.randomUUID(),
           lessonId: lab.rubric.id,
-          submission: buildLabSubmission(lab, work, labCase, twisted),
+          submission: buildLabSubmission(
+            lab,
+            describeToolWork(lab, content, true),
+            labCase,
+            twisted,
+          ),
           rubric: lab.rubric,
           evidence: {
             hintCount: 0,
@@ -211,18 +220,23 @@ export const SpecPackLabPage = ({
     }
   };
 
-  /** A new case starts clean: the work on the last one is cleared, its scores stay in the log. */
+  /**
+   * A new case starts clean: the work on the last one is cleared, its scores stay in the log.
+   * Once every case at the level is done, the next one is a retry and takes a new verdict.
+   */
   const startCase = (next: LabCase) => {
     for (const [field, value] of Object.entries(session ?? {})) {
       const kept = keepsField(lab, field);
       if (!/^lab[A-Z]/.test(field) && !kept && value) save(field, '');
     }
+    if (lab.cases && isRetry(lab.cases, caseLog, next))
+      save(CASE_FIELDS.log, serializeCaseLog(reopenCase(caseLog, next, new Date().toISOString())));
     save(CASE_FIELDS.current, next.id);
     save(CASE_FIELDS.twist, '');
     setStep(1);
   };
 
-  const stepDone = [true, Boolean(work), scoreIsCurrent];
+  const stepDone = [true, Boolean(work) && !left.length, scoreIsCurrent];
   const stepHeading = [
     `What ${title} trains`,
     lab.turn.heading,
@@ -238,10 +252,14 @@ export const SpecPackLabPage = ({
             ? 'Debrief me opens the interview score'
             : localPractice
               ? 'Practice cases are scored here in the workspace'
-              : work
-                ? 'Scores your work in the tool against the rubric'
-                : 'Work in the tool first'
-        : 'Keep improving your work, then score it again';
+              : work && left.length
+                ? `Still to do: ${left.join(', ')}`
+                : work
+                  ? 'Scores your work in the tool against the rubric'
+                  : 'Work in the tool first'
+        : closed
+          ? 'Case closed: the workspace shows the right answers, and New case starts the next one'
+          : 'Keep improving your work, then score it again';
 
   return (
     <div className="lesson bd lab-shell" aria-label={`${title} lab`}>
@@ -481,7 +499,9 @@ export const SpecPackLabPage = ({
                     <button
                       className="bt pr"
                       type="button"
-                      disabled={interviewVerdict ? false : busy || !work || closed}
+                      disabled={
+                        interviewVerdict ? false : busy || !work || closed || left.length > 0
+                      }
                       onClick={() => {
                         if (interviewVerdict) {
                           setStep(2);

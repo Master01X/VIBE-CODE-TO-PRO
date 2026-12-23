@@ -225,6 +225,11 @@ Answer briefly:
 - Where did you prevent invention by answering "unknown" or correcting the summary?
 - Would this summary be ready for a solution proposal yet? Why or why not?
 
+### Use the AI interview and the Client interview
+
+1. Open **AI interview** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds. Judge each interview question, then label every line of the draft summary: fact, assumption, open question or invented.
+2. Open **Client interview** the same way and work through three rounds. Pick the follow-up question that gets a clear answer, then decide which requirements really came from the client.
+
 ### Final checklist
 - [ ] I stated a goal and shared only non-sensitive context
 - [ ] My prompt requires one focused question at a time and honest uncertainty

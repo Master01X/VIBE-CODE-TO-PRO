@@ -95,6 +95,20 @@ const stepsDone = (item: DebugItem, work: Work): readonly boolean[] => {
   ];
 };
 
+/** A run and a patch as the learner sees them; their ids say nothing outside this tool. */
+const runText = (item: DebugItem, id: string): string => {
+  const run = item.scenarios.find((scenario) => scenario.id === id);
+  return run ? `${id} (${run.label}: ${run.call})` : id;
+};
+const patchText = (item: DebugItem, id: string): string => {
+  const patch = item.patches.find((entry) => entry.id === id);
+  return patch
+    ? `${id} (${Object.entries(patch.lines)
+        .map(([line, code]) => `line ${line}: ${code.trim() || 'removed'}`)
+        .join('; ')})`
+    : id;
+};
+
 export const resultSummary = (
   item: (typeof DEBUG_CASES)[number],
   ran: readonly string[],
@@ -112,10 +126,10 @@ export const resultSummary = (
     `Steps done: ${
       STEP_NAMES.filter((_, index) => done[index]).join(', ') || 'none'
     } (${done.filter(Boolean).length} of 6).`,
-    `Pinned run: ${pinned ?? 'none'}.`,
+    `Pinned run: ${pinned ? runText(item, pinned) : 'none'}.`,
     `Chosen cause: ${cause || 'none'}.`,
     `Hypothesis: ${theory || 'none'} (${theory.length} chars).`,
-    `Runs tried: ${ran.join(', ') || 'none'}.`,
+    `Runs tried: ${ran.map((id) => runText(item, id)).join(', ') || 'none'}.`,
     `Try log: ${
       tries
         .map((entry) => {
@@ -125,11 +139,11 @@ export const resultSummary = (
                 item.outcomes.results[entry.patchId]?.[scenario.id] !== scenario.expected,
             )
             .map((scenario) => scenario.id);
-          return `${entry.patchId} (${entry.passCount} passes; fails ${failed.join(', ') || 'none'})`;
+          return `${patchText(item, entry.patchId)} (${entry.passCount} passes; fails ${failed.join(', ') || 'none'})`;
         })
         .join(', ') || 'none'
     }.`,
-    `Kept patch: ${kept ?? 'none'}.`,
+    `Kept patch: ${kept ? patchText(item, kept) : 'none'}.`,
     kept
       ? `Kept patch passes all runs: ${
           item.scenarios.every(

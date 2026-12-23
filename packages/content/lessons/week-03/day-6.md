@@ -343,4 +343,4 @@ Something I'm still unsure about:
 - 
 ```
 
-**Tomorrow:** Week 5 wrap-up and milestone project — bring together Git, debugging, data, APIs, and dependency concepts in a small, reviewable project (as outlined in the course plan).
+**Tomorrow:** The Week 5 review, then the Week 5 test. After that comes a milestone project: bring together Git, debugging, data, APIs, and dependency concepts in a small, reviewable project (as outlined in the course plan).

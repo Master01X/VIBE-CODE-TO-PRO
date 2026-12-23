@@ -95,6 +95,11 @@ That is the lesson of the week in one paragraph.
 
 **Step 4 (5 min): Compare results.** Put the new app beside the baseline. Count how many assumptions are now gone. **Save both.** You'll do this comparison again in Week 22.
 
+### Use the Assumption Hunter
+
+1. Open **Assumption Hunter** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of AI replies to vague requests.
+2. Mark each choice nobody asked for and write the question that would have settled it. Then rewrite the request so the AI has nothing left to guess.
+
 ---
 
 ## 6. Reflection
@@ -115,4 +120,4 @@ Write 4 to 6 sentences:
 
 ---
 
-**Tomorrow:** Review the whole week, take the full quiz, and write your manifesto.
+**Tomorrow:** The Week 1 review, then the Week 1 test. After that you write your manifesto.

@@ -27,6 +27,8 @@ import {
   type TutorTestApi,
   type TutorTestState,
 } from './tutor-test.js';
+import { useWeeklyTests } from './weekly-test-session.js';
+import { WeeklyTestNotice } from './WeeklyTestNotice.js';
 import { clearTutorHistory, readTutorHistory, writeTutorHistory } from './tutor-history.js';
 import { isNearBottom } from './tutor-scroll.js';
 import { lessonPositionLabel } from './lesson-progress.js';
@@ -82,12 +84,12 @@ const createUserMessage = (requestId: string, content: string): TutorMessage => 
 export const TutorPanel = ({
   api,
   lesson,
-  testActive = false,
 }: {
   readonly api: TutorTestApi;
   readonly lesson: MarkdownLessonContent | null;
-  readonly testActive?: boolean;
 }) => {
+  const runningTest = useWeeklyTests().current;
+  const testActive = runningTest !== null;
   const [storedHistory] = useState(() =>
     lesson === null ? { messages: [], error: null } : readTutorHistory(lesson.id),
   );
@@ -280,11 +282,7 @@ export const TutorPanel = ({
 
   return (
     <div className="tutor-test-panel">
-      {testActive && (
-        <p role="status" className="tutor-test-blocked">
-          Not available during the test: go back to the lessons.
-        </p>
-      )}
+      {runningTest && <WeeklyTestNotice week={runningTest.attempt.week} who="The Tutor" />}
       <p className="tutor-test-context">
         {lesson ? `${lessonPositionLabel(lesson)}: ` : 'Select a lesson to start Tutor guidance.'}
         {lesson && <strong>{lesson.title}</strong>}

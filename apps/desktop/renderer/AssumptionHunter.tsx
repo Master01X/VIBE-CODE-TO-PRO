@@ -170,7 +170,7 @@ export const AssumptionHunter = ({
       });
 
   return (
-    <section className="pn hunt" aria-label="Assumption Hunter">
+    <section className="pn hunt lab-fill" aria-label="Assumption Hunter">
       <div className="ph">
         <span>Assumption Hunter</span>
         <span className="tag">{flags.length + extras.length} findings</span>

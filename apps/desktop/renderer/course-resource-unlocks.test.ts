@@ -124,6 +124,8 @@ describe('course resource unlocks', () => {
       specPackToolsForLesson(lesson(6, 5, 'Open **Diff Reviewer**, then the Test Writer.')),
     ).toEqual(['diff-reviewer', 'test-writer']);
     expect(specPackToolsForLesson(lesson(9, 1, 'No tools here.'))).toEqual([]);
+    // Named, but it opens in a later lesson.
+    expect(specPackToolsForLesson(lesson(1, 5, 'Tomorrow: the Assumption Hunter.'))).toEqual([]);
   });
 });
 

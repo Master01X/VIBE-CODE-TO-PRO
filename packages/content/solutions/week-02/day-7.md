@@ -1,4 +1,4 @@
-# Worked solution: Week 2 · Day 7: Review, Quiz and Tracing a Web Project
+# Worked solution: Week 2 · Day 7: Tracing a Web Project
 
 This exercise asked you to sort the files of a small habit tracker, trace a page load from the address bar, and trace adding and completing a habit. This is one good way to do it, and your own answer can differ.
 

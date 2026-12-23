@@ -321,6 +321,11 @@ Answer briefly in your notes:
 - [ ] I described the next step after a disproved hypothesis.
 - [ ] I explained why confirmation/regression checks matter.
 
+### Use the Debug Lab
+
+1. Open **Debug Lab** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of bug reports.
+2. Reproduce each bug first, then write one hypothesis with the result you expect. Change one thing at a time and log what happened.
+
 ### Final checklist
 - [ ] I followed all six steps: reproduce, isolate, hypothesize, test, fix, confirm
 - [ ] I changed only one thing in my proposed test

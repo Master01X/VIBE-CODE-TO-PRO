@@ -5,7 +5,6 @@ import {
   type KeyTestDiagnosticCode,
   type KeyTestResponse,
   type SafeAiErrorCode,
-  type ScorerSubmitRequest,
   type ScorerSubmitResponse,
   type TutorSendRequest,
   type TutorStreamEvent,
@@ -32,7 +31,7 @@ import {
 } from './nvidia.js';
 import { estimateMessageTokens, recordReservedUsage, recordUsage } from './ai-service-usage.js';
 import { streamTutor } from './ai-tutor-service.js';
-import { submitScore as runScorer } from './ai-scorer-service.js';
+import { submitScore as runScorer, type LessonScoreRequest } from './ai-scorer-service.js';
 export { SCORER_INVALID_OUTPUT_MESSAGE } from './ai-scorer-service.js';
 
 export interface AiKeyTestInput {
@@ -75,12 +74,12 @@ export interface AiServicePort {
     onEvent: (event: TutorStreamEvent) => void,
     signal: AbortSignal,
   ): Promise<void>;
-  submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse>;
+  submitScore(request: LessonScoreRequest): Promise<ScorerSubmitResponse>;
   dispose?(): void;
 }
 
 interface PendingScoreEntry {
-  readonly request: ScorerSubmitRequest;
+  readonly request: LessonScoreRequest;
   readonly fingerprint: string;
   state: 'running' | 'waiting' | 'completed';
   retryAttempt: number;
@@ -251,7 +250,7 @@ export class NvidiaAiService implements AiServicePort {
     return streamTutor(this.dependencies, request, onEvent, signal);
   }
 
-  async submitScore(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse> {
+  async submitScore(request: LessonScoreRequest): Promise<ScorerSubmitResponse> {
     const fingerprint = JSON.stringify(request);
     const existing = this.pendingScores.get(request.requestId);
     if (existing !== undefined) {
@@ -285,7 +284,7 @@ export class NvidiaAiService implements AiServicePort {
     this.pendingScores.clear();
   }
 
-  private scoreOnce(request: ScorerSubmitRequest): Promise<ScorerSubmitResponse> {
+  private scoreOnce(request: LessonScoreRequest): Promise<ScorerSubmitResponse> {
     return runScorer(this.dependencies, request);
   }
 

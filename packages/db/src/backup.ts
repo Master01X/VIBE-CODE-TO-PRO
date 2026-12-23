@@ -1,5 +1,6 @@
 import {
   BackupDataSchema,
+  ScoreSchema,
   createModelScoreOutputSchemaForRubric,
   createScoreSchemaForRubric,
   type BackupData,
@@ -174,6 +175,15 @@ const assertReferences = (data: BackupData): void => {
     const lesson = submission && lessonById.get(submission.lessonId);
     if (submission === undefined || lesson === undefined) {
       throw new TypeError('Backup data contains inconsistent records.');
+    }
+
+    // A lesson's marking points can change between app versions. A score marked with the earlier
+    // points is still the learner's record, so check its shape instead of refusing the backup.
+    const rubricIds = lesson.rubric.dimensions.map(({ id }) => id);
+    const scoreIds = storedScore.score.dimensions.map(({ dimensionId }) => dimensionId);
+    if (scoreIds.some((id) => !rubricIds.includes(id))) {
+      ScoreSchema.parse(storedScore.score);
+      continue;
     }
 
     const score = createScoreSchemaForRubric(lesson.rubric).parse(storedScore.score);

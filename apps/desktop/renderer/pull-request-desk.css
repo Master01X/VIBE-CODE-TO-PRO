@@ -1,0 +1,77 @@
+/* Pull Request Desk: the terminal and answer desk of the Agent Gatekeeper and the diffs of the
+   Check Runner, plus the list of changed files and diff lines that can be clicked. */
+.pull-files {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #161b22;
+  list-style: none;
+}
+
+.pull-files li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 44px 44px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.pull-files li.on {
+  color: #fff;
+  font-weight: 700;
+}
+
+.pull-files .add,
+.pull-files .del {
+  background: none;
+  text-align: right;
+}
+
+.pull-files .add {
+  color: var(--ok);
+}
+
+.pull-files .del {
+  color: #ff9b8f;
+}
+
+.pull-line {
+  min-height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+button.pull-line {
+  cursor: pointer;
+}
+
+button.pull-line:hover {
+  background: rgb(125 183 255 / 13%);
+}
+
+button.pull-line[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+}
+
+.pull-line.right {
+  box-shadow: inset 3px 0 0 var(--ok);
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+
+.pull-line.wrong {
+  box-shadow: inset 3px 0 0 var(--er);
+  background: color-mix(in srgb, var(--er) 18%, transparent);
+}
+
+.pull .gate-quote.cmd {
+  white-space: pre-wrap;
+}

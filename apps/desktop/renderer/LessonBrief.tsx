@@ -3,6 +3,7 @@ import { specPackToolsForLesson } from './course-resource-unlocks.js';
 import { LAB_ROUNDS_FOR_LESSON, labFor, lessonPracticeResult } from './spec-pack-labs.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
 import { LessonStepList } from './LessonStepList.js';
+import { MarkdownContent } from './MarkdownContent.js';
 import { lessonPositionLabel } from './lesson-progress.js';
 
 const currentState = (workspace: LessonWorkspaceModel): LessonPlayerState | null =>
@@ -52,18 +53,18 @@ export const LessonBrief = ({ workspace }: { workspace: LessonWorkspaceModel }) 
       {lesson.learningObjectives.length > 0 && (
         <>
           <h3 className="lbl">You'll learn</h3>
-          <ul>
-            {lesson.learningObjectives.map((objective) => (
-              <li key={objective}>{objective}</li>
-            ))}
-          </ul>
+          {/* Objectives are written in Markdown (bold terms, code): render it, never show the marks. */}
+          <MarkdownContent
+            className="lesson-brief-md"
+            source={lesson.learningObjectives.map((objective) => `- ${objective}`).join('\n')}
+          />
         </>
       )}
       <LessonStepList lesson={lesson} state={state} onSelect={workspace.updatePlayerState} />
       {lesson.keyIdea?.trim() && (
         <>
           <h3 className="lbl">Key idea</h3>
-          <p>{lesson.keyIdea}</p>
+          <MarkdownContent className="lesson-brief-md" source={lesson.keyIdea} />
         </>
       )}
       {((lesson.doneWhen && lesson.doneWhen.length > 0) || practiceItems.length > 0) && (

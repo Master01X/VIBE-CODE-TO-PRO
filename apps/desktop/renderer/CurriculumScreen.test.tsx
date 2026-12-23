@@ -93,6 +93,8 @@ const renderCurriculum = (
       selectedPhase={null}
       onOpenWorkspace={vi.fn()}
       onOpenSettings={vi.fn()}
+      onOpenReview={vi.fn()}
+      onOpenTest={vi.fn()}
     />,
   );
 };
@@ -120,8 +122,7 @@ describe('Curriculum screen lesson access', () => {
     // Every week card is open and lists its topics: no Open week / Hide lessons toggle.
     expect(markup).not.toContain('Open week');
     expect(markup).not.toContain('Hide lessons');
-    for (let week = 1; week <= 22; week += 1)
-      expect(markup).toContain(`Week ${week} review and test`);
+    for (let week = 1; week <= 22; week += 1) expect(markup).toContain(`Week ${week} test`);
     // Day labels follow the 22-week schedule, not the old 12-week numbering.
     expect(markup).not.toMatch(/W\d+ · D\d/);
   });
@@ -131,6 +132,15 @@ describe('Curriculum screen lesson access', () => {
 
     expect(markup).not.toMatch(/bonus/i);
     expect(markup).not.toContain('Field tips');
+  });
+
+  it('lists a review above the test in every week', () => {
+    const markup = renderCurriculum();
+    for (let week = 1; week <= 22; week += 1) {
+      const review = markup.indexOf(`Week ${week} review<`);
+      expect(review, `week ${week}`).toBeGreaterThan(-1);
+      expect(review).toBeLessThan(markup.indexOf(`Week ${week} test<`));
+    }
   });
 
   it('keeps the first course day available while locking later days', () => {
@@ -153,7 +163,7 @@ describe('Curriculum screen lesson access', () => {
       const markup = renderCurriculum(
         buildLessonProgress(catalog, lessonProgressMap(lessonIds.map(score))),
       );
-      const end = markup.indexOf('Week 1 review and test');
+      const end = markup.indexOf('Week 1 test');
       return markup.slice(markup.lastIndexOf('<button', end), end);
     };
 

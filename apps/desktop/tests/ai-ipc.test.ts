@@ -3,6 +3,7 @@ import {
   IPC_SCHEMA_VERSION,
   MAX_SCORER_SUBMISSION_CHARS,
   buildLessonRubric,
+  buildLessonTasks,
   computeScore,
   type AiRole,
   type ScorerSubmitRequest,
@@ -451,6 +452,7 @@ describe('AI IPC handlers', () => {
     });
 
     expect(received[0]?.rubric).toEqual(buildLessonRubric(TEST_LESSON));
+    expect(received[0]).toHaveProperty('lessonTasks', buildLessonTasks(TEST_LESSON));
     expect(record).toHaveBeenCalledTimes(1);
     expect(record).toHaveBeenCalledWith({
       lesson: TEST_LESSON,

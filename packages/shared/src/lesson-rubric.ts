@@ -33,7 +33,7 @@ const defaultDimensions = (lesson: MarkdownLessonContent): DimensionDraft[] => [
   {
     id: 'brief',
     name: 'Follows the brief',
-    description: `The work answers what the lesson "${lesson.title}" asks the learner to do.`,
+    description: `The work does what the practice tasks of the lesson "${lesson.title}" ask for.`,
     weight: 30,
   },
   {
@@ -49,9 +49,10 @@ const defaultDimensions = (lesson: MarkdownLessonContent): DimensionDraft[] => [
     weight: 25,
   },
   {
-    id: 'reflection',
-    name: 'Reflection',
-    description: 'The work states what was learned and the next action.',
+    id: 'completeness',
+    name: 'Completes every task',
+    description:
+      'Every required practice task has an answer. A reflection counts only when a task asks for one.',
     weight: 20,
   },
 ];
@@ -67,6 +68,13 @@ export const buildLessonRubric = (lesson: MarkdownLessonContent): PublicRubric =
     passMark: PASS_MARK,
     dimensions: doneWhenDimensions(lesson) ?? defaultDimensions(lesson),
   });
+
+/** The practice tasks exactly as the learner reads them, so the Scorer knows what was asked. */
+export const buildLessonTasks = (lesson: MarkdownLessonContent): string =>
+  lesson.sections
+    .filter(({ kind }) => kind === 'practice')
+    .map(({ title, markdown }) => `${title}\n\n${markdown.trim()}`)
+    .join('\n\n');
 
 /**
  * The database stores lessons in the `lessons` table, but lesson content ships as

@@ -1,0 +1,52 @@
+/* Test Bench: the terminal and answer desk of the Agent Gatekeeper and the diffs of the Check
+   Runner, plus the colours of a test report. */
+.bench-code,
+.bench-report {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #161b22;
+}
+
+.bench-code.bad {
+  box-shadow: inset 3px 0 0 var(--er);
+}
+
+.bench-report span {
+  display: block;
+}
+
+.bench-report .pass {
+  color: var(--ok);
+}
+
+.bench-report .fail {
+  color: #ff9b8f;
+}
+
+.bench .gate-options .bt[aria-pressed='true']:not(.right, .wrong) {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+}
+
+.bench .gate-desk .check-request {
+  font-family: 'JetBrains Mono', var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+/* Up to eight tests to choose from: a little closer together, so the button below them fits. */
+.bench .gate-desk.asking .gate-options {
+  gap: 5px;
+}
+
+.bench .gate-desk.asking .gate-options .bt {
+  padding-block: 5px;
+}
+
+/* The button to go on keeps its full height, with room under it, when the desk scrolls. */
+.bench .gate-desk {
+  scroll-padding-bottom: 16px;
+}
+
+.bench .gate-desk .gate-next {
+  flex: none;
+}

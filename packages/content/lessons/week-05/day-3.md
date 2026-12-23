@@ -275,6 +275,11 @@ Write a quick "vague version" of the same request in one sentence. Then compare 
 
 Revise your prompt so at least one constraint and at least two acceptance criteria are explicit.
 
+### Use the Prompt Anatomy Builder
+
+1. Open **Prompt Anatomy Builder** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of messy prompts.
+2. Sort each sentence into its part of the prompt, then choose the rewrite that leaves the AI nothing to guess.
+
 ### Final checklist (observable completion criteria)
 - [ ] I chose **one specific, scoped task** related to my existing Spec Pack/project
 - [ ] I wrote a prompt draft that includes **role and goal, relevant context, one scoped task, constraints, concrete example(s), acceptance criteria, and requested output format**

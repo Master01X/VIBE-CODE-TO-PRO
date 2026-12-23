@@ -27,6 +27,7 @@ export const SPEC_PACK_PHASES = [
   { id: 'prompting', label: 'Prompting' },
   { id: 'workflow', label: 'Build workflow' },
   { id: 'full-stack', label: 'Full-stack design' },
+  { id: 'security', label: 'Security & launch' },
 ] as const;
 
 export const SPEC_PACK_TOOLS = [
@@ -37,6 +38,8 @@ export const SPEC_PACK_TOOLS = [
   { id: 'http-explorer', phase: 'literacy', title: 'HTTP Explorer' },
   { id: 'project-structure-explorer', phase: 'literacy', title: 'Project Structure Explorer' },
   { id: 'code-reader', phase: 'literacy', title: 'Code Reader' },
+  { id: 'bug-hunt', phase: 'literacy', title: 'Building Blocks Bug Hunt' },
+  { id: 'account-lockdown', phase: 'literacy', title: 'Account Lockdown' },
   { id: 'git-playground', phase: 'developer-tools', title: 'Git Playground' },
   { id: 'debug-lab', phase: 'developer-tools', title: 'Debug Lab' },
   { id: 'data-api-lab', phase: 'developer-tools', title: 'Data and API Lab' },
@@ -56,6 +59,10 @@ export const SPEC_PACK_TOOLS = [
   { id: 'prompt-gauntlet', phase: 'prompting', title: 'Prompt Gauntlet' },
   { id: 'rules-file-editor', phase: 'prompting', title: 'Rules File Editor' },
   { id: 'prompt-library', phase: 'prompting', title: 'Prompt Library' },
+  { id: 'agent-gatekeeper', phase: 'prompting', title: 'Agent Gatekeeper' },
+  { id: 'check-runner', phase: 'prompting', title: 'Check Runner' },
+  { id: 'pull-request-desk', phase: 'prompting', title: 'Pull Request Desk' },
+  { id: 'test-bench', phase: 'prompting', title: 'Test Bench' },
   { id: 'build-loop-tracker', phase: 'workflow', title: 'Build Loop Tracker' },
   { id: 'diff-reviewer', phase: 'workflow', title: 'Diff Reviewer' },
   { id: 'handoff-notes', phase: 'workflow', title: 'Handoff Notes Generator' },
@@ -65,6 +72,8 @@ export const SPEC_PACK_TOOLS = [
   { id: 'schema-migration-lab', phase: 'full-stack', title: 'Schema and Migration Lab' },
   { id: 'auth-flow-simulator', phase: 'full-stack', title: 'Auth Flow Simulator' },
   { id: 'payment-sandbox', phase: 'full-stack', title: 'Payment Sandbox' },
+  { id: 'flaw-spotter', phase: 'security', title: 'Flaw Spotter' },
+  { id: 'privacy-desk', phase: 'security', title: 'Privacy Desk' },
 ] as const;
 
 const SpecPackToolIdSchema = z.enum(SPEC_PACK_TOOLS.map(({ id }) => id) as [string, ...string[]]);
@@ -81,10 +90,12 @@ const SpecPackToolSessionSchema = z
 const SpecPackToolSessionsSchema = z
   .partialRecord(SpecPackToolIdSchema, SpecPackToolSessionSchema)
   .superRefine((sessions, context) => {
-    if (Object.keys(sessions).length > 35) {
+    // One session per tool at most: the cap follows the tool list, so adding a tool never
+    // makes a full Spec Pack fail to save.
+    if (Object.keys(sessions).length > SPEC_PACK_TOOLS.length) {
       context.addIssue({
         code: 'custom',
-        message: 'A Spec Pack cannot contain more than 35 tool sessions.',
+        message: `A Spec Pack cannot contain more than ${SPEC_PACK_TOOLS.length} tool sessions.`,
       });
     }
   })

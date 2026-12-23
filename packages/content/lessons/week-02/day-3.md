@@ -390,4 +390,4 @@ A good explanation should say, in plain language:
 
 Any correction is acceptable if it accurately fixes a misunderstanding (for example: correcting a claim that CSS causes the click action, or that HTML by itself changes text when clicked).
 
-**Tomorrow:** a closer look at how browsers, servers, requests, and responses work together when you load a web page.
+**Tomorrow:** the terminal: how to move between folders and run simple commands safely.

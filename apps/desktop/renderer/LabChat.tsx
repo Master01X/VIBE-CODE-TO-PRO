@@ -10,6 +10,8 @@ import { TutorMessageContent } from './TutorPanel.js';
 import { parseSavedConversation } from './SpecPackAiConversation.js';
 import { labLessonContext, type SpecPackLab } from './spec-pack-labs.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { useWeeklyTests } from './weekly-test-session.js';
+import { WeeklyTestNotice } from './WeeklyTestNotice.js';
 
 const MAX_SAVED_MESSAGES = 10;
 const MAX_SAVED_MESSAGE_CHARS = 2_000;
@@ -39,7 +41,6 @@ export const LabChat = ({
   assistantLabel,
   placeholder,
   empty,
-  testActive = false,
 }: {
   api: TutorTestApi;
   lab: SpecPackLab;
@@ -51,10 +52,11 @@ export const LabChat = ({
   label: string;
   assistantLabel: string;
   placeholder: string;
-  testActive?: boolean;
   /** Shown while the conversation is empty, given a way to send a starter message. */
   empty: (send: (text: string) => void, busy: boolean) => ReactNode;
 }) => {
+  const runningTest = useWeeklyTests().current;
+  const testActive = runningTest !== null;
   const [messages, setMessages] = useState<TutorMessage[]>(
     () => parseSavedConversation(saved).messages,
   );
@@ -182,11 +184,7 @@ export const LabChat = ({
 
   return (
     <div className="tutor-test-panel lab-chat">
-      {testActive && (
-        <p role="status" className="tutor-test-blocked">
-          Not available during the test: go back to the lessons.
-        </p>
-      )}
+      {runningTest && <WeeklyTestNotice week={runningTest.attempt.week} who="The Lab Guide" />}
       <div className="tutor-messages" ref={logRef} role="log" aria-label={label}>
         {messages.length === 0 && !partial && empty((text) => void send(text), busy)}
         {messages.map((message) => (

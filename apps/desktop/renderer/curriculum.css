@@ -170,6 +170,7 @@
   min-width: 0;
 }
 
+.curriculum-phase .curriculum-week-recap,
 .curriculum-phase .curriculum-week-review {
   flex: 0 0 auto;
   width: 100%;
@@ -388,7 +389,7 @@
 }
 
 /* Square cards (one per week): all the same size, each showing
-   its progress and its topics as a single list; a week ends with its review and test row. */
+   its progress and its topics as a single list; a week ends with its test row. */
 .curriculum-phase.curriculum-square {
   display: flex;
   flex-direction: column;
@@ -446,7 +447,7 @@
   min-height: 0;
 }
 
-/* The review and test row sits at the bottom of every card. */
+/* The test row sits at the bottom of every card. */
 .curriculum-square .curriculum-week-review {
   margin-top: auto;
 }

@@ -105,7 +105,7 @@ describe('LessonPlayer editor interactions', () => {
           id: 'core-idea',
           kind: 'lesson',
           title: 'The PRD',
-          markdown: 'Then check scope with the MVP Cutter.',
+          markdown: 'Bring your answers from the Idea to Spec Pipeline. Later: the MVP Cutter.',
         },
       ],
     };
@@ -121,11 +121,11 @@ describe('LessonPlayer editor interactions', () => {
 
     expect(tools.getAllByRole('button').map((button) => button.textContent)).toEqual([
       '🔒 Practise: One-page PRD Builder · 3 rounds',
-      '🔒 Practise: MVP Cutter · 3 rounds',
+      '🔒 Practise: Idea to Spec Pipeline · 3 rounds',
     ]);
-    fireEvent.click(tools.getByRole('button', { name: /MVP Cutter/ }));
+    fireEvent.click(tools.getByRole('button', { name: /Idea to Spec/ }));
     expect(onOpenSpecPackTool).toHaveBeenCalledExactlyOnceWith(
-      'mvp-cutter',
+      'idea-to-spec',
       expect.objectContaining({ lessonId: 'week-4-day-2' }),
     );
   });

@@ -148,8 +148,8 @@ export const LessonScoringPanel = ({
         </button>
       </div>
       <p className="lesson-score-privacy">
-        Your answers are the submission. Only your answers, the rubric below, and lesson progress
-        are sent to the Scorer.
+        Only your answers, this lesson&apos;s tasks, the marking points, and lesson progress are
+        sent to the Scorer.
       </p>
       {!hasSubmission && <p className="mu sm">Write your answers to the practice tasks first.</p>}
 

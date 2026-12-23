@@ -18,20 +18,20 @@ const lesson = {
   ],
 } as unknown as MarkdownLessonContent;
 
-const createHarness = () => {
+const createHarness = (stored: LessonPlayerState | null = null) => {
   const saved: { lessonId: string; state: LessonPlayerState }[] = [];
   const handlers = createLessonStateIpcHandlers({
     lessons: [lesson],
     expectedRendererUrl: RENDERER_URL,
     repositories: {
       lessonPlayerStates: {
-        getByLesson: () => null,
+        getByLesson: () => stored && { state: stored, updatedAt: '2026-12-01T00:00:00.000Z' },
         save: (record: { lessonId: string; state: LessonPlayerState }) => {
           saved.push(record);
           return { ...record, updatedAt: '2026-12-01T00:00:00.000Z' };
         },
       },
-      lessonPlayerCheckpoints: {},
+      lessonPlayerCheckpoints: { countByLesson: () => 0 },
     } as never,
   });
   return { handlers, saved };
@@ -78,6 +78,35 @@ describe('lesson state IPC', () => {
       handlers.save(trusted, saveRequest({ ...stateFor('lesson'), activeSectionId: 'missing' })),
     ).toThrow('The lesson state references an unavailable section.');
     expect(saved).toHaveLength(0);
+  });
+
+  it('opens a lesson whose file changed since the work was saved, and keeps the old answers', () => {
+    const old = {
+      questionId: 'quiz-1-question-1',
+      answer: 'Mine',
+      modelAnswerRevealed: true,
+      selfAssessment: null,
+    };
+    const { handlers, saved } = createHarness({
+      ...stateFor('quiz'),
+      activeSectionId: 'gone',
+      completedSectionIds: ['intro', 'gone'],
+      quizAnswers: [old],
+    } as LessonPlayerState);
+
+    const { state } = handlers.get(trusted, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: { lessonId: lesson.id },
+    }).payload;
+    expect(state).toMatchObject({
+      activeSectionId: null,
+      completedSectionIds: ['intro'],
+      quizAnswers: [],
+      notes: 'My notes',
+    });
+
+    handlers.save(trusted, saveRequest(state!));
+    expect(saved[0]?.state.quizAnswers).toEqual([old]);
   });
 
   it('rejects saves from an untrusted sender', () => {

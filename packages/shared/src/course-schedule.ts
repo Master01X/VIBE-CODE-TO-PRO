@@ -27,6 +27,41 @@ const originalWeekToNewStart: Record<number, number> = {
 
 const lessonIdPattern = /^week-(\d{2}|\d)-day-(\d+)(-optional)?$/;
 
+/**
+ * Lessons added after the 22-week restructure, placed on the free days of the light weeks (the
+ * second week of a topic, which otherwise holds one lesson) so that no existing lesson moves.
+ * Each file's day number continues its folder week, so the folder order still matches the course
+ * order: week-02/day-8 sits after week-02/day-7 (Week 4 Day 1) and before week-03/day-1 (Week 5).
+ * Keyed by `week-day` of the lesson ID.
+ */
+const ADDED_LESSON_POSITIONS: Readonly<Record<string, CourseLessonPosition>> = {
+  '2-8': { week: 4, day: 2, optional: false },
+  '2-9': { week: 4, day: 3, optional: false },
+  '5-8': { week: 10, day: 2, optional: false },
+  '5-9': { week: 10, day: 3, optional: false },
+  '5-10': { week: 10, day: 4, optional: false },
+  '5-11': { week: 10, day: 5, optional: false },
+  '9-8': { week: 16, day: 2, optional: false },
+  '9-9': { week: 16, day: 3, optional: false },
+};
+
+/**
+ * Optional lessons that are now required. They keep their `-optional` ID, so saved progress,
+ * scores and notes still match, and take the free day after their week's last lesson.
+ */
+const REQUIRED_FORMER_OPTIONAL_POSITIONS: Readonly<Record<string, CourseLessonPosition>> = {
+  '6-5': { week: 11, day: 6, optional: false },
+};
+
+/** True for an `-optional` lesson ID that the course now requires (see above). */
+export const isRequiredFormerOptionalLesson = (lessonId: string): boolean => {
+  const match = lessonIdPattern.exec(lessonId);
+  return (
+    match?.[3] !== undefined &&
+    `${Number(match[1])}-${Number(match[2])}` in REQUIRED_FORMER_OPTIONAL_POSITIONS
+  );
+};
+
 export const getScheduledLessonPosition = (lessonId: string): CourseLessonPosition | undefined => {
   const match = lessonIdPattern.exec(lessonId);
   if (!match) return undefined;
@@ -34,6 +69,12 @@ export const getScheduledLessonPosition = (lessonId: string): CourseLessonPositi
   const originalDay = Number(match[2]);
   const optional = match[3] !== undefined;
   if (!(originalWeek in originalWeekToNewStart) || originalDay < 1) return undefined;
+
+  const key = `${originalWeek}-${originalDay}`;
+  const added = optional ? undefined : ADDED_LESSON_POSITIONS[key];
+  if (added) return added;
+  const nowRequired = optional ? REQUIRED_FORMER_OPTIONAL_POSITIONS[key] : undefined;
+  if (nowRequired) return nowRequired;
 
   if (optional) {
     if (originalWeek === 6 || originalWeek === 7) {

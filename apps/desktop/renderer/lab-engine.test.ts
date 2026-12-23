@@ -11,7 +11,9 @@ import {
   drawCase,
   highestOpenTier,
   placeAnswer,
+  isRetry,
   readCaseLog,
+  reopenCase,
   recordCaseScore,
   serializeCaseLog,
   tierOpen,
@@ -104,6 +106,40 @@ describe('lab engine', () => {
     expect(caseBest(log, 'c')).toBeNull();
     expect(caseStats(log)).toEqual({ solved: 1, played: 2, best: 80 });
     expect(caseStats([])).toEqual({ solved: 0, played: 0, best: null });
+  });
+});
+
+describe('retrying closed cases', () => {
+  const pair = [make('a', 1), make('b', 1), make('d', 2)];
+  const failedA = recordCaseScore([], pair[0]!, 10, at(1));
+  const failedBoth = recordCaseScore(failedA, pair[1]!, 7, at(2));
+
+  it('is a retry only once every case at the level has had a verdict', () => {
+    expect(isRetry(pair, failedA, pair[0]!)).toBe(false);
+    expect(isRetry(pair, failedA, pair[1]!)).toBe(false);
+    expect(isRetry(pair, failedBoth, pair[0]!)).toBe(true);
+  });
+
+  it('opens the case again, and a pass on the retry opens the next level', () => {
+    const open = reopenCase(failedBoth, pair[0]!, at(3));
+    expect(caseClosed(open, 'a')).toBe(false);
+    expect(caseClosed(open, 'b')).toBe(true);
+    expect(caseBest(open, 'a')).toBeNull();
+    expect(isRetry(pair, open, pair[1]!)).toBe(true);
+    expect(readCaseLog({ labCaseLog: serializeCaseLog(open) })).toEqual(open);
+
+    const passed = recordCaseScore(open, pair[0]!, 85, at(4));
+    expect(caseClosed(passed, 'a')).toBe(true);
+    expect(caseBest(passed, 'a')).toBe(85);
+    expect(tierOpen(passed, 2)).toBe(true);
+    expect(caseStats(passed)).toEqual({ solved: 1, played: 2, best: 85 });
+  });
+
+  it('never takes a pass away when a retry goes worse', () => {
+    let log = recordCaseScore(failedA, pair[1]!, 80, at(2));
+    log = recordCaseScore(reopenCase(log, pair[1]!, at(3)), pair[1]!, 20, at(4));
+    expect(tierOpen(log, 2)).toBe(true);
+    expect(caseStats(log)).toEqual({ solved: 1, played: 2, best: 80 });
   });
 });
 

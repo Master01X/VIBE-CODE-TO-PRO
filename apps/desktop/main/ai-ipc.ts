@@ -2,6 +2,7 @@ import {
   IPC_SCHEMA_VERSION,
   IpcEventSchemas,
   buildLessonRubric,
+  buildLessonTasks,
   createSafeAiError,
   validateIpcRequest,
   validateIpcResponse,
@@ -229,7 +230,11 @@ export const createAiIpcHandlers = (dependencies: AiIpcDependencies) => {
         lesson === undefined
           ? parsedRequest.payload
           : { ...parsedRequest.payload, rubric: buildLessonRubric(lesson) };
-      const payload = await dependencies.service.submitScore(scoringPayload);
+      const payload = await dependencies.service.submitScore(
+        lesson === undefined
+          ? scoringPayload
+          : { ...scoringPayload, lessonTasks: buildLessonTasks(lesson) },
+      );
 
       if (lesson !== undefined && lessonScores !== undefined && payload.status === 'scored') {
         try {

@@ -1,0 +1,319 @@
+/* The weekly test: the lab page's frame, with the test paper beside the answer desk. */
+.lesson-player .test-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  padding: 14px 0 0;
+  overflow: hidden;
+}
+
+.test-paper,
+.test-desk {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 28px;
+  border-top: 1px solid var(--ln);
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.test-desk {
+  border-left: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.test-paper > p,
+.test-desk p {
+  margin: 0;
+}
+
+.test-ask {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.test-entry,
+.test-topics li,
+.test-marks li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--ln);
+  border-radius: 6px;
+  background: var(--p2);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+}
+
+/* The cards share the column's height, so a short test leaves no empty space under them. */
+.test-topics,
+.test-marks {
+  flex: 1 0 auto;
+}
+
+.test-entry,
+.test-topics li,
+.test-marks li {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+.test-entry {
+  cursor: pointer;
+}
+
+.test-entry:hover,
+.test-entry.on {
+  border-left-color: var(--tu);
+}
+
+.test-entry.on {
+  background: color-mix(in srgb, var(--tu) 10%, var(--p2));
+}
+
+.test-topics,
+.test-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.test-marks .hit {
+  border-left-color: var(--ok);
+}
+
+.test-marks .miss {
+  border-left-color: var(--er);
+}
+
+/* The test itself: one question at a time, in the middle of the page. */
+.lesson-player .test-body.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.test-one {
+  display: flex;
+  min-height: 0;
+  padding: 16px 28px;
+  border-top: 1px solid var(--ln);
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.test-focus {
+  display: flex;
+  width: 100%;
+  max-width: 720px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: auto;
+  text-align: center;
+}
+
+.app .test-focus:focus-visible,
+.test-focus:focus {
+  outline: none;
+}
+
+.test-focus p {
+  margin: 0;
+}
+
+.test-focus .test-ask {
+  font-size: 16px;
+}
+
+.lesson-player .test-answer {
+  min-height: 180px;
+  field-sizing: content;
+  resize: none;
+  text-align: left;
+}
+
+/* The case of part 3: its own screen, and again above an answer when it is opened. */
+.test-case {
+  width: 100%;
+  align-items: stretch;
+  text-align: left;
+}
+
+/* The whole case and its button fit on a small screen. */
+.test-focus.test-case {
+  gap: 10px;
+}
+
+.test-case .test-ask,
+.test-case > .r {
+  align-self: center;
+}
+
+.test-case ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.test-focus > .test-case {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--tu);
+}
+
+.test-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.test-options {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lesson-player .test-focus .test-options .bt {
+  padding: 10px 14px;
+  text-align: center;
+}
+
+.test-options .bt,
+.test-desk .test-lesson {
+  display: block;
+  flex: none;
+  height: auto;
+  min-height: 32px;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+
+.test-options .bt[aria-pressed='true'] {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 18%, transparent);
+}
+
+/* A result with three parts: one line for each topic. */
+.test-marks.rows {
+  gap: 6px;
+}
+
+.test-marks.rows li {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+}
+
+.test-feedback {
+  margin: 0;
+  padding-left: 18px;
+}
+
+#weekly-test-heading:focus,
+#week-review-heading:focus {
+  outline: none;
+}
+
+.lab-shell .lesson-step-list span.lesson-step-list-item {
+  cursor: default;
+}
+
+#v-weekly-test .scorer-error {
+  margin: 0;
+  padding: 8px 28px;
+}
+
+/* The week review shares this frame. */
+.lesson-player .review-answer {
+  flex: 1 1 110px;
+  height: auto;
+  min-height: 110px;
+}
+
+.review-checks {
+  grid-column: 1 / -1;
+}
+
+.review-checks .test-marks li {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.review-mark[aria-pressed='true'] {
+  border-color: var(--tu);
+  background: color-mix(in srgb, var(--tu) 18%, transparent);
+}
+
+.review-result {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ln);
+}
+
+/* The side pane, with its own way back, hides on a narrow window (spec-pack.css). */
+.lesson-player .test-back-narrow {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .lesson-player .test-back-narrow {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .lesson-player .test-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .test-paper,
+  .test-desk {
+    overflow: visible;
+  }
+
+  .test-desk {
+    border-left: 0;
+  }
+}
+
+/* The notice in the Tutor and the Lab Guide while a test is in progress. */
+.tutor-test-blocked {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln);
+  background: color-mix(in srgb, var(--ac) 8%, var(--p1));
+}
+
+.tutor-test-blocked p {
+  margin: 0;
+}

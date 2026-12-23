@@ -227,7 +227,7 @@ describe('marking', () => {
 
 describe('when it opens', () => {
   it('needs every required lesson and every weekly test', () => {
-    const catalog = [{ id: 'week-1-day-1' }, { id: 'week-6-day-5-optional' }] as never;
+    const catalog = [{ id: 'week-1-day-1' }, { id: 'week-7-day-5-optional' }] as never;
     const lessons = [{ lessonId: 'week-1-day-1', passed: true }] as never;
     const tests = Object.fromEntries(
       Array.from({ length: 22 }, (_, index) => [index + 1, { score: 100 }]),
@@ -241,6 +241,23 @@ describe('when it opens', () => {
     expect(interviewAccess(catalog, [], tests).open).toBe(false);
     expect(interviewAccess(catalog, lessons, { ...tests, 22: { score: 0 } }).open).toBe(false);
     expect(interviewAccess([], [], tests).open).toBe(false);
+  });
+
+  it('needs the former optional test lesson, which the course now requires', () => {
+    const catalog = [{ id: 'week-1-day-1' }, { id: 'week-6-day-5-optional' }] as never;
+    const tests = Object.fromEntries(
+      Array.from({ length: 22 }, (_, index) => [index + 1, { score: 100 }]),
+    );
+    const first = [{ lessonId: 'week-1-day-1', passed: true }] as never;
+    expect(interviewAccess(catalog, first, tests)).toMatchObject({
+      open: false,
+      lessons: { passed: 1, total: 2 },
+    });
+    const both = [
+      { lessonId: 'week-1-day-1', passed: true },
+      { lessonId: 'week-6-day-5-optional', passed: true },
+    ] as never;
+    expect(interviewAccess(catalog, both, tests).open).toBe(true);
   });
 });
 

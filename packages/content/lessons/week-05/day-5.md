@@ -455,6 +455,11 @@ Add a short "When I use this" note under two prompt types in your library. Each 
 - [ ] Two prompt types include a "When I use this" note.
 - [ ] Each note includes a type-specific reminder.
 
+### Use the Prompt Library
+
+1. Open **Prompt Library** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of incoming requests.
+2. Match each request to the right template, then find the filled-in details that are vague, unsafe or in the wrong place.
+
 ---
 
 ## Quiz

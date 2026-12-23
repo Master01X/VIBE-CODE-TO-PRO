@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { CASE_FIELDS, caseClosed, currentCase, readCaseLog, TIER_NAMES } from './lab-engine.js';
 import { LabSide } from './lab-side-slot.js';
 import { StartOver } from './practice-console.js';
-import { CODE_READER_CASES, type CodeSnippet, type DrillRound } from './code-reader-cases.js';
+import {
+  CODE_READER_CASES,
+  type CodeReaderCase,
+  type CodeSnippet,
+  type DrillRound,
+  type DrillSteps,
+} from './code-reader-cases.js';
+import { CODE_READER_STEPS } from './code-reader-steps.generated.js';
 import './code-reader.css';
 
 const LEGACY_FIELDS = ['explainedLines', 'explanation'] as const;
@@ -74,7 +81,7 @@ const missesByKind = (answers: readonly RoundAnswer[]): string[] => {
 };
 
 const resultSummary = (
-  item: (typeof CODE_READER_CASES)[number],
+  item: CodeReaderCase,
   answers: readonly RoundAnswer[],
   streak: number,
   bestStreak: number,
@@ -112,14 +119,42 @@ const resultSummary = (
   ].join('\n');
 };
 
+/** What the code panel's header says the learner should do with the code. */
+const codeHeadTag = (round: DrillRound, stepping: boolean, answered: boolean): string => {
+  if (stepping) return 'stepping through';
+  if (answered && (round.kind === 'fail' || round.kind === 'ai')) return 'answered';
+  if (round.kind === 'purpose') return 'read the whole file';
+  if (round.kind === 'fail' || round.kind === 'ai') return 'click a line to answer';
+  if (round.kind === 'remove') return `question: delete line ${round.line}`;
+  return `question: line ${round.line}`;
+};
+
+/** Rounds that point at one line: it is marked in the code (never for a line the learner picks). */
+const marksQuestionLine = (round: DrillRound): boolean =>
+  round.kind === 'value' ||
+  round.kind === 'output' ||
+  round.kind === 'remove' ||
+  round.kind === 'next';
+
+/**
+ * The trace drill. Code Reader uses it with its own sets; another drill (the Building Blocks Bug
+ * Hunt) passes its own sets, steps and name, and keeps its own saved session.
+ */
 export const CodeReader = ({
   session,
   onChangeField,
+  cases = CODE_READER_CASES,
+  steps = CODE_READER_STEPS,
+  title = 'Code Reader',
 }: {
   session: Readonly<Record<string, string>> | undefined;
   onChangeField: (field: string, value: string) => void;
+  cases?: readonly CodeReaderCase[];
+  /** The step-through of each snippet, by `caseId/snippetId`, from a real run. */
+  steps?: Readonly<Record<string, DrillSteps>>;
+  title?: string;
 }) => {
-  const item = currentCase(CODE_READER_CASES, session)!;
+  const item = currentCase(cases, session)!;
   const closed = caseClosed(readCaseLog(session), item.id);
   const answers = useMemo(() => parseAnswers(session?.answers), [session?.answers]);
   const progress = useMemo(
@@ -136,6 +171,10 @@ export const CodeReader = ({
   const [aiChoice, setAiChoice] = useState<string>('');
   const [proofLine, setProofLine] = useState<number | null>(null);
   const [hintShown, setHintShown] = useState(false);
+  /** The step shown while stepping through the code, or null for the question's own panels. */
+  const [stepIndex, setStepIndex] = useState<number | null>(null);
+  /** Said when a clicked line has not run yet while stepping. */
+  const [stepNote, setStepNote] = useState('');
 
   useEffect(() => {
     setSelectedLine(null);
@@ -144,6 +183,24 @@ export const CodeReader = ({
     setProofLine(null);
     setHintShown(false);
   }, [item.id]);
+
+  // A new question starts from its own panels, not from where the last step-through stopped.
+  useEffect(() => setStepIndex(null), [item.id, round.id]);
+  useEffect(() => setStepNote(''), [stepIndex]);
+
+  const trace = steps[`${item.id}/${snippet.id}`];
+  const previousRound = snippet.rounds[progress.roundIndex - 1];
+  /** Steps that have run by this point: never past the question being asked. */
+  const visibleSteps = !trace
+    ? 0
+    : closed
+      ? trace.steps.length
+      : currentAnswer
+        ? (trace.reach[round.id] ?? 0)
+        : previousRound
+          ? (trace.reach[previousRound.id] ?? 0)
+          : 0;
+  const step = stepIndex !== null ? trace?.steps[stepIndex] : undefined;
 
   const totalRounds = item.snippets.reduce((total, current) => total + current.rounds.length, 0);
   const answeredCount = answers.length;
@@ -208,8 +265,12 @@ export const CodeReader = ({
     setHintShown(false);
   };
 
-  const state = currentAnswer ? round.stateAfter : round.stateBefore;
-  const output = currentAnswer ? round.outputAfter : round.outputBefore;
+  const state: Readonly<Record<string, string>> = step
+    ? Object.fromEntries(step.vars)
+    : currentAnswer
+      ? round.stateAfter
+      : round.stateBefore;
+  const output = step ? step.out : currentAnswer ? round.outputAfter : round.outputBefore;
 
   /** One option per button; once answered, the learner's pick and the right answer are marked. */
   const choices = (label: string) => (
@@ -254,10 +315,32 @@ export const CodeReader = ({
       ) : (
         <p className="mu sm">Click the line that runs next.</p>
       );
+    if (round.kind === 'fail' && currentAnswer) {
+      const [line, ...reason] = currentAnswer.answer.split(':');
+      return (
+        <p className="sm">
+          You picked line {line}: {reason.join(':')}. The line that goes wrong is line{' '}
+          {round.answer}: {round.failReason}.
+        </p>
+      );
+    }
+    if (round.kind === 'ai' && currentAnswer) {
+      const [verdict, line] = currentAnswer.answer.split(':');
+      return (
+        <p className="sm">
+          You said {verdict}, with line {line} as proof. The claim is {round.answer}, and line{' '}
+          {round.proofLine} proves it.
+        </p>
+      );
+    }
     if (round.kind === 'fail') {
       return (
         <div className="cr-fail">
-          <p className="mu sm">Click the failing line, then choose why.</p>
+          <p className="mu sm">
+            {selectedLine === null
+              ? 'Click the line in the code that goes wrong, then choose why.'
+              : `Your pick: line ${selectedLine}. Click another line to change it, then choose why.`}
+          </p>
           {selectedLine !== null && (
             <div className="cr-options" aria-label="Failure reason options">
               {round.failOptions?.map((option) => (
@@ -308,8 +391,9 @@ export const CodeReader = ({
           {aiChoice && (
             <>
               <p className="mu sm">
-                Click the code line that proves your answer.
-                {proofLine ? ` Line ${proofLine} selected.` : ''}
+                {proofLine === null
+                  ? 'Click the line in the code that proves your answer.'
+                  : `Your proof: line ${proofLine}. Click another line to change it.`}
               </p>
               <button
                 type="button"
@@ -332,8 +416,37 @@ export const CodeReader = ({
     return null;
   };
 
+  /**
+   * Stepping is by clicking the code: a clicked line jumps to the next time it runs after the step
+   * shown, so clicking a loop line again walks through each of its runs.
+   */
+  const jumpToLine = (lineNumber: number) => {
+    if (!trace || stepIndex === null) return;
+    const runs = trace.steps
+      .slice(0, visibleSteps)
+      .flatMap((s, index) => (s.line === lineNumber ? [index] : []));
+    const next = runs.find((index) => index > stepIndex) ?? runs[0];
+    if (next === undefined) setStepNote(`Line ${lineNumber} has not run yet at this point.`);
+    else if (next === stepIndex)
+      setStepNote(`Line ${lineNumber} runs only once so far: this is it.`);
+    else setStepIndex(next);
+  };
+
   const codeButton = (lineNumber: number) => {
-    if ((round.kind === 'fail' || round.kind === 'ai') && !closed) {
+    // Stepping: a line click moves the step; answering by line waits for "Back to the question".
+    if (step)
+      return (
+        <button
+          type="button"
+          className="cr-line"
+          aria-label={`Step to line ${lineNumber}`}
+          onClick={() => jumpToLine(lineNumber)}
+        >
+          <span className="cr-line-number">{lineNumber}</span>
+          <code>{snippet.code.split('\n')[lineNumber - 1]}</code>
+        </button>
+      );
+    if ((round.kind === 'fail' || round.kind === 'ai') && !closed && !currentAnswer) {
       const ai = round.kind === 'ai';
       const selected = ai ? proofLine === lineNumber : selectedLine === lineNumber;
       return (
@@ -351,11 +464,11 @@ export const CodeReader = ({
         </button>
       );
     }
-    if (round.kind === 'next' && round.pick === 'line' && !closed) {
+    if (round.kind === 'next' && round.pick === 'line' && !closed && !currentAnswer) {
       return (
         <button
           type="button"
-          className={`cr-line${currentAnswer?.answer === `Line ${lineNumber}` ? ' chosen' : ''}`}
+          className="cr-line"
           aria-label={`Predict line ${lineNumber} runs next`}
           onClick={() => submit(`Line ${lineNumber}`)}
         >
@@ -372,15 +485,87 @@ export const CodeReader = ({
     );
   };
 
+  /** Steps through what has run so far, one line at a time, with every variable. */
+  const stepBar = () => {
+    if (!trace) return null;
+    if (visibleSteps === 0)
+      return (
+        <p className="mu sm">
+          Nothing has run yet. Once a question runs the code, you can step through it line by line.
+        </p>
+      );
+    if (stepIndex === null)
+      return (
+        <>
+          <button type="button" className="bt sm" onClick={() => setStepIndex(0)}>
+            Step through the code
+          </button>
+          <span className="mu sm">
+            {visibleSteps} {visibleSteps === 1 ? 'step' : 'steps'} have run so far. Click a line in
+            the code to see the values when it runs.
+          </span>
+        </>
+      );
+    const where =
+      step && step.line > 0 ? `about to run line ${step.line}` : 'the code has finished';
+    return (
+      <>
+        <span className="cr-step-where" aria-live="polite">
+          Step {stepIndex + 1} of {visibleSteps}: {where}
+          <span className="cr-step-note">
+            {stepNote || 'Click a line in the code to step to it. Click it again for its next run.'}
+          </span>
+        </span>
+        <button type="button" className="bt sm" onClick={() => setStepIndex(null)}>
+          Back to the question
+        </button>
+      </>
+    );
+  };
+
+  /** Once a line question is answered: the line the learner picked, and the right one. */
+  const answeredLines = (): { picked: number; right: number } | undefined => {
+    if (!currentAnswer) return undefined;
+    if (round.kind === 'fail')
+      return { picked: Number(currentAnswer.answer.split(':')[0]), right: Number(round.answer) };
+    if (round.kind === 'ai')
+      return { picked: Number(currentAnswer.answer.split(':')[1]), right: round.proofLine! };
+    if (round.kind === 'next' && round.pick === 'line')
+      return {
+        picked: Number(currentAnswer.answer.slice(5)),
+        right: Number(round.answer.slice(5)),
+      };
+    return undefined;
+  };
+
+  const lineMark = (lineNumber: number): { className: string; mark?: string } => {
+    const lines = step ? undefined : answeredLines();
+    if (lines?.right === lineNumber)
+      return {
+        className: 'right-line',
+        mark: lines.picked === lineNumber ? 'your pick: right' : 'right line',
+      };
+    if (lines?.picked === lineNumber) return { className: 'picked', mark: 'your pick' };
+    if (step)
+      return step.line === lineNumber
+        ? { className: 'step', mark: 'runs next' }
+        : { className: '' };
+    if (marksQuestionLine(round) && round.line === lineNumber)
+      return { className: 'paused', mark: round.kind === 'remove' ? 'delete this' : 'question' };
+    return { className: '' };
+  };
+
   const completeSet =
     progress.snippetIndex === item.snippets.length - 1 &&
     progress.roundIndex === snippet.rounds.length - 1 &&
     Boolean(currentAnswer);
 
   return (
-    <section className="pn cr-lab lab-fill" aria-label="Code Reader">
+    <section className="pn cr-lab lab-fill" aria-label={title}>
       <div className="ph">
-        <span>Code Reader · {snippet.title}</span>
+        <span>
+          {title} · {snippet.title}
+        </span>
         <span className="tag">
           {answeredCount}/{totalRounds} rounds
         </span>
@@ -392,30 +577,34 @@ export const CodeReader = ({
               <div className="cr-panel-head">
                 <span>{snippet.title}</span>
                 <span className="tag">
-                  {round.kind === 'purpose'
-                    ? 'read the whole file'
-                    : `paused at line ${round.line}`}
+                  {codeHeadTag(round, Boolean(step), Boolean(currentAnswer))}
                 </span>
               </div>
               <ol className="cr-lines">
-                {snippet.code.split('\n').map((_, index) => (
-                  <li
-                    key={index + 1}
-                    className={round.kind !== 'purpose' && round.line === index + 1 ? 'paused' : ''}
-                  >
-                    {codeButton(index + 1)}
-                  </li>
-                ))}
+                {snippet.code.split('\n').map((_, index) => {
+                  const { className, mark } = lineMark(index + 1);
+                  return (
+                    <li key={index + 1} className={className} data-mark={mark}>
+                      {codeButton(index + 1)}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
             <section className="cr-state" aria-label="State panel">
               <div className="cr-panel-head">
                 <span>State</span>
-                <span
-                  className={`tag${currentAnswer ? (currentAnswer.right ? ' ok' : ' er') : ''}`}
-                >
-                  {currentAnswer ? (currentAnswer.right ? 'right' : 'wrong') : 'prediction'}
-                </span>
+                {step ? (
+                  <span className="tag ok">
+                    step {stepIndex! + 1} of {visibleSteps}
+                  </span>
+                ) : (
+                  <span
+                    className={`tag${currentAnswer ? (currentAnswer.right ? ' ok' : ' er') : ''}`}
+                  >
+                    {currentAnswer ? (currentAnswer.right ? 'right' : 'wrong') : 'prediction'}
+                  </span>
+                )}
               </div>
               <dl className="cr-values">
                 {Object.entries(state).map(([name, value]) => (
@@ -424,7 +613,11 @@ export const CodeReader = ({
                     <dd>{value}</dd>
                   </div>
                 ))}
-                {Object.keys(state).length === 0 && <p className="mu sm">No changed state yet.</p>}
+                {Object.keys(state).length === 0 && (
+                  <p className="mu sm">
+                    {step ? 'No variables here yet.' : 'No changed state yet.'}
+                  </p>
+                )}
               </dl>
               <div className="cr-output">
                 <span className="lbl">Output</span>
@@ -436,9 +629,15 @@ export const CodeReader = ({
               </div>
             </section>
           </div>
+          <div className="cr-steps" aria-label="Step through">
+            {stepBar()}
+          </div>
           <section className="cr-prediction" aria-label="Prediction">
             {!closed ? (
               <>
+                <p className="cr-count mu sm">
+                  Question {progress.roundIndex + 1} of {snippet.rounds.length} in {snippet.title}
+                </p>
                 <p className="cr-prompt">{round.prompt}</p>
                 {prediction()}
                 {currentAnswer && (

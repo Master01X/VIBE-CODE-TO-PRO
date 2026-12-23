@@ -250,6 +250,11 @@ Review your draft and improve it:
 ### Step 4: Self-check (3 min)
 Ask: could another person read this and tell what the first version is for, what it includes, and how to judge it? If not, clarify one sentence.
 
+### Use the Idea to Spec Pipeline
+
+1. Open **Idea to Spec Pipeline** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of rough pitches.
+2. Sort each statement into evidence, assumption, solution or success, then pick the smallest version that would still be useful.
+
 ### Observable completion criteria
 You are done when all of the following are true:
 - [ ] The spec includes all seven elements: **problem, target audience, core feature, scope, constraints, measurable success criteria**, plus the original idea

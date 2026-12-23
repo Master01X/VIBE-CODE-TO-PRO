@@ -195,7 +195,7 @@ At line:1 char:1
 ### 5.4 Safe recovery
 
 Do these safe checks in order:
-1. **Confirm where you are:** run `cd` (by itself) or look at the prompt to see your current directory.
+1. **Confirm where you are:** run `pwd` or look at the prompt to see your current directory.
 2. **List what exists:** run `ls` to see the actual folder names.
 3. **Fix the command:** type the correct name, for example `cd vibe-terminal-practice`, and press Enter.
 4. **Verify:** run `ls` again to confirm you are in the right place (or check the prompt path).
@@ -234,7 +234,7 @@ You will create a clearly named practice folder, explore it with safe commands, 
 
 **Completion checks (Part A):**
 - [ ] I am inside a folder named `vibe-terminal-practice` that I created.
-- [ ] I can see my current location in the prompt or by using `cd`.
+- [ ] I can see my current location in the prompt or by using `pwd`.
 - [ ] I ran `ls` and saw the (likely empty) contents of my practice folder.
 
 ### Part B: Create and run a harmless script (15 min)
@@ -276,6 +276,11 @@ You will create a clearly named practice folder, explore it with safe commands, 
 In your notes, answer briefly:
 - What does "current directory" mean in your own words?
 - What did the error message tell you first, and what did you do next?
+
+### Use the Terminal Sandbox
+
+1. Open **Terminal Sandbox** with the button at the top of this lesson, or from the Spec Pack, and work through three rounds of missions in a practice shell that only changes pretend files.
+2. Before each command, check which folder you are in. After an error, read the message and look around before you try again.
 
 ---
 
