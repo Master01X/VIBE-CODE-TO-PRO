@@ -61,6 +61,16 @@ Returned-book history and due-date editing move to nice-to-haves because the fir
 
 This check is not a permanent ban on those features. It says only that they are not necessary for this version's goal; new evidence or a changed goal could justify revisiting them.
 
+## Step 6: Decide what users can change
+
+**Users can change:** the order of the list, because some readers think in due dates and others look for a title. Default: due date first, since the goal is to see what is due next. Theme, because some people read in the dark. Default: the same as the device.
+
+**Not a setting:** the color of the due-date label. Nobody's task gets easier with another color, so the product picks one readable color.
+
+**Expected, but not needed here:** account settings and sign out, because this version has no accounts.
+
+**Always possible:** export the list as a file, and delete all books after a clear warning. The titles somebody borrows are personal, so both belong in the first version.
+
 ## What a strong answer shows
 
 - The PRD carries forward the same problem, audience and first-version scope.

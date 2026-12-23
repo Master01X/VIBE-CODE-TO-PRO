@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { SpeechBlock } from '@learn-to-vibe-code/shared';
+import { stepLabel, type SpeechBlock } from '@learn-to-vibe-code/shared';
 import { dayLabel, lessonById, partOf } from '../course';
 import { Icon } from '../components/Icon';
 import { LessonBlock } from '../components/LessonBlock';
@@ -43,7 +43,6 @@ export const WalkthroughScreen = ({ lessonId }: { lessonId: string }) => {
   const part = partOf(segment);
   const playing = isActive && (player.status === 'playing' || player.status === 'thinking');
   const palette = weekPalette(lesson.week);
-  const stepNumber = lesson.segments.filter((s) => s.kind === 'step').indexOf(segment) + 1;
 
   const sentence = isActive ? player.sentenceIndex : -1;
   const activeBlock = segment.blocks.findIndex(
@@ -136,9 +135,7 @@ export const WalkthroughScreen = ({ lessonId }: { lessonId: string }) => {
         }}
       >
         <Text style={[styles.partLabel, { color: PART_COLOR[part] }]}>
-          {part === 'lesson' && stepNumber > 0
-            ? `Step ${stepNumber} of ${lesson.segments.filter((s) => s.kind === 'step').length}`
-            : PART_LABEL[part]}
+          {stepLabel(lesson.segments, segment.id) ?? PART_LABEL[part]}
         </Text>
         <Text style={styles.segmentTitle}>{segment.title}</Text>
         {segment.blocks.map((block, index) => (

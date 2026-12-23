@@ -125,6 +125,7 @@ describe('parsePlayerSession', () => {
   });
 
   it('gives nothing to resume for damaged data or a removed current lesson', () => {
+    expect(parsePlayerSession(JSON.stringify({ ...saved, edition: 2 }), known)?.edition).toBe(2);
     expect(parsePlayerSession(null, known)).toBeNull();
     expect(parsePlayerSession('{not json', known)).toBeNull();
     expect(parsePlayerSession(JSON.stringify({ ...saved, lessonIndex: 1 }), known)).toBeNull();

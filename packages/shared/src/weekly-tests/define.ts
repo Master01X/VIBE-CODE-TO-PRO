@@ -45,7 +45,7 @@ type Unnumbered<T> = Omit<T, 'id'>;
 
 export interface WeeklyTestDefinition {
   readonly week: number;
-  /** Part 1: 8 to 12 easy topics. */
+  /** Part 1: 8 to 13 easy topics. */
   readonly choose: readonly Unnumbered<WeeklyTestConcept>[];
   /** Part 2: four topics to remember. */
   readonly write: Four<Unnumbered<WeeklyTestParts['write'][number]>>;

@@ -1,6 +1,6 @@
 # Week 4 - Day 2: The One-Page PRD
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~35 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.5 hrs  |  **Reading:** ~45 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - What a **PRD** (Product Requirements Document) is and why a one-page version works as a **communication and decision document**
@@ -86,7 +86,50 @@ Clear exclusions protect focus, time, and decision quality. They also help an AI
 
 ---
 
-## 4. Facts, assumptions, and open questions
+## 4. What can users change?
+<!-- section: user-settings -->
+
+A **setting** is something the user can change about how the product works for them. Settings are product decisions, so they belong in the PRD. If you leave them out, the AI will guess: it may add twenty switches nobody asked for, or forget the one your user needs.
+
+### Start from a user need, not from a list of ideas
+
+For each possible setting, finish this sentence: "**Some users need ___, and others need ___.**" If you cannot fill in both blanks with real people from your target group, it is not a setting. Pick one good behavior and build only that.
+
+| Idea | Do users really differ? | Decision |
+|---|---|---|
+| First day of the week | Yes: some plan from Monday, others from Sunday | Setting |
+| Text size | Yes: some users cannot read small text | Setting |
+| Color of the Save button | No: nobody's task gets easier | Not a setting |
+| "Turn on faster saving" | No: everyone wants it | Not a setting, just make it fast |
+
+### Give every setting a good default
+
+A **default** is the value a setting has before anyone touches it. Most people never open Settings, so the default is what most of your users get. Choose the value that suits most of your target users and that is safe if they never change it. For example, a profile starts private, and reminders start off until the user asks for them.
+
+### Settings people expect
+
+Users look for these without being told, so plan them when they fit your product:
+
+- **Theme:** light, dark, or the same as the device. The device's choice is the usual default.
+- **Account:** change the name, email or password.
+- **Sign out:** easy to find on every device, especially a shared one.
+
+An app without accounts needs no account settings and no sign out. Write that in the PRD too, so nobody adds them by habit.
+
+### Settings you must offer
+
+If your app stores personal data, plan these two from the first version:
+
+- **Export my data:** the user can take a copy of what they put in.
+- **Delete my data:** the user can remove their data, or their whole account, after a clear warning.
+
+Many privacy laws give people these rights, and they are fair even where no law asks for them. The exact duties depend on the country, and you will look at them later in the course.
+
+> **Example:** for the Weekly Study Planner, the PRD could say: "Users can change: first day of the week (default: Monday) and theme (default: same as the device). Users can always export and delete their plans. No account settings, because this version has no accounts."
+
+---
+
+## 5. Facts, assumptions, and open questions
 
 A strong PRD is honest about what is known and unknown. Mixing guesses into facts creates false confidence.
 
@@ -106,7 +149,7 @@ This discipline makes the PRD a reliable decision document instead of a persuasi
 
 ---
 
-## 5. Worked example: from Day 1 idea-to-spec to a One-Page PRD
+## 6. Worked example: from Day 1 idea-to-spec to a One-Page PRD
 
 **Scenario (safe example):** In Day 1, a learner drafted an idea-to-spec for a simple **Weekly Study Planner** to help a solo student choose three study priorities for the week and review progress at the end of the week. No user interviews or research data were collected.
 
@@ -169,7 +212,7 @@ This discipline makes the PRD a reliable decision document instead of a persuasi
 
 ---
 
-## 6. Common PRD mistakes (and better choices)
+## 7. Common PRD mistakes (and better choices)
 
 | Mistake | Why it causes trouble | Better choice |
 |---|---|---|
@@ -204,7 +247,7 @@ This discipline makes the PRD a reliable decision document instead of a persuasi
 
 ---
 
-## Practice / Exercise (~35 min): turn your Day 1 idea-to-spec into a One-Page PRD
+## Practice / Exercise (~40 min): turn your Day 1 idea-to-spec into a One-Page PRD
 
 **Goal:** Produce a One-Page PRD for your own idea using your Day 1 thinking (problem, audience, core feature, scope, constraints, and success criteria). This is a **writing and decision-making exercise** -- no code, no private data, and no external services.
 
@@ -256,6 +299,14 @@ Read your must-haves and nice-to-haves and ask: "If I could only deliver the mus
 
 **Completion check:** You can explain why each must-have is necessary and why each out-of-scope item is excluded for now.
 
+### Step 6: Decide what users can change (5 min)
+Fill in the **Users can change** line of the template:
+- List 1-3 settings that come from a real difference between your users, each with its default
+- Write which expected settings fit (theme, account, sign out), and which do not and why
+- If you store personal data, write how users export it and how they delete it
+
+**Completion check:** Every setting has a user need and a default, and export and delete are planned or marked as not needed because nothing personal is stored.
+
 ### One-Page PRD template (copy into your notes)
 
 ```text
@@ -279,6 +330,10 @@ Must-haves:
 Nice-to-haves:
 -
 -
+
+Users can change (setting, who needs it, default):
+-
+- Export my data / delete my data:
 
 Explicit out of scope (this version):
 -
@@ -313,6 +368,7 @@ Open questions:
 - [ ] The PRD includes **explicit out-of-scope** boundaries (at least 3)
 - [ ] The PRD includes at least **one measurable/observable success criterion** (and I included at least 2)
 - [ ] The PRD labels **facts, assumptions, and open questions** (not presented as validated research)
+- [ ] The PRD says **what users can change**, with a default for each setting, and how they export and delete their data
 - [ ] I did **not** write code, use private data, or rely on external services
 
 ---
@@ -326,6 +382,8 @@ Open questions:
 5. Why is it important to label **assumptions** and **open questions** instead of presenting them as facts?
 6. Give one example of a measurable or observable success criterion for a small product idea.
 7. You have no interview or survey data for your idea. How should you describe a belief about user behavior in the PRD?
+8. A teammate wants a setting for the color of the Save button. How do you decide whether it belongs in the product?
+9. Your app stores users' names and plans. Which two things must users be able to do with their data, and why does the default of every other setting matter so much?
 
 <details>
 <summary>Answers</summary>
@@ -337,6 +395,8 @@ Open questions:
 5. Labeling keeps uncertainty honest and prevents false confidence. It helps readers distinguish known information from beliefs or unknowns, leading to better decisions and clearer follow-up questions.
 6. Examples: "In a walkthrough, a user can complete the core task in under 5 minutes," or "A reviewer can confirm all must-have items are present using a checklist." (Any observable/measurable criterion is acceptable.)
 7. Label it as an **assumption** (or an **open question** if it needs to be investigated). Do not present it as validated fact or invented research.
+8. Ask whether users really differ: "Some users need ___, and others need ___." Nobody's task gets easier with another button color, so it is not a setting. Pick one good color and leave the choice out.
+9. They must be able to **export** their data and **delete** it. Defaults matter because most people never open Settings, so the default is what they get; it should suit most users and be safe if nobody changes it.
 
 </details>
 
@@ -368,6 +428,10 @@ Must-haves:
 Nice-to-haves:
 -
 -
+
+Users can change (setting, who needs it, default):
+-
+- Export my data / delete my data:
 
 Explicit out of scope (this version):
 -

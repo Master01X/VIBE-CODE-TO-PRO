@@ -169,6 +169,8 @@ Test scenarios:
 - Error: ___________
 ```
 
+**Tomorrow:** Organize the whole app: choose the main navigation, give every feature one home, and sort Settings into clear groups.
+
 ---
 
 ## Privacy / scope safety

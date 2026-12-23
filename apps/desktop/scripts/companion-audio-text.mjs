@@ -10,11 +10,8 @@ export const MODEL = 'kokoro-82m-v1.0-fp32';
 
 /** The chapter's sentences; a lesson step starts with its intro, as the phone plays it. */
 export const spokenSentences = (lesson, segment) => {
-  const steps = lesson.segments.filter((item) => item.kind === 'step');
-  const step = steps.findIndex((item) => item.id === segment.id) + 1;
-  return step > 0
-    ? [stepIntro(lesson.opening, step, steps.length), ...segment.sentences]
-    : [...segment.sentences];
+  const intro = stepIntro(lesson.opening, lesson.segments, segment.id);
+  return intro === null ? [...segment.sentences] : [intro, ...segment.sentences];
 };
 
 export const textHash = (sentences) =>

@@ -115,6 +115,8 @@ export interface SavedPlayerSession {
   readonly include?: Readonly<{ lesson: boolean; solution: boolean; quiz: boolean }>;
   readonly repeat: ListenRepeatMode;
   readonly shuffle: boolean;
+  /** The course the chapter numbers belong to; missing before phone app 0.6.0. */
+  readonly edition?: number;
 }
 
 const wholeNumber = (value: unknown): number | null =>
@@ -157,6 +159,7 @@ export const parsePlayerSession = (
     ['lesson', 'solution', 'quiz'].every((key) => typeof include[key] === 'boolean')
       ? (include as unknown as SavedPlayerSession['include'])
       : undefined;
+  const edition = wholeNumber(data.edition);
   return {
     queue: kept,
     lessonIndex: kept.indexOf(current),
@@ -168,6 +171,7 @@ export const parsePlayerSession = (
       ? (data.repeat as ListenRepeatMode)
       : 'off',
     shuffle: data.shuffle === true,
+    ...(edition === null ? {} : { edition }),
   };
 };
 

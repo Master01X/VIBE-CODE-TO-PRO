@@ -49,6 +49,16 @@ Each line can be answered yes or no by looking at the screen or the plan.
 
 Ten checks, all observable. A phrase like "looks clean" would not survive this list, which is the point.
 
+## Part E: Fix a crammed screen
+
+Six problems stand out. Grouping: the input sits in the same row as the first task, so the two look like one thing. Grouping: the error message stands beside a task instead of above the list. Grouping: Delete all tasks, Theme and Export sit under the list as if they were part of today's work. Alignment: the title is centered, while everything else starts at the left. Alignment: the date and the checkbox change places from row to row. Spacing: there is no gap between the title, the form and the list.
+
+The screen needs three groups: the title, the Add task form and today's tasks. Theme and Export move to Settings. Delete all tasks also moves there, to the end and apart from the rest, because it cannot be undone.
+
+In the new version the app name and the page title come first, at the left edge. After 24 pixels comes the form: the label, then 8 pixels, the input, then 8 pixels, the Add task button. After another 24 pixels comes the heading for today's tasks, with the error message directly below it. Every row then has the same order: checkbox, task name, and the date at the right, with 8 pixels between the rows.
+
+The request to the AI could be: "Split the screen into three groups: title, Add task form, and today's tasks. Use 8 pixels inside a group and 24 pixels between groups. Align the title, the form and the rows on one left edge, and give every row the order checkbox, name, date. Move Theme, Export and Delete all tasks to Settings. Keep all text sizes as they are."
+
 ## What a strong answer shows
 
 - A design system with a small, closed set of values that another person could apply without asking.

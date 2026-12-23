@@ -4,6 +4,7 @@ import './phase-six-tools.css';
 import { SpecPackTool } from './SpecPackToolFrame.js';
 import { ComponentPlayground } from './ComponentPlayground.js';
 import { ApiBuilder } from './ApiBuilder.js';
+import { AppOrganizer } from './AppOrganizer.js';
 import { AuthFlowSimulator } from './AuthFlowSimulator.js';
 import { SchemaMigrationLab } from './SchemaMigrationLab.js';
 import { PaymentSandbox } from './PaymentSandbox.js';
@@ -15,13 +16,14 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
   return (
     <section className="phase-six-tools">
       <header className="phase-six-tools__heading">
-        <h1>Components, APIs, schema, auth, and payments</h1>
+        <h1>Components, APIs, app structure, schema, auth, and payments</h1>
       </header>
       <nav className="phase-six-tools__tabs" aria-label="Full-stack tools">
         {(
           [
             ['phase-six-components', 'Components'],
             ['phase-six-api', 'API'],
+            ['phase-six-organizer', 'Organizer'],
             ['phase-six-schema', 'Schema'],
             ['phase-six-auth', 'Auth'],
             ['phase-six-payments', 'Payments'],
@@ -51,6 +53,13 @@ export function PhaseSixTools({ content, onChangeToolField }: SpecPackToolScreen
           projectName={content.projectName}
           session={sessions['api-builder']}
           onChangeField={(field, value) => onChangeToolField('api-builder', field, value)}
+        />
+      </SpecPackTool>
+
+      <SpecPackTool toolId="app-organizer">
+        <AppOrganizer
+          session={sessions['app-organizer']}
+          onChangeField={(field, value) => onChangeToolField('app-organizer', field, value)}
         />
       </SpecPackTool>
 

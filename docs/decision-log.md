@@ -2,6 +2,17 @@
 
 Newest entry first. Past entries are never edited; a changed decision is a new entry with `Supersedes:`.
 
+## 2026-12-23: Lessons on organizing an app, and added steps that keep old recordings
+
+- Task: owner request to expand three lessons and add a required lesson "Organize the whole app" with a lab.
+- Decision:
+  1. The new lesson is `week-07/day-6`, shown on the free Week 12 Day 6, so no lesson moves. Its lab is App Organizer, a case-file lab in Full-stack design.
+  2. A step added to an existing lesson carries a fixed name (`<!-- section: name -->`). It gets its own ID and is not counted, so saved ticks and the recordings of the other steps stay valid.
+  3. Only new text is recorded. The recordings go into a new release, `listen-audio-v4`; `listen-audio-v3` stays public for older phone apps, and the phone keeps weeks it already downloaded.
+  4. A weekly test may have 13 topics to choose from (was 12), because Week 12 was full and every required lesson is tested.
+- Decided by: owner (content, placement, "do not change any existing audio"); points 2 to 4 are how the agent carried it out.
+- Alternatives considered: numbering the added steps like the others (every later step would need a new recording); replacing an existing Week 12 topic.
+
 ## 2026-12-23: Reviews get their own page; lessons hold lesson work only
 
 - Task: owner request to pull the manifesto out of the review, and to do the same for every lesson that mixes the two.

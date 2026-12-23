@@ -69,6 +69,7 @@ export const SPEC_PACK_TOOLS = [
   { id: 'test-writer', phase: 'workflow', title: 'Test Writer' },
   { id: 'component-playground', phase: 'full-stack', title: 'Component Playground' },
   { id: 'api-builder', phase: 'full-stack', title: 'API Builder and Tester' },
+  { id: 'app-organizer', phase: 'full-stack', title: 'App Organizer' },
   { id: 'schema-migration-lab', phase: 'full-stack', title: 'Schema and Migration Lab' },
   { id: 'auth-flow-simulator', phase: 'full-stack', title: 'Auth Flow Simulator' },
   { id: 'payment-sandbox', phase: 'full-stack', title: 'Payment Sandbox' },

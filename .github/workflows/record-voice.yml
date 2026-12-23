@@ -79,7 +79,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE: listen-audio-v3
+      RELEASE: listen-audio-v4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -108,6 +108,6 @@ jobs:
           fi
           gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --draft \
             --latest=false --target "$GITHUB_SHA" --title "Vibely Mobile audio packs (22 weeks)" \
-            --notes "Recorded lessons for Vibely Mobile 0.3.0 and later. The app downloads them by week."
+            --notes "Recorded lessons for Vibely Mobile 0.6.0 and later. The app downloads them by week."
           gh release upload "$RELEASE" packs/*.vlp --clobber
           gh release upload "$RELEASE" packs/manifest.json --clobber

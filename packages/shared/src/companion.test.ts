@@ -9,6 +9,7 @@ import {
   lessonOpening,
   parseWorkedSolution,
   stepIntro,
+  stepLabel,
 } from './companion.js';
 
 const solutionMarkdown = [
@@ -107,8 +108,26 @@ describe('lesson opening', () => {
   it('welcomes the listener to a new week and opens only the first step', () => {
     const opening = lessonOpening({ ...lesson, day: 1, startsWeek: true });
     expect(opening).toBe('Welcome to week 3, Developer literacy. Day 1: HTML versus CSS.');
-    expect(stepIntro(opening, 1, 8)).toBe(`${opening} Step 1 of 8.`);
-    expect(stepIntro(opening, 2, 8)).toBe('Step 2 of 8.');
+    const segments = [
+      { id: 'step-section-1', kind: 'step' },
+      { id: 'step-section-user-settings', kind: 'step' },
+      { id: 'step-section-2', kind: 'step' },
+      { id: 'solution-1', kind: 'solution' },
+    ] as const;
+    expect(segments.map(({ id }) => stepIntro(opening, segments, id))).toEqual([
+      `${opening} Step 1 of 2.`,
+      // Added later: not counted, so the recordings around it stay right.
+      'An extra step.',
+      'Step 2 of 2.',
+      null,
+    ]);
+    // The screen shows the same numbers as the recordings say.
+    expect(segments.map(({ id }) => stepLabel(segments, id))).toEqual([
+      'Step 1 of 2',
+      'Extra step',
+      'Step 2 of 2',
+      null,
+    ]);
   });
 });
 

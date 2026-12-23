@@ -1,6 +1,6 @@
 # Week 4 · Day 7: Wireframing — Sketch Screens Before You Build
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~40 min  |  **Practice:** ~40 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.5 hrs  |  **Reading:** ~40 min  |  **Practice:** ~45 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - What a **wireframe** is and how it differs from a **visual mockup**, **prototype**, and **implemented UI**
@@ -33,7 +33,41 @@ Wireframes help you think before you build. They make structure, content, and in
 
 ---
 
-## 2. A simple wireframing process
+## 2. Start with the app map
+<!-- section: app-map -->
+
+Before you sketch one screen, decide where everything lives. An **app map** is a short list of the app's **main sections** and the features inside each one. It takes five minutes, and it stops you from drawing a good screen that has no place in the app.
+
+### How to draw it
+
+1. **List every feature** from your PRD and user stories, one per line. Do not sort yet.
+2. **Group features that help with the same job.** Ask: "When a user is doing this, what else do they need close by?"
+3. **Name each group with a word your users say.** These groups are your main sections. Aim for three to five.
+4. **Give every feature exactly one home.** If a feature fits in two sections, choose the one where users would look first.
+5. **Collect what is left.** Things people change rarely, such as the theme or their account, go to Settings. If a feature fits nowhere, ask whether it belongs in this version.
+
+### Example: Neighborhood Plant Swap
+
+The finished app could have this map:
+
+- **Listings:** browse plants, search, open one plant, request a cutting
+- **My plants:** add a plant, edit a plant, mark it as given away
+- **Requests:** requests I sent, requests I received
+- **Settings:** nickname, notifications, export and delete my data
+
+The first version covers only browsing and requesting, so only **Listings** gets wireframes now. The map still helps: you can see that "Request a cutting" belongs to Listings, and that the other sections have a place waiting for them.
+
+### Check the map
+
+- Can you say in a few words what each section is for?
+- Does every feature have one home, and only one?
+- Could a new user guess where to find a feature from the section names alone?
+
+A map is a plan, not a promise to build everything on it. Mark the sections that are outside your MVP, and sketch only the screens your flow needs.
+
+---
+
+## 3. A simple wireframing process
 
 Start small. A good wireframe focuses on one user goal and the smallest flow that supports it.
 
@@ -53,7 +87,7 @@ Start small. A good wireframe focuses on one user goal and the smallest flow tha
 
 ---
 
-## 3. Worked example: two-screen wireframe for one user goal
+## 4. Worked example: two-screen wireframe for one user goal
 
 ### User goal (fictional)
 
@@ -202,7 +236,7 @@ Why this state matters:
 
 ---
 
-## 4. How to hand a wireframe to an AI as a reference
+## 5. How to hand a wireframe to an AI as a reference
 
 A wireframe is a record of *your* decisions. When you share it with an AI, ask the AI to **describe, clarify, and critique for ambiguity**—not to silently fill gaps with new product ideas or to jump straight into production code.
 
@@ -243,7 +277,7 @@ Constraints:
 
 ---
 
-## 5. Key terms
+## 6. Key terms
 
 | Term | Meaning |
 |---|---|
@@ -263,7 +297,7 @@ Constraints:
 
 ---
 
-## 6. Practice / Exercise (≈40 min): Sketch a no-code wireframe
+## 7. Practice / Exercise (≈45 min): Sketch a no-code wireframe
 
 **Goal:** Create a low-fidelity wireframe for one fictional user goal, including at least two screens, a visible flow connection, and one empty or error/alternate state.
 
@@ -274,20 +308,24 @@ Constraints:
 
 ### Steps
 
-1. **Choose one user goal and scope (5 min)**
+1. **Draw the app map (5 min)**
+   - List the features of your app, group them into **three to five main sections**, and name each section with a word your users would say.
+   - Give every feature one home. Put rarely changed things in Settings.
+   - Mark the section that your wireframe will show.
+2. **Choose one user goal and scope (5 min)**
    - Write one sentence: "User goal: ..."
    - Write 2–3 bullets: "In scope" and 1–2 bullets: "Out of scope".
-2. **List screens and states (5 min)**
+3. **List screens and states (5 min)**
    - Name at least **two screens**.
    - Name at least **one empty, error, or alternate state** (in addition to defaults).
-3. **Sketch the screens (15 min)**
+4. **Sketch the screens (15 min)**
    - Draw each screen using boxes/text (ASCII on paper/text is fine).
    - Label headings, key content regions, fields, and actions.
    - Add at least one basic accessible/interaction note (for example, button label, field label, or where an error message appears).
-4. **Show transitions and check alignment (10 min)**
+5. **Show transitions and check alignment (10 min)**
    - Draw or write arrows/notes showing how the user moves between screens.
    - Check that every screen and control supports the stated goal and does not exceed scope.
-5. **Prepare an AI handoff note (5 min)**
+6. **Prepare an AI handoff note (5 min)**
    - Copy the prompt template from this lesson and fill in your goal, scope, and sketches.
    - Add at least one uncertainty you want the AI to flag (if none, write "Uncertainties: none identified").
 
@@ -299,6 +337,7 @@ Constraints:
 ### Observable completion criteria
 
 You are done when you can show:
+- [ ] An **app map** with three to five main sections, where every feature has exactly one home
 - [ ] A written user goal plus in-scope and out-of-scope bullets
 - [ ] At least **two** labeled screen sketches for the same flow
 - [ ] A visible transition between the screens (arrow or written action)
@@ -308,7 +347,7 @@ You are done when you can show:
 
 ---
 
-## 7. Quiz (answers at the bottom)
+## 8. Quiz (answers at the bottom)
 
 1. What is a wireframe, and what is one thing it intentionally does **not** focus on?
 2. How is a wireframe different from a visual mockup and from an implemented UI?
@@ -331,11 +370,16 @@ You are done when you can show:
 
 ---
 
-## 8. Notes / wireframe template
+## 9. Notes / wireframe template
 
 ```text
 Date: 2026-11-12 (or your date)
 Lesson: Week 8 Day 1 — Wireframing
+
+App map (main sections and the features in each):
+- [section]: [features]
+- [section]: [features]
+- Settings:
 
 User goal / flow:
 -

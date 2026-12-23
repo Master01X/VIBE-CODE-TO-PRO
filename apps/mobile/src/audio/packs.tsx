@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { course, type CourseSegment } from '../course';
+import { readWeekIndex, recordingOf, type RecordedChapter, type WeekIndex } from './week-index';
 
 /**
  * Recorded "Michael" week packs. A pack is downloaded once, checked (size and SHA-256 from
@@ -17,7 +18,7 @@ import { course, type CourseSegment } from '../course';
  *   "VLP1" | uint32 LE header length | header JSON | clip bytes…
  */
 export const PACK_MANIFEST_URL =
-  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v3/manifest.json';
+  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v4/manifest.json';
 
 export interface PackManifestEntry {
   readonly week: number;
@@ -34,25 +35,9 @@ interface PackManifest {
   readonly weeks: readonly PackManifestEntry[];
 }
 
-export interface RecordedChapter {
-  readonly file: string;
-  /** Fingerprint of the words it says (CourseSegment.audio). */
-  readonly hash: string;
-  readonly seconds: number;
-  /** When each spoken sentence starts, in seconds (the first is the step intro on steps). */
-  readonly starts: readonly number[];
-  /** Loudness, one character per frame (see levelAt); missing in packs made before 0.2.1. */
-  readonly levels?: string;
-}
+export type { RecordedChapter } from './week-index';
 
-interface WeekIndex {
-  readonly week: number;
-  readonly fingerprint: string;
-  /** SHA-256 of the pack it came from, to spot a newer pack on the release. */
-  readonly sha256?: string;
-  readonly lessons: Record<string, { chapters: Record<string, RecordedChapter> }>;
-}
-
+/** Shared with the v3 recordings: v4 only added to them, so downloaded weeks stay. */
 const listenRoot = () => new Directory(Paths.document, 'listen-v3');
 /** Recordings of earlier courses: their lessons no longer match, so the app cannot play them. */
 const oldListenRoots = () =>
@@ -179,10 +164,10 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
         const indexFile = new File(entry, 'index.json');
         if (!indexFile.exists) continue;
         try {
-          const index = JSON.parse(await indexFile.text()) as WeekIndex;
-          if (index.fingerprint === course.fingerprint) found.set(index.week, index);
+          const index = readWeekIndex(await indexFile.text());
+          if (index) found.set(index.week, index);
         } catch {
-          // A broken index is ignored; the week shows as not downloaded.
+          // An unreadable index is ignored; the week shows as not downloaded.
         }
       }
       setInstalled(found);
@@ -262,10 +247,8 @@ export const PacksProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const recordedChapter = useCallback(
-    (week: number, lessonId: string, segment: CourseSegment) => {
-      const chapter = installed.get(week)?.lessons[lessonId]?.chapters[segment.id];
-      return chapter?.hash === segment.audio ? chapter : null;
-    },
+    (week: number, lessonId: string, segment: CourseSegment) =>
+      recordingOf(installed.get(week), lessonId, segment),
     [installed],
   );
 

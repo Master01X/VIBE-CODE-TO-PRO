@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LOCKDOWN_CASES } from './account-lockdown-cases.js';
 import { GATEKEEPER_CASES } from './agent-gatekeeper-cases.js';
+import { ORGANIZER_CASES, settingsOf } from './app-organizer-cases.js';
 import { BUG_HUNT_CASES } from './bug-hunt-cases.js';
 import { CHECK_CASES } from './check-runner-cases.js';
 import {
+  appOrganizerUnfinished,
   checkRunnerUnfinished,
   drillUnfinished,
   gatekeeperUnfinished,
@@ -56,6 +58,23 @@ describe('what is left in a case', () => {
         calls: all(item.changes),
         request: 'Redo it',
       }),
+    ).toEqual([]);
+  });
+
+  it('App Organizer: every decision and the written answer', () => {
+    const item = ORGANIZER_CASES[3]!;
+    const session = {
+      labCase: item.id,
+      nav: all([item.nav]),
+      homes: all(item.features),
+      groups: all(settingsOf(item).slice(1)),
+      labels: all(item.labels),
+      steps: all(item.steps),
+      reply: ' ',
+    };
+    expect(appOrganizerUnfinished(session)).toEqual(['1 setting to group', 'your written answer']);
+    expect(
+      appOrganizerUnfinished({ ...session, groups: all(settingsOf(item)), reply: 'Not a tab.' }),
     ).toEqual([]);
   });
 

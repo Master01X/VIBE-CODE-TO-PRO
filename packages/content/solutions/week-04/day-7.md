@@ -2,6 +2,14 @@
 
 This practice asks you to sketch one fictional user flow without code and prepare a careful handoff note. This example uses the lesson's Neighborhood Plant Swap and stays within its small MVP scope.
 
+## Draw the app map
+
+The features fall into three main sections and Settings. **Listings** holds browsing, searching, opening a plant and requesting a cutting. **My plants** holds adding, editing and giving away a plant. **Requests** holds the requests somebody sent and received. **Settings** holds the nickname, notifications, and exporting or deleting data.
+
+"Request a cutting" could also fit under Requests. It goes to Listings, because the neighbor decides to ask while looking at a plant. Requests only shows what happened afterwards.
+
+The wireframe shows Listings, since the first version covers browsing and requesting. My plants and Requests stay on the map, marked as later, so nobody has to guess where they will go.
+
 ## Choose one user goal and scope
 
 **User goal:** A neighbor wants to request a plant cutting from an available listing.

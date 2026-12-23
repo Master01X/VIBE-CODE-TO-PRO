@@ -33,7 +33,7 @@ export const WeeklyTestAttemptSchema = z
     id: SlugSchema,
     week: z.number().int().min(1).max(COURSE_WEEK_COUNT),
     attemptNumber: z.number().int().positive(),
-    questions: z.array(WeeklyTestQuestionSchema).min(1).max(12),
+    questions: z.array(WeeklyTestQuestionSchema).min(1).max(13),
     /** The set of parts 2 and 3. Missing in tests saved before there were three parts. */
     set: z.number().int().min(1).max(3).optional(),
   })

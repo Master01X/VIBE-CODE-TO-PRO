@@ -5,8 +5,10 @@ import { LIBRARY_CASES, LIBRARY_OWN_FIELDS } from './library-cases.js';
 import { GAUNTLET_CASES, GAUNTLET_OWN_FIELDS } from './gauntlet-cases.js';
 import { RULES_CASES, RULES_OWN_FIELDS } from './rules-cases.js';
 import { GATEKEEPER_CASES } from './agent-gatekeeper-cases.js';
+import { ORGANIZER_CASES } from './app-organizer-cases.js';
 import { CHECK_CASES } from './check-runner-cases.js';
 import {
+  appOrganizerUnfinished,
   checkRunnerUnfinished,
   flawSpotterUnfinished,
   privacyDeskUnfinished,
@@ -781,6 +783,45 @@ export const BUILD_STAGE_LABS: readonly SpecPackLab[] = [
         'safety',
         'Safe by default',
         'A never-return list, safe logging, and settings as placeholders kept out of source control.',
+        15,
+      ],
+    ]),
+  },
+  {
+    toolId: 'app-organizer',
+    format: 'case-file',
+    persona: {
+      name: 'Product designer',
+      voice:
+        'Calm and curious. Asks "how often do people use this?", "what does it act on?" and "what happens if somebody presses it by mistake?". Never names the right home or writes the answer.',
+    },
+    cases: ORGANIZER_CASES,
+    unfinished: appOrganizerUnfinished,
+    summaryOnly: true,
+    brief: {
+      what: 'A fictional app has grown one button at a time, and everything sits on one screen. You choose its main navigation, give each feature one home, sort the settings into groups, and repair labels and order. Then a late request arrives, and you decide where it goes and write why.',
+      why: 'An agent puts a new feature where there is room. Nothing breaks, but people stop finding things. You are the one who decides where each thing lives.',
+      good: [
+        'You place a feature by how often it is used, what it acts on, and what happens by mistake.',
+        'Settings are grouped by purpose and ordered by use, with reset and delete last and apart.',
+        'You use the words of the users, and one name for one thing.',
+      ],
+    },
+    turn: {
+      heading: 'Give every feature one home',
+      instructions:
+        'Read the case file on the left and decide one thing at a time: first the navigation, then the features, the settings and the labels. When a late request arrives, decide where it goes and write your answer.',
+    },
+    rubric: rubric('app-organizer', [
+      ['navigation', 'Main navigation', 'Chooses the main navigation as in the grading key.', 15],
+      ['homes', 'A home for each feature', 'Places each feature as in the grading key.', 30],
+      ['settings', 'Settings groups', 'Sorts each setting into the group in the grading key.', 20],
+      ['labels', 'Labels and order', 'Decides on labels and order as in the grading key.', 10],
+      ['request', 'The late request', 'Handles the late request as in the grading key.', 10],
+      [
+        'reply',
+        'The written answer',
+        'The answer is clear and polite, says where the feature goes and why (how often it is used, what it acts on, what happens by mistake), and still helps the person who asked.',
         15,
       ],
     ]),

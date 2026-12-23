@@ -1,6 +1,6 @@
 # Week 7 · Day 2: Responsive Layouts, Accessibility Basics, and a Small Design System
 
-**Study time:** ~1.5 hrs  |  **Reading:** ~40 min  |  **Practice / Exercise:** ~40 min  |  **Quiz + notes:** ~10 min
+**Study time:** ~1.75 hrs  |  **Reading:** ~40 min  |  **Practice / Exercise:** ~50 min  |  **Quiz + notes:** ~10 min
 
 ## What you'll learn today
 - How to plan **content hierarchy** so the most important information is easy to find on any screen
@@ -59,7 +59,45 @@ It is easy to say, "This will work on mobile." But visual claims are guesses unt
 
 ---
 
-## 3. Semantic elements: structure with meaning
+## 3. Spacing, alignment, and grouping
+<!-- section: spacing-and-grouping -->
+
+A screen can have the right content in the right order and still feel crammed. Three simple tools fix most of it: **spacing**, **alignment** and **grouping**. None of them needs a new color or a decoration.
+
+### Grouping: what belongs together sits together
+
+People see things that are close to each other as one group. So distance carries meaning: a label close to its input belongs to that input, and a button close to a list works on that list.
+
+- Keep parts of one thing close: a task's name, its date and its checkbox.
+- Leave clearly more room between two different things.
+- Give a group a short heading when its purpose is not obvious.
+
+> **Rule of thumb:** the space **between** groups should be at least twice the space **inside** a group. In the design system of this lesson that means 8px inside a group, and 16px or 24px between groups.
+
+### Spacing: use a few fixed steps
+
+Choose each gap from your spacing scale, never by eye. If every gap is a little different, the screen looks messy, although nobody can say why. If every gap is the same, nothing looks grouped.
+
+Empty space is not wasted. It shows where one group ends and the next one starts. When a screen feels crammed, first remove or move what is not needed there, then add space. Smaller text is not a fix.
+
+### Alignment: let edges line up
+
+The eye follows straight edges. Give the content **one left edge**, and let titles, labels, inputs and list rows all start there.
+
+- Align text to the left. Centered paragraphs and lists are harder to scan.
+- In a list, put the same thing in the same place in every row, for example the date always at the right.
+- Align numbers to the right, so that people can compare them.
+- Put a form's main button on the same left edge as its inputs.
+
+### Tell the AI exactly what is wrong
+
+"Make it less crowded" gives the AI nothing to check. Name the group, the edge and the value:
+
+> "Group the task name, date and checkbox in one row with 8px between them. Leave 24px between the Add task form and the list. Align the title, the form and the rows on one left edge. Do not make any text smaller."
+
+---
+
+## 4. Semantic elements: structure with meaning
 
 **Semantic elements** are HTML elements (or clearly named UI regions, when you are planning) that describe what content *is*, not just how it looks.
 
@@ -91,7 +129,7 @@ You do not need complex markup to be semantic. Start with the simplest elements 
 
 ---
 
-## 4. Accessibility basics: usable by more people, in more situations
+## 5. Accessibility basics: usable by more people, in more situations
 
 **Accessibility** means designing so more people can use what you build, including people who use keyboards, screen readers, zoom, or high-contrast settings, and people in temporary situations like bright sunlight or a sore wrist.
 
@@ -125,7 +163,7 @@ Keep messages specific, calm, and visible. Avoid blaming the user.
 
 ---
 
-## 5. Directing the AI with a small design system
+## 6. Directing the AI with a small design system
 
 When you ask an AI to design or build UI, vague prompts produce vague results. A **design system** (even a small one) gives shared rules so screens feel consistent.
 
@@ -156,7 +194,7 @@ This prompt is concrete: it names structure, hierarchy, breakpoints to test, and
 
 ---
 
-## 6. Worked example: reviewing a small responsive, accessible screen
+## 7. Worked example: reviewing a small responsive, accessible screen
 
 **Scenario:** You asked an AI for a Sprout Tasks screen and received a mockup description.
 
@@ -195,7 +233,7 @@ This prompt is concrete: it names structure, hierarchy, breakpoints to test, and
 
 ---
 
-## Practice / Exercise (≈40 min): plan and verify a Sprout Tasks screen
+## Practice / Exercise (≈50 min): plan and verify a Sprout Tasks screen
 
 **Goal:** Create a compact, testable responsive + accessibility plan for the fictional **Sprout Tasks** app, including a small design system and a verification checklist. You will use plain text/markdown only. **No services, accounts, network access, dependencies, or code execution are required.**
 
@@ -249,6 +287,28 @@ Use checklist format, for example:
 
 **Completion check:** every item is observable/testable (someone could answer yes/no by inspecting the described screen or plan).
 
+### Part E: Fix a crammed screen (10 min)
+
+An AI made this first version of the Sprout Tasks screen. Everything is there, but it is hard to use:
+
+```text
++--------------------------------------------+
+|     Sprout Tasks  Today's Garden Tasks     |
+|Task name[__________]Water beds  Fri  [ ]   |
+|  [Add task]Weed path [ ]  Sat              |
+|Couldn't load tasks.   Sun Paint gate [ ]   |
+|[Delete all tasks][Theme][Export]           |
++--------------------------------------------+
+```
+
+Create a section titled `## Crammed screen, fixed`:
+1. **Find the problems:** list at least 5, and name each one as spacing, alignment or grouping.
+2. **Group:** write down the groups the screen should have, from top to bottom. Name anything that does not belong on this screen, and say where it should go.
+3. **Redraw it** with boxes and text. Write the gap in px inside a group and between groups.
+4. **Write the request** you would send to the AI, in 3–5 sentences with exact values.
+
+**Completion check:** the groups are easy to see without lines or colors, all content shares one left edge, every row has the same order, and no text became smaller.
+
 ### Optional self-review
 Read your prompt and checklist as if you were the AI receiving it. Replace any vague phrase (like "user-friendly" or "modern") with a specific rule or observable outcome.
 
@@ -293,6 +353,9 @@ Content hierarchy on my screen:
 Responsive behavior I will test:
 - Narrow (~360px):
 - Wide (~900px):
+Spacing, alignment and grouping:
+- Gap inside a group / between groups:
+- What shares one left edge:
 Accessibility checks I will do:
 - Keyboard/focus:
 - Contrast/non-color meaning:

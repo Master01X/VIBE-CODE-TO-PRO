@@ -27,6 +27,11 @@ export const WEEK_12_REVIEW: WeekReview = {
       title: 'Loading, success, empty, error',
       text: 'Waiting and failing are normal, so plan a clear message for all four states. Keep what the user typed, and give a real next step when something fails.',
     },
+    {
+      day: 6,
+      title: 'Organize the whole app',
+      text: 'Give every feature one home: a main section, a button on its screen, the menu of one item, or Settings. Ask how often it is used, what it acts on, and what happens by mistake. Group settings by purpose, put the most used first, and keep reset and delete last and apart.',
+    },
   ],
   ideas: [
     'Data goes down, events go up.',
@@ -34,9 +39,10 @@ export const WEEK_12_REVIEW: WeekReview = {
     'Test the layout, do not imagine it.',
     'Check input where it enters the server.',
     'Show the true state, even when it is bad news.',
+    'One feature, one home, one name.',
   ],
-  solid: 13,
-  reread: 9,
+  solid: 15,
+  reread: 11,
   quiz: [
     {
       day: 1,
@@ -127,6 +133,24 @@ export const WEEK_12_REVIEW: WeekReview = {
       answer:
         'Your own answer. A good one names the state (loading, empty or error), the exact message, and what the user can do next.',
     },
+    {
+      day: 6,
+      ask: 'A computer app has six sections that people switch between all day. A website has three short pages. Which navigation fits each one?',
+      answer:
+        'A sidebar for the computer app, because it has room for six names that stay in view. A top bar for the website, because three pages fit in one row.',
+    },
+    {
+      day: 6,
+      ask: 'Give each feature a home: “Share this recipe”, “Text size”, “Add recipe”.',
+      answer:
+        'Share goes into the menu of that recipe, because it acts on one item. Text size goes to Settings, because it changes the whole app and is chosen rarely. Add recipe is a button on the recipe list, because it is the main action there.',
+    },
+    {
+      day: 6,
+      ask: 'A settings page starts with “Reset everything”, and its last group is called “Other”. Name two repairs.',
+      answer:
+        'Move the reset to the very end, apart from the rest, with a clear warning before it acts. Give each thing in “Other” a group that says what is inside.',
+    },
   ],
   checks: [
     { day: 1, text: 'Show my component plan with data in and events out for at least three parts' },
@@ -139,5 +163,7 @@ export const WEEK_12_REVIEW: WeekReview = {
     { day: 4, text: 'Show my list of facts to verify in the official API docs' },
     { day: 5, text: 'Show my messages for all four states of the recipe search' },
     { day: 5, text: 'Write an error message with a specific next step' },
+    { day: 6, text: 'Show my table of features, each with one home and a reason' },
+    { day: 6, text: 'Show my settings groups in order, with reset and delete last and apart' },
   ],
 };

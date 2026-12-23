@@ -23,6 +23,8 @@ export class LessonContentError extends Error {
 interface MarkdownSection {
   readonly title: string;
   readonly markdown: string;
+  /** From a `<!-- section: name -->` line under the heading (see `sectionIds`). */
+  readonly name?: string;
 }
 
 interface MarkdownDocument {
@@ -50,6 +52,18 @@ const sectionKind = (title: string): LessonSectionKind => {
   return 'lesson';
 };
 
+const SECTION_NAME = /^<!-- section: ([a-z]+(?:-[a-z]+)*) -->\s*$/;
+
+/**
+ * Sections are numbered by position, and saved progress and phone recordings point at those
+ * numbers. A section added to a lesson later has a name instead, and is not counted, so the
+ * sections around it keep their IDs.
+ */
+const sectionIds = (sections: readonly MarkdownSection[]): string[] => {
+  let position = 0;
+  return sections.map(({ name }) => `section-${name ?? (position += 1)}`);
+};
+
 const splitMarkdownSections = (source: string): MarkdownDocument => {
   const sections: MarkdownSection[] = [];
   const intro: string[] = [];
@@ -59,7 +73,13 @@ const splitMarkdownSections = (source: string): MarkdownDocument => {
 
   const finish = (): void => {
     if (title === undefined) return;
-    sections.push({ title, markdown: body.join('\n') });
+    const first = body.findIndex((line) => line.trim() !== '');
+    const name = SECTION_NAME.exec(body[first] ?? '')?.[1];
+    sections.push({
+      title,
+      markdown: (name ? body.slice(first + 1) : body).join('\n'),
+      ...(name ? { name } : {}),
+    });
   };
 
   for (const line of source.split(/\r?\n/)) {
@@ -358,8 +378,12 @@ export const parseLessonMarkdown = (source: string, input: string): MarkdownLess
   const microChallenge = extractInlineField(markdown, 'micro[- ]challenge');
   const hint = extractInlineField(markdown, 'hint');
   const quizQuestions = parseQuizQuestions(sourceSections, source);
+  const ids = sectionIds(sourceSections);
+  if (new Set(ids).size !== ids.length) {
+    throw new LessonContentError(source, 'two sections have the same name.');
+  }
   const sections: MarkdownLessonSection[] = sourceSections.map((section, index) => ({
-    id: `section-${index + 1}`,
+    id: ids[index]!,
     kind: sectionKind(section.title),
     title: section.title,
     markdown: section.markdown,

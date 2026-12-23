@@ -486,7 +486,7 @@ export const SpecPackLabPage = ({
                   >
                     Back
                   </button>
-                  <span className="lesson-step-next" aria-live="polite">
+                  <span className="lesson-step-next whole" aria-live="polite">
                     {nextLabel}
                   </span>
                   {step === 0 && (

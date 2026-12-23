@@ -1,6 +1,7 @@
 import type { LabCase } from './lab-engine.js';
 import { LOCKDOWN_CASES } from './account-lockdown-cases.js';
 import { GATEKEEPER_CASES } from './agent-gatekeeper-cases.js';
+import { ORGANIZER_CASES, settingsOf } from './app-organizer-cases.js';
 import { CHECK_CASES } from './check-runner-cases.js';
 import { ASSUMPTION_CASES } from './assumption-cases.js';
 import { DATA_CASES } from './data-cases.js';
@@ -171,6 +172,22 @@ export const privacyDeskUnfinished = (session: Session): string[] => {
     ...count(claims.size, 'policy sentence'),
     ...count(missing(item.licences, session?.licences), 'licence'),
     ...count(missing(item.steps, session?.steps), 'inbox decision'),
+    ...(session?.reply?.trim() ? [] : ['your written answer']),
+  ];
+};
+
+export const appOrganizerUnfinished = (session: Session): string[] => {
+  const item = currentCase(ORGANIZER_CASES, session)!;
+  return [
+    ...(missing([item.nav], session?.nav) ? ['the main navigation'] : []),
+    ...count(missing(item.features, session?.homes), 'feature'),
+    ...count(missing(settingsOf(item), session?.groups), 'setting to group', 'settings to group'),
+    ...count(missing(item.labels, session?.labels), 'label or order', 'labels or orders'),
+    ...count(
+      missing(item.steps, session?.steps),
+      'decision on the late request',
+      'decisions on the late request',
+    ),
     ...(session?.reply?.trim() ? [] : ['your written answer']),
   ];
 };

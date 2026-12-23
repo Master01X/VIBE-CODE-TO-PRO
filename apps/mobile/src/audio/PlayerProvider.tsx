@@ -27,6 +27,7 @@ import {
   type LessonPart,
 } from '../course';
 import { useAppState } from '../state/AppState';
+import { COURSE_EDITION, currentPlace } from '../state/saved-place';
 import { usePacks, type RecordedChapter } from './packs';
 
 export type RepeatMode = 'off' | 'lesson' | 'chapter' | 'week';
@@ -84,7 +85,7 @@ export interface PlayerValue {
   readonly shuffle: boolean;
   readonly sleep: SleepTimer;
   readonly sleepEndsAt: number | null;
-  /** `recorded` when the week's Michael pack is installed, else the phone's own voice. */
+  /** `recorded` when this chapter has its Michael recording here, else the phone's own voice. */
   readonly voice: 'recorded' | 'phone';
   /** Seconds played and total for the current lesson, estimated from the text. */
   readonly elapsed: number;
@@ -405,18 +406,18 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         artist: `Vibely Mobile · Week ${current.week}`,
         albumTitle: current.title,
       };
-      const steps = segs.filter((seg) => seg.kind === 'step');
-      const stepNumber = steps.indexOf(segment) + 1;
+      const spokenIntro = stepIntro(current.opening, segs, segment.id);
+      const opensLesson = segs.find((seg) => seg.kind === 'step') === segment;
       const intro =
-        at.sentence === 0 && latest.current.settings.intros && stepNumber > 0
-          ? `${stepIntro(current.opening, stepNumber, steps.length)} `
-          : at.sentence === 0 && stepNumber === 1
+        at.sentence === 0 && latest.current.settings.intros && spokenIntro !== null
+          ? `${spokenIntro} `
+          : at.sentence === 0 && opensLesson
             ? `${current.opening} `
             : '';
       const chapter = latest.current.packs.recordedChapter(current.week, current.id, segment);
       if (chapter && audio.current) {
         // Recorded steps start with one intro ("Week 3, day 2: … Step 1 of 8.") before the lesson text.
-        const offset = stepNumber > 0 ? 1 : 0;
+        const offset = spokenIntro === null ? 0 : 1;
         const player = audio.current;
         void applyFocusFor(false);
         startTicker();
@@ -530,12 +531,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (!session) return;
         const saved = lessonById(session.queue[session.lessonIndex])!;
         const segs = segmentsFor(saved, session.include ?? latest.current.settings.include);
-        const segment = segs[session.segment];
+        const place = currentPlace(saved.id, segs, session.segment, session.edition);
+        const segment = segs[place];
         const fits = segment !== undefined && session.sentence < segment.sentences.length;
         setPosition({
           queue: session.queue,
           lessonIndex: session.lessonIndex,
-          segment: fits ? session.segment : 0,
+          segment: fits ? place : 0,
           sentence: fits ? session.sentence : 0,
           include: session.include,
           resumeAt: fits ? session.resumeAt : undefined,
@@ -558,7 +560,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const resumeAt = recordedTime() ?? at.resumeAt;
     AsyncStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ ...at, resumeAt, repeat: mode, shuffle: shuffled }),
+      JSON.stringify({
+        ...at,
+        resumeAt,
+        repeat: mode,
+        shuffle: shuffled,
+        edition: COURSE_EDITION,
+      }),
     ).catch(() => undefined);
   }, []);
 
@@ -675,9 +683,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     return acc;
   }, [segments, position.segment, position.sentence]);
 
+  const chapter = segments[position.segment];
   const value: PlayerValue = {
     status,
-    voice: lesson && packs.installed.has(lesson.week) ? 'recorded' : 'phone',
+    voice:
+      lesson && chapter && packs.recordedChapter(lesson.week, lesson.id, chapter)
+        ? 'recorded'
+        : 'phone',
     lesson,
     segments,
     segmentIndex: position.segment,

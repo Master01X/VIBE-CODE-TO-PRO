@@ -399,6 +399,39 @@ export const week12 = defineWeeklyTest({
         ),
       ],
     },
+    {
+      label: 'A home for every feature',
+      lessonIds: ['week-7-day-6'],
+      questions: [
+        ask(
+          'A phone app has four main sections of equal importance. Which navigation fits best?',
+          'A row of four tabs with names at the bottom.',
+          [
+            'A sidebar that always stays open at the left.',
+            'A Settings page with a link to each of the four.',
+            'A home screen with a button for every feature.',
+          ],
+        ),
+        ask(
+          'People rename a photo now and then. Where does “Rename this photo” belong?',
+          'In the menu of that photo, near what it changes.',
+          [
+            'In Settings, together with the theme and language.',
+            'On the home screen, as one more of the big buttons.',
+            'In the main navigation, next to the photo albums.',
+          ],
+        ),
+        ask(
+          'Where does “Delete my account” go on a settings page?',
+          'Last, apart, and with a question before it acts.',
+          [
+            'First, so that everybody finds it straight away.',
+            'Beside “Export my data”, in the same size and style.',
+            'Among the daily settings, as it is one of them too.',
+          ],
+        ),
+      ],
+    },
   ],
   write: [
     {

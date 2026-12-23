@@ -2,6 +2,7 @@
  * Records Vibely Mobile week packs with the lesson voice (Kokoro-82M fp32, Michael).
  *
  *   node apps/desktop/scripts/build-companion-audio.mjs --week 1 [--week 2 …] [--voice-root <dir>]
+ *     [--out <dir>]
  *
  * Reads apps/mobile/assets/course.json (build-companion-content.mjs), so the recording uses the
  * exact sentences the phone shows. Every chapter (walkthrough segment) becomes one Ogg Opus
@@ -13,7 +14,8 @@
  * sentence starts (for highlighting), plus a hash of the chapter's text so the phone can tell
  * when a lesson changed after the pack was made. Clips are cached by that hash, so a rebuild
  * only records chapters whose text changed. Each chapter also carries its loudness, 20 frames a
- * second, so the phone's waveform follows the voice. Output: companion-audio/ (not committed).
+ * second, so the phone's waveform follows the voice. Output: companion-audio/ (not committed), or the --out folder, which then
+ * holds its own cache/ and manifest.json.
  */
 import { Buffer } from 'node:buffer';
 import { log } from 'node:console';
@@ -21,7 +23,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { argv, env as processEnv, exit } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -34,8 +36,6 @@ import { MODEL, spokenSentences, textHash, VOICE } from './companion-audio-text.
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..', '..');
-const outputRoot = join(repo, 'companion-audio');
-const cacheRoot = join(outputRoot, 'cache');
 
 const SAMPLE_RATE = 24_000;
 const SENTENCE_GAP = 0.28;
@@ -46,15 +46,21 @@ const args = argv.slice(2);
 const weeks = args
   .flatMap((arg, i) => (arg === '--week' ? [Number(args[i + 1])] : []))
   .filter(Boolean);
+const outIndex = args.indexOf('--out');
+const out = outIndex >= 0 ? args[outIndex + 1] : join(repo, 'companion-audio');
 const voiceRootIndex = args.indexOf('--voice-root');
 const voiceRoot =
   voiceRootIndex >= 0
     ? args[voiceRootIndex + 1]
     : join(processEnv.APPDATA ?? '', '@learn-to-vibe-code', 'desktop', 'lesson-voice');
-if (weeks.length === 0) {
-  log('Usage: build-companion-audio.mjs --week <n> [--week <n>…] [--voice-root <dir>]');
+if (weeks.length === 0 || !out || out.startsWith('--')) {
+  log(
+    'Usage: build-companion-audio.mjs --week <n> [--week <n>…] [--voice-root <dir>] [--out <dir>]',
+  );
   exit(1);
 }
+const outputRoot = resolve(out);
+const cacheRoot = join(outputRoot, 'cache');
 if (!existsSync(join(voiceRoot, 'kokoro', 'onnx', 'model.onnx'))) {
   log(
     `The full-precision lesson voice was not found in ${voiceRoot}. Download it in Vibely › Settings › Lesson voice.`,

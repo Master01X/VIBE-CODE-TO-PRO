@@ -37,6 +37,12 @@ describe('course schedule', () => {
       day: 5,
       optional: false,
     });
+    // Added on the week's free day (Organize the whole app).
+    expect(getScheduledLessonPosition('week-07-day-6')).toEqual({
+      week: 12,
+      day: 6,
+      optional: false,
+    });
   });
 
   it('places optional lessons without changing their IDs', () => {

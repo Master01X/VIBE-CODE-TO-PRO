@@ -16,7 +16,7 @@ describe.each(WEEKLY_TESTS.map((test) => [`week ${test.week}:`, test] as const))
 
     it('has three parts, with each topic in one of them', () => {
       expect(choose.length).toBeGreaterThanOrEqual(8);
-      expect(choose.length).toBeLessThanOrEqual(12);
+      expect(choose.length).toBeLessThanOrEqual(13);
       expect(write).toHaveLength(4);
       expect(solve.topics).toHaveLength(4);
       expect(solve.problems).toHaveLength(3);

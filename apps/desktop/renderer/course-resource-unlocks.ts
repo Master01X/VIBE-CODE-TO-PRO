@@ -82,6 +82,7 @@ const LEGACY_SPEC_PACK_TOOL_LESSONS: Record<SpecPackToolId, CourseLessonTarget> 
   'test-writer': { week: 6, day: 3 },
   'component-playground': { week: 7, day: 1 },
   'api-builder': { week: 7, day: 3 },
+  'app-organizer': { week: 7, day: 6 },
   'schema-migration-lab': { week: 8, day: 1 },
   'auth-flow-simulator': { week: 8, day: 2 },
   'payment-sandbox': { week: 8, day: 5 },

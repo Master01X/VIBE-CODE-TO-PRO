@@ -127,6 +127,7 @@ const addedRequiredLessons = [
   { id: 'week-5-day-9', week: 5, day: 9, place: { week: 10, day: 3 } },
   { id: 'week-5-day-10', week: 5, day: 10, place: { week: 10, day: 4 } },
   { id: 'week-5-day-11', week: 5, day: 11, place: { week: 10, day: 5 } },
+  { id: 'week-7-day-6', week: 7, day: 6, place: { week: 12, day: 6 } },
   { id: 'week-9-day-8', week: 9, day: 8, place: { week: 16, day: 2 } },
   { id: 'week-9-day-9', week: 9, day: 9, place: { week: 16, day: 3 } },
 ];
@@ -142,6 +143,7 @@ const labsOfAddedLessons: Readonly<Record<string, string>> = {
   'test-bench': 'week-5-day-11',
   'flaw-spotter': 'week-9-day-8',
   'privacy-desk': 'week-9-day-9',
+  'app-organizer': 'week-7-day-6',
 };
 const expectedNewLessons = [
   { topicId: 'TOPIC-1', id: 'week-11-day-7-optional', week: 11, day: 7, relatedTools: [] },
@@ -256,7 +258,7 @@ describe('real lesson catalog', () => {
         `${lesson.week}:${lesson.day}:${lesson.id.endsWith('-optional') ? 'optional' : 'required'}`,
     );
 
-    expect(catalog).toHaveLength(96);
+    expect(catalog).toHaveLength(97);
     expect(main1630b69OriginalLessons).toHaveLength(80);
     expect(actualOriginals).toEqual(main1630b69OriginalLessons);
     expect(actualAdded).toEqual(
@@ -275,7 +277,7 @@ describe('real lesson catalog', () => {
       .map((lesson) => ({ id: lesson.id, place: getScheduledLessonPosition(lesson.id) }))
       .filter(({ place }) => place !== undefined && !place.optional)
       .map(({ place }) => `${place!.week}:${place!.day}`);
-    expect(requiredDays).toHaveLength(89);
+    expect(requiredDays).toHaveLength(90);
     expect(new Set(requiredDays).size).toBe(requiredDays.length);
     for (let week = 1; week <= 22; week += 1) {
       const days = requiredDays.filter((key) => key.startsWith(`${week}:`));
@@ -642,6 +644,7 @@ describe('real lesson catalog', () => {
       ['week-5-day-10', { locked: true, passed: false }],
       ['week-5-day-11', { locked: true, passed: false }],
       ['week-6-day-5-optional', { locked: false, passed: false }],
+      ['week-7-day-6', { locked: false, passed: false }],
       ['week-9-day-8', { locked: false, passed: false }],
       ['week-9-day-9', { locked: true, passed: false }],
     ]);

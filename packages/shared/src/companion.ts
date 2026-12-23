@@ -189,9 +189,34 @@ export const lessonOpening = (lesson: {
     : `Week ${lesson.week}, ${day.toLowerCase()}: ${title}`;
 };
 
+/** Said before a step that was added to a lesson later (its section has a name, not a number). */
+export const EXTRA_STEP_INTRO = 'An extra step.';
+
+type StepList = readonly Pick<WalkthroughSegment, 'id' | 'kind'>[];
+
+/**
+ * A step's number on screen and in its recording. Extra steps are not counted, so the recordings
+ * of the steps around them stay right. Null for other chapters.
+ */
+export const stepLabel = (segments: StepList, segmentId: string): string | null => {
+  const steps = segments.filter(({ kind }) => kind === 'step').map(({ id }) => id);
+  if (!steps.includes(segmentId)) return null;
+  const counted = steps.filter((id) => /-\d+$/.test(id));
+  const step = counted.indexOf(segmentId) + 1;
+  return step === 0 ? 'Extra step' : `Step ${step} of ${counted.length}`;
+};
+
 /** What is said before a lesson step; the first step also opens the lesson. */
-export const stepIntro = (opening: string, step: number, steps: number): string =>
-  `${step === 1 ? `${opening} ` : ''}Step ${step} of ${steps}.`;
+export const stepIntro = (
+  opening: string,
+  segments: StepList,
+  segmentId: string,
+): string | null => {
+  const label = stepLabel(segments, segmentId);
+  if (label === null) return null;
+  if (label === 'Extra step') return EXTRA_STEP_INTRO;
+  return `${label.startsWith('Step 1 of') ? `${opening} ` : ''}${label}.`;
+};
 
 /* ------------------------------------------------------------------------------------------ */
 /* PC → phone progress link (shown as a QR code on the PC, scanned by the phone; no network). */

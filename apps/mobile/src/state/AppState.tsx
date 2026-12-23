@@ -9,7 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { CompanionProgress } from '@learn-to-vibe-code/shared';
-import type { LessonPart } from '../course';
+import { lessonById, type LessonPart } from '../course';
+import { COURSE_EDITION, currentPlaces } from './saved-place';
 
 export interface PlaybackSettings {
   readonly speed: number;
@@ -38,6 +39,8 @@ export interface SavedState {
   /** Where each lesson was left: segment index. */
   readonly positions: Readonly<Record<string, number>>;
   readonly lastLessonId: string | null;
+  /** The course the positions belong to; missing before app 0.6.0. */
+  readonly edition: number;
 }
 
 export const defaultSettings: PlaybackSettings = {
@@ -56,6 +59,7 @@ const initialState: SavedState = {
   finished: [],
   positions: {},
   lastLessonId: null,
+  edition: COURSE_EDITION,
 };
 
 const STORAGE_KEY = 'vibely-listen:state:v1';
@@ -83,6 +87,12 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
         setState({
           ...initialState,
           ...saved,
+          positions: currentPlaces(
+            saved.positions ?? {},
+            (id) => lessonById(id)?.segments,
+            saved.edition,
+          ),
+          edition: COURSE_EDITION,
           settings: {
             ...defaultSettings,
             ...saved.settings,

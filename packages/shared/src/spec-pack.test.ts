@@ -92,7 +92,7 @@ describe('Spec Pack content', () => {
       SpecPackContentSchema.safeParse({ ...emptyPack, apiKey: 'nvapi-should-not-export' }).success,
     ).toBe(false);
     expect(SPEC_PACK_ARTIFACTS).toHaveLength(8);
-    expect(SPEC_PACK_TOOLS).toHaveLength(43);
+    expect(SPEC_PACK_TOOLS).toHaveLength(44);
     expect(SPEC_PACK_PHASES).toHaveLength(11);
   });
 });
