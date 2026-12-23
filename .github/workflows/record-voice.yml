@@ -20,14 +20,20 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       weeks: ${{ steps.read.outputs.weeks }}
+      reuse: ${{ steps.read.outputs.reuse }}
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "weeks=$(jq -c .weeks .github/voice-recording.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "weeks=$(jq -c .weeks .github/voice-recording.json)" >> "$GITHUB_OUTPUT"
+          echo "reuse=$(jq -r '.reuseRun // empty' .github/voice-recording.json)" >> "$GITHUB_OUTPUT"
 
   record:
     needs: weeks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -49,6 +55,13 @@ jobs:
           path: lesson-voice
           key: lesson-voice-${{ hashFiles('apps/desktop/main/lesson-voice-store.ts') }}
       - run: node apps/desktop/scripts/download-lesson-voice.mjs lesson-voice
+      # An earlier run's packs, so only the chapters whose text changed are recorded.
+      - if: needs.weeks.outputs.reuse != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ needs.weeks.outputs.reuse }} --name voice-packs --dir earlier-packs
+          node apps/desktop/scripts/seed-companion-cache.mjs earlier-packs
       - run: node apps/desktop/scripts/build-companion-audio.mjs --week ${{ matrix.week }} --voice-root "$PWD/lesson-voice"
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +79,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE: listen-audio-v2
+      RELEASE: listen-audio-v3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
