@@ -206,7 +206,7 @@ describe('Tutor test panel', () => {
   it('keeps the saved-history note within the Tutor pane layout', () => {
     const markup = renderToStaticMarkup(<TutorPanel api={unusedApi} lesson={selectedLesson} />);
     expect(markup).toContain('class="sm mu tutor-history-note"');
-    expect(markup).toContain('This conversation is saved on this device for this lesson.');
+    expect(markup).toContain('Saved on this device. The latest 100 messages are kept.');
   });
 
   it('sends then done renders the reply and transitions from loading to success', async () => {

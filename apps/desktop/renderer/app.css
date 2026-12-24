@@ -264,7 +264,7 @@ p {
   background: var(--bg);
 }
 #brief-panel {
-  width: 304px;
+  width: min(var(--brief-width, 304px), max(304px, 24%));
   border-right: 1px solid var(--ln);
 }
 #brief-panel > .ph {
@@ -272,7 +272,7 @@ p {
   padding: 26px 30px 10px;
 }
 #tutor-panel {
-  width: 344px;
+  width: min(var(--tutor-width, 344px), max(344px, 34%));
   border-left: 1px solid var(--ln);
   padding: 0;
   gap: 0;

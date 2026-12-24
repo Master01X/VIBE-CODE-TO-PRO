@@ -14,6 +14,7 @@ import {
   type WeeklyTestResult,
   type WeeklyTestTopic,
 } from '@learn-to-vibe-code/shared';
+import { PaneDivider } from './PaneDivider.js';
 import {
   WEEKLY_TEST_PART_ORDER,
   answerWeeklyTest,
@@ -254,6 +255,7 @@ export const WeeklyTestScreen = ({
             </div>
           </div>
         </aside>
+        <PaneDivider pane="brief" label="Brief" />
 
         <main aria-label="Weekly test">
           <section className="pn lesson-workspace-panel lab-main">

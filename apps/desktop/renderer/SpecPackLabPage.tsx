@@ -25,6 +25,7 @@ import {
 } from './lab-engine.js';
 import { withPlainEvidence } from './lab-plain-text.js';
 import { LabSlotsProvider } from './lab-side-slot.js';
+import { PaneDivider } from './PaneDivider.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { scorerErrorMessage, type ScorerTestApi } from './scorer-test.js';
 import {
@@ -363,6 +364,7 @@ export const SpecPackLabPage = ({
           </div>
         </div>
       </aside>
+      <PaneDivider pane="brief" label="Brief" />
 
       <main aria-label="Lab">
         <section className="pn lesson-workspace-panel lab-main">
@@ -541,6 +543,7 @@ export const SpecPackLabPage = ({
         </section>
       </main>
 
+      <PaneDivider pane="guide" label="Guide" />
       <aside className="side nf lab-ai" aria-label="Guide">
         <div className="ph">
           <span className="r">

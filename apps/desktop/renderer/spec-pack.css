@@ -501,7 +501,7 @@
 }
 
 .lab-shell > .lab-brief {
-  width: 304px;
+  width: min(var(--brief-width, 304px), max(304px, 24%));
   border-right: 1px solid var(--ln);
 }
 
@@ -641,7 +641,7 @@
 }
 
 .lab-shell > .lab-ai {
-  width: 380px;
+  width: min(var(--guide-width, 380px), max(380px, 34%));
   gap: 0;
   padding: 0;
   border-left: 1px solid var(--ln);

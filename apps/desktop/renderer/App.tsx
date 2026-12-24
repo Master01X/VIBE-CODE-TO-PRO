@@ -45,6 +45,7 @@ import { WeekReviewScreen } from './WeekReviewScreen.js';
 import { OPEN_WEEKLY_TEST_EVENT } from './WeeklyTestNotice.js';
 import { noteLessonOpened, useWeeklyTests } from './weekly-test-session.js';
 import type { TutorTestApi } from './tutor-test.js';
+import { PaneDivider } from './PaneDivider.js';
 import { useUiMemory } from './ui-memory.js';
 import { getCourseUnlocksForLesson, type ToolTabId } from './course-resource-unlocks.js';
 import { lessonPositionLabel } from './lesson-progress.js';
@@ -929,6 +930,7 @@ const AppFrame = ({
                     <LessonBrief workspace={lessonWorkspace} />
                   </div>
                 </aside>
+                {briefVisible && !state.narrow && <PaneDivider pane="brief" label="Brief" />}
                 <main aria-label="Workspace" inert={modalPane !== null}>
                   <div className="panesw" role="tablist" aria-label="Workspace panes">
                     <button
@@ -966,6 +968,7 @@ const AppFrame = ({
                     />
                   </section>
                 </main>
+                {tutorVisible && !state.narrow && <PaneDivider pane="tutor" label="Tutor" />}
                 <aside
                   id="tutor-panel"
                   className={`side nf${tutorVisible ? '' : ' off'}${modalPane === 'tutor' ? ' open' : ''}`}

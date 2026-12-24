@@ -3,6 +3,7 @@ import {
   getScheduledLessonPosition,
   type MarkdownLessonCatalogEntry,
 } from '@learn-to-vibe-code/shared';
+import { PaneDivider } from './PaneDivider.js';
 import { InlineMarkdown } from './InlineMarkdown.js';
 import {
   setWeekReview,
@@ -123,6 +124,7 @@ export const WeekReviewScreen = ({
             </div>
           </div>
         </aside>
+        <PaneDivider pane="brief" label="Brief" />
 
         <main aria-label="Week review">
           <section className="pn lesson-workspace-panel lab-main">

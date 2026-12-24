@@ -289,8 +289,7 @@ export const TutorPanel = ({
       </p>
       {lesson && (
         <p className="sm mu tutor-history-note">
-          This conversation is saved on this device for this lesson. The latest 100 messages are
-          kept.
+          Saved on this device. The latest 100 messages are kept.
         </p>
       )}
       <div
