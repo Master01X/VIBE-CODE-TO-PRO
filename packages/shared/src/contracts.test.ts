@@ -729,14 +729,17 @@ describe('shared contracts', () => {
     };
 
     expect(
-      validateIpcResponse('lesson-score:get', request, envelope({ summary, latest: null })).payload
-        .summary,
+      validateIpcResponse(
+        'lesson-score:get',
+        request,
+        envelope({ summary, latest: null, attempts: [] }),
+      ).payload.summary,
     ).toEqual(summary);
     expect(() =>
       validateIpcResponse(
         'lesson-score:get',
         request,
-        envelope({ summary: { ...summary, bestScore: 101 }, latest: null }),
+        envelope({ summary: { ...summary, bestScore: 101 }, latest: null, attempts: [] }),
       ),
     ).toThrow();
     expect(() =>

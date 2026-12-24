@@ -69,6 +69,10 @@ const api: PreloadApi = Object.freeze({
     ipcRenderer.invoke('lessons:get', request) as Promise<IpcResponse<'lessons:get'>>,
   getLessonScore: (request: IpcRequest<'lesson-score:get'>) =>
     ipcRenderer.invoke('lesson-score:get', request) as Promise<IpcResponse<'lesson-score:get'>>,
+  getLessonAttempt: (request: IpcRequest<'lesson-score:attempt'>) =>
+    ipcRenderer.invoke('lesson-score:attempt', request) as Promise<
+      IpcResponse<'lesson-score:attempt'>
+    >,
   listLessonScores: (request: IpcRequest<'lesson-scores:list'>) =>
     ipcRenderer.invoke('lesson-scores:list', request) as Promise<IpcResponse<'lesson-scores:list'>>,
   getLessonState: (request: IpcRequest<'lesson-state:get'>) =>

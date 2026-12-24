@@ -101,8 +101,8 @@ export const PracticeTab = ({
         <LessonResult
           key={latest.scoredAt}
           lesson={lesson}
-          result={latest}
-          attempts={scoring.summary?.attempts}
+          latest={latest}
+          attempts={scoring.attempts}
           changed={draft.trim() !== latest.submission.trim()}
           tasks={tasks}
           onImprove={() => go(typeof view === 'number' ? view : 0)}

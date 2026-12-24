@@ -23,7 +23,7 @@ const summaryOf = (latest: LessonScoreResult | null, attempts: number) => ({
 /** The saved record in the main process, and a Scorer that adds to it. */
 const installApi = (saved: LessonScoreResult | null, next?: Score | 'offline' | 'fails') => {
   let latest = saved;
-  let attempts = saved ? 1 : 0;
+  const all = saved ? [saved] : [];
   const submitForScore = vi.fn(
     async ({ payload }: { payload: { requestId: string; submission: string } }) => {
       const { requestId, submission } = payload;
@@ -39,7 +39,7 @@ const installApi = (saved: LessonScoreResult | null, next?: Score | 'offline' | 
         scoredAt: '2026-12-24T09:00:00.000Z',
         previous: latest?.score ?? null,
       };
-      attempts += 1;
+      all.push(latest);
       return {
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: { status: 'scored', requestId, score: next },
@@ -48,10 +48,26 @@ const installApi = (saved: LessonScoreResult | null, next?: Score | 'offline' | 
   );
   const getLessonScore = vi.fn(async () => ({
     schemaVersion: IPC_SCHEMA_VERSION,
-    payload: { summary: summaryOf(latest, attempts), latest },
+    payload: {
+      summary: summaryOf(latest, all.length),
+      latest,
+      attempts: all
+        .map(({ score, scoredAt }, index) => ({
+          number: index + 1,
+          overallScore: score.overallScore,
+          scoredAt,
+        }))
+        .reverse(),
+    },
   }));
-  Object.assign(window, { learnToVibeCode: { getLessonScore, submitForScore } });
-  return { submitForScore, getLessonScore };
+  const getLessonAttempt = vi.fn(async ({ payload }: { payload: { number: number } }) => ({
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: { result: all[payload.number - 1] ?? null },
+  }));
+  Object.assign(window, {
+    learnToVibeCode: { getLessonScore, getLessonAttempt, submitForScore },
+  });
+  return { submitForScore, getLessonScore, getLessonAttempt };
 };
 
 const Harness = ({ draft }: { draft: string }) => {
@@ -137,6 +153,45 @@ describe('Practice result', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'See feedback' }));
     expect(screen.getByText(/You changed your answers/)).toBeTruthy();
+  });
+
+  it('opens an older attempt with the answers given then, and goes back to the latest', async () => {
+    const { getLessonAttempt } = installApi(
+      saved(50, 'My first try used path.join.'),
+      createTestScore(80),
+    );
+    render(<Harness draft={TEST_SUBMISSION} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'See feedback' }));
+    // One attempt is nothing to choose from.
+    expect(screen.queryByRole('navigation', { name: 'Attempts' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Improve my answers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for scoring' }));
+
+    const row = within(await screen.findByRole('navigation', { name: 'Attempts' }));
+    expect(row.getAllByRole('button').map((item) => item.textContent)).toEqual(['1: 50', '2: 80']);
+    const answers = () => screen.getByText('Your answers in this attempt').closest('details')!;
+    expect(answers().open).toBe(false);
+
+    const total = () =>
+      within(screen.getByRole('region', { name: 'Practice result' })).getByRole('heading', {
+        level: 2,
+      }).textContent;
+    const first = row.getByRole('button', { name: 'Attempt 1: 50 out of 100' });
+    getLessonAttempt.mockRejectedValueOnce(new Error('busy'));
+    fireEvent.click(first);
+    expect((await screen.findByRole('alert')).textContent).toContain('Attempt 1 could not');
+    fireEvent.click(first);
+    await waitFor(() => expect(answers().open).toBe(true));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(answers().textContent).toContain('My first try used path.join.');
+    expect(total()).toBe('50 / 100');
+    expect(first.getAttribute('aria-current')).toBe('true');
+    expect(screen.queryByText(/You changed your answers/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Latest result' }));
+    expect(total()).toBe('80 / 100');
+    expect(answers().textContent).toContain(TEST_SUBMISSION);
   });
 
   it.each([

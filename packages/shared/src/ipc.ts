@@ -248,7 +248,7 @@ export const LessonScoreSummarySchema = z
 
 export type LessonScoreSummary = z.infer<typeof LessonScoreSummarySchema>;
 
-/** The newest scored attempt of a lesson with its full feedback, and the score before it. */
+/** One scored attempt of a lesson with its full feedback, and the score before it. */
 export const LessonScoreResultSchema = z
   .object({
     score: ScoreSchema,
@@ -260,6 +260,17 @@ export const LessonScoreResultSchema = z
   .strict();
 
 export type LessonScoreResult = z.infer<typeof LessonScoreResultSchema>;
+
+/** An attempt in short, for the list of attempts; the first attempt is number 1. */
+export const LessonAttemptSchema = z
+  .object({
+    number: z.number().int().positive(),
+    overallScore: z.number().int().min(0).max(100),
+    scoredAt: z.iso.datetime(),
+  })
+  .strict();
+
+export type LessonAttempt = z.infer<typeof LessonAttemptSchema>;
 
 export const createScorerSubmitResponseSchemaForRubric = (rubric: PublicRubric) =>
   z.discriminatedUnion('status', [
@@ -508,8 +519,19 @@ const LessonScoreGetRequestSchema = VersionedRequestSchema(
 );
 const LessonScoreGetResponseSchema = VersionedRequestSchema(
   z
-    .object({ summary: LessonScoreSummarySchema, latest: LessonScoreResultSchema.nullable() })
+    .object({
+      summary: LessonScoreSummarySchema,
+      latest: LessonScoreResultSchema.nullable(),
+      /** Newest first. */
+      attempts: z.array(LessonAttemptSchema),
+    })
     .strict(),
+);
+const LessonAttemptGetRequestSchema = VersionedRequestSchema(
+  z.object({ lessonId: SlugSchema, number: z.number().int().positive() }).strict(),
+);
+const LessonAttemptGetResponseSchema = VersionedRequestSchema(
+  z.object({ result: LessonScoreResultSchema.nullable() }).strict(),
 );
 const LessonScoresListRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const LessonScoresListResponseSchema = VersionedRequestSchema(
@@ -780,6 +802,10 @@ export const IpcContracts = {
     request: LessonScoreGetRequestSchema,
     response: staticResponse(LessonScoreGetResponseSchema),
   },
+  'lesson-score:attempt': {
+    request: LessonAttemptGetRequestSchema,
+    response: staticResponse(LessonAttemptGetResponseSchema),
+  },
   'lesson-scores:list': {
     request: LessonScoresListRequestSchema,
     response: staticResponse(LessonScoresListResponseSchema),
@@ -932,6 +958,9 @@ export interface PreloadApi {
   listLessons(request: IpcRequest<'lessons:list'>): Promise<IpcResponse<'lessons:list'>>;
   getLesson(request: IpcRequest<'lessons:get'>): Promise<IpcResponse<'lessons:get'>>;
   getLessonScore(request: IpcRequest<'lesson-score:get'>): Promise<IpcResponse<'lesson-score:get'>>;
+  getLessonAttempt(
+    request: IpcRequest<'lesson-score:attempt'>,
+  ): Promise<IpcResponse<'lesson-score:attempt'>>;
   listLessonScores(
     request: IpcRequest<'lesson-scores:list'>,
   ): Promise<IpcResponse<'lesson-scores:list'>>;

@@ -93,6 +93,42 @@ describe('lesson score IPC handlers', () => {
     });
   });
 
+  it('opens any attempt with its own answers and the score before it', () => {
+    const { records, handlers } = createHarness();
+    const attempt = (number: number) =>
+      handlers.attempt(authorizedEvent, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { lessonId: TEST_LESSON.id, number },
+      }).payload.result;
+    [50, 80, 60].forEach((score, index) =>
+      records.recordScore({
+        lesson: TEST_LESSON,
+        submission: `${TEST_SUBMISSION} ${index + 1}`,
+        score: createTestScore(score),
+      }),
+    );
+
+    expect(handlers.get(authorizedEvent, request(TEST_LESSON.id)).payload.attempts).toMatchObject([
+      { number: 3, overallScore: 60 },
+      { number: 2, overallScore: 80 },
+      { number: 1, overallScore: 50 },
+    ]);
+    expect(attempt(1)).toMatchObject({
+      score: { overallScore: 50 },
+      submission: `${TEST_SUBMISSION} 1`,
+      previous: null,
+    });
+    expect(attempt(2)).toMatchObject({
+      submission: `${TEST_SUBMISSION} 2`,
+      previous: { overallScore: 50 },
+    });
+    expect(attempt(4)).toBeNull();
+    expect(() => attempt(0)).toThrow();
+    expect(() =>
+      handlers.attempt({ senderFrame: { url: 'https://example.invalid/' } }, {}),
+    ).toThrow(LESSON_IPC_UNAUTHORIZED_MESSAGE);
+  });
+
   it('lists only the lessons that have scored submissions', () => {
     const { records, handlers } = createHarness();
     const emptyRequest = { schemaVersion: IPC_SCHEMA_VERSION, payload: {} };

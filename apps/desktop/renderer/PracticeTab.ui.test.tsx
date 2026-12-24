@@ -39,7 +39,7 @@ const installScore = (latest: LessonScoreResult | null) =>
     learnToVibeCode: {
       getLessonScore: async () => ({
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { summary: null, latest },
+        payload: { summary: null, latest, attempts: [] },
       }),
     },
   });

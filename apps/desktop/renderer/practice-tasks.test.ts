@@ -7,6 +7,7 @@ import {
   readAnswers,
   taskNamedIn,
   taskQuotedIn,
+  withoutTitles,
   writeAnswers,
 } from './practice-tasks.js';
 
@@ -118,5 +119,6 @@ describe('practice answers', () => {
     expect(taskQuotedIn(answers, 'It assumed')).toBeNull();
     expect(taskQuotedIn(answers, 'Not in the answers')).toBeNull();
     expect(taskQuotedIn(answers, '')).toBeNull();
+    expect(withoutTitles(tasks, '## Task 1: One\nIt assumed\n## Mine')).toBe('It assumed\n## Mine');
   });
 });

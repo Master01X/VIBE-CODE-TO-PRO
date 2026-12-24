@@ -2,6 +2,7 @@ import type { Repositories, StoredScore } from '@learn-to-vibe-code/db';
 import {
   PASS_MARK,
   buildLessonRecord,
+  type LessonAttempt,
   type LessonScoreResult,
   type LessonScoreSummary,
   type MarkdownLessonContent,
@@ -26,7 +27,10 @@ export interface LessonRecords {
   recordScore(input: LessonScoreInput): StoredScore;
   getSummary(lessonId: string): LessonScoreSummary;
   listSummaries(): LessonScoreSummary[];
-  getLatestResult(lessonId: string): LessonScoreResult | null;
+  /** Every scored attempt in short, newest first. */
+  listAttempts(lessonId: string): LessonAttempt[];
+  /** One attempt with its feedback and answers: the newest, unless a number is given. */
+  getResult(lessonId: string, number?: number): LessonScoreResult | null;
 }
 
 export const lessonPhaseId = (week: number, optional = false): string =>
@@ -103,19 +107,27 @@ export const createLessonRecords = (repositories: LessonRepositories): LessonRec
 
     getSummary,
 
-    getLatestResult(lessonId: string): LessonScoreResult | null {
-      const [latest, previous] = repositories.scores.listRecentForLesson(
-        LOCAL_USER_ID,
-        lessonId,
-        2,
-      );
-      const submission = latest && repositories.submissions.getById(latest.submissionId);
+    listAttempts(lessonId: string): LessonAttempt[] {
+      return repositories.scores
+        .listForLesson(LOCAL_USER_ID, lessonId)
+        .map(({ score, createdAt }, index, all) => ({
+          number: all.length - index,
+          overallScore: score.overallScore,
+          scoredAt: createdAt,
+        }));
+    },
+
+    getResult(lessonId: string, number?: number): LessonScoreResult | null {
+      const newestFirst = repositories.scores.listForLesson(LOCAL_USER_ID, lessonId);
+      const index = number === undefined ? 0 : newestFirst.length - number;
+      const stored = newestFirst[index];
+      const submission = stored && repositories.submissions.getById(stored.submissionId);
       if (!submission) return null;
       return {
-        score: latest.score,
+        score: stored.score,
         submission: submission.content,
-        scoredAt: latest.createdAt,
-        previous: previous?.score ?? null,
+        scoredAt: stored.createdAt,
+        previous: newestFirst[index + 1]?.score ?? null,
       };
     },
   };

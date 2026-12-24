@@ -32,8 +32,22 @@ export const createLessonScoreIpcHandlers = (dependencies: LessonScoreIpcDepende
         schemaVersion: IPC_SCHEMA_VERSION,
         payload: {
           summary: dependencies.records.getSummary(parsedRequest.payload.lessonId),
-          latest: dependencies.records.getLatestResult(parsedRequest.payload.lessonId),
+          latest: dependencies.records.getResult(parsedRequest.payload.lessonId),
+          attempts: dependencies.records.listAttempts(parsedRequest.payload.lessonId),
         },
+      });
+    },
+
+    attempt(
+      event: LessonScoreIpcSenderEvent,
+      request: unknown,
+    ): IpcResponse<'lesson-score:attempt'> {
+      assertAuthorized(event);
+      const parsedRequest = validateIpcRequest('lesson-score:attempt', request);
+      const { lessonId, number } = parsedRequest.payload;
+      return validateIpcResponse('lesson-score:attempt', parsedRequest, {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { result: dependencies.records.getResult(lessonId, number) },
       });
     },
 

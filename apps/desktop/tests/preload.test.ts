@@ -56,6 +56,7 @@ describe('preload API boundary', () => {
       'exportSpecPack',
       'getAppVersion',
       'getLesson',
+      'getLessonAttempt',
       'getLessonAudioSentences',
       'getLessonAudioStatus',
       'getLessonScore',
@@ -160,6 +161,14 @@ describe('preload API boundary', () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-score:get', {
       schemaVersion: 4,
       payload: { lessonId: 'week-1-day-1' },
+    });
+    await api?.getLessonAttempt?.({
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', number: 1 },
+    });
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-score:attempt', {
+      schemaVersion: 4,
+      payload: { lessonId: 'week-1-day-1', number: 1 },
     });
     await api?.listLessonScores?.({ schemaVersion: 4, payload: {} });
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('lesson-scores:list', {

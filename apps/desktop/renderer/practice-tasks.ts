@@ -177,6 +177,14 @@ export const writeAnswers = (
 
 export const countWords = (text: string): number => text.trim().split(/\s+/).filter(Boolean).length;
 
+/** A quote from the answers without the task titles that the app adds between them. */
+export const withoutTitles = (tasks: readonly PracticeTask[], quote: string): string =>
+  quote
+    .split('\n')
+    .filter((line) => !tasks.some((task) => marker(task) === line.trim()))
+    .join('\n')
+    .trim();
+
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** The task a piece of feedback names, such as "Task 3" or "Part B"; none when it names several. */

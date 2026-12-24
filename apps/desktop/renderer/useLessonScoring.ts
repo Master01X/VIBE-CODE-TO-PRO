@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   IPC_SCHEMA_VERSION,
   buildLessonRubric,
+  type LessonAttempt,
   type LessonScoreResult,
   type LessonScoreSummary,
   type MarkdownLessonContent,
@@ -12,6 +13,8 @@ import { scorerErrorMessage, scorerPendingMessage } from './scorer-test.js';
 interface LessonScoreRecord {
   readonly summary: LessonScoreSummary | null;
   readonly latest: LessonScoreResult | null;
+  /** Newest first. */
+  readonly attempts: readonly LessonAttempt[];
 }
 
 const loadRecord = async (lessonId: string): Promise<LessonScoreRecord> => {
@@ -20,6 +23,18 @@ const loadRecord = async (lessonId: string): Promise<LessonScoreRecord> => {
     payload: { lessonId },
   });
   return payload;
+};
+
+/** An attempt with its feedback and the answers given then. */
+export const loadAttempt = async (
+  lessonId: string,
+  number: number,
+): Promise<LessonScoreResult | null> => {
+  const { payload } = await window.learnToVibeCode.getLessonAttempt({
+    schemaVersion: IPC_SCHEMA_VERSION,
+    payload: { lessonId, number },
+  });
+  return payload.result;
 };
 
 /** Scores a lesson's practice answers, and keeps the saved result at hand (also after a restart). */
@@ -42,7 +57,11 @@ export const useLessonScoring = ({
   const [error, setError] = useState<string | null>(null);
   /** Why the Scorer could not mark it yet, such as no key or no internet. */
   const [pending, setPending] = useState<string | null>(null);
-  const [record, setRecord] = useState<LessonScoreRecord>({ summary: null, latest: null });
+  const [record, setRecord] = useState<LessonScoreRecord>({
+    summary: null,
+    latest: null,
+    attempts: [],
+  });
 
   useEffect(() => {
     let active = true;
@@ -102,6 +121,8 @@ export const useLessonScoring = ({
               scoredAt: new Date().toISOString(),
               previous: before.latest?.score ?? null,
             },
+            // Unknown until the record can be read again.
+            attempts: [],
           },
       );
       onScored();
@@ -109,5 +130,5 @@ export const useLessonScoring = ({
     setBusy(false);
   }, [lesson, submission, hintCount, completedSections, totalSections, onScored]);
 
-  return { busy, error, pending, summary: record.summary, latest: record.latest, submit };
+  return { busy, error, pending, ...record, submit };
 };

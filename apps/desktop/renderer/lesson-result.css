@@ -65,6 +65,40 @@
   background: var(--tx);
 }
 
+.lesson-result-attempts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-result-attempts > div {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.lesson-result-attempts .stp {
+  flex: none;
+  padding: 0 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-result-answers > summary {
+  cursor: pointer;
+}
+
+.lesson-result-answers > div {
+  margin-top: 10px;
+}
+
+.lesson-result-answers p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .lesson-player .lesson-result .lesson-step-body {
   display: flex;
   flex-direction: column;

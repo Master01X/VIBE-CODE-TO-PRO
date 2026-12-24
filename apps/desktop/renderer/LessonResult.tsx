@@ -1,11 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PASS_MARK,
   buildLessonRubric,
+  type LessonAttempt,
   type LessonScoreResult,
   type MarkdownLessonContent,
 } from '@learn-to-vibe-code/shared';
-import { readAnswers, taskNamedIn, taskQuotedIn, type PracticeTask } from './practice-tasks.js';
+import { InlineMarkdown } from './InlineMarkdown.js';
+import {
+  readAnswers,
+  taskNamedIn,
+  taskQuotedIn,
+  withoutTitles,
+  type PracticeTask,
+} from './practice-tasks.js';
+import { loadAttempt } from './useLessonScoring.js';
 import './lesson-result.css';
 
 const formatWhen = (date: string): string =>
@@ -27,11 +36,12 @@ const Change = ({ now, before }: { now: number; before: number | undefined }) =>
 
 /**
  * The practice result, on the whole card: the score and how it moved, the one thing to fix first,
- * then each marking point, weakest first, with the learner's own words the Scorer looked at.
+ * then each marking point, weakest first, with the learner's own words the Scorer looked at. Older
+ * attempts open in the same place, with the answers given then.
  */
 export const LessonResult = ({
   lesson,
-  result,
+  latest,
   attempts,
   changed,
   tasks,
@@ -39,9 +49,10 @@ export const LessonResult = ({
   onFix,
 }: {
   readonly lesson: MarkdownLessonContent;
-  readonly result: LessonScoreResult;
-  readonly attempts: number | undefined;
-  /** The answers were edited after this score. */
+  readonly latest: LessonScoreResult;
+  /** Newest first. */
+  readonly attempts: readonly LessonAttempt[];
+  /** The answers were edited after the latest score. */
   readonly changed: boolean;
   readonly tasks: readonly PracticeTask[];
   readonly onImprove: () => void;
@@ -52,12 +63,34 @@ export const LessonResult = ({
   // Shown in place of the answers: move there, so the keyboard and screen readers follow.
   useEffect(() => heading.current?.focus(), []);
 
+  const [older, setOlder] = useState<{ number: number; result: LessonScoreResult } | null>(null);
+  const [failed, setFailed] = useState<number | null>(null);
+  const wanted = useRef<number | null>(null);
+  const newest = attempts[0]?.number;
+  const open = async (number: number) => {
+    wanted.current = number;
+    setFailed(null);
+    if (number === newest) {
+      setOlder(null);
+      return;
+    }
+    const result = await loadAttempt(lesson.id, number).catch(() => null);
+    // Another attempt may have been chosen while this one was read.
+    if (wanted.current !== number) return;
+    if (result) setOlder({ number, result });
+    else setFailed(number);
+  };
+
+  const result = older?.result ?? latest;
+  const shown = older?.number ?? newest;
   const { score, previous } = result;
   const passed = score.verdict === 'pass';
   const rubric = buildLessonRubric(lesson).dimensions;
-  const { answers } = readAnswers(tasks, result.submission);
+  const { earlier, answers } = readAnswers(tasks, result.submission);
   const fixButton = (task: number | null, feedback: string) =>
-    task !== null && (
+    // An older attempt is about answers that may have changed since.
+    task !== null &&
+    !older && (
       <button
         type="button"
         className="bt sm lesson-result-fix"
@@ -76,7 +109,7 @@ export const LessonResult = ({
         <div className="lesson-step-card-meta">
           <span className="lbl">Practice result</span>
           <span className="mu sm">
-            {attempts ? `Attempt ${attempts} · ` : ''}
+            {shown ? `Attempt ${shown} · ` : ''}
             {formatWhen(result.scoredAt)}
           </span>
         </div>
@@ -94,10 +127,40 @@ export const LessonResult = ({
           <i style={{ width: `${score.overallScore}%` }} />
           <b style={{ left: `${PASS_MARK}%` }} />
         </div>
+        {attempts.length > 1 && (
+          <nav className="lesson-result-attempts" aria-label="Attempts">
+            <span className="mu sm">Attempts</span>
+            <div
+              ref={(row) => {
+                // The newest stand at the end; many attempts scroll sideways.
+                if (row && !older) row.scrollLeft = row.scrollWidth;
+              }}
+            >
+              {[...attempts].reverse().map((attempt) => (
+                <button
+                  key={attempt.number}
+                  type="button"
+                  className={`stp${attempt.number === shown ? ' on' : ''}${attempt.overallScore >= PASS_MARK ? ' ok' : ''}`}
+                  aria-current={attempt.number === shown ? 'true' : undefined}
+                  aria-label={`Attempt ${attempt.number}: ${attempt.overallScore} out of 100`}
+                  title={formatWhen(attempt.scoredAt)}
+                  onClick={() => void open(attempt.number)}
+                >
+                  {attempt.number}: <b>{attempt.overallScore}</b>
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
+        {failed !== null && (
+          <p className="scorer-error" role="alert">
+            Attempt {failed} could not be opened. Try again.
+          </p>
+        )}
       </header>
 
-      <div className="lesson-step-body">
-        {changed && (
+      <div className="lesson-step-body" key={shown}>
+        {changed && !older && (
           <p className="msg tu" role="status">
             You changed your answers after this score. Submit them again to see the effect.
           </p>
@@ -137,6 +200,7 @@ export const LessonResult = ({
         <ul className="lesson-result-points">
           {points.map((point) => {
             const marked = rubric.find(({ id }) => id === point.dimensionId);
+            const quote = withoutTitles(tasks, point.evidence);
             const good = point.score >= PASS_MARK;
             return (
               <li key={point.dimensionId}>
@@ -158,30 +222,55 @@ export const LessonResult = ({
                 {marked && <p className="mu sm">{marked.description}</p>}
                 {!good &&
                   fixButton(
-                    taskQuotedIn(answers, point.evidence),
+                    taskQuotedIn(answers, quote),
                     `${marked?.name ?? point.dimensionId}: ${marked?.description ?? ''}`,
                   )}
-                {point.evidence && (
+                {quote && (
                   <blockquote className="scorer-evidence">
                     <span className="mu sm">From your answers</span>
-                    {point.evidence}
+                    {quote}
                   </blockquote>
                 )}
               </li>
             );
           })}
         </ul>
+
+        <details className="lesson-result-answers" open={older !== null}>
+          <summary className="lbl">Your answers in this attempt</summary>
+          {earlier.trim() && <p>{earlier.trim()}</p>}
+          {answers.map((answer, index) =>
+            answer.trim() ? (
+              <div key={index}>
+                {tasks.length > 1 && (
+                  <strong>
+                    <InlineMarkdown text={tasks[index]!.title} />
+                  </strong>
+                )}
+                <p>{answer.trim()}</p>
+              </div>
+            ) : null,
+          )}
+        </details>
       </div>
 
       <footer className="lesson-step-controls">
         <span className="lesson-step-next whole">
-          {passed
-            ? 'You passed. You can still improve your answers and submit again.'
-            : `Improve your answers and submit again. Pass mark ${PASS_MARK}.`}
+          {older
+            ? `This is attempt ${older.number}. Your answers from then are at the end of this page.`
+            : passed
+              ? 'You passed. You can still improve your answers and submit again.'
+              : `Improve your answers and submit again. Pass mark ${PASS_MARK}.`}
         </span>
-        <button type="button" className={`bt${passed ? '' : ' pr'}`} onClick={onImprove}>
-          {passed ? 'Back to my answers' : 'Improve my answers'}
-        </button>
+        {older ? (
+          <button type="button" className="bt pr" onClick={() => void open(newest!)}>
+            Latest result
+          </button>
+        ) : (
+          <button type="button" className={`bt${passed ? '' : ' pr'}`} onClick={onImprove}>
+            {passed ? 'Back to my answers' : 'Improve my answers'}
+          </button>
+        )}
       </footer>
     </section>
   );
