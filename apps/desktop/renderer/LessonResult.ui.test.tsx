@@ -119,7 +119,7 @@ describe('Practice result', () => {
     ]);
 
     fireEvent.click(page.getByRole('button', { name: 'Improve my answers' }));
-    expect(screen.getByRole('textbox', { name: 'Your answers' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'See feedback' })).toBeTruthy();
   });
 
@@ -132,7 +132,7 @@ describe('Practice result', () => {
     expect(screen.queryByText(/last time/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to my answers' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Your answers' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), {
       target: { value: 'Something new.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'See feedback' }));

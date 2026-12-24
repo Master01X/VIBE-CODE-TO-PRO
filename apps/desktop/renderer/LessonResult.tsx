@@ -5,6 +5,7 @@ import {
   type LessonScoreResult,
   type MarkdownLessonContent,
 } from '@learn-to-vibe-code/shared';
+import { readAnswers, taskNamedIn, taskQuotedIn, type PracticeTask } from './practice-tasks.js';
 import './lesson-result.css';
 
 const formatWhen = (date: string): string =>
@@ -33,14 +34,19 @@ export const LessonResult = ({
   result,
   attempts,
   changed,
+  tasks,
   onImprove,
+  onFix,
 }: {
   readonly lesson: MarkdownLessonContent;
   readonly result: LessonScoreResult;
   readonly attempts: number | undefined;
   /** The answers were edited after this score. */
   readonly changed: boolean;
+  readonly tasks: readonly PracticeTask[];
   readonly onImprove: () => void;
+  /** Opens the task that a piece of feedback is about, with that feedback beside it. */
+  readonly onFix: (task: number, feedback: string) => void;
 }) => {
   const heading = useRef<HTMLHeadingElement>(null);
   // Shown in place of the answers: move there, so the keyboard and screen readers follow.
@@ -49,6 +55,19 @@ export const LessonResult = ({
   const { score, previous } = result;
   const passed = score.verdict === 'pass';
   const rubric = buildLessonRubric(lesson).dimensions;
+  const { answers } = readAnswers(tasks, result.submission);
+  const fixButton = (task: number | null, feedback: string) =>
+    task !== null && (
+      <button
+        type="button"
+        className="bt sm lesson-result-fix"
+        aria-label={`Fix this in task ${task + 1}`}
+        title={tasks[task]!.title}
+        onClick={() => onFix(task, feedback)}
+      >
+        Fix this
+      </button>
+    );
   const points = [...score.dimensions].sort((a, b) => a.score - b.score);
 
   return (
@@ -86,6 +105,7 @@ export const LessonResult = ({
         <div className="lesson-result-next">
           <h3 className="lbl">{passed ? 'Next step' : 'Fix this first'}</h3>
           <p>{score.nextAction}</p>
+          {fixButton(taskNamedIn(tasks, score.nextAction), score.nextAction)}
         </div>
 
         <div className="lesson-result-columns">
@@ -94,7 +114,9 @@ export const LessonResult = ({
               <h3 className="lbl">What to improve</h3>
               <ul>
                 {score.gaps.map((gap) => (
-                  <li key={gap}>{gap}</li>
+                  <li key={gap}>
+                    {gap} {fixButton(taskNamedIn(tasks, gap), gap)}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -134,6 +156,11 @@ export const LessonResult = ({
                   <i style={{ width: `${point.score}%` }} />
                 </div>
                 {marked && <p className="mu sm">{marked.description}</p>}
+                {!good &&
+                  fixButton(
+                    taskQuotedIn(answers, point.evidence),
+                    `${marked?.name ?? point.dimensionId}: ${marked?.description ?? ''}`,
+                  )}
                 {point.evidence && (
                   <blockquote className="scorer-evidence">
                     <span className="mu sm">From your answers</span>

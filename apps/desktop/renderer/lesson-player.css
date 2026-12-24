@@ -199,13 +199,11 @@
 
 /* Lesson sources end each section with a '---' rule; inside a card it only adds a stray
    divider and gap above the navigation row or the card edge. */
-.lesson-player .lesson-step-body .doc > hr:last-child,
-.lesson-player .lesson-practice-instructions .doc > hr:last-child {
+.lesson-player .lesson-step-body .doc > hr:last-child {
   display: none;
 }
 
-.lesson-player .lesson-step-body .doc > :last-child,
-.lesson-player .lesson-practice-instructions .doc > :last-child {
+.lesson-player .lesson-step-body .doc > :last-child {
   margin-bottom: 0;
 }
 
@@ -315,46 +313,11 @@
   overflow: auto;
 }
 
-.lesson-player .lesson-instructions-card,
 .lesson-player .lesson-editor-card,
 .lesson-player .lesson-quiz-question {
   border: 1px solid var(--ln);
   border-radius: 10px;
   background: var(--p1);
-}
-
-.lesson-player .lesson-instructions-card {
-  width: min(100%, 760px);
-  flex: none;
-  padding: 16px;
-}
-
-.lesson-player .lesson-practice-instructions:first-child h3 {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.lesson-player .lesson-practice-instructions + .lesson-practice-instructions {
-  margin-top: 8px;
-}
-
-.lesson-player .lesson-practice-instructions h3 {
-  margin: 0 0 4px;
-  font-size: 13px;
-}
-
-.lesson-player .lesson-practice-instructions .doc {
-  padding: 0;
-  overflow: visible;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.lesson-player .lesson-practice-instructions .doc p,
-.lesson-player .lesson-practice-instructions .doc ul,
-.lesson-player .lesson-practice-instructions .doc ol {
-  margin-top: 4px;
-  margin-bottom: 4px;
 }
 
 /* The editor card owns its textarea: the textarea flexes inside the card and scrolls
@@ -852,10 +815,6 @@
     padding: 12px;
   }
 
-  .lesson-player .lesson-practice-textarea {
-    min-height: 220px;
-  }
-
   .lesson-player .lesson-editor-card {
     min-height: 300px;
   }
@@ -887,7 +846,6 @@
 /* Practice, Quiz and Notes: the tab panel itself is the single card (matching the Lesson
    card). Inner sections lose their own borders and are separated by thin dividers, with the
    same 28px side padding as the lesson text. */
-.lesson-player .lesson-instructions-card,
 .lesson-player .lesson-editor-card,
 .lesson-player .lesson-quiz-question {
   border: 0;
@@ -908,65 +866,9 @@
   overflow: hidden;
 }
 
-.lesson-player .lesson-practice-content .lesson-instructions-card {
-  width: 100%;
-  max-height: 42%;
-  flex: none;
-  padding: 20px 28px 16px;
-  overflow: auto;
-  border-bottom: 1px solid var(--ln);
-}
-
-.lesson-player .lesson-practice-content .lesson-editor-card,
 .lesson-player .lesson-notes-content .lesson-editor-card {
   min-height: 200px;
   padding: 16px 28px;
-}
-
-/* Answers collapsed: the tasks fill the card and the answers are a one-line bar.
-   Answers open: the editor takes the room and the tasks keep a scrollable strip. */
-.lesson-player .lesson-practice-content .lesson-instructions-card {
-  flex: 1 1 0;
-  max-height: none;
-  min-height: 120px;
-}
-
-.lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
-  flex: none;
-  max-height: 34%;
-}
-
-.lesson-player .lesson-practice-content .lesson-answers {
-  flex: none;
-  min-height: 0;
-  padding: 12px 28px;
-  border-bottom: 1px solid var(--ln);
-}
-
-.lesson-player .lesson-practice-content .lesson-answers.open {
-  flex: 1 1 0;
-  min-height: 190px;
-  padding: 14px 28px 16px;
-}
-
-.lesson-player .lesson-answers .lesson-editor-header {
-  display: flex;
-  align-items: center;
-}
-
-.lesson-player .lesson-practice-instructions .doc table {
-  display: table;
-  width: 100%;
-}
-
-.lesson-player .lesson-practice-instructions .doc {
-  max-width: none;
-}
-
-.lesson-player .lesson-practice-content .lesson-score-panel {
-  position: relative;
-  padding: 12px 28px 14px;
-  background: var(--p1);
 }
 
 /* In a very short window the tab scrolls, so the submit button can always be reached. */
@@ -1013,7 +915,7 @@
   }
 }
 
-/* Hardly any width: the two main buttons share a row, and the tasks and answers give way. */
+/* Hardly any width: the two main buttons share a row. */
 @container practice (max-width: 560px) {
   .lesson-player .lesson-score-rubric {
     flex-basis: 100%;
@@ -1021,23 +923,6 @@
 
   .lesson-player :is(.lesson-score-show, .lesson-score-submit) {
     flex: 1;
-  }
-
-  .lesson-player .lesson-practice-content .lesson-instructions-card {
-    min-height: 72px;
-  }
-
-  .lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
-    max-height: 20%;
-  }
-
-  .lesson-player .lesson-practice-content .lesson-answers.open {
-    min-height: 150px;
-    padding: 10px 16px 12px;
-  }
-
-  .lesson-player .lesson-practice-content .lesson-practice-textarea {
-    min-height: 72px;
   }
 }
 

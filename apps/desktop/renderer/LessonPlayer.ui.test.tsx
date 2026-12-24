@@ -164,16 +164,13 @@ describe('LessonPlayer editor interactions', () => {
     const panel = within(container.querySelector('#lesson-panel-practice') as HTMLElement);
 
     expect(panel.getByText('0 words')).toBeTruthy();
-    // The answer box starts collapsed so the tasks get the room.
-    expect(panel.queryByRole('textbox', { name: 'Your answers' })).toBeNull();
-    fireEvent.click(panel.getByRole('button', { name: 'Write answers' }));
-    const notes = panel.getByRole('textbox', { name: 'Your answers' });
-    fireEvent.change(notes, { target: { value: 'Plan the work clearly.' } });
-
+    fireEvent.change(panel.getByRole('textbox', { name: 'Your answer' }), {
+      target: { value: 'Plan the work clearly.' },
+    });
     expect(panel.getByText('4 words')).toBeTruthy();
-    fireEvent.click(panel.getByRole('button', { name: 'Hide answers' }));
-    expect(panel.queryByRole('textbox', { name: 'Your answers' })).toBeNull();
-    expect(panel.getByRole('button', { name: 'Edit answers' })).toBeTruthy();
+    expect(panel.getByText('1 of 1 answered')).toBeTruthy();
+
+    fireEvent.click(panel.getByRole('button', { name: 'Check answers' }));
     const submit = panel.getByRole('button', { name: 'Submit for scoring' });
     expect(submit.classList.contains('lesson-score-submit')).toBe(true);
     expect(submit.classList.contains('w100')).toBe(false);

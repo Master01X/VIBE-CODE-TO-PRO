@@ -94,6 +94,14 @@
   font-weight: 500;
 }
 
+.lesson-result-fix {
+  align-self: flex-start;
+}
+
+.lesson-result-next .lesson-result-fix {
+  margin-top: 8px;
+}
+
 .lesson-result-columns {
   display: grid;
   gap: 14px 28px;

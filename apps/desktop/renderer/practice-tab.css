@@ -1,0 +1,166 @@
+/* The practice card: one task at a time, laid out like a lesson step. */
+.practice-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.practice-feedback-button {
+  margin-left: auto;
+}
+
+.lesson-player .practice-card h2 {
+  outline: 0;
+}
+
+.practice-split {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* As tall as its text, up to about half, until the learner drags the line under it. */
+.lesson-player .practice-question {
+  flex: 0 1 auto;
+  min-height: 48px;
+  max-height: 48%;
+  padding-top: 10px;
+  padding-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lesson-player .practice-question > p {
+  margin: 0;
+}
+
+.lesson-player .practice-answer {
+  flex: 1 1 0;
+  min-height: 110px;
+  padding: 2px 28px 14px;
+}
+
+/* The feedback needs room too. */
+.lesson-player .practice-split:not(.sized):has(.practice-fix) .practice-question {
+  max-height: 32%;
+}
+
+.lesson-player .practice-split.sized .practice-question {
+  flex: var(--question-share) 1 0;
+  max-height: none;
+}
+
+.lesson-player .practice-split.sized .practice-answer {
+  flex: calc(100 - var(--question-share)) 1 0;
+}
+
+.lesson-player .practice-answer .lesson-editor-header {
+  align-items: center;
+  flex-direction: row;
+}
+
+.lesson-player .practice-answer .lesson-practice-textarea {
+  min-height: 60px;
+}
+
+.practice-fix {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  max-height: 84px;
+  margin: 0;
+  overflow: auto;
+  font-weight: 400;
+}
+
+.practice-extra {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.practice-extra > summary {
+  color: var(--mu);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.practice-extra > .doc {
+  margin-top: 6px;
+}
+
+/* The answers fill the card, to read once more. */
+.practice-check {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.practice-check > * {
+  flex: none;
+  margin: 0;
+  font-size: 13px;
+}
+
+.practice-check > .practice-check-list {
+  display: grid;
+  flex: 1 0 auto;
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-check-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+  font-size: 13px;
+}
+
+.practice-check-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.practice-check-answer {
+  max-height: 11em;
+  flex: 1 0 100%;
+  margin: 0;
+  overflow: auto;
+  color: var(--mu);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.practice-check-list .mu {
+  white-space: nowrap;
+}
+
+.lesson-player .practice-card .lesson-score-panel {
+  position: relative;
+  flex: none;
+  padding: 12px 28px 14px;
+  border-top: 1px solid var(--ln);
+  background: var(--p1);
+}
+
+@container practice (max-width: 560px) {
+  .lesson-player .practice-answer {
+    padding: 2px 16px 10px;
+  }
+
+  .practice-check-title {
+    flex-basis: 60%;
+  }
+}

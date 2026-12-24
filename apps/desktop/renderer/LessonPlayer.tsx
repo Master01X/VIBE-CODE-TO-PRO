@@ -10,9 +10,7 @@ import {
 import { MarkdownContent } from './MarkdownContent.js';
 import { InlineMarkdown } from './InlineMarkdown.js';
 import { stepTitle } from './LessonStepList.js';
-import { LessonResult } from './LessonResult.js';
-import { useLessonScoring } from './useLessonScoring.js';
-import { LessonScoringPanel } from './LessonScoringPanel.js';
+import { PracticeTab } from './PracticeTab.js';
 import { LessonListenControls } from './LessonListenControls.js';
 import {
   lessonSteps,
@@ -173,136 +171,6 @@ const LessonTabContent = ({
           </button>
         </footer>
       </section>
-    </div>
-  );
-};
-
-const PracticeTabContent = ({
-  lesson,
-  state,
-  onChange,
-  saveStatus,
-  updatedAt,
-  hintCount,
-  completedSections,
-  totalSections,
-  onScoreRecorded,
-}: {
-  lesson: MarkdownLessonContent;
-  state: LessonPlayerState;
-  onChange: (state: LessonPlayerState) => void;
-  saveStatus: LessonWorkspaceModel['saveStatus'];
-  updatedAt: string | null;
-  hintCount: number;
-  completedSections: number;
-  totalSections: number;
-  onScoreRecorded: () => void;
-}) => {
-  const sections = sectionContent(lesson, 'practice');
-  const [answersOpen, setAnswersOpen] = useState(false);
-  const [showResult, setShowResult] = useState(false);
-  const practiceNotes = state.practiceDraft ?? '';
-  const scoring = useLessonScoring({
-    lesson,
-    submission: practiceNotes,
-    hintCount,
-    completedSections,
-    totalSections,
-    onScored: () => {
-      setShowResult(true);
-      onScoreRecorded();
-    },
-  });
-  const wordCount = practiceNotes.trim() ? practiceNotes.trim().split(/\s+/).length : 0;
-  const saveLabel =
-    saveStatus === 'saving'
-      ? 'Saving…'
-      : saveStatus === 'error'
-        ? 'Save failed'
-        : updatedAt
-          ? 'Saved on this PC'
-          : 'On this PC';
-
-  if (showResult && scoring.latest)
-    return (
-      <div className="lesson-tab-content lesson-practice-content">
-        <LessonResult
-          key={scoring.latest.scoredAt}
-          lesson={lesson}
-          result={scoring.latest}
-          attempts={scoring.summary?.attempts}
-          changed={practiceNotes.trim() !== scoring.latest.submission.trim()}
-          onImprove={() => {
-            setShowResult(false);
-            setAnswersOpen(true);
-          }}
-        />
-      </div>
-    );
-
-  return (
-    <div className="lesson-tab-content lesson-practice-content">
-      {sections.length > 0 ? (
-        <section className="lesson-instructions-card">
-          {sections.map((section) => (
-            <div className="lesson-practice-instructions" key={section.id}>
-              <h3>
-                <InlineMarkdown text={section.title} />
-              </h3>
-              <MarkdownContent source={section.markdown} />
-            </div>
-          ))}
-        </section>
-      ) : (
-        <p role="status">This lesson does not include a practice section.</p>
-      )}
-      {/* Collapsed by default so the tasks get the full height; opening it gives the editor
-          the room and the tasks stay scrollable above it. */}
-      <section
-        className={`lesson-field lesson-editor-card lesson-answers${answersOpen ? ' open' : ''}`}
-        aria-label="Your answers"
-      >
-        <div className="lesson-editor-header">
-          <span>Your answers</span>
-          <span className="lesson-editor-meta">
-            <span className="mu">
-              {wordCount} {wordCount === 1 ? 'word' : 'words'}
-            </span>
-            <span className={`mu${saveStatus === 'error' ? ' er' : ''}`}>{saveLabel}</span>
-            <button
-              type="button"
-              className={`bt sm${answersOpen ? ' lesson-ghost-button' : ' pr'}`}
-              aria-expanded={answersOpen}
-              aria-controls="lesson-practice-answers"
-              onClick={() => setAnswersOpen((open) => !open)}
-            >
-              {answersOpen ? 'Hide answers' : wordCount > 0 ? 'Edit answers' : 'Write answers'}
-            </button>
-          </span>
-        </div>
-        {answersOpen && (
-          <textarea
-            id="lesson-practice-answers"
-            className="in lesson-textarea lesson-practice-textarea"
-            aria-label="Your answers"
-            placeholder="Work through the practice tasks above and write your answers here. This is what gets scored."
-            rows={3}
-            autoFocus
-            value={practiceNotes}
-            onChange={(event) => onChange({ ...state, practiceDraft: event.currentTarget.value })}
-          />
-        )}
-      </section>
-      <LessonScoringPanel
-        lesson={lesson}
-        hasSubmission={practiceNotes.trim().length > 0}
-        summary={scoring.summary}
-        busy={scoring.busy}
-        error={scoring.error}
-        pending={scoring.pending}
-        onSubmit={() => void scoring.submit()}
-        onShowResult={scoring.latest ? () => setShowResult(true) : undefined}
-      />
     </div>
   );
 };
@@ -682,7 +550,7 @@ export const LessonPlayer = ({
             />
           )}
           {tab === 'practice' && (
-            <PracticeTabContent
+            <PracticeTab
               key={lesson.id}
               lesson={lesson}
               state={state}
