@@ -12,11 +12,12 @@ describe('How this is scored popover', () => {
     const { container, getByText } = render(
       <LessonScoringPanel
         lesson={TEST_LESSON}
-        submission=""
-        hintCount={0}
-        completedSections={1}
-        totalSections={2}
-        onScoreRecorded={() => {}}
+        hasSubmission={false}
+        summary={null}
+        busy={false}
+        error={null}
+        pending={null}
+        onSubmit={() => {}}
       />,
     );
     const pop = container.querySelector('.lesson-score-rubric-pop') as HTMLElement;

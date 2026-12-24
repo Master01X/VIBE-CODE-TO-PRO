@@ -1,0 +1,160 @@
+/* The practice result: takes the whole practice card, like a lesson step. */
+.lesson-player .lesson-result {
+  container-type: inline-size;
+}
+
+.lesson-result-total {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.lesson-player .lesson-result-total h2 {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+}
+
+.lesson-result-total h2 .mu {
+  font-weight: 400;
+}
+
+.lesson-result-total .tag {
+  margin-left: auto;
+}
+
+.lesson-result-change {
+  color: var(--mu);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-result-change.up {
+  color: var(--ok);
+}
+
+.lesson-result-change.down {
+  color: var(--er);
+}
+
+.lesson-result-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--ln);
+}
+
+.lesson-result-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ac);
+}
+
+.lesson-result-bar.ok > i {
+  background: var(--ok);
+}
+
+/* The pass mark. */
+.lesson-result-bar > b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--tx);
+}
+
+.lesson-player .lesson-result .lesson-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.lesson-result .lesson-step-body > * {
+  flex: none;
+}
+
+.lesson-result .lbl {
+  margin: 0;
+}
+
+.lesson-result-next {
+  padding: 10px 14px;
+  border-left: 3px solid var(--ac);
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.lesson-result-next p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.lesson-result-columns {
+  display: grid;
+  gap: 14px 28px;
+}
+
+.lesson-result-columns ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.lesson-result-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-result-points > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--p2);
+}
+
+.lesson-result-points p,
+.lesson-result-points blockquote {
+  margin: 0;
+}
+
+.lesson-result-point-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.lesson-result-point-score {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-result-points blockquote {
+  max-height: 9em;
+  padding: 0 0 0 10px;
+  overflow: auto;
+  border-left: 2px solid var(--ln);
+  font-size: 12px;
+}
+
+.lesson-result-points blockquote > span {
+  display: block;
+}
+
+@container (min-width: 760px) {
+  .lesson-result-columns,
+  .lesson-result-points {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

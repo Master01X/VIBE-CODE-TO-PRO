@@ -10,6 +10,8 @@ import {
 import { MarkdownContent } from './MarkdownContent.js';
 import { InlineMarkdown } from './InlineMarkdown.js';
 import { stepTitle } from './LessonStepList.js';
+import { LessonResult } from './LessonResult.js';
+import { useLessonScoring } from './useLessonScoring.js';
 import { LessonScoringPanel } from './LessonScoringPanel.js';
 import { LessonListenControls } from './LessonListenControls.js';
 import {
@@ -198,7 +200,19 @@ const PracticeTabContent = ({
 }) => {
   const sections = sectionContent(lesson, 'practice');
   const [answersOpen, setAnswersOpen] = useState(false);
+  const [showResult, setShowResult] = useState(false);
   const practiceNotes = state.practiceDraft ?? '';
+  const scoring = useLessonScoring({
+    lesson,
+    submission: practiceNotes,
+    hintCount,
+    completedSections,
+    totalSections,
+    onScored: () => {
+      setShowResult(true);
+      onScoreRecorded();
+    },
+  });
   const wordCount = practiceNotes.trim() ? practiceNotes.trim().split(/\s+/).length : 0;
   const saveLabel =
     saveStatus === 'saving'
@@ -208,6 +222,24 @@ const PracticeTabContent = ({
         : updatedAt
           ? 'Saved on this PC'
           : 'On this PC';
+
+  if (showResult && scoring.latest)
+    return (
+      <div className="lesson-tab-content lesson-practice-content">
+        <LessonResult
+          key={scoring.latest.scoredAt}
+          lesson={lesson}
+          result={scoring.latest}
+          attempts={scoring.summary?.attempts}
+          changed={practiceNotes.trim() !== scoring.latest.submission.trim()}
+          onImprove={() => {
+            setShowResult(false);
+            setAnswersOpen(true);
+          }}
+        />
+      </div>
+    );
+
   return (
     <div className="lesson-tab-content lesson-practice-content">
       {sections.length > 0 ? (
@@ -263,11 +295,13 @@ const PracticeTabContent = ({
       </section>
       <LessonScoringPanel
         lesson={lesson}
-        submission={practiceNotes}
-        hintCount={hintCount}
-        completedSections={completedSections}
-        totalSections={totalSections}
-        onScoreRecorded={onScoreRecorded}
+        hasSubmission={practiceNotes.trim().length > 0}
+        summary={scoring.summary}
+        busy={scoring.busy}
+        error={scoring.error}
+        pending={scoring.pending}
+        onSubmit={() => void scoring.submit()}
+        onShowResult={scoring.latest ? () => setShowResult(true) : undefined}
       />
     </div>
   );
@@ -649,6 +683,7 @@ export const LessonPlayer = ({
           )}
           {tab === 'practice' && (
             <PracticeTabContent
+              key={lesson.id}
               lesson={lesson}
               state={state}
               onChange={workspace.updatePlayerState}

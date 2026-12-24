@@ -30,7 +30,10 @@ export const createLessonScoreIpcHandlers = (dependencies: LessonScoreIpcDepende
       const parsedRequest = validateIpcRequest('lesson-score:get', request);
       return validateIpcResponse('lesson-score:get', parsedRequest, {
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { summary: dependencies.records.getSummary(parsedRequest.payload.lessonId) },
+        payload: {
+          summary: dependencies.records.getSummary(parsedRequest.payload.lessonId),
+          latest: dependencies.records.getLatestResult(parsedRequest.payload.lessonId),
+        },
       });
     },
 

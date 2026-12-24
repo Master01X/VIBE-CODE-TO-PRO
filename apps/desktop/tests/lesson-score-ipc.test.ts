@@ -70,6 +70,29 @@ describe('lesson score IPC handlers', () => {
     expect(summary.lastSubmittedAt).toEqual(expect.any(String));
   });
 
+  it('returns the newest result in full, with the score before it', () => {
+    const { records, handlers } = createHarness();
+    const latest = () => handlers.get(authorizedEvent, request(TEST_LESSON.id)).payload.latest;
+    const record = (submission: string, score: number) =>
+      records.recordScore({ lesson: TEST_LESSON, submission, score: createTestScore(score) });
+    expect(latest()).toBeNull();
+
+    record(TEST_SUBMISSION, 80);
+    expect(latest()).toMatchObject({
+      score: createTestScore(80),
+      submission: TEST_SUBMISSION,
+      previous: null,
+    });
+
+    // The newest one, even when an earlier attempt was better.
+    record(`${TEST_SUBMISSION} Second try.`, 60);
+    expect(latest()).toMatchObject({
+      score: { overallScore: 60 },
+      submission: `${TEST_SUBMISSION} Second try.`,
+      previous: { overallScore: 80 },
+    });
+  });
+
   it('lists only the lessons that have scored submissions', () => {
     const { records, handlers } = createHarness();
     const emptyRequest = { schemaVersion: IPC_SCHEMA_VERSION, payload: {} };

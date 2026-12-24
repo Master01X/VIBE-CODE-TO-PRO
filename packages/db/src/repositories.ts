@@ -705,6 +705,15 @@ export const createRepositories = (database: SqliteDatabase) => {
         .get(userId, lessonId) as ScoreRow | undefined;
       return row && mapScore(row);
     },
+    /** The newest scores of a lesson, newest first. */
+    listRecentForLesson(userId: string, lessonId: string, limit: number): StoredScore[] {
+      const rows = database
+        .prepare(
+          'SELECT scores.* FROM scores JOIN submissions ON submissions.id = scores.submission_id WHERE submissions.user_id = ? AND submissions.lesson_id = ? ORDER BY scores.created_at DESC, scores.rowid DESC LIMIT ?',
+        )
+        .all(userId, lessonId, limit) as ScoreRow[];
+      return rows.map(mapScore);
+    },
     update(id: string, input: Pick<ScoreInput, 'score'>): StoredScore {
       const storedScore = database
         .prepare('SELECT submission_id FROM scores WHERE id = ?')

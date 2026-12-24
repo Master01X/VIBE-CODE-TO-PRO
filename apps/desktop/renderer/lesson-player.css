@@ -503,6 +503,11 @@
   margin-top: 6px;
 }
 
+.lesson-player .lesson-score-show {
+  height: 36px;
+  border-radius: 8px;
+}
+
 .lesson-player .lesson-score-submit {
   min-width: 180px;
   height: 36px;
@@ -511,11 +516,11 @@
 }
 
 .lesson-player .lesson-score-privacy {
+  margin-top: 6px;
   line-height: 1.5;
 }
 
-.lesson-player .scorer-error,
-.lesson-player .scorer-result {
+.lesson-player .scorer-error {
   margin: 0;
 }
 
@@ -817,17 +822,6 @@
     padding: 12px 16px 16px;
   }
 
-  .lesson-player .lesson-score-row {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .lesson-player .lesson-score-submit {
-    min-width: 0;
-    align-self: flex-end;
-  }
-
   .lesson-player .lesson-editor-header {
     align-items: flex-start;
     flex-direction: column;
@@ -951,7 +945,7 @@
 
 .lesson-player .lesson-practice-content .lesson-answers.open {
   flex: 1 1 0;
-  min-height: 220px;
+  min-height: 190px;
   padding: 14px 28px 16px;
 }
 
@@ -969,16 +963,82 @@
   max-width: none;
 }
 
-/* The practice tab clips its overflow, so a full scorer result (score plus one row per
-   criterion) must shrink into the room left and scroll, or the criteria below the first
-   are cut off. */
 .lesson-player .lesson-practice-content .lesson-score-panel {
-  flex: 0 1 auto;
-  min-height: 120px;
-  max-height: 60%;
+  position: relative;
   padding: 12px 28px 14px;
-  overflow-y: auto;
   background: var(--p1);
+}
+
+/* In a very short window the tab scrolls, so the submit button can always be reached. */
+.lesson-player .lesson-practice-content {
+  overflow-y: auto;
+  container: practice / inline-size;
+}
+
+/* Little width: the standing on one line, the buttons under it. The button says what the
+   heading says, so the heading is only read out. */
+@container practice (max-width: 820px) {
+  .lesson-player .lesson-practice-content .lesson-score-panel {
+    padding: 10px 16px 12px;
+  }
+
+  .lesson-player .lesson-score-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lesson-player .lesson-score-status {
+    flex-basis: 100%;
+  }
+
+  .lesson-player .lesson-score-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lesson-player .lesson-score-summary {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .lesson-player .lesson-score-rubric {
+    margin-right: auto;
+  }
+
+  .lesson-player .lesson-score-submit {
+    min-width: 0;
+  }
+}
+
+/* Hardly any width: the two main buttons share a row, and the tasks and answers give way. */
+@container practice (max-width: 560px) {
+  .lesson-player .lesson-score-rubric {
+    flex-basis: 100%;
+  }
+
+  .lesson-player :is(.lesson-score-show, .lesson-score-submit) {
+    flex: 1;
+  }
+
+  .lesson-player .lesson-practice-content .lesson-instructions-card {
+    min-height: 72px;
+  }
+
+  .lesson-player .lesson-practice-content:has(.lesson-answers.open) .lesson-instructions-card {
+    max-height: 20%;
+  }
+
+  .lesson-player .lesson-practice-content .lesson-answers.open {
+    min-height: 150px;
+    padding: 10px 16px 12px;
+  }
+
+  .lesson-player .lesson-practice-content .lesson-practice-textarea {
+    min-height: 72px;
+  }
 }
 
 /* Notes: lesson reference (key terms, template) on the left, the learner's editor filling

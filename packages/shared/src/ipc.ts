@@ -10,7 +10,7 @@ import {
 import { PublicRubricSchema, type PublicRubric } from './lesson.js';
 import { MarkdownLessonCatalogSchema, MarkdownLessonContentSchema } from './lesson-content.js';
 import { LessonPlayerStateSchema } from './lesson-state.js';
-import { createScoreSchemaForRubric } from './score.js';
+import { ScoreSchema, createScoreSchemaForRubric } from './score.js';
 import { MAX_SPOKEN_SENTENCE_CHARS, MAX_SPOKEN_SENTENCES } from './lesson-speech.js';
 import { SpecPackContentSchema, SpecPackRecordSchema } from './spec-pack.js';
 import {
@@ -247,6 +247,19 @@ export const LessonScoreSummarySchema = z
   .strict();
 
 export type LessonScoreSummary = z.infer<typeof LessonScoreSummarySchema>;
+
+/** The newest scored attempt of a lesson with its full feedback, and the score before it. */
+export const LessonScoreResultSchema = z
+  .object({
+    score: ScoreSchema,
+    /** The answers that were scored, so the app can tell when they changed since. */
+    submission: z.string().min(1).max(MAX_SCORER_SUBMISSION_CHARS),
+    scoredAt: z.iso.datetime(),
+    previous: ScoreSchema.nullable(),
+  })
+  .strict();
+
+export type LessonScoreResult = z.infer<typeof LessonScoreResultSchema>;
 
 export const createScorerSubmitResponseSchemaForRubric = (rubric: PublicRubric) =>
   z.discriminatedUnion('status', [
@@ -494,7 +507,9 @@ const LessonScoreGetRequestSchema = VersionedRequestSchema(
   z.object({ lessonId: SlugSchema }).strict(),
 );
 const LessonScoreGetResponseSchema = VersionedRequestSchema(
-  z.object({ summary: LessonScoreSummarySchema }).strict(),
+  z
+    .object({ summary: LessonScoreSummarySchema, latest: LessonScoreResultSchema.nullable() })
+    .strict(),
 );
 const LessonScoresListRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const LessonScoresListResponseSchema = VersionedRequestSchema(

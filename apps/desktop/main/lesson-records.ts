@@ -2,6 +2,7 @@ import type { Repositories, StoredScore } from '@learn-to-vibe-code/db';
 import {
   PASS_MARK,
   buildLessonRecord,
+  type LessonScoreResult,
   type LessonScoreSummary,
   type MarkdownLessonContent,
   type Score,
@@ -25,6 +26,7 @@ export interface LessonRecords {
   recordScore(input: LessonScoreInput): StoredScore;
   getSummary(lessonId: string): LessonScoreSummary;
   listSummaries(): LessonScoreSummary[];
+  getLatestResult(lessonId: string): LessonScoreResult | null;
 }
 
 export const lessonPhaseId = (week: number, optional = false): string =>
@@ -100,5 +102,21 @@ export const createLessonRecords = (repositories: LessonRepositories): LessonRec
     },
 
     getSummary,
+
+    getLatestResult(lessonId: string): LessonScoreResult | null {
+      const [latest, previous] = repositories.scores.listRecentForLesson(
+        LOCAL_USER_ID,
+        lessonId,
+        2,
+      );
+      const submission = latest && repositories.submissions.getById(latest.submissionId);
+      if (!submission) return null;
+      return {
+        score: latest.score,
+        submission: submission.content,
+        scoredAt: latest.createdAt,
+        previous: previous?.score ?? null,
+      };
+    },
   };
 };
