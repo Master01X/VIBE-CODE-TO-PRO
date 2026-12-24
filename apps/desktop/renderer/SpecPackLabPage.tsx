@@ -23,6 +23,7 @@ import {
   serializeCaseLog,
   type LabCase,
 } from './lab-engine.js';
+import { withPlainEvidence } from './lab-plain-text.js';
 import { LabSlotsProvider } from './lab-side-slot.js';
 import { ScorerResult } from './ScorerScreen.js';
 import { scorerErrorMessage, type ScorerTestApi } from './scorer-test.js';
@@ -472,7 +473,7 @@ export const SpecPackLabPage = ({
                           You changed your work after this score. Score it again to see the effect.
                         </p>
                       )}
-                      <ScorerResult response={lastScore} rubric={lab.rubric} />
+                      <ScorerResult response={withPlainEvidence(lastScore)} rubric={lab.rubric} />
                     </section>
                   )}
                 </div>

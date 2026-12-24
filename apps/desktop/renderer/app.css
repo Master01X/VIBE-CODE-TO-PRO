@@ -950,6 +950,11 @@ input[type='checkbox'] {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+/* A quote keeps its lines, so a list of answers reads as a list. */
+.scorer-evidence {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .scorer-feedback,
 .scorer-next-action {
   font-size: 12px;

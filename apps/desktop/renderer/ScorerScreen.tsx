@@ -56,7 +56,7 @@ export const ScorerResult = ({
                 <strong>{rubricDimension?.name ?? dimension.dimensionId}</strong>
                 <span>{dimension.score} / 100</span>
               </div>
-              <p className="mu sm">
+              <p className="mu sm scorer-evidence">
                 <span className="b">Evidence:</span>{' '}
                 {dimension.evidence || 'No verifiable excerpt returned.'}
               </p>

@@ -196,6 +196,51 @@ describe('Spec Pack lab', () => {
     expect(screen.getByText(/You changed your work after this score/)).toBeTruthy();
   });
 
+  it('shows a score saved with raw tool data in plain words, still as the current score', () => {
+    const lab = plainLab('assumption-hunter');
+    const notes = 'My work';
+    const evidence =
+      'flags: [ { "id": "r1", "text": "a one-page site", "question": "Which stack?" }, {';
+    const response = {
+      status: 'scored',
+      requestId: 'c71b8bca-5df3-4f4b-8ad1-097d7aab56b5',
+      score: {
+        overallScore: 60,
+        dimensions: lab.rubric.dimensions.map(({ id }) => ({
+          dimensionId: id,
+          score: 60,
+          evidence,
+        })),
+        strengths: ['Found the storage choice.'],
+        gaps: ['Missed the styling choice.'],
+        nextAction: 'Look again.',
+        verdict: 'revise',
+      },
+    };
+    render(
+      <Harness
+        lab={lab}
+        tutorApi={createTutor().api}
+        scorerApi={{} as never}
+        initial={{
+          ...empty,
+          toolSessions: {
+            'assumption-hunter': {
+              notes,
+              labScoreResponse: JSON.stringify(response),
+              labScoredWork: `notes:\n${notes}`,
+            },
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Review and score/ }));
+    const shown = screen.getByRole('region', { name: 'Score result' }).textContent!;
+    expect(shown).toContain('- a one-page site; question: Which stack?');
+    expect(shown).not.toMatch(/[[\]{}"]|flags|r1/);
+    expect(screen.queryByText(/You changed your work after this score/)).toBeNull();
+  });
+
   it('gives the Guide the work in the tool so it can coach', () => {
     const lab = plainLab('assumption-hunter');
     const tutor = createTutor();

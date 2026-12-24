@@ -16,6 +16,7 @@ import { BUILD_STAGE_LABS } from './spec-pack-labs-build.js';
 import { PLAN_STAGE_LABS } from './spec-pack-labs-plan.js';
 import { PRACTICE_STAGE_LABS } from './spec-pack-labs-practice.js';
 import { REVIEW_STAGE_LABS } from './spec-pack-labs-review.js';
+import { plainField } from './lab-plain-text.js';
 import type { PromptingToolTabId } from './ui-memory.js';
 import type { LabCase, LabFormat } from './lab-engine.js';
 
@@ -61,6 +62,12 @@ export interface SpecPackLab {
    * `"unused": 0` for a score.
    */
   readonly summaryOnly?: true;
+  /**
+   * The summary in `result` holds all the learner's work, so the Scorer reads only that. The
+   * Guide still reads every field. Only for labs with `unfinished`, which makes sure the summary
+   * is there.
+   */
+  readonly scorerReadsSummary?: true;
   /** Practice cases are scored in the tool itself, never by the lab's Scorer step. */
   readonly localPractice?: true;
   /**
@@ -108,6 +115,7 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
     },
     cases: ASSUMPTION_CASES,
     unfinished: assumptionUnfinished,
+    scorerReadsSummary: true,
     brief: {
       what: 'When a request is vague, the AI fills the gaps with its own choices and does not tell you. Each silent choice is an assumption.',
       why: 'Unspotted assumptions become the wrong app: the wrong framework, no accounts when you needed them, card numbers stored where they must never be. Spotting them early is cheaper than undoing them later.',
@@ -171,6 +179,7 @@ const AI_FOUNDATIONS_LABS: readonly SpecPackLab[] = [
     },
     cases: SPOT_CASES,
     unfinished: hallucinationUnfinished,
+    scorerReadsSummary: true,
     brief: {
       what: 'A hallucination is AI output that is fluent, confident and false: a package that does not exist, a method that was never real, an option, a limit or a link it made up.',
       why: 'Hallucinated code reads as if it is right. Installing a made-up or lookalike package can pull in malware; an invented method fails only when the code runs; a wrong limit breaks in production. Checking is a skill: the right check, done before you trust it.',
@@ -478,7 +487,8 @@ export const unfinishedWork = (
  * What the learner has done in the tool, as text for the Guide and the Scorer. A case is written
  * as questions with the answers in words. Other work is every saved field of the tool's session,
  * the summary first, then the Spec Pack output the tool writes. `forScorer` adds right or wrong
- * to practice answers that the learner may not have checked yet.
+ * to practice answers that the learner may not have checked yet, and writes the tool's saved data
+ * in plain words, because the learner sees what the Scorer quotes.
  */
 export const describeToolWork = (
   lab: SpecPackLab,
@@ -491,7 +501,8 @@ export const describeToolWork = (
   const asQuestions =
     describeDrill(lab.toolId, session) ??
     (mode === 'practice' ? describePractice(lab.toolId, session, forScorer) : undefined) ??
-    (lab.summaryOnly ? (session.result ?? '').trim() : undefined);
+    (lab.summaryOnly ? (session.result ?? '').trim() : undefined) ??
+    (forScorer && lab.scorerReadsSummary ? session.result?.trim() || undefined : undefined);
   if (asQuestions !== undefined) return asQuestions.slice(0, MAX_WORK_CHARS);
   const inMode = (field: string): boolean =>
     mode === undefined || keepsField(lab, field) === (mode === 'own');
@@ -499,7 +510,9 @@ export const describeToolWork = (
     .filter(([field, value]) => !isLabField(field) && inMode(field) && value.trim())
     // The summary comes first, so a long log can never push it over the limit.
     .sort(([left], [right]) => Number(right === 'result') - Number(left === 'result'))
-    .map(([field, value]) => `${field}:\n${readable(value)}`);
+    .map(
+      ([field, value]) => `${field}:\n${forScorer ? plainField(field, value) : readable(value)}`,
+    );
   const output = lab.output && mode !== 'practice' ? content.outputs[lab.output].trim() : '';
   return [...fields, ...(output ? [`Spec Pack output:\n${output}`] : [])]
     .join('\n\n')

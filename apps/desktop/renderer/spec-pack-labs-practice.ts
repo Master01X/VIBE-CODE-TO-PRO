@@ -158,6 +158,7 @@ export const PRACTICE_STAGE_LABS: readonly SpecPackLab[] = [
     },
     cases: PROJECT_CASES,
     unfinished: projectUnfinished,
+    scorerReadsSummary: true,
     brief: {
       what: 'A project folder is a map: README and package files explain the project, src or app folders hold your code, tests check it, and config, downloaded code, generated output and secrets have different rules.',
       why: 'A real change starts by finding evidence in the files, not trusting a folder name. Downloaded and generated code is rebuilt elsewhere, and .env secrets must never be shared.',
