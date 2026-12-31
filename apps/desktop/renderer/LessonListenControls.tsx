@@ -1,19 +1,64 @@
+import { useEffect, useRef } from 'react';
 import { LESSON_READER_RATES, useLessonReader } from './useLessonReader.js';
 
 const rateLabel = (rate: number): string => `${rate}×`;
+
+export interface LessonAudioReadRequest {
+  readonly sectionId: string;
+  readonly token: number;
+}
 
 /** Listen / pause / stop and speed for the current lesson step. */
 export const LessonListenControls = ({
   lessonId,
   sectionId,
+  readRequest = null,
+  onReadRequestConsumed,
+  onFinished,
+  hideFinishedReplay = false,
+  stepOutroMode = 'manual',
 }: {
   lessonId: string;
   sectionId: string;
+  readonly stepOutroMode?: 'manual' | 'ask' | 'automatic';
+  readonly readRequest?: LessonAudioReadRequest | null;
+  readonly onReadRequestConsumed?: (token: number) => void;
+  readonly onFinished?: (sectionId: string) => void;
+  readonly hideFinishedReplay?: boolean;
 }) => {
-  const { state, rate, start, pause, resume, stop, setRate } = useLessonReader(lessonId, sectionId);
+  const { state, rate, start, pause, resume, stop, setRate } = useLessonReader(
+    lessonId,
+    sectionId,
+    stepOutroMode,
+  );
+  const lastReadRequest = useRef(0);
+  const finishReported = useRef(false);
   const active = state.status === 'playing' || state.status === 'paused';
   const progress =
     state.sentenceCount > 0 ? `${state.sentenceIndex + 1} of ${state.sentenceCount}` : '';
+
+  useEffect(() => {
+    if (state.status !== 'finished') {
+      finishReported.current = false;
+      return;
+    }
+    if (finishReported.current) return;
+    finishReported.current = true;
+    onFinished?.(sectionId);
+  }, [onFinished, sectionId, state.status]);
+
+  useEffect(() => {
+    if (
+      !readRequest ||
+      readRequest.sectionId !== sectionId ||
+      readRequest.token <= lastReadRequest.current
+    ) {
+      return;
+    }
+    lastReadRequest.current = readRequest.token;
+    void start();
+    onReadRequestConsumed?.(readRequest.token);
+  }, [onReadRequestConsumed, readRequest, sectionId, start]);
 
   return (
     <>
@@ -39,7 +84,7 @@ export const LessonListenControls = ({
             </span>
             Resume
           </button>
-        ) : (
+        ) : state.status === 'finished' && hideFinishedReplay ? null : (
           <button type="button" className="bt sm lesson-listen-main" onClick={() => void start()}>
             <span className="lesson-listen-icon" aria-hidden="true">
               ▶

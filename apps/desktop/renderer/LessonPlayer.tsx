@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   SPEC_PACK_TOOLS,
   type LessonPlayerState,
@@ -11,7 +11,7 @@ import { MarkdownContent } from './MarkdownContent.js';
 import { InlineMarkdown } from './InlineMarkdown.js';
 import { stepTitle } from './LessonStepList.js';
 import { PracticeTab } from './PracticeTab.js';
-import { LessonListenControls } from './LessonListenControls.js';
+import { LessonListenControls, type LessonAudioReadRequest } from './LessonListenControls.js';
 import {
   lessonSteps,
   moveLessonStep,
@@ -26,6 +26,7 @@ import {
 } from './course-resource-unlocks.js';
 import { LAB_ROUNDS_FOR_LESSON, labFor, lessonPracticeResult } from './spec-pack-labs.js';
 import { lessonPositionLabel } from './lesson-progress.js';
+import { useLessonVoicePreferences } from './lesson-voice-preferences.js';
 
 const tabIds = ['lesson', 'practice', 'quiz', 'notes'] as const;
 type LessonTab = LessonTabId;
@@ -101,6 +102,46 @@ const LessonTabContent = ({
   const current = steps[index];
   const next = steps[index + 1];
   const completedCount = steps.filter((step) => state.completedSectionIds.includes(step.id)).length;
+  const voicePreferences = useLessonVoicePreferences();
+  const [advancePromptSection, setAdvancePromptSection] = useState<string | null>(null);
+  const [readRequest, setReadRequest] = useState<LessonAudioReadRequest | null>(null);
+  const readRequestToken = useRef(0);
+
+  const requestRead = (sectionId: string): void => {
+    readRequestToken.current += 1;
+    setReadRequest({ sectionId, token: readRequestToken.current });
+  };
+
+  const consumeReadRequest = (token: number): void => {
+    setReadRequest((currentRequest) => (currentRequest?.token === token ? null : currentRequest));
+  };
+
+  const continueToNextStep = (): void => {
+    if (!next) return;
+    const updated = moveLessonStep(state, steps, 1);
+    const nextSectionId = updated.activeSectionId;
+    if (!nextSectionId || nextSectionId === state.activeSectionId) return;
+    setAdvancePromptSection(null);
+    requestRead(nextSectionId);
+    onChange(updated);
+  };
+
+  const onAudioFinished = (finishedSectionId: string): void => {
+    if (finishedSectionId !== current?.id || !next || !voicePreferences.preferences.autoAdvance) {
+      return;
+    }
+    if (voicePreferences.preferences.autoAdvanceMode === 'ask') {
+      setAdvancePromptSection(current.id);
+    } else {
+      continueToNextStep();
+    }
+  };
+
+  const readThisStepAgain = (): void => {
+    if (!current) return;
+    setAdvancePromptSection(null);
+    requestRead(current.id);
+  };
 
   if (steps.length === 0 || !current) {
     return (
@@ -137,7 +178,20 @@ const LessonTabContent = ({
             <h2 id="lesson-step-heading">
               <InlineMarkdown text={stepTitle(current.title)} />
             </h2>
-            <LessonListenControls lessonId={lesson.id} sectionId={current.id} />
+            <LessonListenControls
+              key={current.id}
+              lessonId={lesson.id}
+              sectionId={current.id}
+              readRequest={readRequest}
+              onReadRequestConsumed={consumeReadRequest}
+              onFinished={onAudioFinished}
+              hideFinishedReplay={advancePromptSection === current.id}
+              stepOutroMode={
+                voicePreferences.preferences.autoAdvance && next
+                  ? voicePreferences.preferences.autoAdvanceMode
+                  : 'manual'
+              }
+            />
           </div>
         </header>
         <div className="lesson-step-body">
@@ -149,7 +203,10 @@ const LessonTabContent = ({
             type="button"
             className="bt lesson-back-button"
             disabled={index === 0}
-            onClick={() => onChange(moveLessonStep(state, steps, -1))}
+            onClick={() => {
+              setAdvancePromptSection(null);
+              onChange(moveLessonStep(state, steps, -1));
+            }}
           >
             Back
           </button>
@@ -165,11 +222,28 @@ const LessonTabContent = ({
           <button
             type="button"
             className="bt pr"
+            disabled={advancePromptSection === current.id}
             onClick={() => onChange(moveLessonStep(state, steps, 1))}
           >
             {next ? 'Next step' : 'Finish lesson'}
           </button>
         </footer>
+        {advancePromptSection === current.id && next && (
+          <div className="lesson-auto-next-prompt" role="group" aria-label="Continue lesson audio">
+            <p role="status">
+              <InlineMarkdown text={stepTitle(next.title)} /> is next. Continue to hear it, or read
+              this step again.
+            </p>
+            <div className="r wr">
+              <button type="button" className="bt pr" onClick={continueToNextStep}>
+                Continue to next step
+              </button>
+              <button type="button" className="bt" onClick={readThisStepAgain}>
+                Read this step again
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

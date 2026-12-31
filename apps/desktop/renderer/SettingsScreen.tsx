@@ -16,6 +16,7 @@ import {
 import { SettingsPreferences } from './SettingsPreferences.js';
 import type { SettingsScreenApi } from './settings-preferences.js';
 import { LessonVoiceSettings } from './LessonVoiceSettings.js';
+import { AudioSettings } from './AudioSettings.js';
 import { PhoneLinkSettings } from './PhoneLinkSettings.js';
 import { useAppearanceSettings } from './appearance-settings.js';
 import type { KeyStatusSummary } from './key-status.js';
@@ -262,6 +263,7 @@ const sections = [
   ['settings-workspace', 'Workspace'],
   ['settings-shortcuts', 'Shortcuts and input'],
   ['settings-appearance', 'Appearance and accessibility'],
+  ['settings-audio', 'Audio'],
   ['settings-data', 'Data'],
   ['settings-voice', 'Lesson voice'],
   ['settings-phone', 'Phone app'],
@@ -790,6 +792,7 @@ export const SettingsScreen = ({
             </section>
           </div>
         )}
+        {activeSection === 'settings-audio' && <AudioSettings />}
         {activeSection === 'settings-voice' && <LessonVoiceSettings api={api} />}
         {activeSection === 'settings-phone' && <PhoneLinkSettings api={api} />}
         {activeSection === 'settings-updates' && <UpdateSettings api={api} active />}

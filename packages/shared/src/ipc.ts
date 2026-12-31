@@ -371,6 +371,10 @@ export type LessonAudioStatus = z.infer<typeof LessonAudioStatusSchema>;
 const LessonAudioEmptyRequestSchema = VersionedRequestSchema(EmptyRequestSchema);
 const LessonAudioStatusResponseSchema = VersionedRequestSchema(LessonAudioStatusSchema);
 const LessonAudioSectionSchema = z.object({ lessonId: SlugSchema, sectionId: SlugSchema }).strict();
+const LessonStepOutroModeSchema = z.enum(['manual', 'ask', 'automatic']).default('manual');
+const LessonAudioSentencesRequestSchema = VersionedRequestSchema(
+  LessonAudioSectionSchema.extend({ stepOutroMode: LessonStepOutroModeSchema }).strict(),
+);
 const LessonAudioSentencesResponseSchema = VersionedRequestSchema(
   z
     .object({
@@ -382,6 +386,7 @@ const LessonAudioSentencesResponseSchema = VersionedRequestSchema(
 );
 const LessonAudioSpeakRequestSchema = VersionedRequestSchema(
   LessonAudioSectionSchema.extend({
+    stepOutroMode: LessonStepOutroModeSchema,
     index: z
       .number()
       .int()
@@ -657,7 +662,7 @@ export const IpcContracts = {
     response: staticResponse(LessonAudioStatusResponseSchema),
   },
   'lesson-audio:sentences': {
-    request: VersionedRequestSchema(LessonAudioSectionSchema),
+    request: LessonAudioSentencesRequestSchema,
     response: staticResponse(LessonAudioSentencesResponseSchema),
   },
   'lesson-audio:speak': {

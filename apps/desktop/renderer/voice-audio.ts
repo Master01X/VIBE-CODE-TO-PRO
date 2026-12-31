@@ -1,4 +1,10 @@
 import { MAX_VOICE_SECONDS, VOICE_SAMPLE_RATE } from '@learn-to-vibe-code/shared';
+import {
+  AudioOutputUnavailableError,
+  getAudioSettingsSnapshot,
+  setAudioOutput,
+  subscribeAudioSettings,
+} from './audio-settings.js';
 
 /** Sent when voice chat needs quiet, so a lesson being read aloud stops. */
 export const VOICE_CHAT_QUIET_EVENT = 'vibely:voice-chat-quiet';
@@ -38,7 +44,7 @@ export interface ReplyPlayerOptions {
   /** This sentence is being heard now. */
   readonly onSentence: (sentence: string) => void;
   readonly onDone: () => void;
-  readonly onError: () => void;
+  readonly onError: (reason: 'output_unavailable' | 'playback_failed') => void;
 }
 
 export interface VoiceAudio {
@@ -196,7 +202,19 @@ const createPlayer = ({
 }: ReplyPlayerOptions): ReplyPlayer => {
   const context = new AudioContext();
   const volume = context.createGain();
+  const { preferences } = getAudioSettingsSnapshot();
+  volume.gain.value = preferences.volume / 100;
   volume.connect(context.destination);
+  let softened = false;
+  let outputReady: Promise<void> | null = null;
+  const setVolume = (): void => {
+    if (context.state === 'closed') return;
+    const level = getAudioSettingsSnapshot().preferences.volume / 100;
+    volume.gain.setTargetAtTime(level * (softened ? 0.1 : 1), context.currentTime, 0.02);
+  };
+  const unsubscribeSettings = subscribeAudioSettings(() => {
+    setVolume();
+  });
   const queue: string[] = [];
   let nextStart = 0;
   let playing = 0;
@@ -208,6 +226,7 @@ const createPlayer = ({
   const stop = (): void => {
     if (stopped) return;
     stopped = true;
+    unsubscribeSettings();
     void context.close();
   };
   const endIfDone = (): void => {
@@ -219,6 +238,8 @@ const createPlayer = ({
     if (making) return;
     making = true;
     try {
+      outputReady ??= setAudioOutput(context, preferences.outputDeviceId);
+      await outputReady;
       while (!stopped && queue.length > 0) {
         const sentence = queue.shift()!;
         const wav = await speak(sentence);
@@ -242,10 +263,12 @@ const createPlayer = ({
           onStart();
         }
       }
-    } catch {
+    } catch (error) {
       if (!stopped) {
         stop();
-        onError();
+        onError(
+          error instanceof AudioOutputUnavailableError ? 'output_unavailable' : 'playback_failed',
+        );
       }
     } finally {
       making = false;
@@ -259,7 +282,9 @@ const createPlayer = ({
       void make();
     },
     soften(on) {
-      if (!stopped) volume.gain.setTargetAtTime(on ? 0.1 : 1, context.currentTime, 0.02);
+      if (stopped) return;
+      softened = on;
+      setVolume();
     },
     pause() {
       if (!stopped) void context.suspend();

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IPC_SCHEMA_VERSION } from '@learn-to-vibe-code/shared';
 import { LESSON_READING_EVENT, VOICE_CHAT_QUIET_EVENT } from './voice-audio.js';
+import {
+  AudioOutputUnavailableError,
+  getAudioSettingsSnapshot,
+  setAudioOutput,
+  subscribeAudioSettings,
+} from './audio-settings.js';
 
 export type LessonReaderStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'finished' | 'error';
 /** `vibely` is the downloaded lesson voice; `system` is the Windows voice fallback. */
@@ -68,6 +74,8 @@ interface VibelyPlayback {
   nextStart: number;
   /** Sentences queued but not yet finished, oldest first. */
   readonly queued: number[];
+  readonly gain: GainNode;
+  readonly unsubscribeSettings: () => void;
   fetching: boolean;
 }
 
@@ -75,7 +83,11 @@ interface VibelyPlayback {
  * Reads one lesson section aloud, sentence by sentence. Stops on its own when the lesson or
  * step changes or the component unmounts.
  */
-export const useLessonReader = (lessonId: string, sectionId: string) => {
+export const useLessonReader = (
+  lessonId: string,
+  sectionId: string,
+  stepOutroMode: 'manual' | 'ask' | 'automatic' = 'manual',
+) => {
   const [state, setState] = useState<LessonReaderState>(idleState);
   const [rate, setRateState] = useState<LessonReaderRate>(loadRate);
   const session = useRef(0);
@@ -83,16 +95,19 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
   const sentencesRef = useRef<readonly string[]>([]);
   const rateRef = useRef(rate);
   rateRef.current = rate;
+  const systemUtterance = useRef<SpeechSynthesisUtterance | null>(null);
 
   const closePlayback = useCallback((): void => {
     const current = playback.current;
     playback.current = null;
+    current?.unsubscribeSettings();
     if (current && current.context.state !== 'closed') void current.context.close();
   }, []);
 
   const stop = useCallback((): void => {
     session.current += 1;
     closePlayback();
+    systemUtterance.current = null;
     if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
     setState(idleState);
   }, [closePlayback]);
@@ -103,6 +118,17 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
     window.addEventListener(VOICE_CHAT_QUIET_EVENT, stop);
     return () => window.removeEventListener(VOICE_CHAT_QUIET_EVENT, stop);
   }, [stop]);
+
+  useEffect(
+    () =>
+      subscribeAudioSettings(() => {
+        const utterance = systemUtterance.current;
+        if (utterance) {
+          utterance.volume = getAudioSettingsSnapshot().preferences.volume / 100;
+        }
+      }),
+    [],
+  );
 
   const fail = (id: number, error: string): void => {
     if (session.current !== id) return;
@@ -124,7 +150,13 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
       ) {
         const index = current.nextIndex;
         const { payload } = await window.learnToVibeCode.speakLessonSentence(
-          request({ lessonId, sectionId, index, speed: rateRef.current }),
+          request({
+            lessonId,
+            sectionId,
+            stepOutroMode,
+            index,
+            speed: rateRef.current,
+          }),
         );
         if (session.current !== id || isClosed(current.context)) return;
         const bytes = payload.wav;
@@ -134,7 +166,7 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
         if (session.current !== id || isClosed(current.context)) return;
         const source = current.context.createBufferSource();
         source.buffer = buffer;
-        source.connect(current.context.destination);
+        source.connect(current.gain);
         const startAt = Math.max(current.nextStart, current.context.currentTime + 0.05);
         source.start(startAt);
         current.nextStart = startAt + buffer.duration + SENTENCE_GAP_SECONDS;
@@ -180,10 +212,15 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
       return;
     }
     const utterance = new SpeechSynthesisUtterance(sentence);
+    utterance.volume = getAudioSettingsSnapshot().preferences.volume / 100;
+    systemUtterance.current = utterance;
     const voice = pickSystemVoice();
     if (voice) utterance.voice = voice;
     utterance.rate = rateRef.current;
-    utterance.onend = () => playSystem(id, sentences, index + 1);
+    utterance.onend = () => {
+      if (systemUtterance.current === utterance) systemUtterance.current = null;
+      playSystem(id, sentences, index + 1);
+    };
     utterance.onerror = (event) => {
       if (event.error !== 'interrupted' && event.error !== 'canceled') {
         fail(id, 'The Windows voice could not read this step.');
@@ -205,7 +242,9 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
     setState({ ...idleState, status: 'loading' });
     try {
       const [{ payload: sentencesPayload }, { payload: voiceStatus }] = await Promise.all([
-        window.learnToVibeCode.getLessonAudioSentences(request({ lessonId, sectionId })),
+        window.learnToVibeCode.getLessonAudioSentences(
+          request({ lessonId, sectionId, stepOutroMode }),
+        ),
         window.learnToVibeCode.getLessonAudioStatus(request({})),
       ]);
       if (session.current !== id) return;
@@ -227,17 +266,50 @@ export const useLessonReader = (lessonId: string, sectionId: string) => {
         return;
       }
       const context = new AudioContext();
-      playback.current = {
+      const { preferences } = getAudioSettingsSnapshot();
+      try {
+        await setAudioOutput(context, preferences.outputDeviceId);
+        await context.resume();
+      } catch (error) {
+        await context.close();
+        throw error;
+      }
+      if (session.current !== id) {
+        await context.close();
+        return;
+      }
+      const gain = context.createGain();
+      gain.gain.value = preferences.volume / 100;
+      gain.connect(context.destination);
+      const unsubscribeSettings = subscribeAudioSettings(() => {
+        const current = playback.current;
+        if (current && current.context.state !== 'closed') {
+          current.gain.gain.setTargetAtTime(
+            getAudioSettingsSnapshot().preferences.volume / 100,
+            current.context.currentTime,
+            0.02,
+          );
+        }
+      });
+      const currentPlayback: VibelyPlayback = {
         context,
         count: sentences.length,
         nextIndex: 0,
         nextStart: context.currentTime,
         queued: [],
+        gain,
+        unsubscribeSettings,
         fetching: false,
       };
+      playback.current = currentPlayback;
       await fillQueue(id);
-    } catch {
-      fail(id, 'This step could not be read aloud.');
+    } catch (error) {
+      fail(
+        id,
+        error instanceof AudioOutputUnavailableError
+          ? error.message
+          : 'This step could not be read aloud.',
+      );
     }
   };
 

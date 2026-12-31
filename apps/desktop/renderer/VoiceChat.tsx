@@ -697,7 +697,13 @@ export const VoiceCall = ({
           if (open.current) setSaying(sentence);
         },
         onDone: () => advance('ready'),
-        onError: () => advance('ready', 'The reply could not be read aloud. It is in the chat.'),
+        onError: (reason) =>
+          advance(
+            'ready',
+            reason === 'output_unavailable'
+              ? 'The selected audio output is unavailable. Choose another device in Audio settings.'
+              : 'The reply could not be read aloud. It is in the chat.',
+          ),
       });
     }
     const said = spoken.current;

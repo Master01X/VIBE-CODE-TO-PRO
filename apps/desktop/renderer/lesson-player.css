@@ -258,6 +258,18 @@
   background: transparent;
 }
 
+.lesson-player .lesson-auto-next-prompt {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ln);
+  background: var(--p2);
+}
+
+.lesson-player .lesson-auto-next-prompt p {
+  color: var(--mu);
+}
+
 .lesson-player .lesson-tab-content {
   display: flex;
   min-height: 0;

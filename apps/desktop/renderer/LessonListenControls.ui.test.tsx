@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IPC_SCHEMA_VERSION, type LessonAudioStatus } from '@learn-to-vibe-code/shared';
+import { DEFAULT_AUDIO_PREFERENCES, updateAudioSettings } from './audio-settings.js';
 import { LessonListenControls } from './LessonListenControls.js';
 
 interface FakeSource {
@@ -11,6 +12,14 @@ interface FakeSource {
   readonly start: ReturnType<typeof vi.fn>;
 }
 
+interface FakeGain {
+  readonly gain: {
+    value: number;
+    readonly setTargetAtTime: ReturnType<typeof vi.fn>;
+  };
+  readonly connect: ReturnType<typeof vi.fn>;
+}
+
 /** Web Audio stand-in: records every queued sentence on one context. */
 class FakeAudioContext {
   static instances: FakeAudioContext[] = [];
@@ -18,6 +27,7 @@ class FakeAudioContext {
   currentTime = 0;
   readonly destination = {};
   readonly sources: FakeSource[] = [];
+  readonly gains: FakeGain[] = [];
   readonly suspend = vi.fn(async () => {
     this.state = 'suspended';
   });
@@ -35,6 +45,14 @@ class FakeAudioContext {
     const source: FakeSource = { buffer: null, onended: null, connect: vi.fn(), start: vi.fn() };
     this.sources.push(source);
     return source;
+  }
+  createGain(): FakeGain {
+    const gain: FakeGain = {
+      gain: { value: 1, setTargetAtTime: vi.fn() },
+      connect: vi.fn(),
+    };
+    this.gains.push(gain);
+    return gain;
   }
 }
 
@@ -74,6 +92,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  updateAudioSettings(DEFAULT_AUDIO_PREFERENCES, null);
   vi.unstubAllGlobals();
 });
 
@@ -98,7 +117,13 @@ describe('LessonListenControls', () => {
     expect(controls.getByText('First sentence.')).toBeTruthy();
     expect(speakLessonSentence).toHaveBeenCalledWith({
       schemaVersion: IPC_SCHEMA_VERSION,
-      payload: { lessonId: 'week-1-day-1', sectionId: 'a', index: 0, speed: 1 },
+      payload: {
+        lessonId: 'week-1-day-1',
+        sectionId: 'a',
+        stepOutroMode: 'manual',
+        index: 0,
+        speed: 1,
+      },
     });
 
     fireEvent.click(controls.getByRole('button', { name: /Pause/ }));
@@ -135,6 +160,21 @@ describe('LessonListenControls', () => {
     });
     await vi.waitFor(() => expect(speakLessonSentence).toHaveBeenCalled());
     expect(speakLessonSentence.mock.calls[0]![0]).toMatchObject({ payload: { speed: 1.2 } });
+  });
+
+  it('applies volume preference changes during lesson playback', async () => {
+    installApi('ready');
+    const { container } = render(<LessonListenControls lessonId="week-1-day-1" sectionId="a" />);
+    const controls = within(container);
+
+    await act(async () => {
+      fireEvent.click(controls.getByRole('button', { name: /Listen/ }));
+    });
+    await vi.waitFor(() => expect(context().sources).toHaveLength(3));
+    expect(context().gains[0]!.gain.value).toBe(0.8);
+
+    updateAudioSettings({ volume: 35 }, null);
+    expect(context().gains[0]!.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.35, 0, 0.02);
   });
 
   it('falls back to the Windows voice when the Vibely voice is not downloaded', async () => {

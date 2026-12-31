@@ -25,7 +25,7 @@ const ready: LessonAudioStatus = {
   error: null,
 };
 
-const createHarness = (installed = true) => {
+const createHarness = (installed = true, lessons: readonly MarkdownLessonContent[] = [lesson]) => {
   const engine = {
     synthesize: vi.fn(async () => ({ samples: new Float32Array([0, 0.5]), sampleRate: 24_000 })),
     stop: vi.fn(),
@@ -38,7 +38,7 @@ const createHarness = (installed = true) => {
     isInstalled: vi.fn(async () => installed),
   };
   const handlers = createLessonAudioIpcHandlers({
-    lessons: [lesson],
+    lessons,
     expectedRendererUrl: RENDERER_URL,
     store,
     engine,
@@ -48,7 +48,11 @@ const createHarness = (installed = true) => {
 
 const speak = (index: number) => ({
   schemaVersion: IPC_SCHEMA_VERSION,
-  payload: { lessonId: 'week-1-day-1', sectionId: 'big-idea', index },
+  payload: {
+    lessonId: 'week-1-day-1',
+    sectionId: 'big-idea',
+    index,
+  },
 });
 
 describe('lesson audio IPC', () => {
@@ -63,6 +67,39 @@ describe('lesson audio IPC', () => {
     expect(response.payload.sentences.at(-1)).toBe(
       "That's the end of the last step, The big idea. Press Finish lesson when you're ready.",
     );
+  });
+
+  it('uses the selected step outro consistently for listing and synthesis', async () => {
+    const nextLesson = {
+      ...lesson,
+      sections: [
+        ...lesson.sections,
+        { id: 'next-idea', kind: 'lesson', title: '2. Next idea', markdown: 'Keep going.' },
+      ],
+    } as unknown as MarkdownLessonContent;
+    const { handlers, engine } = createHarness(true, [nextLesson]);
+    const sentences = handlers.sentences(trusted, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        lessonId: 'week-1-day-1',
+        sectionId: 'big-idea',
+        stepOutroMode: 'ask',
+      },
+    });
+    const outro = sentences.payload.sentences.at(-1);
+    expect(outro).toBe(
+      "That's the end of step 1, The big idea. Would you like to move on to the next step of the lesson, or should I read this step again?",
+    );
+    await handlers.speak(trusted, {
+      schemaVersion: IPC_SCHEMA_VERSION,
+      payload: {
+        lessonId: 'week-1-day-1',
+        sectionId: 'big-idea',
+        stepOutroMode: 'ask',
+        index: sentences.payload.sentences.length - 1,
+      },
+    });
+    expect(engine.synthesize).toHaveBeenCalledWith(outro, 1);
   });
 
   it('voices lesson text from the main process and caches repeats', async () => {

@@ -1,11 +1,68 @@
 // @vitest-environment jsdom
 
 import { useState } from 'react';
-import { fireEvent, render, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import type { LessonPlayerState, MarkdownLessonContent } from '@learn-to-vibe-code/shared';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  IPC_SCHEMA_VERSION,
+  type LessonPlayerState,
+  type MarkdownLessonContent,
+} from '@learn-to-vibe-code/shared';
 import { LessonPlayer } from './LessonPlayer.js';
+import {
+  DEFAULT_LESSON_VOICE_PREFERENCES,
+  updateLessonVoicePreferences,
+} from './lesson-voice-preferences.js';
 import type { LessonWorkspaceModel } from './useLessonWorkspace.js';
+
+interface FakeSource {
+  onended: (() => void) | null;
+  readonly connect: ReturnType<typeof vi.fn>;
+  readonly start: ReturnType<typeof vi.fn>;
+}
+
+type LessonSpeechPayload = {
+  readonly lessonId: string;
+  readonly sectionId: string;
+  readonly stepOutroMode: 'manual' | 'ask' | 'automatic';
+  readonly index: number;
+  readonly speed: number;
+};
+
+class FakeLessonAudioContext {
+  static instances: FakeLessonAudioContext[] = [];
+  state = 'running';
+  currentTime = 0;
+  readonly destination = {};
+  readonly sources: FakeSource[] = [];
+  readonly resume = vi.fn(async () => {});
+  readonly close = vi.fn(async () => {
+    this.state = 'closed';
+  });
+
+  constructor() {
+    FakeLessonAudioContext.instances.push(this);
+  }
+
+  createGain() {
+    return { gain: { value: 1, setTargetAtTime: vi.fn() }, connect: vi.fn() };
+  }
+
+  createBufferSource(): FakeSource {
+    const source = { onended: null, connect: vi.fn(), start: vi.fn() };
+    this.sources.push(source);
+    return source;
+  }
+
+  decodeAudioData = vi.fn(async () => ({ duration: 0.2 }));
+}
+
+afterEach(() => {
+  cleanup();
+  FakeLessonAudioContext.instances = [];
+  updateLessonVoicePreferences(DEFAULT_LESSON_VOICE_PREFERENCES, null);
+  vi.unstubAllGlobals();
+});
 
 const lesson: MarkdownLessonContent = {
   id: 'week-1-day-1',
@@ -210,5 +267,156 @@ describe('LessonPlayer editor interactions', () => {
 
     fireEvent.change(notes, { target: { value: 'One note, then another.' } });
     expect(panel.getByText('4 words')).toBeTruthy();
+  });
+
+  it('asks at the step end, then reads the next step without repeating a transition', async () => {
+    vi.stubGlobal('AudioContext', FakeLessonAudioContext);
+    updateLessonVoicePreferences({ autoAdvance: true, autoAdvanceMode: 'ask' }, null);
+    const systemSpeak = vi.fn();
+    vi.stubGlobal('speechSynthesis', {
+      speak: systemSpeak,
+      cancel: vi.fn(),
+      pause: vi.fn(),
+      resume: vi.fn(),
+      getVoices: () => [],
+    });
+    const speechRequests: LessonSpeechPayload[] = [];
+    const sentenceRequests: Array<'manual' | 'ask' | 'automatic'> = [];
+    const speakLessonSentence = vi.fn(async (request: { payload: LessonSpeechPayload }) => {
+      speechRequests.push(request.payload);
+      return {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { wav: new Uint8Array([82, 73, 70, 70]) },
+      };
+    });
+    Object.assign(window, {
+      learnToVibeCode: {
+        getLessonAudioSentences: vi.fn(
+          async (request: { payload: { stepOutroMode: 'manual' | 'ask' | 'automatic' } }) => {
+            sentenceRequests.push(request.payload.stepOutroMode);
+            return {
+              schemaVersion: IPC_SCHEMA_VERSION,
+              payload: { sentences: ['A lesson sentence.'] },
+            };
+          },
+        ),
+        getLessonAudioStatus: vi.fn(async () => ({
+          schemaVersion: 1,
+          payload: { state: 'ready', downloadedBytes: 1, totalBytes: 1, error: null },
+        })),
+        speakLessonSentence,
+      },
+    });
+
+    const { container } = render(<LessonPlayerHarness activeTab="lesson" />);
+    const panel = within(container);
+    await act(async () => {
+      fireEvent.click(panel.getByRole('button', { name: /Listen/ }));
+    });
+    const audio = (index = 0) => FakeLessonAudioContext.instances[index]!;
+    await vi.waitFor(() => expect(audio().sources).toHaveLength(1));
+    await act(async () => {
+      audio().sources[0]!.onended?.();
+    });
+
+    await vi.waitFor(() =>
+      expect(panel.getByRole('button', { name: 'Continue to next step' })).toBeTruthy(),
+    );
+    expect(panel.getByRole('button', { name: 'Read this step again' })).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(panel.getByRole('button', { name: 'Read this step again' }));
+    });
+    await vi.waitFor(() => expect(audio(1).sources).toHaveLength(1));
+    await act(async () => {
+      audio(1).sources[0]!.onended?.();
+    });
+    await vi.waitFor(() =>
+      expect(panel.getByRole('button', { name: 'Continue to next step' })).toBeTruthy(),
+    );
+
+    await act(async () => {
+      fireEvent.click(panel.getByRole('button', { name: 'Continue to next step' }));
+    });
+    await vi.waitFor(() =>
+      expect(
+        speechRequests.some(
+          (payload) => payload.sectionId === 'second-idea' && payload.index === 0,
+        ),
+      ).toBe(true),
+    );
+    expect(sentenceRequests).toContain('ask');
+    expect(
+      speechRequests.some(
+        (payload) => payload.sectionId === 'second-idea' && payload.stepOutroMode === 'manual',
+      ),
+    ).toBe(true);
+    expect(systemSpeak).not.toHaveBeenCalled();
+  });
+
+  it('announces automatic advance at the step end and starts the next step without asking', async () => {
+    vi.stubGlobal('AudioContext', FakeLessonAudioContext);
+    updateLessonVoicePreferences({ autoAdvance: true, autoAdvanceMode: 'automatic' }, null);
+    const speechRequests: LessonSpeechPayload[] = [];
+    const sentenceRequests: Array<'manual' | 'ask' | 'automatic'> = [];
+    const speakLessonSentence = vi.fn(async (request: { payload: LessonSpeechPayload }) => {
+      speechRequests.push(request.payload);
+      return {
+        schemaVersion: IPC_SCHEMA_VERSION,
+        payload: { wav: new Uint8Array([82, 73, 70, 70]) },
+      };
+    });
+    const getLessonAudioSentences = vi.fn(
+      async (request: {
+        payload: { sectionId: string; stepOutroMode: 'manual' | 'ask' | 'automatic' };
+      }) => {
+        sentenceRequests.push(request.payload.stepOutroMode);
+        return {
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload: {
+            sentences:
+              request.payload.sectionId === 'core-idea'
+                ? ['Step 1 of 2.', 'Core idea.', "That's the end. Moving to the next step now."]
+                : ['Step 2 of 2.', 'Second idea.'],
+          },
+        };
+      },
+    );
+    Object.assign(window, {
+      learnToVibeCode: {
+        getLessonAudioSentences,
+        getLessonAudioStatus: vi.fn(async () => ({
+          schemaVersion: IPC_SCHEMA_VERSION,
+          payload: { state: 'ready', downloadedBytes: 1, totalBytes: 1, error: null },
+        })),
+        speakLessonSentence,
+      },
+    });
+
+    const { container } = render(<LessonPlayerHarness activeTab="lesson" />);
+    const panel = within(container);
+    await act(async () => {
+      fireEvent.click(panel.getByRole('button', { name: /Listen/ }));
+    });
+    const firstAudio = FakeLessonAudioContext.instances[0]!;
+    await vi.waitFor(() => expect(firstAudio.sources).toHaveLength(3));
+    for (const source of firstAudio.sources) {
+      await act(async () => {
+        source.onended?.();
+      });
+    }
+
+    await vi.waitFor(() =>
+      expect(
+        getLessonAudioSentences.mock.calls.some(
+          ([request]) => request.payload.sectionId === 'second-idea',
+        ),
+      ).toBe(true),
+    );
+    expect(sentenceRequests).toContain('automatic');
+    expect(panel.queryByRole('button', { name: 'Continue to next step' })).toBeNull();
+    expect(
+      speechRequests.some((payload) => payload.sectionId === 'second-idea' && payload.index === 0),
+    ).toBe(true);
   });
 });

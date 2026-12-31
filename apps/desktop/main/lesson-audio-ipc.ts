@@ -47,12 +47,16 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
     }
   };
 
-  const sentencesFor = (lessonId: string, sectionId: string): string[] => {
+  const sentencesFor = (
+    lessonId: string,
+    sectionId: string,
+    stepOutroMode: 'manual' | 'ask' | 'automatic' = 'manual',
+  ): string[] => {
     const lesson = dependencies.lessons.find((item) => item.id === lessonId);
     if (!lesson?.sections.some((item) => item.id === sectionId)) {
       throw new Error('The requested lesson section is not available.');
     }
-    return sectionSpeech(lesson.sections, sectionId);
+    return sectionSpeech(lesson.sections, sectionId, { stepOutroMode });
   };
 
   const statusResponse = <
@@ -108,10 +112,10 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
     ): IpcResponse<'lesson-audio:sentences'> {
       assertAuthorized(event);
       const request = validateIpcRequest('lesson-audio:sentences', input);
-      const { lessonId, sectionId } = request.payload;
+      const { lessonId, sectionId, stepOutroMode } = request.payload;
       return validateIpcResponse('lesson-audio:sentences', request, {
         schemaVersion: IPC_SCHEMA_VERSION,
-        payload: { sentences: sentencesFor(lessonId, sectionId) },
+        payload: { sentences: sentencesFor(lessonId, sectionId, stepOutroMode) },
       });
     },
 
@@ -121,19 +125,19 @@ export const createLessonAudioIpcHandlers = (dependencies: LessonAudioIpcDepende
     ): Promise<IpcResponse<'lesson-audio:speak'>> {
       assertAuthorized(event);
       const request = validateIpcRequest('lesson-audio:speak', input);
-      const { lessonId, sectionId, index, speed } = request.payload;
-      const sentence = sentencesFor(lessonId, sectionId)[index];
-      if (sentence === undefined) throw new Error('The requested sentence is not available.');
+      const { lessonId, sectionId, stepOutroMode, index, speed } = request.payload;
+      const text = sentencesFor(lessonId, sectionId, stepOutroMode)[index];
+      if (text === undefined) throw new Error('The requested sentence is not available.');
       if (!(await dependencies.store.isInstalled())) {
         throw new Error(LESSON_AUDIO_NOT_INSTALLED_MESSAGE);
       }
 
-      const key = `${lessonId}/${sectionId}/${index}@${speed}`;
+      const key = `${lessonId}/${sectionId}/${stepOutroMode}/${index}@${speed}`;
       let wav = cache.get(key);
       if (wav) {
         cache.delete(key);
       } else {
-        wav = encodeWav(await dependencies.engine.synthesize(sentence, speed));
+        wav = encodeWav(await dependencies.engine.synthesize(text, speed));
         if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
       }
       cache.set(key, wav);

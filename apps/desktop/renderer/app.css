@@ -1067,6 +1067,30 @@ input[type='checkbox'] {
 .settings-preference-toggle input {
   accent-color: var(--ac);
 }
+.settings-audio-volume {
+  flex-wrap: wrap;
+}
+.settings-volume-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(340px, 100%);
+}
+.settings-volume-control input {
+  flex: 1;
+  accent-color: var(--ac);
+}
+.settings-volume-control output {
+  width: 4ch;
+  color: var(--mu);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.settings-audio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .settings-update-check,
 .settings-update-result {
   display: grid;

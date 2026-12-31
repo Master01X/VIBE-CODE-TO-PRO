@@ -3,9 +3,17 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IPC_SCHEMA_VERSION, type LessonAudioStatus } from '@learn-to-vibe-code/shared';
 import { LessonVoiceSettings } from './LessonVoiceSettings.js';
+import {
+  DEFAULT_LESSON_VOICE_PREFERENCES,
+  getLessonVoicePreferencesSnapshot,
+  updateLessonVoicePreferences,
+} from './lesson-voice-preferences.js';
 import type { LessonVoiceSettingsApi } from './settings-preferences.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  updateLessonVoicePreferences(DEFAULT_LESSON_VOICE_PREFERENCES, null);
+});
 
 const TOTAL = 163_000_000;
 const response = (payload: LessonAudioStatus) => ({ schemaVersion: IPC_SCHEMA_VERSION, payload });
@@ -59,5 +67,26 @@ describe('Lesson voice settings', () => {
 
     const alert = await vi.waitFor(() => within(container).getByRole('alert'));
     expect(alert.textContent).toContain('did not match the expected files');
+  });
+
+  it('lets learners enable auto-read and choose whether to confirm each step', () => {
+    const { api } = createApi(status('ready', TOTAL));
+    const { container } = render(<LessonVoiceSettings api={api} />);
+    const panel = within(container);
+    const toggle = panel.getByRole('checkbox', { name: 'Auto-read the next lesson step' });
+    const mode = panel.getByRole('combobox', { name: 'When a step ends' });
+
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect((mode as HTMLSelectElement).disabled).toBe(true);
+    expect((mode as HTMLSelectElement).value).toBe('ask');
+
+    fireEvent.click(toggle);
+    fireEvent.change(mode, { target: { value: 'automatic' } });
+
+    expect((mode as HTMLSelectElement).disabled).toBe(false);
+    expect(getLessonVoicePreferencesSnapshot().preferences).toEqual({
+      autoAdvance: true,
+      autoAdvanceMode: 'automatic',
+    });
   });
 });

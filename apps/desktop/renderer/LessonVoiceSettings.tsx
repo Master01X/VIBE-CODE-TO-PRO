@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IPC_SCHEMA_VERSION, type LessonAudioStatus } from '@learn-to-vibe-code/shared';
 import type { LessonVoiceSettingsApi } from './settings-preferences.js';
+import { useLessonVoicePreferences } from './lesson-voice-preferences.js';
 
 const request = { schemaVersion: IPC_SCHEMA_VERSION, payload: {} } as const;
 const POLL_MS = 500;
@@ -26,6 +27,7 @@ export const lessonVoiceErrorMessage = (error: LessonAudioStatus['error']): stri
 export const LessonVoiceSettings = ({ api }: { readonly api: LessonVoiceSettingsApi }) => {
   const [status, setStatus] = useState<LessonAudioStatus | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const voicePreferences = useLessonVoicePreferences();
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -136,6 +138,57 @@ export const LessonVoiceSettings = ({ api }: { readonly api: LessonVoiceSettings
             Voice: Kokoro-82M (Apache-2.0). It reads lessons, and the Tutor’s replies in voice chat.
             Removing it also removes the voice chat download.
           </p>
+        </div>
+      </section>
+      <section className="pn">
+        <div className="ph">
+          <span>Reading flow</span>
+        </div>
+        <div className="pb settings-voice-flow">
+          <label className="r settings-preference-toggle">
+            <input
+              type="checkbox"
+              checked={voicePreferences.preferences.autoAdvance}
+              onChange={(event) =>
+                voicePreferences.update({ autoAdvance: event.currentTarget.checked })
+              }
+            />
+            <span className="sp">Auto-read the next lesson step</span>
+          </label>
+          <div className="r settings-preference-row">
+            <label className="sp" htmlFor="lesson-auto-advance-mode">
+              When a step ends
+            </label>
+            <select
+              className="in settings-preference-select"
+              id="lesson-auto-advance-mode"
+              value={voicePreferences.preferences.autoAdvanceMode}
+              disabled={!voicePreferences.preferences.autoAdvance}
+              onChange={(event) => {
+                if (
+                  event.currentTarget.value === 'ask' ||
+                  event.currentTarget.value === 'automatic'
+                ) {
+                  voicePreferences.update({ autoAdvanceMode: event.currentTarget.value });
+                }
+              }}
+            >
+              <option value="ask">Ask before moving on</option>
+              <option value="automatic">Continue automatically</option>
+            </select>
+          </div>
+          <p className="mu sm">
+            {!voicePreferences.preferences.autoAdvance
+              ? 'When off, each audio step stops when it finishes.'
+              : voicePreferences.preferences.autoAdvanceMode === 'ask'
+                ? 'At the end of each step, choose Continue to next step or Read this step again.'
+                : 'The voice will announce the next step, then start reading it.'}
+          </p>
+          {voicePreferences.error !== null && (
+            <p className="er sm" role="alert">
+              {voicePreferences.error}
+            </p>
+          )}
         </div>
       </section>
     </div>

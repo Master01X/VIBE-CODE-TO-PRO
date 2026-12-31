@@ -106,6 +106,7 @@ describe('SettingsScreen', () => {
     'settings-workspace',
     'settings-shortcuts',
     'settings-appearance',
+    'settings-audio',
     'settings-data',
     'settings-voice',
     'settings-phone',
@@ -117,7 +118,23 @@ describe('SettingsScreen', () => {
 
     expect(markup.match(/class="settings-category"/g)).toHaveLength(1);
     expect(markup).toContain(`id="${sectionId}"`);
-    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(9);
+    expect(markup.match(/aria-controls="settings-panels"/g)).toHaveLength(10);
+  });
+
+  it('renders audio preferences only in the Audio section', () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen
+        api={createApi()}
+        onKeyStatusChange={vi.fn()}
+        initialSection="settings-audio"
+      />,
+    );
+
+    expect(markup).toContain('id="audio-volume"');
+    expect(markup).toContain('id="audio-output-device"');
+    expect(markup).toContain('Play test sound');
+    expect(markup).toContain('Reset audio settings');
+    expect(markup).not.toContain('Tutor API key');
   });
 
   it('renders appearance controls only in the Appearance section', () => {

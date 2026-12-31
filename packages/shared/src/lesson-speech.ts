@@ -583,7 +583,7 @@ export const lessonStepSections = <
 
 /**
  * Sentences for one section as the reader speaks them. A lesson step starts with
- * "Step N of M." and ends by saying which step finished and what to press next.
+ * "Step N of M." and ends with guidance for the selected advance mode.
  */
 export const sectionSpeech = (
   sections: readonly {
@@ -593,6 +593,7 @@ export const sectionSpeech = (
     readonly markdown: string;
   }[],
   sectionId: string,
+  options: { readonly stepOutroMode?: 'manual' | 'ask' | 'automatic' } = {},
 ): string[] => {
   const section = sections.find((item) => item.id === sectionId);
   if (!section) return [];
@@ -602,13 +603,20 @@ export const sectionSpeech = (
   if (index < 0) return body;
 
   const number = index + 1;
+  const spokenStep = [`Step ${number} of ${steps.length}.`, ...body];
+
   const title = ensureEnding(speakInline(section.title.replace(/^\d+\.\s*/, ''))).replace(
     /[.!?:;]$/,
     '',
   );
+  const stepOutroMode = options.stepOutroMode ?? 'manual';
   const outro =
     number < steps.length
-      ? `That's the end of step ${number}, ${title}. Press Next step to start step ${number + 1}.`
+      ? stepOutroMode === 'ask'
+        ? `That's the end of step ${number}, ${title}. Would you like to move on to the next step of the lesson, or should I read this step again?`
+        : stepOutroMode === 'automatic'
+          ? `That's the end of step ${number}, ${title}. Moving to the next step now.`
+          : `That's the end of step ${number}, ${title}. Press Next step to start step ${number + 1}.`
       : `That's the end of the last step, ${title}. Press Finish lesson when you're ready.`;
-  return [`Step ${number} of ${steps.length}.`, ...body, ...limitLength(outro)];
+  return [...spokenStep, ...limitLength(outro)];
 };

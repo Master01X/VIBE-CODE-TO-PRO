@@ -208,6 +208,18 @@ describe('speakableSentences', () => {
       'It predicts.',
       "That's the end of step 1, The big idea. Press Next step to start step 2.",
     ]);
+    expect(sectionSpeech(sections, 'one', { stepOutroMode: 'ask' }).at(-1)).toBe(
+      "That's the end of step 1, The big idea. Would you like to move on to the next step of the lesson, or should I read this step again?",
+    );
+    expect(sectionSpeech(sections, 'one', { stepOutroMode: 'automatic' }).at(-1)).toBe(
+      "That's the end of step 1, The big idea. Moving to the next step now.",
+    );
+    expect(sectionSpeech(sections, 'one', { stepOutroMode: 'manual' })).toEqual([
+      'Step 1 of 2.',
+      'The big idea.',
+      'It predicts.',
+      "That's the end of step 1, The big idea. Press Next step to start step 2.",
+    ]);
     expect(sectionSpeech(sections, 'two').at(-1)).toBe(
       "That's the end of the last step, Tokens. Press Finish lesson when you're ready.",
     );
