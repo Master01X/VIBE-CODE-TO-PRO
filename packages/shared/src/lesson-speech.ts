@@ -67,7 +67,7 @@ const speakTable = (headerLine: string, rows: readonly string[][]): [string, str
     rows.length < 2
       ? ''
       : `A table with ${rows.length} rows.${names.length > 1 ? ` Each row gives ${joinNames(names.map((name) => lowerFirst(name.replace(/[?!:]$/, ''))))}.` : ''}`;
-  const wide = filled.filter((on, column) => on && column >= first).length > 2;
+  const wide = headers.length > 2;
   const spoken = rows.map((cells, index) => {
     const values = cells
       .map((cell, column) => ({ header: headers[column] ?? '', text: speakCell(cell), column }))
@@ -77,17 +77,14 @@ const speakTable = (headerLine: string, rows: readonly string[][]): [string, str
       const text = values.map((value) => value.text.replace(/[.:]$/, '')).join(': ');
       return ensureEnding(numbered ? `Number ${label}: ${text}` : text);
     }
-    return values
-      .map(({ header, text }, position) =>
-        ensureEnding(
-          position === 0
-            ? `${numbered ? 'Number' : 'Row'} ${label}: ${text}`
-            : header
-              ? `${header}${/[?!:]$/.test(header) ? '' : ':'} ${text}`
-              : text,
-        ),
-      )
-      .join(' ');
+    return [
+      ...(numbered ? [ensureEnding(`Number ${label}`)] : []),
+      ...values.map(({ header, text, column }) => {
+        const rawLabel = header || `Column ${column + 1}`;
+        const cellLabel = rawLabel.replace(/[?!:]$/, '');
+        return ensureEnding(`${cellLabel}: ${text}`);
+      }),
+    ].join(' ');
   });
   return [opening, spoken];
 };
@@ -111,19 +108,20 @@ const applyRewrites = (text: string): string =>
     text,
   );
 
-/** Inline Markdown to plain words. */
+/** Inline code reads as words and operators, not punctuation; Markdown formatting stays silent. */
 const speakInline = (text: string): string =>
   applyRewrites(text)
     .replace(/^\s*\[[ xX]\]\s+/, '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, (_match, code: string) =>
-      code.length > LONG_INLINE_CODE_CHARS
-        ? 'the code shown'
-        : code.replace(/<\/?([a-z][\w-]*)[^>]*>/gi, '$1'),
+      code.length > LONG_INLINE_CODE_CHARS ? 'the code shown' : speakCodeLine(code),
     )
     .replace(/\bhttps?:\/\/([^\s,;)]+?)(?=[.:!?]?(?:\s|$)|[,;)])/g, speakUrl)
     .replace(/\[([^\]]+)\]/g, '$1')
+    .replace(/\(([^()]*)\)/g, (_match, aside: string) => `, ${aside.trim()},`)
+    .replace(/^,\s*/, '')
+    .replace(/,\s*([.!?;:])/g, '$1')
     .replace(/<[^>]+>/g, '')
     .replace(/(\*\*|__)(.+?)\1/g, '$2')
     .replace(/(^|[\s(])[*_](\S.*?\S|\S)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
@@ -144,6 +142,8 @@ const speakInline = (text: string): string =>
     .replace(/[✓✔]/g, '')
     .replace(/[#*_|]/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*$/, '')
     .trim();
 
 const ensureEnding = (text: string): string => (/[.!?:;]$/.test(text) ? text : `${text}.`);

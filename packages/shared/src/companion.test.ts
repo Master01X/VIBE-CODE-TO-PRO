@@ -83,7 +83,7 @@ describe('buildWalkthrough', () => {
   it('reads the practice task itself until a worked solution exists', () => {
     const segments = buildWalkthrough(lesson, null);
     expect(segments.find((segment) => segment.kind === 'practice')?.sentences).toEqual([
-      'Practice (about 45 minutes).',
+      'Practice, about 45 minutes.',
       'Write ten questions.',
     ]);
   });

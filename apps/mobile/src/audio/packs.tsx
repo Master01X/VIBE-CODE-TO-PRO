@@ -18,7 +18,7 @@ import { readWeekIndex, recordingOf, type RecordedChapter, type WeekIndex } from
  *   "VLP1" | uint32 LE header length | header JSON | clip bytes…
  */
 export const PACK_MANIFEST_URL =
-  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v4/manifest.json';
+  'https://github.com/Master01X/VIBE-CODE-TO-PRO/releases/download/listen-audio-v5/manifest.json';
 
 export interface PackManifestEntry {
   readonly week: number;

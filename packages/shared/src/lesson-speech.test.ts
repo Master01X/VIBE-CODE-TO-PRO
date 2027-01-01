@@ -90,7 +90,32 @@ describe('speakableSentences', () => {
         '\n',
       ),
     );
-    expect(cases.slice(1)).toEqual(['Row 1: 150.', 'Day: Tuesday.', 'Expected: 139.50.']);
+    expect(cases.slice(1)).toEqual(['Total: 150.', 'Day: Tuesday.', 'Expected: 139.50.']);
+
+    const wide = speakableSentences(
+      'Tools',
+      [
+        '| # | Tool | Category | Used for | Note |',
+        '|---|---|---|---|---|',
+        '| 1 | Git | Version control | Tracking changes | Distributed |',
+        '| 2 | Vite | Build tool | Running the app | Fast feedback |',
+      ].join('\n'),
+    );
+    expect(wide).toEqual([
+      'Tools.',
+      'A table with 2 rows.',
+      'Each row gives tool, category, used for and note.',
+      'Number 1.',
+      'Tool: Git.',
+      'Category: Version control.',
+      'Used for: Tracking changes.',
+      'Note: Distributed.',
+      'Number 2.',
+      'Tool: Vite.',
+      'Category: Build tool.',
+      'Used for: Running the app.',
+      'Note: Fast feedback.',
+    ]);
   });
 
   it('keeps abbreviations, decimals and symbols readable', () => {
@@ -154,8 +179,32 @@ describe('speakableSentences', () => {
     ).toEqual([
       'A table with 2 rows.',
       'Each row gives guess and right.',
-      'Number 1: Daily: No.',
-      'Number 2: Dark: yes.',
+      'Number 1.',
+      'Guess: Daily.',
+      'Right: No.',
+      'Number 2.',
+      'Guess: Dark.',
+      'Right: yes.',
+    ]);
+  });
+
+  it('reads numbered and unnumbered lists with their position intact', () => {
+    expect(
+      speakableSentences(
+        '',
+        [
+          '1. Open the project.',
+          '2. Run the app.',
+          '',
+          '- Review the change carefully.',
+          '- Test it before sharing.',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      'Number 1: Open the project.',
+      'Number 2: Run the app.',
+      'First: Review the change carefully.',
+      'Second: Test it before sharing.',
     ]);
   });
 
@@ -231,5 +280,24 @@ describe('speakableSentences', () => {
     expect(
       speakableSentences('Autocomplete', 'You type "See you at", and it suggests "6" or "the".'),
     ).toEqual(['Autocomplete.', 'You type the words see you at, and it suggests 6 or the.']);
+  });
+
+  it('keeps quoted and bracketed words while reading parentheticals as a brief aside', () => {
+    expect(
+      speakableSentences(
+        'Read this',
+        'The message says, “Access denied.” Use [your project folder] (not the downloads folder).',
+      ),
+    ).toEqual([
+      'Read this.',
+      'The message says, Access denied.',
+      'Use your project folder, not the downloads folder.',
+    ]);
+  });
+
+  it('speaks short inline code as words and operators, not raw punctuation', () => {
+    expect(speakableSentences('', 'Check `user.name` and `count >= 3`.')).toEqual([
+      'Check user dot name and count at least 3.',
+    ]);
   });
 });
